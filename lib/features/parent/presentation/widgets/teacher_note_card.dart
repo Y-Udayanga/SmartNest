@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/custom_card.dart';
+
+class TeacherNoteCard extends StatefulWidget {
+  final String teacherName;
+  final String className;
+  final String note;
+
+  const TeacherNoteCard({
+    super.key,
+    required this.teacherName,
+    required this.className,
+    required this.note,
+  });
+
+  @override
+  State<TeacherNoteCard> createState() => _TeacherNoteCardState();
+}
+
+class _TeacherNoteCardState extends State<TeacherNoteCard> {
+  String? _selectedReaction;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomCard(
+      padding: const EdgeInsets.all(18),
+      gradient: const LinearGradient(
+        colors: [
+          Color(0xFFFFF9EE),
+          Color(0xFFFFF5EB),
+          Colors.white,
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderColor: AppColors.accentPeach.withValues(alpha: 0.5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Teacher header
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.accentPeach, AppColors.softYellow],
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: Text(
+                    '👩‍🏫',
+                    style: TextStyle(fontSize: 22),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          widget.teacherName,
+                          style: AppTextStyles.cardTitle(
+                            color: AppColors.primaryText,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.peachLight,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            'Class Teacher',
+                            style: AppTextStyles.badge(color: AppColors.peachDark),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${widget.className} • Today, 01:45 PM',
+                      style: AppTextStyles.caption(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
+          // Message container
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: Text(
+              widget.note,
+              style: AppTextStyles.body(color: AppColors.primaryText).copyWith(height: 1.5),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Quick Parent Reactions
+          Row(
+            children: [
+              Text(
+                'Send appreciation:',
+                style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 8),
+              _buildReactionButton('❤️', 'Loved it'),
+              const SizedBox(width: 6),
+              _buildReactionButton('👏', 'Thank you'),
+              const SizedBox(width: 6),
+              _buildReactionButton('🌸', 'Warm wishes'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReactionButton(String emoji, String tooltip) {
+    final isSelected = _selectedReaction == emoji;
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () {
+        setState(() {
+          _selectedReaction = isSelected ? null : emoji;
+        });
+        if (!isSelected) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: AppColors.primaryText,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              content: Text(
+                'Sent $emoji appreciation reaction to ${widget.teacherName}!',
+                style: AppTextStyles.caption(color: Colors.white),
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.peachLight : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? AppColors.peachDark : AppColors.cardBorder,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Text(
+          emoji,
+          style: TextStyle(fontSize: isSelected ? 17 : 15),
+        ),
+      ),
+    );
+  }
+}
