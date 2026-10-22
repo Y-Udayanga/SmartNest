@@ -115,8 +115,13 @@ class TodaySnapshotCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${child.className} • ${child.nurseryName}',
-                      style: AppTextStyles.caption(),
+                      '${child.age} yrs • ${child.className} • Teacher: ${child.teacherName}',
+                      style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      child.nurseryName,
+                      style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(fontSize: 12),
                     ),
                   ],
                 ),

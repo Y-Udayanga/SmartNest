@@ -18,119 +18,136 @@ class LiveActivityTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      children: activities.take(3).map((activity) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: CustomCard(
-            padding: const EdgeInsets.all(16),
-            onTap: () => _showActivityDetailSheet(context, activity),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Time & Icon column
-                Column(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: _getCategoryColor(activity.category).withValues(alpha: 0.18),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        _getCategoryIcon(activity.category),
-                        color: _getCategoryColor(activity.category),
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      activity.time,
-                      style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
-                      ).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 14),
-                // Activity details
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ...activities.map((activity) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: CustomCard(
+              padding: const EdgeInsets.all(16),
+              onTap: () => _showActivityDetailSheet(context, activity),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Time & Icon column
+                  Column(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              activity.title,
-                              style: AppTextStyles.cardTitle(
-                                color: AppColors.primaryText,
-                              ).copyWith(fontSize: 15.5),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          StatusPill(
-                            label: '${activity.durationMinutes}m',
-                            backgroundColor: AppColors.skyBlueLight,
-                            textColor: AppColors.skyBlueDark,
-                            fontSize: 10.5,
-                          ),
-                        ],
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: _getCategoryColor(activity.category).withValues(alpha: 0.18),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _getCategoryIcon(activity.category),
+                          color: _getCategoryColor(activity.category),
+                          size: 22,
+                        ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
-                        activity.description,
-                        style: AppTextStyles.body(
+                        activity.time,
+                        style: AppTextStyles.caption(
                           color: AppColors.textSecondary,
-                        ).copyWith(fontSize: 13),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppColors.softYellow.withValues(alpha: 0.4),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.mood_rounded, size: 12, color: AppColors.yellowDark),
-                                const SizedBox(width: 4),
-                                Text(
-                                  activity.mood,
-                                  style: AppTextStyles.caption(
-                                    color: AppColors.yellowDark,
-                                  ).copyWith(fontSize: 11, fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            'Details',
-                            style: AppTextStyles.dashboardLabel(
-                              color: AppColors.skyBlueDark,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                          const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppColors.skyBlueDark),
-                        ],
+                        ).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(width: 14),
+                  // Activity details
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                activity.title,
+                                style: AppTextStyles.cardTitle(
+                                  color: AppColors.primaryText,
+                                ).copyWith(fontSize: 15.5),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            StatusPill(
+                              label: '${activity.durationMinutes}m',
+                              backgroundColor: AppColors.skyBlueLight,
+                              textColor: AppColors.skyBlueDark,
+                              fontSize: 10.5,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          activity.description,
+                          style: AppTextStyles.body(
+                            color: AppColors.textSecondary,
+                          ).copyWith(fontSize: 13),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AppColors.softYellow.withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.mood_rounded, size: 12, color: AppColors.yellowDark),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    activity.mood,
+                                    style: AppTextStyles.caption(
+                                      color: AppColors.yellowDark,
+                                    ).copyWith(fontSize: 11, fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              'Details',
+                              style: AppTextStyles.dashboardLabel(
+                                color: AppColors.skyBlueDark,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppColors.skyBlueDark),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+        const SizedBox(height: 4),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: onViewAll,
+            icon: const Icon(Icons.history_edu_rounded, size: 18),
+            label: const Text('View All Activities & Observations'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.skyBlueDark,
+              side: const BorderSide(color: AppColors.skyBlueDark, width: 1.2),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
           ),
-        );
-      }).toList(),
+        ),
+      ],
     );
   }
 

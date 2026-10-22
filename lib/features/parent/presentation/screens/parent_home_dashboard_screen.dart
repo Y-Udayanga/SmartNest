@@ -3,7 +3,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../widgets/welcome_header.dart';
 import '../widgets/today_snapshot_card.dart';
+import '../widgets/today_overview_section.dart';
 import '../widgets/quick_access_grid.dart';
 import '../widgets/ai_insight_card.dart';
 import '../widgets/live_activity_timeline.dart';
@@ -15,6 +17,8 @@ import 'meals_nutrition_overview_screen.dart';
 import 'parent_home_activity_suggestions_screen.dart';
 import 'parent_events_calendar_screen.dart';
 import 'parent_fees_payment_screen.dart';
+import 'parent_child_summary_screen.dart';
+import 'parent_profile_screen.dart';
 
 class ParentHomeDashboardScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -43,6 +47,87 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
     final topInsight = repo.aiInsights.first;
     final events = repo.upcomingEvents;
 
+    // 4 Overview Cards for Section C
+    final todayOverviewCards = [
+      OverviewCardData(
+        title: 'Attendance',
+        summary: 'Present • In at 8:15 AM (36.6°C)',
+        actionLabel: 'Log',
+        icon: Icons.how_to_reg_rounded,
+        iconColor: AppColors.mintGreenDark,
+        iconBgColor: AppColors.mintGreenLight,
+        cardBorderColor: AppColors.secondaryMintGreen,
+        onAction: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ChildAttendanceHistoryScreen(showAppBarBackButton: true),
+            ),
+          );
+        },
+      ),
+      OverviewCardData(
+        title: "Today's Meals",
+        summary: 'Lunch 100% finished • 710ml water',
+        actionLabel: 'Menu',
+        icon: Icons.restaurant_rounded,
+        iconColor: AppColors.yellowDark,
+        iconBgColor: AppColors.yellowLight,
+        cardBorderColor: AppColors.softYellow,
+        onAction: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const MealsNutritionOverviewScreen(showAppBarBackButton: true),
+            ),
+          );
+        },
+      ),
+      OverviewCardData(
+        title: 'Activities',
+        summary: '5 sessions • Next: Afternoon Rest',
+        actionLabel: 'Timeline',
+        icon: Icons.palette_rounded,
+        iconColor: AppColors.skyBlueDark,
+        iconBgColor: AppColors.skyBlueLight,
+        cardBorderColor: AppColors.primarySkyBlue,
+        onAction: () {
+          if (widget.onNavigateTab != null) {
+            widget.onNavigateTab!(1);
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ChildDailyActivityScreen(showAppBarBackButton: true),
+              ),
+            );
+          }
+        },
+      ),
+      OverviewCardData(
+        title: 'Preschool Events',
+        summary: 'Spring Garden Day • In 2 days',
+        actionLabel: 'Calendar',
+        icon: Icons.event_note_rounded,
+        iconColor: AppColors.lavenderDark,
+        iconBgColor: AppColors.lavenderLight,
+        cardBorderColor: AppColors.lavender,
+        onAction: () {
+          if (widget.onNavigateTab != null) {
+            widget.onNavigateTab!(2);
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ParentEventsCalendarScreen(showAppBarBackButton: true),
+              ),
+            );
+          }
+        },
+      ),
+    ];
+
+    // 7 Quick Action Items for Section E
     final quickAccessItems = [
       QuickAccessItem(
         title: 'Daily Activities',
@@ -54,11 +139,13 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
         iconBgColor: AppColors.skyBlueLight,
         onTap: () {
           if (widget.onNavigateTab != null) {
-            widget.onNavigateTab!(1); // Go to Activities tab in bottom nav
+            widget.onNavigateTab!(1);
           } else {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const ChildDailyActivityScreen(showAppBarBackButton: true)),
+              MaterialPageRoute(
+                builder: (_) => const ChildDailyActivityScreen(showAppBarBackButton: true),
+              ),
             );
           }
         },
@@ -74,7 +161,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const ChildAttendanceHistoryScreen(showAppBarBackButton: true)),
+            MaterialPageRoute(
+              builder: (_) => const ChildAttendanceHistoryScreen(showAppBarBackButton: true),
+            ),
           );
         },
       ),
@@ -89,7 +178,26 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const MealsNutritionOverviewScreen(showAppBarBackButton: true)),
+            MaterialPageRoute(
+              builder: (_) => const MealsNutritionOverviewScreen(showAppBarBackButton: true),
+            ),
+          );
+        },
+      ),
+      QuickAccessItem(
+        title: 'Home Play',
+        badgeText: 'AI 3',
+        badgeColor: AppColors.lavenderDark,
+        badgeTextColor: Colors.white,
+        icon: Icons.auto_awesome_outlined,
+        iconColor: AppColors.lavenderDark,
+        iconBgColor: AppColors.lavenderLight,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ParentHomeActivitySuggestionsScreen(showAppBarBackButton: true),
+            ),
           );
         },
       ),
@@ -103,11 +211,13 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
         iconBgColor: AppColors.lavenderLight,
         onTap: () {
           if (widget.onNavigateTab != null) {
-            widget.onNavigateTab!(2); // Go to Calendar tab in bottom nav
+            widget.onNavigateTab!(2);
           } else {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const ParentEventsCalendarScreen(showAppBarBackButton: true)),
+              MaterialPageRoute(
+                builder: (_) => const ParentEventsCalendarScreen(showAppBarBackButton: true),
+              ),
             );
           }
         },
@@ -123,23 +233,31 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const ParentFeesPaymentScreen(showAppBarBackButton: true)),
+            MaterialPageRoute(
+              builder: (_) => const ParentFeesPaymentScreen(showAppBarBackButton: true),
+            ),
           );
         },
       ),
       QuickAccessItem(
-        title: 'Home Play',
-        badgeText: 'AI 3',
-        badgeColor: AppColors.lavenderDark,
+        title: 'Child Summary',
+        badgeText: 'Report',
+        badgeColor: AppColors.skyBlueDark,
         badgeTextColor: Colors.white,
-        icon: Icons.auto_awesome_outlined,
-        iconColor: AppColors.lavenderDark,
-        iconBgColor: AppColors.lavenderLight,
+        icon: Icons.assessment_outlined,
+        iconColor: AppColors.skyBlueDark,
+        iconBgColor: AppColors.skyBlueLight,
         onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ParentHomeActivitySuggestionsScreen(showAppBarBackButton: true)),
-          );
+          if (widget.onNavigateTab != null) {
+            widget.onNavigateTab!(3);
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ParentChildSummaryScreen(showAppBarBackButton: true),
+              ),
+            );
+          }
         },
       ),
     ];
@@ -159,97 +277,26 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top App Bar / Welcoming Header
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Good Morning ☀️',
-                                style: AppTextStyles.caption(
-                                  color: AppColors.textSecondary,
-                                ).copyWith(fontWeight: FontWeight.w600),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primarySkyBlue.withValues(alpha: 0.35),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  'SmartNest',
-                                  style: AppTextStyles.badge(
-                                    color: AppColors.skyBlueDark,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Mr. & Mrs. Perera',
-                            style: AppTextStyles.screenTitle().copyWith(fontSize: 24),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Notification Bell with badge
-                    InkWell(
-                      onTap: _showNotificationsSheet,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.cardBorder),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x0A273449),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            const Icon(
-                              Icons.notifications_none_rounded,
-                              size: 24,
-                              color: AppColors.primaryText,
-                            ),
-                            if (_unreadNotifications > 0)
-                              Positioned(
-                                top: -2,
-                                right: -2,
-                                child: Container(
-                                  width: 9,
-                                  height: 9,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.error,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                // A. Welcome Header with animated preschool illustration background
+                WelcomeHeader(
+                  childName: currentChild.name,
+                  unreadCount: _unreadNotifications,
+                  onNotificationTap: _showNotificationsSheet,
+                  onProfileTap: () {
+                    if (widget.onNavigateTab != null) {
+                      widget.onNavigateTab!(4);
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ParentProfileScreen()),
+                      );
+                    }
+                  },
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
-                // Hero Today's Snapshot Card
+                // B. Child Profile Card with interactive switcher
                 TodaySnapshotCard(
                   child: currentChild,
                   onChildChanged: _refreshDashboard,
@@ -257,10 +304,22 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
 
                 const SizedBox(height: 24),
 
-                // Quick Access Shortcuts Grid
+                // C. Today's Overview (Attendance, Meals, Activities, Events)
                 SectionHeader(
-                  title: 'Quick Access',
-                  subtitle: 'Explore daily preschool logs & services',
+                  title: 'Today’s Overview',
+                  subtitle: 'Real-time summary of ${currentChild.name}’s preschool day',
+                  icon: Icons.dashboard_customize_rounded,
+                  iconColor: AppColors.skyBlueDark,
+                ),
+                const SizedBox(height: 10),
+                TodayOverviewSection(cards: todayOverviewCards),
+
+                const SizedBox(height: 24),
+
+                // E. Quick Actions Grid (7 direct parent actions)
+                SectionHeader(
+                  title: 'Quick Actions',
+                  subtitle: 'Shortcuts to all parent modules and records',
                   icon: Icons.grid_view_rounded,
                 ),
                 const SizedBox(height: 10),
@@ -268,10 +327,10 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
 
                 const SizedBox(height: 24),
 
-                // AI Simulated Insight Card
+                // G. SmartNest AI Insight Preview
                 SectionHeader(
-                  title: 'Smart Learning Insights',
-                  subtitle: 'Simulated AI observations tailored for ${currentChild.name}',
+                  title: 'SmartNest AI Insight',
+                  subtitle: 'Simulated developmental observation & home tip',
                   icon: Icons.auto_awesome_rounded,
                   iconColor: AppColors.lavenderDark,
                 ),
@@ -288,10 +347,10 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
 
                 const SizedBox(height: 24),
 
-                // Teacher Note for Today
+                // F. Teacher Updates
                 SectionHeader(
-                  title: 'Note from ${currentChild.teacherName}',
-                  subtitle: 'Daily communication from Little Explorers room',
+                  title: 'Teacher Update',
+                  subtitle: 'Daily communication from ${currentChild.className}',
                   icon: Icons.chat_bubble_outline_rounded,
                   iconColor: AppColors.peachDark,
                 ),
@@ -304,11 +363,11 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
 
                 const SizedBox(height: 24),
 
-                // Live Classroom Activities
+                // D. Today's Activity Preview Timeline
                 SectionHeader(
-                  title: 'Today’s Activities',
-                  subtitle: '${activities.length} sessions logged today',
-                  actionText: 'View All',
+                  title: 'Today’s Activity Timeline',
+                  subtitle: '${activities.length} planned preschool sessions today',
+                  actionText: 'View All Activities',
                   icon: Icons.timeline_rounded,
                   onActionTap: () {
                     if (widget.onNavigateTab != null) {
@@ -364,7 +423,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                   },
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
               ],
             ),
           ),
@@ -432,7 +491,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
               iconColor: AppColors.skyBlueDark,
               iconBg: AppColors.skyBlueLight,
               title: 'Activity Photos Uploaded',
-              message: 'Ms. Nethmi added 4 new pictures to "Sensory Finger Painting".',
+              message: 'Ms. Nethmi added 4 new pictures to "Creative Painting Workshop".',
               time: '3 hours ago',
             ),
             const SizedBox(height: 12),
@@ -441,7 +500,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
               iconColor: AppColors.yellowDark,
               iconBg: AppColors.yellowLight,
               title: 'Lunch Completed',
-              message: 'Amaya enjoyed steamed jasmine rice & pumpkin dhal (100% finished).',
+              message: 'Amaya enjoyed steamed organic lunch & fruit wedges (100% finished).',
               time: '12:30 PM',
             ),
             const SizedBox(height: 20),

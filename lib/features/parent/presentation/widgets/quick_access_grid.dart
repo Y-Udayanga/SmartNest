@@ -36,15 +36,18 @@ class QuickAccessGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth > 380 ? 4 : 3;
+        final aspectRatio = crossAxisCount == 4 ? 0.84 : 0.95;
+
         return GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           shrinkWrap: true,
           itemCount: items.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.95,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: aspectRatio,
           ),
           itemBuilder: (context, index) {
             final item = items[index];
@@ -52,7 +55,7 @@ class QuickAccessGrid extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               onTap: item.onTap,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -76,8 +79,8 @@ class QuickAccessGrid extends StatelessWidget {
                       clipBehavior: Clip.none,
                       children: [
                         Container(
-                          width: 46,
-                          height: 46,
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: item.iconBgColor,
                             shape: BoxShape.circle,
@@ -85,7 +88,7 @@ class QuickAccessGrid extends StatelessWidget {
                           child: Icon(
                             item.icon,
                             color: item.iconColor,
-                            size: 22,
+                            size: 21,
                           ),
                         ),
                         if (item.badgeText.isNotEmpty)
@@ -93,7 +96,7 @@ class QuickAccessGrid extends StatelessWidget {
                             top: -4,
                             right: -6,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                               decoration: BoxDecoration(
                                 color: item.badgeColor,
                                 borderRadius: BorderRadius.circular(10),
@@ -103,7 +106,7 @@ class QuickAccessGrid extends StatelessWidget {
                                 item.badgeText,
                                 style: AppTextStyles.dashboardLabel(
                                   color: item.badgeTextColor,
-                                  fontSize: 9.5,
+                                  fontSize: 9,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -111,13 +114,13 @@ class QuickAccessGrid extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       item.title,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.dashboardLabel(
                         color: AppColors.primaryText,
-                        fontSize: 12.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),
                       maxLines: 2,
