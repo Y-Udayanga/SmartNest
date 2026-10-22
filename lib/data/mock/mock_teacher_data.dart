@@ -1,0 +1,925 @@
+import 'package:flutter/material.dart';
+import '../models/child_model.dart';
+import '../models/attendance_model.dart';
+import '../models/teacher_model.dart';
+import '../models/classroom_model.dart';
+import '../models/teacher_task_model.dart';
+import '../models/classroom_schedule_model.dart';
+import '../models/child_observation_model.dart';
+import '../models/lesson_plan_model.dart';
+import '../models/teacher_monthly_report_model.dart';
+import '../../core/theme/app_colors.dart';
+
+class TeacherNotificationItem {
+  final String id;
+  final String title;
+  final String message;
+  final String time;
+  final IconData icon;
+  final Color iconColor;
+  bool isRead;
+
+  TeacherNotificationItem({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.time,
+    required this.icon,
+    required this.iconColor,
+    this.isRead = false,
+  });
+}
+
+class MockTeacherRepository extends ChangeNotifier {
+  static final MockTeacherRepository instance = MockTeacherRepository._internal();
+  MockTeacherRepository._internal() {
+    _initializeAttendance();
+  }
+
+  // Teacher Profile
+  final TeacherModel teacher = const TeacherModel(
+    id: 'teacher_1',
+    name: 'Nethmi Perera',
+    title: 'Ms. Nethmi Perera',
+    nurseryName: 'SmartNest Preschool',
+    primaryClassId: 'class_1',
+    primaryClassName: 'Little Explorers',
+    assignedClassIds: ['class_1', 'class_2'],
+    avatarEmoji: '👩‍🏫',
+    email: 'nethmi.perera@smartnest.lk',
+    phone: '+94 71 889 2341',
+    bio: 'Lead Teacher for Little Explorers. Certified in Early Childhood Montessori & Reggio Emilia approaches.',
+    yearsOfExperience: 6,
+  );
+
+  // Available Classrooms
+  final List<ClassroomModel> classrooms = const [
+    ClassroomModel(
+      id: 'class_1',
+      name: 'Little Explorers',
+      ageGroup: '3 - 4 Years',
+      roomNumber: 'Room 102',
+      totalCapacity: 25,
+      leadTeacherId: 'teacher_1',
+      leadTeacherName: 'Ms. Nethmi Perera',
+      assistantTeacherName: 'Ms. Kavindi Silva',
+      emoji: '🌱',
+      description: 'Hands-on sensory development, early phonics, and cooperative social play.',
+    ),
+    ClassroomModel(
+      id: 'class_2',
+      name: 'Tiny Sprouts',
+      ageGroup: '2 - 3 Years',
+      roomNumber: 'Room 101',
+      totalCapacity: 16,
+      leadTeacherId: 'teacher_2',
+      leadTeacherName: 'Ms. Sarah Fernando',
+      assistantTeacherName: 'Ms. Dilani Senanayake',
+      emoji: '🌿',
+      description: 'Gentle sensory exploration, motor milestones, and emotional grounding.',
+    ),
+    ClassroomModel(
+      id: 'class_3',
+      name: 'Sunshine Room',
+      ageGroup: '4 - 5 Years',
+      roomNumber: 'Room 103',
+      totalCapacity: 20,
+      leadTeacherId: 'teacher_3',
+      leadTeacherName: 'Mr. Roshan Wickrama',
+      assistantTeacherName: 'Ms. Anoma Rathnayake',
+      emoji: '☀️',
+      description: 'School readiness, foundational numeracy, and expressive project arts.',
+    ),
+  ];
+
+  late String selectedClassId = classrooms.first.id;
+
+  ClassroomModel get currentClassroom =>
+      classrooms.firstWhere((c) => c.id == selectedClassId, orElse: () => classrooms.first);
+
+  void selectClassroom(String classId) {
+    if (selectedClassId != classId) {
+      selectedClassId = classId;
+      _initializeAttendance();
+      notifyListeners();
+    }
+  }
+
+  // 24 Students in Little Explorers (reusing ChildModel)
+  final List<ChildModel> allStudents = const [
+    // Little Explorers (24 students)
+    ChildModel(
+      id: 'child_1',
+      name: 'Amaya Perera',
+      age: 4,
+      birthDate: 'May 14, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'A+',
+      allergies: ['Peanut sensitivity (mild)'],
+      emergencyContact: '+94 77 123 4567',
+      parentName: 'Mr. & Mrs. Perera',
+    ),
+    ChildModel(
+      id: 'child_3',
+      name: 'Liam Fernando',
+      age: 4,
+      birthDate: 'August 12, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'B+',
+      allergies: ['None'],
+      emergencyContact: '+94 77 234 5678',
+      parentName: 'Dr. Fernando',
+    ),
+    ChildModel(
+      id: 'child_4',
+      name: 'Chloe De Silva',
+      age: 3,
+      birthDate: 'November 3, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'O+',
+      allergies: ['Dairy intolerance'],
+      emergencyContact: '+94 77 345 6789',
+      parentName: 'Mrs. De Silva',
+    ),
+    ChildModel(
+      id: 'child_5',
+      name: 'Ethan Jayawardena',
+      age: 4,
+      birthDate: 'January 28, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'AB+',
+      allergies: ['None'],
+      emergencyContact: '+94 77 456 7890',
+      parentName: 'Mr. Jayawardena',
+    ),
+    ChildModel(
+      id: 'child_6',
+      name: 'Sophia Wijesinghe',
+      age: 4,
+      birthDate: 'February 19, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'A+',
+      allergies: ['None'],
+      emergencyContact: '+94 77 567 8901',
+      parentName: 'Mrs. Wijesinghe',
+    ),
+    ChildModel(
+      id: 'child_7',
+      name: 'Noah Senanayake',
+      age: 3,
+      birthDate: 'October 15, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'O-',
+      allergies: ['Pollen asthma'],
+      emergencyContact: '+94 77 678 9012',
+      parentName: 'Mr. Senanayake',
+    ),
+    ChildModel(
+      id: 'child_8',
+      name: 'Mia Wickramasinghe',
+      age: 4,
+      birthDate: 'April 2, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'B-',
+      allergies: ['None'],
+      emergencyContact: '+94 77 789 0123',
+      parentName: 'Mr. & Mrs. Wickramasinghe',
+    ),
+    ChildModel(
+      id: 'child_9',
+      name: 'Lucas Gunasekara',
+      age: 3,
+      birthDate: 'December 9, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'A+',
+      allergies: ['None'],
+      emergencyContact: '+94 77 890 1234',
+      parentName: 'Mrs. Gunasekara',
+    ),
+    ChildModel(
+      id: 'child_10',
+      name: 'Ava Mendis',
+      age: 4,
+      birthDate: 'March 11, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'O+',
+      allergies: ['Egg allergy'],
+      emergencyContact: '+94 77 901 2345',
+      parentName: 'Mr. Mendis',
+    ),
+    ChildModel(
+      id: 'child_11',
+      name: 'Oliver Bandara',
+      age: 4,
+      birthDate: 'July 5, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'B+',
+      allergies: ['None'],
+      emergencyContact: '+94 76 112 2334',
+      parentName: 'Dr. Bandara',
+    ),
+    ChildModel(
+      id: 'child_12',
+      name: 'Emma Ratnayake',
+      age: 3,
+      birthDate: 'September 22, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'A+',
+      allergies: ['None'],
+      emergencyContact: '+94 76 223 3445',
+      parentName: 'Mrs. Ratnayake',
+    ),
+    ChildModel(
+      id: 'child_13',
+      name: 'Benjamin Peiris',
+      age: 4,
+      birthDate: 'June 30, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'O+',
+      allergies: ['None'],
+      emergencyContact: '+94 76 334 4556',
+      parentName: 'Mr. Peiris',
+    ),
+    ChildModel(
+      id: 'child_14',
+      name: 'Isabella Karunaratne',
+      age: 4,
+      birthDate: 'May 19, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'AB+',
+      allergies: ['None'],
+      emergencyContact: '+94 76 445 5667',
+      parentName: 'Mr. Karunaratne',
+    ),
+    ChildModel(
+      id: 'child_15',
+      name: 'Mason Dias',
+      age: 3,
+      birthDate: 'November 14, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'B+',
+      allergies: ['None'],
+      emergencyContact: '+94 76 556 6778',
+      parentName: 'Mrs. Dias',
+    ),
+    ChildModel(
+      id: 'child_16',
+      name: 'Harper Jayasuriya',
+      age: 4,
+      birthDate: 'January 10, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'A-',
+      allergies: ['None'],
+      emergencyContact: '+94 76 667 7889',
+      parentName: 'Mr. Jayasuriya',
+    ),
+    ChildModel(
+      id: 'child_17',
+      name: 'Elijah Cooray',
+      age: 4,
+      birthDate: 'August 24, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'O+',
+      allergies: ['None'],
+      emergencyContact: '+94 76 778 8990',
+      parentName: 'Dr. Cooray',
+    ),
+    ChildModel(
+      id: 'child_18',
+      name: 'Evelyn Alwis',
+      age: 3,
+      birthDate: 'December 3, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'B+',
+      allergies: ['None'],
+      emergencyContact: '+94 76 889 9001',
+      parentName: 'Mrs. Alwis',
+    ),
+    ChildModel(
+      id: 'child_19',
+      name: 'James Abeysekera',
+      age: 4,
+      birthDate: 'February 8, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'A+',
+      allergies: ['None'],
+      emergencyContact: '+94 71 123 4455',
+      parentName: 'Mr. Abeysekera',
+    ),
+    ChildModel(
+      id: 'child_20',
+      name: 'Charlotte Rodrigo',
+      age: 4,
+      birthDate: 'March 27, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'O+',
+      allergies: ['None'],
+      emergencyContact: '+94 71 234 5566',
+      parentName: 'Mrs. Rodrigo',
+    ),
+    ChildModel(
+      id: 'child_21',
+      name: 'Alexander Dissanayake',
+      age: 4,
+      birthDate: 'June 17, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'AB-',
+      allergies: ['None'],
+      emergencyContact: '+94 71 345 6677',
+      parentName: 'Mr. Dissanayake',
+    ),
+    ChildModel(
+      id: 'child_22',
+      name: 'Amelia Samaraweera',
+      age: 3,
+      birthDate: 'November 29, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'B+',
+      allergies: ['None'],
+      emergencyContact: '+94 71 456 7788',
+      parentName: 'Mrs. Samaraweera',
+    ),
+    ChildModel(
+      id: 'child_23',
+      name: 'Henry Fonseka',
+      age: 4,
+      birthDate: 'April 18, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'O+',
+      allergies: ['None'],
+      emergencyContact: '+94 71 567 8899',
+      parentName: 'Mr. Fonseka',
+    ),
+    ChildModel(
+      id: 'child_24',
+      name: 'Ella Weerasinghe',
+      age: 3,
+      birthDate: 'September 1, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'A+',
+      allergies: ['None'],
+      emergencyContact: '+94 71 678 9900',
+      parentName: 'Mrs. Weerasinghe',
+    ),
+    ChildModel(
+      id: 'child_25',
+      name: 'Daniel Pathirana',
+      age: 4,
+      birthDate: 'July 14, 2022',
+      className: 'Little Explorers',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'B-',
+      allergies: ['None'],
+      emergencyContact: '+94 71 789 0011',
+      parentName: 'Mr. Pathirana',
+    ),
+
+    // Tiny Sprouts (Sample)
+    ChildModel(
+      id: 'child_2',
+      name: 'Kael Perera',
+      age: 2,
+      birthDate: 'November 20, 2023',
+      className: 'Tiny Sprouts',
+      teacherName: 'Ms. Sarah',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'O+',
+      allergies: ['None'],
+      emergencyContact: '+94 77 123 4567',
+      parentName: 'Mr. & Mrs. Perera',
+    ),
+  ];
+
+  List<ChildModel> get currentStudents =>
+      allStudents.where((s) => s.className == currentClassroom.name).toList();
+
+  // Today's Attendance State: Map<studentId, AttendanceRecord>
+  final Map<String, AttendanceRecord> _todayAttendance = {};
+
+  void _initializeAttendance() {
+    _todayAttendance.clear();
+    final students = currentStudents;
+    final now = DateTime.now();
+
+    for (int i = 0; i < students.length; i++) {
+      final s = students[i];
+      AttendanceStatus status;
+      String? checkInTime;
+      double? temp;
+      String? checkedInBy;
+      String? absenceReason;
+      String? teacherNote;
+
+      if (i == 1) {
+        // Liam Fernando: Absent (flu)
+        status = AttendanceStatus.absent;
+        absenceReason = 'Mild viral fever (notified by parent)';
+        teacherNote = 'Mom called at 7:45 AM. Resting at home.';
+      } else if (i == 2) {
+        // Chloe De Silva: Absent (travel)
+        status = AttendanceStatus.absent;
+        absenceReason = 'Family travel to Kandy';
+        teacherNote = 'Planned leave until Friday.';
+      } else if (i == 3) {
+        // Ethan Jayawardena: Late
+        status = AttendanceStatus.lateArrival;
+        checkInTime = '9:10 AM';
+        temp = 36.7;
+        checkedInBy = 'Ms. Nethmi';
+        teacherNote = 'Heavy traffic delay on Galle Road.';
+      } else {
+        // Present (21 students)
+        status = AttendanceStatus.present;
+        final hour = 8;
+        final min = 10 + (i % 25);
+        checkInTime = '$hour:${min.toString().padLeft(2, '0')} AM';
+        temp = 36.4 + ((i % 4) * 0.1);
+        checkedInBy = 'Ms. Nethmi';
+        teacherNote = (i == 0)
+            ? 'Amaya entered happily carrying her storybook.'
+            : 'Arrived energetic and greeted teachers.';
+      }
+
+      _todayAttendance[s.id] = AttendanceRecord(
+        id: 'att_today_${s.id}',
+        childId: s.id,
+        date: now,
+        status: status,
+        checkInTime: checkInTime,
+        morningTemperatureCelsius: temp,
+        checkedInBy: checkedInBy,
+        absenceReason: absenceReason,
+        teacherNote: teacherNote,
+      );
+    }
+  }
+
+  // Attendance metrics
+  int get totalStudentsCount => currentStudents.length;
+
+  int get presentCount => _todayAttendance.values
+      .where((a) => a.status == AttendanceStatus.present)
+      .length;
+
+  int get absentCount => _todayAttendance.values
+      .where((a) => a.status == AttendanceStatus.absent)
+      .length;
+
+  int get lateCount => _todayAttendance.values
+      .where((a) => a.status == AttendanceStatus.lateArrival)
+      .length;
+
+  int get unmarkedCount => _todayAttendance.values
+      .where((a) => a.status == AttendanceStatus.unmarked)
+      .length;
+
+  double get attendancePercentage {
+    if (totalStudentsCount == 0) return 0;
+    // Present + Late count towards attended
+    final attended = presentCount + lateCount;
+    return (attended / totalStudentsCount) * 100.0;
+  }
+
+  AttendanceRecord? getStudentAttendance(String studentId) {
+    return _todayAttendance[studentId];
+  }
+
+  void updateStudentAttendance(
+    String studentId,
+    AttendanceStatus status, {
+    String? checkInTime,
+    double? temp,
+    String? teacherNote,
+    String? reason,
+  }) {
+    final existing = _todayAttendance[studentId];
+    if (existing != null) {
+      _todayAttendance[studentId] = existing.copyWith(
+        status: status,
+        checkInTime: checkInTime ?? (status == AttendanceStatus.present ? '8:20 AM' : null),
+        morningTemperatureCelsius: temp ?? (status == AttendanceStatus.present ? 36.5 : null),
+        teacherNote: teacherNote,
+        absenceReason: reason,
+        checkedInBy: teacher.title,
+      );
+    } else {
+      _todayAttendance[studentId] = AttendanceRecord(
+        id: 'att_today_$studentId',
+        childId: studentId,
+        date: DateTime.now(),
+        status: status,
+        checkInTime: checkInTime,
+        morningTemperatureCelsius: temp,
+        teacherNote: teacherNote,
+        absenceReason: reason,
+        checkedInBy: teacher.title,
+      );
+    }
+    notifyListeners();
+  }
+
+  void markAllPresent() {
+    for (final s in currentStudents) {
+      final existing = _todayAttendance[s.id];
+      if (existing == null || existing.status == AttendanceStatus.unmarked || existing.status == AttendanceStatus.absent) {
+        _todayAttendance[s.id] = AttendanceRecord(
+          id: 'att_today_${s.id}',
+          childId: s.id,
+          date: DateTime.now(),
+          status: AttendanceStatus.present,
+          checkInTime: '8:25 AM',
+          morningTemperatureCelsius: 36.5,
+          checkedInBy: teacher.title,
+          teacherNote: 'Marked present via batch action.',
+        );
+      }
+    }
+    notifyListeners();
+  }
+
+  // Today's Class Schedule
+  final List<ClassroomScheduleModel> todaySchedule = [
+    const ClassroomScheduleModel(
+      id: 'sch_1',
+      title: 'Morning Circle',
+      timeRange: '8:30 AM – 9:00 AM',
+      category: 'Social & Welcome',
+      status: ScheduleStatus.completed,
+      location: 'Circle Carpet Area',
+      description: 'Morning greeting song, emotional weather check-in, and welcome circle.',
+      icon: Icons.wb_sunny_rounded,
+      illustrationEmoji: '☀️',
+      categoryColor: Color(0xFF2B8C52),
+    ),
+    const ClassroomScheduleModel(
+      id: 'sch_2',
+      title: 'Alphabet Learning',
+      timeRange: '9:00 AM – 9:45 AM',
+      category: 'Early Literacy',
+      status: ScheduleStatus.completed,
+      location: 'Phonics Activity Corner',
+      description: 'Interactive letter tracing cards and phonics sound-matching game.',
+      icon: Icons.spellcheck_rounded,
+      illustrationEmoji: '🔤',
+      categoryColor: Color(0xFF2B7EC9),
+    ),
+    const ClassroomScheduleModel(
+      id: 'sch_3',
+      title: 'Snack Break',
+      timeRange: '9:45 AM – 10:15 AM',
+      category: 'Nutrition & Hygiene',
+      status: ScheduleStatus.completed,
+      location: 'Dining Hall',
+      description: 'Hand washing routine, fruit slices, and fresh warm milk.',
+      icon: Icons.lunch_dining_rounded,
+      illustrationEmoji: '🍎',
+      categoryColor: Color(0xFFD96B43),
+    ),
+    const ClassroomScheduleModel(
+      id: 'sch_4',
+      title: 'Outdoor Play',
+      timeRange: '10:15 AM – 11:00 AM',
+      category: 'Gross Motor Skills',
+      status: ScheduleStatus.inProgress,
+      location: 'Garden Lawn Playground',
+      description: 'Wooden balance beams, sensory sandbox, and group tricycle relay.',
+      icon: Icons.park_rounded,
+      illustrationEmoji: '🏃',
+      categoryColor: Color(0xFF6B48B8),
+    ),
+    const ClassroomScheduleModel(
+      id: 'sch_5',
+      title: 'Creative Arts',
+      timeRange: '11:00 AM – 11:45 AM',
+      category: 'Artistic Expression',
+      status: ScheduleStatus.upcoming,
+      location: 'Art Easel Tables',
+      description: 'Leaf stamping, color blending with water-based pastels, and finger painting.',
+      icon: Icons.palette_rounded,
+      illustrationEmoji: '🎨',
+      categoryColor: Color(0xFFC78C1E),
+    ),
+    const ClassroomScheduleModel(
+      id: 'sch_6',
+      title: 'Story Time',
+      timeRange: '11:45 AM – 12:30 PM',
+      category: 'Language & Reflection',
+      status: ScheduleStatus.upcoming,
+      location: 'Cozy Reading Nook',
+      description: 'Reading "The Very Hungry Caterpillar" with dramatic puppets & Q&A.',
+      icon: Icons.auto_stories_rounded,
+      illustrationEmoji: '📖',
+      categoryColor: Color(0xFF2B7EC9),
+    ),
+  ];
+
+  // Pending Teacher Tasks
+  final List<TeacherTaskModel> tasks = [
+    const TeacherTaskModel(
+      id: 'task_1',
+      title: 'Complete Morning Attendance',
+      subtitle: '21 present, 2 absent, 1 late recorded',
+      category: 'Attendance',
+      dueTime: '9:00 AM',
+      isCompleted: true,
+      priority: TaskPriority.high,
+      actionLabel: 'Review Register',
+      targetRoute: 'attendance',
+      icon: Icons.how_to_reg_rounded,
+    ),
+    const TeacherTaskModel(
+      id: 'task_2',
+      title: 'Record Daily Activity Highlights',
+      subtitle: 'Log outdoor play balance milestone & photos',
+      category: 'Daily Log',
+      dueTime: '11:30 AM',
+      isCompleted: false,
+      priority: TaskPriority.medium,
+      actionLabel: 'Record Activity',
+      targetRoute: 'activity',
+      icon: Icons.add_circle_outline_rounded,
+    ),
+    const TeacherTaskModel(
+      id: 'task_3',
+      title: 'Add Child Observations (3 Students)',
+      subtitle: 'Amaya, Noah, & Ethan need monthly milestones',
+      category: 'Development',
+      dueTime: '2:00 PM',
+      isCompleted: false,
+      priority: TaskPriority.medium,
+      actionLabel: 'New Observation',
+      targetRoute: 'observation',
+      icon: Icons.visibility_rounded,
+    ),
+    const TeacherTaskModel(
+      id: 'task_4',
+      title: 'Review Next Week\'s Lesson Plan',
+      subtitle: 'Theme: "Ocean Creatures & Water Exploration"',
+      category: 'Curriculum',
+      dueTime: '4:00 PM',
+      isCompleted: false,
+      priority: TaskPriority.normal,
+      actionLabel: 'Review Plans',
+      targetRoute: 'plans',
+      icon: Icons.menu_book_rounded,
+    ),
+  ];
+
+  void toggleTask(String taskId) {
+    final index = tasks.indexWhere((t) => t.id == taskId);
+    if (index != -1) {
+      tasks[index] = tasks[index].copyWith(isCompleted: !tasks[index].isCompleted);
+      notifyListeners();
+    }
+  }
+
+  int get pendingTasksCount => tasks.where((t) => !t.isCompleted).length;
+
+  // AI-Inspired Demonstration Suggestions
+  String currentTeachingInsight =
+      'Your class has enjoyed creative activities this week. Consider including a group art activity in your next lesson to encourage teamwork and color discovery.';
+
+  void updateTeachingInsight(String newInsight) {
+    currentTeachingInsight = newInsight;
+    notifyListeners();
+  }
+
+  // Child Observations
+  final List<ChildObservationModel> observations = [
+    ChildObservationModel(
+      id: 'obs_1',
+      studentId: 'child_1',
+      studentName: 'Amaya Perera',
+      studentAvatar: '👧',
+      date: DateTime.now().subtract(const Duration(hours: 3)),
+      domain: 'Fine Motor & Creative',
+      observationNotes:
+          'Amaya demonstrated excellent pencil control while tracing leaf contours. She took turns sharing glitter tubes with Oliver without prompting.',
+      aiSuggestedSummary:
+          'Demonstrated advanced fine motor pincer grasp and proactive prosocial sharing behavior in small group arts.',
+      isParentVisible: true,
+      tags: const ['Fine Motor', 'Prosocial Behavior', 'Art Expression'],
+      learningMilestone: 'Precise three-finger grasp & cooperative turn-taking',
+      teacherRecommendation: 'Offer more complex stencil tracing to foster hand-eye precision.',
+    ),
+    ChildObservationModel(
+      id: 'obs_2',
+      studentId: 'child_5',
+      studentName: 'Ethan Jayawardena',
+      studentAvatar: '👦',
+      date: DateTime.now().subtract(const Duration(days: 1)),
+      domain: 'Language & Phonics',
+      observationNotes:
+          'Quickly identified 5 initial letter sounds during the alphabet treasure hunt. Encouraged peers when they found matching sound cards.',
+      aiSuggestedSummary:
+          'Strong phonemic awareness and emergent verbal leadership among peer group.',
+      isParentVisible: false, // Private teacher note
+      tags: const ['Phonics', 'Emergent Literacy', 'Peer Encouragement'],
+      learningMilestone: 'Phonetic initial sound association (A-E)',
+      teacherRecommendation: 'Introduce 2-letter phonics blends next week.',
+    ),
+    ChildObservationModel(
+      id: 'obs_3',
+      studentId: 'child_7',
+      studentName: 'Noah Senanayake',
+      studentAvatar: '👦',
+      date: DateTime.now().subtract(const Duration(days: 2)),
+      domain: 'Gross Motor & Balance',
+      observationNotes:
+          'Successfully traversed the wooden stepping stones without stepping off. Showed remarkable agility and cautious confidence.',
+      aiSuggestedSummary:
+          'Consistent gross motor equilibrium and controlled step coordination on elevated uneven paths.',
+      isParentVisible: true,
+      tags: const ['Gross Motor', 'Balance', 'Spatial Confidence'],
+      learningMilestone: 'Dynamic equilibrium on narrow stepping stones',
+      teacherRecommendation: 'Incorporate low hurdle jumps into the outdoor obstacle run.',
+    ),
+  ];
+
+  int get pendingObservationsCount => 3; // Scheduled target for today
+
+  void addObservation(ChildObservationModel observation) {
+    observations.insert(0, observation);
+    notifyListeners();
+  }
+
+  // Lesson Plans
+  final List<LessonPlanModel> lessonPlans = [
+    LessonPlanModel(
+      id: 'lp_1',
+      title: 'Colors in Nature & Leaf Imprinting',
+      classroomName: 'Little Explorers',
+      date: DateTime.now(),
+      theme: 'Nature & Seasonal Colors',
+      objectives: const [
+        'Explore primary and secondary color combinations',
+        'Collect natural leaves to compare textures and veins',
+        'Foster curiosity about plants in the preschool garden',
+      ],
+      materials: const [
+        'Fresh fallen leaves',
+        'Washable tempera paint',
+        'Textured cartridge paper',
+        'Magnifying glasses',
+      ],
+      activitiesCount: 4,
+      status: 'Active Today',
+      aiRecommendationHint:
+          'Pair sensory leaf tracing with tactile outdoor garden discovery for maximum sensory retention.',
+      iconEmoji: '🍃',
+    ),
+    LessonPlanModel(
+      id: 'lp_2',
+      title: 'Underwater Friends & Shape Counting',
+      classroomName: 'Little Explorers',
+      date: DateTime.now().add(const Duration(days: 1)),
+      theme: 'Marine Life & Early Geometry',
+      objectives: const [
+        'Recognize circles, triangles, and squares on fish scales',
+        'Practice counting items from 1 to 10 using felt sea animals',
+        'Learn about marine habitat through song and rhythm',
+      ],
+      materials: const [
+        'Felt magnetic ocean board',
+        'Counting starfish counters',
+        'Blue sensory water beads',
+      ],
+      activitiesCount: 5,
+      status: 'Ready for Review',
+      aiRecommendationHint:
+          'Include rhythmic water sounds during circle time to stimulate auditory imagination.',
+      iconEmoji: '🐠',
+    ),
+  ];
+
+  int get plannedActivitiesCount => todaySchedule.length;
+
+  // Monthly Report Mock Data
+  final TeacherMonthlyReportModel monthlyReport = const TeacherMonthlyReportModel(
+    id: 'rep_oct_2026',
+    monthName: 'October 2026',
+    classroomName: 'Little Explorers',
+    totalScheduledDays: 22,
+    averageAttendanceRate: 94.8,
+    totalActivitiesLogged: 88,
+    totalObservationsCompleted: 36,
+    curriculumMilestonesMet: 18,
+    topDomainFocus: 'Sensory Arts & Early Phonics',
+    teacherSummaryNotes:
+        'The Little Explorers classroom showed tremendous social growth this month. Children are interacting cooperatively during learning centers and showing keen interest in phonics games.',
+    aiClassroomTrendSummary:
+        'Simulated AI Trend: High engagement detected in sensory and artistic play (92% active participation). Morning phonics attendance has improved by 6% over last month.',
+  );
+
+  // Mock Notifications
+  final List<TeacherNotificationItem> notifications = [
+    TeacherNotificationItem(
+      id: 'notif_1',
+      title: 'Parent Absence Note Received',
+      message: 'Mrs. De Silva marked Chloe absent for 3 days due to family travel.',
+      time: '7:50 AM',
+      icon: Icons.mark_email_read_rounded,
+      iconColor: AppColors.peachDark,
+      isRead: false,
+    ),
+    TeacherNotificationItem(
+      id: 'notif_2',
+      title: 'Health Alert: Flu Notice',
+      message: 'Liam\'s guardian reported mild viral fever. Health checklist updated.',
+      time: '8:05 AM',
+      icon: Icons.health_and_safety_rounded,
+      iconColor: AppColors.error,
+      isRead: false,
+    ),
+    TeacherNotificationItem(
+      id: 'notif_3',
+      title: 'Curriculum Reminder',
+      message: 'Weekly lesson plan submission for November is due tomorrow by 4:00 PM.',
+      time: 'Yesterday',
+      icon: Icons.menu_book_rounded,
+      iconColor: AppColors.skyBlueDark,
+      isRead: true,
+    ),
+  ];
+
+  int get unreadNotificationCount => notifications.where((n) => !n.isRead).length;
+
+  void markNotificationsAsRead() {
+    for (final n in notifications) {
+      n.isRead = true;
+    }
+    notifyListeners();
+  }
+}

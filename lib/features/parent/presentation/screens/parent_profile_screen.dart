@@ -4,6 +4,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../widgets/child_switcher_sheet.dart';
+import '../../../teacher/presentation/screens/teacher_main_scaffold.dart';
 
 class ParentProfileScreen extends StatefulWidget {
   const ParentProfileScreen({super.key});
@@ -158,6 +159,34 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       onChanged: (val) => setState(() => _activityAlerts = val),
                     ),
                   ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+              Text('Role Switcher (Demo)', style: AppTextStyles.sectionHeading()),
+              const SizedBox(height: 12),
+
+              CustomCard(
+                padding: const EdgeInsets.all(14),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.skyBlueLight,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text('👩‍🏫', style: TextStyle(fontSize: 22)),
+                  ),
+                  title: Text('Switch to Teacher Portal', style: AppTextStyles.cardTitle(fontSize: 15)),
+                  subtitle: Text('Manage Little Explorers classroom as Ms. Nethmi', style: AppTextStyles.caption()),
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.skyBlueDark),
+                  onTap: () {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TeacherMainScaffold()),
+                    );
+                  },
                 ),
               ),
 
