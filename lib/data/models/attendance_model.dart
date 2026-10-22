@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 enum AttendanceStatus { present, lateArrival, absent, excused }
 
 class AttendanceRecord {
@@ -10,6 +12,8 @@ class AttendanceRecord {
   final double? morningTemperatureCelsius;
   final String? checkedInBy;
   final String? remarks;
+  final String? absenceReason;
+  final String? teacherNote;
 
   const AttendanceRecord({
     required this.id,
@@ -21,6 +25,8 @@ class AttendanceRecord {
     this.morningTemperatureCelsius,
     this.checkedInBy,
     this.remarks,
+    this.absenceReason,
+    this.teacherNote,
   });
 
   String get statusLabel {
@@ -35,4 +41,76 @@ class AttendanceRecord {
         return 'Excused';
     }
   }
+
+  IconData get statusIcon {
+    switch (status) {
+      case AttendanceStatus.present:
+        return Icons.check_circle_rounded;
+      case AttendanceStatus.lateArrival:
+        return Icons.schedule_rounded;
+      case AttendanceStatus.absent:
+        return Icons.cancel_rounded;
+      case AttendanceStatus.excused:
+        return Icons.info_rounded;
+    }
+  }
+
+  Color get statusColor {
+    switch (status) {
+      case AttendanceStatus.present:
+        return const Color(0xFF2E7D32);
+      case AttendanceStatus.lateArrival:
+        return const Color(0xFFE65100);
+      case AttendanceStatus.absent:
+        return const Color(0xFFD32F2F);
+      case AttendanceStatus.excused:
+        return const Color(0xFF0288D1);
+    }
+  }
+
+  Color get statusBgColor {
+    switch (status) {
+      case AttendanceStatus.present:
+        return const Color(0xFFE8F5E9);
+      case AttendanceStatus.lateArrival:
+        return const Color(0xFFFFF3E0);
+      case AttendanceStatus.absent:
+        return const Color(0xFFFFEBEE);
+      case AttendanceStatus.excused:
+        return const Color(0xFFE1F5FE);
+    }
+  }
+
+  Color get statusBorderColor {
+    switch (status) {
+      case AttendanceStatus.present:
+        return const Color(0xFFA5D6A7);
+      case AttendanceStatus.lateArrival:
+        return const Color(0xFFFFCC80);
+      case AttendanceStatus.absent:
+        return const Color(0xFFFFCDD2);
+      case AttendanceStatus.excused:
+        return const Color(0xFF81D4FA);
+    }
+  }
+}
+
+class MonthlyAttendanceStats {
+  final int totalScheduledDays;
+  final int daysPresent;
+  final int daysAbsent;
+  final int lateArrivals;
+  final double attendancePercentage;
+  final String comparisonToPreviousMonth;
+  final String encouragementMessage;
+
+  const MonthlyAttendanceStats({
+    required this.totalScheduledDays,
+    required this.daysPresent,
+    required this.daysAbsent,
+    required this.lateArrivals,
+    required this.attendancePercentage,
+    required this.comparisonToPreviousMonth,
+    required this.encouragementMessage,
+  });
 }

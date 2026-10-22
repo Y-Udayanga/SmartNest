@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import '../models/child_model.dart';
 import '../models/activity_model.dart';
 import '../models/attendance_model.dart';
@@ -53,91 +54,299 @@ class MockParentRepository {
   }
 
   // Attendance Records
-  final List<AttendanceRecord> attendanceHistory = [
-    AttendanceRecord(
-      id: 'att_01',
-      childId: 'child_1',
-      date: DateTime.now(),
-      status: AttendanceStatus.present,
-      checkInTime: '08:15 AM',
-      checkOutTime: null,
-      morningTemperatureCelsius: 36.6,
-      checkedInBy: 'Mother (Mrs. Perera)',
-      remarks: 'Healthy, happy and eager to join circle time.',
-    ),
-    AttendanceRecord(
-      id: 'att_02',
-      childId: 'child_1',
-      date: DateTime.now().subtract(const Duration(days: 1)),
-      status: AttendanceStatus.present,
-      checkInTime: '08:18 AM',
-      checkOutTime: '03:30 PM',
-      morningTemperatureCelsius: 36.5,
-      checkedInBy: 'Father (Mr. Perera)',
-      remarks: 'Great day of interactive learning.',
-    ),
-    AttendanceRecord(
-      id: 'att_03',
-      childId: 'child_1',
-      date: DateTime.now().subtract(const Duration(days: 2)),
-      status: AttendanceStatus.present,
-      checkInTime: '08:10 AM',
-      checkOutTime: '03:28 PM',
-      morningTemperatureCelsius: 36.7,
-      checkedInBy: 'Mother',
-      remarks: 'Participated actively in sensory play.',
-    ),
-    AttendanceRecord(
-      id: 'att_04',
-      childId: 'child_1',
-      date: DateTime.now().subtract(const Duration(days: 3)),
-      status: AttendanceStatus.present,
-      checkInTime: '08:22 AM',
-      checkOutTime: '03:35 PM',
-      morningTemperatureCelsius: 36.6,
-      checkedInBy: 'Father',
-      remarks: 'Enjoyed outdoor gardening.',
-    ),
-    AttendanceRecord(
-      id: 'att_05',
-      childId: 'child_1',
-      date: DateTime.now().subtract(const Duration(days: 4)),
-      status: AttendanceStatus.lateArrival,
-      checkInTime: '08:50 AM',
-      checkOutTime: '03:30 PM',
-      morningTemperatureCelsius: 36.4,
-      checkedInBy: 'Mother',
-      remarks: 'Late arrival due to dental check-up.',
-    ),
-    AttendanceRecord(
-      id: 'att_06',
-      childId: 'child_1',
-      date: DateTime.now().subtract(const Duration(days: 7)),
-      status: AttendanceStatus.present,
-      checkInTime: '08:12 AM',
-      checkOutTime: '03:25 PM',
-      morningTemperatureCelsius: 36.5,
-      checkedInBy: 'Mother',
-    ),
-    AttendanceRecord(
-      id: 'att_07',
-      childId: 'child_1',
-      date: DateTime.now().subtract(const Duration(days: 8)),
-      status: AttendanceStatus.present,
-      checkInTime: '08:14 AM',
-      checkOutTime: '03:30 PM',
-      morningTemperatureCelsius: 36.6,
-      checkedInBy: 'Father',
-    ),
-  ];
+  late final List<AttendanceRecord> attendanceHistory = _generateMockAttendanceHistory();
 
-  // Calculated Attendance Rate
+  // Calculated Attendance Rate for current month
   double get attendanceRatePercentage {
-    final records = attendanceHistory.where((a) => a.childId == selectedChildId).toList();
-    if (records.isEmpty) return 100.0;
-    final presentCount = records.where((r) =>
-        r.status == AttendanceStatus.present || r.status == AttendanceStatus.lateArrival).length;
-    return (presentCount / records.length) * 100;
+    return getMonthlyStats(DateTime.now(), selectedChildId).attendancePercentage;
+  }
+
+  // Get records for a specific month, sorted chronologically (newest first)
+  List<AttendanceRecord> getAttendanceForMonth(DateTime month, String childId) {
+    final list = attendanceHistory.where((a) =>
+        a.childId == childId &&
+        a.date.year == month.year &&
+        a.date.month == month.month).toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
+
+  // Get record for a single specific date
+  AttendanceRecord? getAttendanceForDate(DateTime date, String childId) {
+    try {
+      return attendanceHistory.firstWhere((a) =>
+          a.childId == childId &&
+          a.date.year == date.year &&
+          a.date.month == date.month &&
+          a.date.day == date.day);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Calculate monthly stats from mock records
+  MonthlyAttendanceStats getMonthlyStats(DateTime month, String childId) {
+    final records = getAttendanceForMonth(month, childId);
+    final present = records.where((r) => r.status == AttendanceStatus.present).length;
+    final absent = records.where((r) => r.status == AttendanceStatus.absent).length;
+    final late = records.where((r) => r.status == AttendanceStatus.lateArrival).length;
+    final total = records.length;
+
+    // Policy: late arrivals are counted as attended days
+    final attended = present + late;
+    final rate = total > 0 ? (attended / total) * 100.0 : 100.0;
+
+    // Comparison to previous month
+    final prevMonth = DateTime(month.year, month.month - 1, 1);
+    final prevRecords = getAttendanceForMonth(prevMonth, childId);
+    String comparison;
+    if (prevRecords.isNotEmpty) {
+      final prevPresent = prevRecords.where((r) => r.status == AttendanceStatus.present).length;
+      final prevLate = prevRecords.where((r) => r.status == AttendanceStatus.lateArrival).length;
+      final prevRate = (prevPresent + prevLate) / prevRecords.length * 100.0;
+      final diff = rate - prevRate;
+      final prevMonthName = DateFormat('MMMM').format(prevMonth);
+      if (diff.abs() < 0.5) {
+        comparison = 'Consistent with $prevMonthName (${prevRate.toStringAsFixed(0)}%)';
+      } else if (diff > 0) {
+        comparison = '+${diff.toStringAsFixed(0)}% vs $prevMonthName (${prevRate.toStringAsFixed(0)}%)';
+      } else {
+        comparison = '${diff.toStringAsFixed(0)}% vs $prevMonthName (${prevRate.toStringAsFixed(0)}%)';
+      }
+    } else {
+      comparison = 'First month of nursery tracking';
+    }
+
+    final child = children.firstWhere((c) => c.id == childId, orElse: () => currentChild);
+    final firstName = child.name.split(' ').first;
+
+    String encouragement;
+    if (rate >= 90.0) {
+      encouragement = 'Great consistency! $firstName attended ${rate.toStringAsFixed(0)}% of scheduled nursery days this month.';
+    } else if (rate >= 80.0) {
+      encouragement = 'Good steady participation! Regular attendance helps $firstName build strong classroom friendships.';
+    } else {
+      encouragement = 'Every school day counts! Consistent nursery attendance fosters joyful routines and curiosity.';
+    }
+
+    return MonthlyAttendanceStats(
+      totalScheduledDays: total,
+      daysPresent: present,
+      daysAbsent: absent,
+      lateArrivals: late,
+      attendancePercentage: rate,
+      comparisonToPreviousMonth: comparison,
+      encouragementMessage: encouragement,
+    );
+  }
+
+  static List<AttendanceRecord> _generateMockAttendanceHistory() {
+    final List<AttendanceRecord> list = [];
+    final now = DateTime.now();
+
+    // Months to populate: current month, previous month, and 2 months ago
+    final months = [
+      DateTime(now.year, now.month, 1),
+      DateTime(now.year, now.month - 1, 1),
+      DateTime(now.year, now.month - 2, 1),
+    ];
+
+    for (int mIdx = 0; mIdx < months.length; mIdx++) {
+      final mDate = months[mIdx];
+      final daysInMonth = DateTime(mDate.year, mDate.month + 1, 0).day;
+      final weekdays = <DateTime>[];
+      for (int d = 1; d <= daysInMonth; d++) {
+        final date = DateTime(mDate.year, mDate.month, d);
+        if (date.weekday <= DateTime.friday) {
+          weekdays.add(date);
+        }
+      }
+
+      final monthPrefix = '${mDate.year}_${mDate.month}';
+      // For month 0 (current): exactly 21 scheduled weekdays -> 18 Present, 2 Absent, 1 Late (90%)
+      // For month 1 (prev): 20 scheduled weekdays -> 19 Present, 0 Absent, 1 Late (100%)
+      // For month 2 (2 mos ago): 21 scheduled weekdays -> 18 Present, 2 Absent, 1 Late (90%)
+      final targetCount = mIdx == 1 ? 20 : 21;
+      final scheduledDays = weekdays.take(targetCount).toList();
+
+      for (int i = 0; i < scheduledDays.length; i++) {
+        final d = scheduledDays[i];
+        if (mIdx == 0) {
+          // Current Month
+          if (i == 8) {
+            // Late Arrival (1 day)
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.lateArrival,
+              checkInTime: '08:50 AM',
+              checkOutTime: '03:30 PM',
+              morningTemperatureCelsius: 36.4,
+              checkedInBy: 'Mother (Mrs. Perera)',
+              remarks: 'Late arrival due to dental check-up.',
+              teacherNote: 'Amaya arrived smiling and happily joined the arts and coloring session.',
+            ));
+          } else if (i == 11) {
+            // Absent (Day 1)
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.absent,
+              morningTemperatureCelsius: 37.8,
+              absenceReason: 'Mild seasonal fever and pediatrician check-up.',
+              teacherNote: 'Resting comfortably at home. Teacher Nethmi sent a story picture card.',
+            ));
+          } else if (i == 17) {
+            // Absent (Day 2)
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.absent,
+              absenceReason: 'Family trip for grandparent milestone anniversary.',
+              teacherNote: 'Approved excused family leave. Homework activities shared via parent portal.',
+            ));
+          } else {
+            // Present (18 days)
+            final checkInMin = 10 + (i % 14);
+            final temp = 36.4 + (i % 4) * 0.1;
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.present,
+              checkInTime: '08:${checkInMin.toString().padLeft(2, '0')} AM',
+              checkOutTime: '03:30 PM',
+              morningTemperatureCelsius: double.parse(temp.toStringAsFixed(1)),
+              checkedInBy: i % 2 == 0 ? 'Mother (Mrs. Perera)' : 'Father (Mr. Perera)',
+              remarks: 'Healthy, joyful arrival. Participated actively in circle time.',
+              teacherNote: 'Full engagement with classmates and energetic participation in outdoor play.',
+            ));
+          }
+        } else if (mIdx == 1) {
+          // Previous Month: 19 Present, 1 Late, 0 Absent (100% attendance rate)
+          if (i == 7) {
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.lateArrival,
+              checkInTime: '08:45 AM',
+              checkOutTime: '03:30 PM',
+              morningTemperatureCelsius: 36.5,
+              checkedInBy: 'Father (Mr. Perera)',
+              remarks: 'Heavy rain traffic along main baseline road.',
+              teacherNote: 'Amaya greeted teachers warmly and transitioned smoothly into reading corner.',
+            ));
+          } else {
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.present,
+              checkInTime: '08:15 AM',
+              checkOutTime: '03:30 PM',
+              morningTemperatureCelsius: 36.5,
+              checkedInBy: 'Mother (Mrs. Perera)',
+              remarks: 'Cheerful morning greeting. Eager to start preschool activities.',
+              teacherNote: 'Demonstrated excellent collaborative spirit and vocabulary development.',
+            ));
+          }
+        } else {
+          // 2 Months Ago: 18 Present, 2 Absent, 1 Late
+          if (i == 4) {
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.absent,
+              absenceReason: 'Mild stomach upset; advised home rest by doctor.',
+              teacherNote: 'Excused sick leave. Rehydrated well and returned next day energized.',
+            ));
+          } else if (i == 13) {
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.absent,
+              absenceReason: 'Family wedding out of town.',
+              teacherNote: 'Approved family excused absence.',
+            ));
+          } else if (i == 9) {
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.lateArrival,
+              checkInTime: '08:42 AM',
+              checkOutTime: '03:30 PM',
+              morningTemperatureCelsius: 36.6,
+              checkedInBy: 'Father',
+              remarks: 'Car battery delay at home.',
+              teacherNote: 'Settled quickly with building blocks and peer puzzle challenge.',
+            ));
+          } else {
+            list.add(AttendanceRecord(
+              id: 'att_${monthPrefix}_c1_$i',
+              childId: 'child_1',
+              date: d,
+              status: AttendanceStatus.present,
+              checkInTime: '08:14 AM',
+              checkOutTime: '03:30 PM',
+              morningTemperatureCelsius: 36.6,
+              checkedInBy: 'Mother',
+              remarks: 'Enthusiastic and active throughout nursery hours.',
+              teacherNote: 'Great curiosity during sensory science exploration.',
+            ));
+          }
+        }
+      }
+
+      // CHILD 2 (Kael)
+      for (int i = 0; i < scheduledDays.length; i++) {
+        final d = scheduledDays[i];
+        if (i == 14) {
+          list.add(AttendanceRecord(
+            id: 'att_${monthPrefix}_c2_$i',
+            childId: 'child_2',
+            date: d,
+            status: AttendanceStatus.absent,
+            absenceReason: 'Routine 2-year pediatric immunisation clinic.',
+            teacherNote: 'Excused medical appointment. Kael is resting well at home.',
+          ));
+        } else if (i == 6) {
+          list.add(AttendanceRecord(
+            id: 'att_${monthPrefix}_c2_$i',
+            childId: 'child_2',
+            date: d,
+            status: AttendanceStatus.lateArrival,
+            checkInTime: '08:55 AM',
+            checkOutTime: '03:20 PM',
+            morningTemperatureCelsius: 36.5,
+            checkedInBy: 'Mother',
+            remarks: 'Morning delay getting shoes on.',
+            teacherNote: 'Teacher Sarah welcomed Kael with his favorite plush puppy.',
+          ));
+        } else {
+          list.add(AttendanceRecord(
+            id: 'att_${monthPrefix}_c2_$i',
+            childId: 'child_2',
+            date: d,
+            status: AttendanceStatus.present,
+            checkInTime: '08:20 AM',
+            checkOutTime: '03:20 PM',
+            morningTemperatureCelsius: 36.6,
+            checkedInBy: 'Mother (Mrs. Perera)',
+            remarks: 'Happy, ate morning fruit snack well, loved playground sand.',
+            teacherNote: 'High sensory engagement, positive peer play, and restful nap.',
+          ));
+        }
+      }
+    }
+
+    return list;
   }
 
   // Today's Activities
