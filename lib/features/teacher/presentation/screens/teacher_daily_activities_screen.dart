@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
-import '../../../../data/models/classroom_schedule_model.dart';
 import '../widgets/today_schedule_timeline.dart';
+import 'teacher_add_daily_activity_screen.dart';
 
 class TeacherDailyActivitiesScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -23,195 +23,16 @@ class _TeacherDailyActivitiesScreenState
   final repo = MockTeacherRepository.instance;
   String _activeCategory = 'All';
 
-  void _showAddActivityModal() {
-    final titleController = TextEditingController();
-    final descController = TextEditingController();
-    final locationController = TextEditingController(text: 'Activity Room');
-    String selectedCategory = 'Creative Arts';
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (modalCtx, setModalState) {
-            return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              padding: EdgeInsets.fromLTRB(
-                20,
-                16,
-                20,
-                MediaQuery.of(modalCtx).viewInsets.bottom + 24,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.cardBorder,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Add Classroom Activity',
-                      style: TeacherTextStyles.sectionHeading(fontSize: 18),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Title
-                    Text('Activity Title', style: TeacherTextStyles.formLabel()),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: titleController,
-                      decoration: InputDecoration(
-                        hintText: 'e.g. Clay Sculpting & Sensory Shapes',
-                        filled: true,
-                        fillColor: AppColors.backgroundCream,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    // Category
-                    Text('Category', style: TeacherTextStyles.formLabel()),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        'Creative Arts',
-                        'Phonics & Literacy',
-                        'Outdoor Play',
-                        'Music & Movement',
-                        'Social Discovery',
-                      ].map((cat) {
-                        final isSel = selectedCategory == cat;
-                        return ChoiceChip(
-                          label: Text(cat),
-                          selected: isSel,
-                          onSelected: (_) => setModalState(() => selectedCategory = cat),
-                          selectedColor: AppColors.peachLight,
-                          labelStyle: TeacherTextStyles.caption(
-                            color: isSel ? AppColors.peachDark : AppColors.primaryText,
-                            fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                          side: BorderSide(
-                            color: isSel ? AppColors.peachDark : AppColors.cardBorder,
-                          ),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        );
-                      }).toList(),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    // Location
-                    Text('Classroom Area / Location', style: TeacherTextStyles.formLabel()),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: locationController,
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: AppColors.backgroundCream,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    // Description
-                    Text('Learning Description & Instructions', style: TeacherTextStyles.formLabel()),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: descController,
-                      maxLines: 2,
-                      decoration: InputDecoration(
-                        hintText: 'Describe materials, group size, and milestones...',
-                        filled: true,
-                        fillColor: AppColors.backgroundCream,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Save
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          if (titleController.text.trim().isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Please enter an activity title.')),
-                            );
-                            return;
-                          }
-
-                          final newScheduleItem = ClassroomScheduleModel(
-                            id: 'sch_${DateTime.now().millisecondsSinceEpoch}',
-                            title: titleController.text.trim(),
-                            timeRange: '1:30 PM – 2:15 PM',
-                            category: selectedCategory,
-                            status: ScheduleStatus.upcoming,
-                            location: locationController.text.trim(),
-                            description: descController.text.trim().isNotEmpty
-                                ? descController.text.trim()
-                                : 'Collaborative classroom session focused on discovery and motor play.',
-                            icon: Icons.auto_awesome_rounded,
-                            illustrationEmoji: '🎨',
-                            categoryColor: AppColors.peachDark,
-                          );
-
-                          setState(() {
-                            repo.todaySchedule.add(newScheduleItem);
-                          });
-
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Added "${titleController.text.trim()}" to class schedule.'),
-                              backgroundColor: AppColors.mintGreenDark,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.skyBlueDark,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                        child: Text('Add to Schedule', style: TeacherTextStyles.button()),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
+  void _openAddDailyActivityScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const TeacherAddDailyActivityScreen(showAppBarBackButton: true),
+      ),
+    ).then((_) => setState(() {}));
   }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -233,7 +54,7 @@ class _TeacherDailyActivitiesScreenState
           IconButton(
             icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.skyBlueDark),
             tooltip: 'Add Activity',
-            onPressed: _showAddActivityModal,
+            onPressed: _openAddDailyActivityScreen,
           ),
         ],
       ),
@@ -335,11 +156,11 @@ class _TeacherDailyActivitiesScreenState
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddActivityModal,
+        onPressed: _openAddDailyActivityScreen,
         backgroundColor: AppColors.peachDark,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
-        label: Text('Add Activity', style: TeacherTextStyles.button(fontSize: 14)),
+        label: Text('Record Activity', style: TeacherTextStyles.button(fontSize: 14)),
       ),
     );
   }

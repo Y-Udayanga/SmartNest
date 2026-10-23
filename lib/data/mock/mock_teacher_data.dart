@@ -9,6 +9,7 @@ import '../models/child_observation_model.dart';
 import '../models/lesson_plan_model.dart';
 import '../models/teacher_monthly_report_model.dart';
 import '../models/activity_model.dart';
+import '../models/classroom_activity_model.dart';
 import '../../core/theme/app_colors.dart';
 
 class TeacherNotificationItem {
@@ -1213,4 +1214,185 @@ class MockTeacherRepository extends ChangeNotifier {
   }) {
     notifyListeners();
   }
+
+  // -------------------------------------------------------------
+  // CLASSROOM DAILY ACTIVITIES & PARTICIPATION STORAGE
+  // -------------------------------------------------------------
+  final List<ClassroomActivityRecord> _classroomActivities = [
+    ClassroomActivityRecord(
+      id: 'act_rec_001',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      title: 'Morning Circle & Weather Discovery',
+      date: DateTime.now(),
+      startTime: '08:45 AM',
+      endTime: '09:15 AM',
+      category: 'Social Skills',
+      description:
+          'Greeting song, daily calendar check, weather chart observation, and classroom sharing circle.',
+      learningObjectives: const ['Communication', 'Social Interaction'],
+      materialsUsed: 'Weather wheel, feelings cards, circle mat',
+      teacherNotes:
+          'Children enthusiastically greeted one another and identified morning sunshine.',
+      photos: [
+        PresetActivityPhotos.availablePhotos[2], // Morning circle & shakers
+      ],
+      studentParticipations: {
+        'child_1': const StudentParticipationEntry(
+          studentId: 'child_1',
+          studentName: 'Amaya Perera',
+          status: StudentParticipationStatus.participated,
+          notes: 'Participated eagerly in morning song and helped spin the weather wheel.',
+        ),
+        'child_3': const StudentParticipationEntry(
+          studentId: 'child_3',
+          studentName: 'Liam Fernando',
+          status: StudentParticipationStatus.participated,
+          notes: 'Shared what he had for breakfast and smiled throughout circle time.',
+        ),
+        'child_4': const StudentParticipationEntry(
+          studentId: 'child_4',
+          studentName: 'Chloe De Silva',
+          status: StudentParticipationStatus.didNotParticipate,
+          notes: 'Chose quiet book reading in cozy corner; joined for ending rhyme.',
+        ),
+        'child_5': const StudentParticipationEntry(
+          studentId: 'child_5',
+          studentName: 'Ethan Jayawardena',
+          status: StudentParticipationStatus.participated,
+        ),
+        'child_6': const StudentParticipationEntry(
+          studentId: 'child_6',
+          studentName: 'Sophia Wijesinghe',
+          status: StudentParticipationStatus.participated,
+        ),
+        'child_7': const StudentParticipationEntry(
+          studentId: 'child_7',
+          studentName: 'Aiden Perera',
+          status: StudentParticipationStatus.partiallyParticipated,
+          notes: 'Joined after 10 minutes of quiet observation.',
+        ),
+      },
+      isPublished: true,
+      createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+      updatedAt: DateTime.now().subtract(const Duration(hours: 2)),
+    ),
+    ClassroomActivityRecord(
+      id: 'act_rec_002',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      title: 'Finger Painting & Color Mixing',
+      date: DateTime.now(),
+      startTime: '10:30 AM',
+      endTime: '11:15 AM',
+      category: 'Creative Arts',
+      description:
+          'Exploration of non-toxic washable finger paints, textured sea sponges, and brush strokes on large kraft paper.',
+      learningObjectives: const ['Creativity', 'Fine Motor Skills'],
+      materialsUsed: 'Washable tempera paint, easel rolls, textured sponges, smocks',
+      teacherNotes:
+          'Children mixed yellow and red to discover vibrant orange hues. Delighted tactile play.',
+      photos: [
+        PresetActivityPhotos.availablePhotos[0], // Finger painting
+      ],
+      studentParticipations: {
+        'child_1': const StudentParticipationEntry(
+          studentId: 'child_1',
+          studentName: 'Amaya Perera',
+          status: StudentParticipationStatus.participated,
+          notes: 'Created multi-colored spiral handprints with yellow and blue paints.',
+        ),
+        'child_3': const StudentParticipationEntry(
+          studentId: 'child_3',
+          studentName: 'Liam Fernando',
+          status: StudentParticipationStatus.participated,
+        ),
+        'child_4': const StudentParticipationEntry(
+          studentId: 'child_4',
+          studentName: 'Chloe De Silva',
+          status: StudentParticipationStatus.partiallyParticipated,
+          notes: 'Preferred painting with sponge dabber rather than bare fingers.',
+        ),
+        'child_5': const StudentParticipationEntry(
+          studentId: 'child_5',
+          studentName: 'Ethan Jayawardena',
+          status: StudentParticipationStatus.participated,
+        ),
+      },
+      isPublished: true,
+      createdAt: DateTime.now().subtract(const Duration(hours: 1)),
+      updatedAt: DateTime.now().subtract(const Duration(hours: 1)),
+    ),
+    ClassroomActivityRecord(
+      id: 'act_rec_003',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      title: 'Wooden Block Castle Architecture',
+      date: DateTime.now(),
+      startTime: '01:30 PM',
+      endTime: '02:15 PM',
+      category: 'Learning',
+      description:
+          'Collaborative spatial building with natural beechwood blocks, arches, and balancing cylinders.',
+      learningObjectives: const ['Problem-Solving', 'Fine Motor Skills', 'Social Interaction'],
+      materialsUsed: 'Natural beechwood building blocks, soft carpet mats',
+      teacherNotes:
+          'Children negotiated tower height and collaborated on building a roadway together.',
+      photos: [
+        PresetActivityPhotos.availablePhotos[4], // Wooden blocks
+      ],
+      studentParticipations: const {},
+      isPublished: false, // Private Draft
+      createdAt: DateTime.now().subtract(const Duration(minutes: 30)),
+      updatedAt: DateTime.now().subtract(const Duration(minutes: 30)),
+    ),
+  ];
+
+  List<ClassroomActivityRecord> get classroomActivities =>
+      List.unmodifiable(_classroomActivities);
+
+  List<ClassroomActivityRecord> getActivitiesForClassroom(String classroomId) {
+    return _classroomActivities
+        .where((act) => act.classroomId == classroomId)
+        .toList();
+  }
+
+  ClassroomActivityRecord? getActivityById(String id) {
+    try {
+      return _classroomActivities.firstWhere((act) => act.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void saveClassroomActivity(ClassroomActivityRecord record) {
+    final existingIndex =
+        _classroomActivities.indexWhere((act) => act.id == record.id);
+    if (existingIndex >= 0) {
+      _classroomActivities[existingIndex] = record.copyWith(
+        updatedAt: DateTime.now(),
+      );
+    } else {
+      _classroomActivities.insert(0, record);
+    }
+    notifyListeners();
+  }
+
+  void deleteClassroomActivity(String id) {
+    _classroomActivities.removeWhere((act) => act.id == id);
+    notifyListeners();
+  }
+
+  void toggleActivityPublishStatus(String id) {
+    final index = _classroomActivities.indexWhere((act) => act.id == id);
+    if (index >= 0) {
+      final current = _classroomActivities[index];
+      _classroomActivities[index] = current.copyWith(
+        isPublished: !current.isPublished,
+        updatedAt: DateTime.now(),
+      );
+      notifyListeners();
+    }
+  }
 }
+

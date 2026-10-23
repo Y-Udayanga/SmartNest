@@ -16,6 +16,7 @@ import '../widgets/teacher_profile_dialog.dart';
 import 'teacher_attendance_marking_screen.dart';
 import 'teacher_student_list_screen.dart';
 import 'teacher_daily_activities_screen.dart';
+import 'teacher_add_daily_activity_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
 import 'teacher_reports_screen.dart';
@@ -88,6 +89,15 @@ class _TeacherHomeDashboardScreenState
     }
   }
 
+  void _openAddDailyActivity() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const TeacherAddDailyActivityScreen(showAppBarBackButton: true),
+      ),
+    );
+  }
+
   void _openLessonPlans() {
     if (widget.onNavigateTab != null) {
       widget.onNavigateTab!(3); // Tab 3 is Plans
@@ -129,7 +139,7 @@ class _TeacherHomeDashboardScreenState
         _openAttendanceMarking();
         break;
       case 'activity':
-        _openActivities();
+        _openAddDailyActivity();
         break;
       case 'observation':
         _openObservations();
@@ -197,7 +207,7 @@ class _TeacherHomeDashboardScreenState
                   pendingObservations: repo.pendingObservationsCount,
                   onStudentsTap: _openStudentList,
                   onAttendanceTap: _openAttendanceMarking,
-                  onActivitiesTap: _openActivities,
+                  onActivitiesTap: _openAddDailyActivity,
                   onObservationsTap: _openObservations,
                 ),
 
@@ -213,7 +223,7 @@ class _TeacherHomeDashboardScreenState
                 QuickActionsGrid(
                   onMarkAttendance: _openAttendanceMarking,
                   onViewStudents: _openStudentList,
-                  onAddDailyActivity: _openActivities,
+                  onAddDailyActivity: _openAddDailyActivity,
                   onAddObservation: _openObservations,
                   onManageLessonPlans: _openLessonPlans,
                   onClassroomActivities: _openActivities,
