@@ -636,6 +636,7 @@ class MockTeacherRepository extends ChangeNotifier {
       _todayAttendance[s.id] = AttendanceRecord(
         id: 'att_today_${s.id}',
         childId: s.id,
+        classroomId: selectedClassId,
         date: now,
         status: status,
         checkInTime: checkInTime,
@@ -645,6 +646,83 @@ class MockTeacherRepository extends ChangeNotifier {
         teacherNote: teacherNote,
       );
     }
+  }
+
+  final Map<String, Map<String, AttendanceRecord>> _attendanceByDate = {};
+
+  String _formatDateKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  bool isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  Map<String, AttendanceRecord> getAttendanceForDate(DateTime date) {
+    final now = DateTime.now();
+    final key = _formatDateKey(date);
+
+    if (isSameDay(date, now)) {
+      return Map<String, AttendanceRecord>.from(_todayAttendance);
+    }
+
+    if (_attendanceByDate.containsKey(key)) {
+      return Map<String, AttendanceRecord>.from(_attendanceByDate[key]!);
+    }
+
+    // Generate consistent mock history for past dates
+    final pastRecords = <String, AttendanceRecord>{};
+    final students = currentStudents;
+    for (int i = 0; i < students.length; i++) {
+      final s = students[i];
+      final daySeed = (date.day * 7 + i) % 15;
+      AttendanceStatus status;
+      String? checkInTime;
+      double? temp;
+      String? reason;
+      String? note;
+
+      if (daySeed == 3) {
+        status = AttendanceStatus.absent;
+        reason = 'Parent requested rest day';
+        note = 'Informed via phone call.';
+      } else if (daySeed == 7) {
+        status = AttendanceStatus.lateArrival;
+        checkInTime = '9:10 AM';
+        temp = 36.6;
+        note = 'Traffic delay.';
+      } else {
+        status = AttendanceStatus.present;
+        checkInTime = '8:${(15 + (i % 20)).toString().padLeft(2, '0')} AM';
+        temp = 36.4 + ((i % 4) * 0.1);
+        note = 'Participated well in circle time.';
+      }
+
+      pastRecords[s.id] = AttendanceRecord(
+        id: 'att_${key}_${s.id}',
+        childId: s.id,
+        classroomId: selectedClassId,
+        date: date,
+        status: status,
+        checkInTime: checkInTime,
+        morningTemperatureCelsius: temp,
+        absenceReason: reason,
+        teacherNote: note,
+        checkedInBy: teacher.title,
+      );
+    }
+
+    _attendanceByDate[key] = pastRecords;
+    return Map<String, AttendanceRecord>.from(pastRecords);
+  }
+
+  void saveAttendanceForDate(DateTime date, Map<String, AttendanceRecord> records) {
+    final key = _formatDateKey(date);
+    _attendanceByDate[key] = Map<String, AttendanceRecord>.from(records);
+
+    if (isSameDay(date, DateTime.now())) {
+      _todayAttendance.clear();
+      _todayAttendance.addAll(records);
+    }
+    notifyListeners();
   }
 
   // Attendance metrics

@@ -7,6 +7,7 @@ class AttendanceRecord {
   final String childId;
   final DateTime date;
   final AttendanceStatus status;
+  final String? classroomId;
   final String? checkInTime;
   final String? checkOutTime;
   final double? morningTemperatureCelsius;
@@ -20,6 +21,7 @@ class AttendanceRecord {
     required this.childId,
     required this.date,
     required this.status,
+    this.classroomId,
     this.checkInTime,
     this.checkOutTime,
     this.morningTemperatureCelsius,
@@ -34,6 +36,7 @@ class AttendanceRecord {
     String? childId,
     DateTime? date,
     AttendanceStatus? status,
+    String? classroomId,
     String? checkInTime,
     String? checkOutTime,
     double? morningTemperatureCelsius,
@@ -47,6 +50,7 @@ class AttendanceRecord {
       childId: childId ?? this.childId,
       date: date ?? this.date,
       status: status ?? this.status,
+      classroomId: classroomId ?? this.classroomId,
       checkInTime: checkInTime ?? this.checkInTime,
       checkOutTime: checkOutTime ?? this.checkOutTime,
       morningTemperatureCelsius: morningTemperatureCelsius ?? this.morningTemperatureCelsius,
