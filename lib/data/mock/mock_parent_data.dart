@@ -521,49 +521,472 @@ class MockParentRepository {
     ),
   ];
 
-  // Meals Today
-  final List<MealRecord> todayMeals = const [
-    MealRecord(
-      id: 'meal_1',
-      childId: 'child_1',
-      mealType: MealType.breakfast,
-      time: '08:45 AM',
-      menuItems: ['Warm Cinnamon Oatmeal', 'Ripe Banana Slices', 'Warm Milk (150ml)'],
-      intake: IntakeAmount.allEaten,
-      notes: 'Cleaned her bowl with excitement and asked for more banana slices.',
-      waterIntakeMl: 180,
-    ),
-    MealRecord(
-      id: 'meal_2',
-      childId: 'child_1',
-      mealType: MealType.morningSnack,
-      time: '10:15 AM',
-      menuItems: ['Crisp Apple Wedges', 'Organic Cheddar Cubes'],
-      intake: IntakeAmount.allEaten,
-      notes: 'Chewed well and shared a friendly toast with classmate Maya.',
-      waterIntakeMl: 150,
-    ),
-    MealRecord(
-      id: 'meal_3',
-      childId: 'child_1',
-      mealType: MealType.lunch,
-      time: '12:15 PM',
-      menuItems: ['Steamed Jasmine Rice', 'Mild Pumpkin Dhal', 'Diced Grilled Chicken', 'Steamed Broccoli'],
-      intake: IntakeAmount.mostlyEaten,
-      notes: 'Loved the pumpkin dhal and ate all the chicken pieces.',
-      waterIntakeMl: 220,
-    ),
-    MealRecord(
-      id: 'meal_4',
-      childId: 'child_1',
-      mealType: MealType.afternoonSnack,
-      time: '02:45 PM',
-      menuItems: ['Whole Grain Crackers', 'Fresh Papaya Spears'],
-      intake: IntakeAmount.allEaten,
-      notes: 'Enjoyed every bite after waking up from nap time.',
-      waterIntakeMl: 160,
-    ),
-  ];
+  // Meals Data & Generator
+  late final List<MealRecord> allMealRecords = _generateMockMeals();
+
+  // Today's Meals getter for backward compatibility
+  List<MealRecord> get todayMeals => getMealsForDate(DateTime.now(), selectedChildId);
+
+  List<MealRecord> getMealsForDate(DateTime date, String childId) {
+    return allMealRecords.where((m) =>
+        m.childId == childId &&
+        m.date.year == date.year &&
+        m.date.month == date.month &&
+        m.date.day == date.day).toList();
+  }
+
+  DailyNutritionSummary getDailyNutritionSummary(DateTime date, String childId) {
+    final meals = getMealsForDate(date, childId);
+    final totalWater = meals.fold<int>(0, (sum, m) => sum + m.waterIntakeMl);
+
+    final Set<String> produce = {};
+    final Set<String> groups = {};
+
+    for (final meal in meals) {
+      for (final item in meal.foodItems) {
+        final lower = item.toLowerCase();
+        if (lower.contains('banana') ||
+            lower.contains('apple') ||
+            lower.contains('papaya') ||
+            lower.contains('broccoli') ||
+            lower.contains('pumpkin') ||
+            lower.contains('carrot') ||
+            lower.contains('blueberry') ||
+            lower.contains('watermelon') ||
+            lower.contains('spinach') ||
+            lower.contains('orange') ||
+            lower.contains('strawberry') ||
+            lower.contains('peas') ||
+            lower.contains('corn') ||
+            lower.contains('mango') ||
+            lower.contains('pear') ||
+            lower.contains('cucumber')) {
+          produce.add(item.split('(').first.trim());
+        }
+      }
+      groups.addAll(meal.foodGroups);
+    }
+
+    final child = children.firstWhere((c) => c.id == childId, orElse: () => currentChild);
+    final name = child.name.split(' ').first;
+
+    String observations;
+    String appetite;
+    if (meals.isEmpty) {
+      observations = 'No meal logs recorded for this day. Nursery is in recess or weekend break.';
+      appetite = 'Not Recorded';
+    } else if (meals.any((m) => m.consumptionStatus == MealConsumptionStatus.notRecorded)) {
+      observations = 'Upcoming scheduled nursery menu. Logs will be recorded after meal sessions.';
+      appetite = 'Scheduled Menu';
+    } else {
+      observations = '$name demonstrated great table manners, chewed mindfully, and stayed well-hydrated throughout nursery activities.';
+      appetite = 'High Appetite (Finished >85%)';
+    }
+
+    return DailyNutritionSummary(
+      date: date,
+      childId: childId,
+      totalWaterMl: totalWater,
+      fruitsAndVegetables: produce.toList(),
+      foodGroupsOffered: groups.isNotEmpty ? groups.toList() : const ['Grains', 'Vegetables', 'Fruits', 'Protein'],
+      eatingObservations: observations,
+      mealsCount: meals.length,
+      overallAppetite: appetite,
+    );
+  }
+
+  DietaryProfile getDietaryProfile(String childId) {
+    if (childId == 'child_2') {
+      return const DietaryProfile(
+        allergies: ['None declared'],
+        dietaryRestrictions: ['Lactose sensitive (Oat milk alternative preferred)'],
+        foodPreferences: [
+          'Loves banana bites & avocado puree',
+          'Soft steamed finger food',
+          'Needs food cut into bite-sized cubes'
+        ],
+      );
+    }
+    return const DietaryProfile(
+      allergies: ['Peanut sensitivity (mild)'],
+      dietaryRestrictions: [
+        'Halal / No Pork',
+        'Mild nursery seasoning only',
+      ],
+      foodPreferences: [
+        'Loves pumpkin dhal & warm cinnamon oatmeal',
+        'Prefers peeled fruit slices',
+        'Drinks water independently with child tumbler',
+      ],
+    );
+  }
+
+  TeacherMealObservation getTeacherMealObservation(DateTime date, String childId) {
+    final child = children.firstWhere((c) => c.id == childId, orElse: () => currentChild);
+    final isChild1 = childId == 'child_1';
+
+    return TeacherMealObservation(
+      teacherName: child.teacherName,
+      teacherAvatarEmoji: isChild1 ? '👩‍🏫' : '👩‍🍼',
+      teacherRole: isChild1 ? 'Lead Preschool Educator' : 'Toddler Care Specialist',
+      date: date,
+      comment: isChild1
+          ? 'Amaya enjoyed the fruit salad and tried a new vegetable today! She ate her lunch enthusiastically and helped tidy her tray.'
+          : 'Kael had a wonderful snack time! He ate his fruit puree independently and drank his water with teacher guidance.',
+    );
+  }
+
+  List<HomeNutritionTip> getHomeNutritionTips() {
+    return const [
+      HomeNutritionTip(
+        id: 'tip_1',
+        title: 'Rainbow on the Plate',
+        description: 'Try making colorful fruit shapes together during snack preparation to encourage vegetable discovery.',
+        emoji: '🌈',
+        category: 'Food Discovery',
+      ),
+      HomeNutritionTip(
+        id: 'tip_2',
+        title: 'Hydration Routine',
+        description: 'Offer water in a special preschool tumbler with fun markers to track sips between active play sessions.',
+        emoji: '💧',
+        category: 'Hydration',
+      ),
+      HomeNutritionTip(
+        id: 'tip_3',
+        title: 'Tactile Exposure',
+        description: 'Involving toddlers in washing fresh vegetables builds sensory confidence and reduces hesitation towards new textures.',
+        emoji: '🥕',
+        category: 'Sensory Eating',
+      ),
+      HomeNutritionTip(
+        id: 'tip_4',
+        title: 'Consistent Meal Rhythm',
+        description: 'Predictable snack intervals help young children regulate natural hunger cues without mid-day fussiness.',
+        emoji: '⏰',
+        category: 'Healthy Routines',
+      ),
+    ];
+  }
+
+  static List<MealRecord> _generateMockMeals() {
+    final List<MealRecord> list = [];
+    final now = DateTime.now();
+
+    // Generate for 5 past days, today, and tomorrow
+    final dayOffsets = [0, -1, -2, -3, -4, 1];
+
+    for (final offset in dayOffsets) {
+      final date = DateTime(now.year, now.month, now.day).add(Duration(days: offset));
+      final isFuture = offset > 0;
+      final prefix = 'meal_${date.year}_${date.month}_${date.day}';
+
+      // CHILD 1 (Amaya)
+      if (offset == 0) {
+        // Today
+        list.addAll([
+          MealRecord(
+            id: '${prefix}_c1_1',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.breakfast,
+            time: '08:45 AM',
+            foodItems: const ['Warm Cinnamon Oatmeal', 'Ripe Banana Slices', 'Warm Milk (150ml)'],
+            foodDescription: 'Hearty whole rolled oats gently simmered with cinnamon and fresh banana slices.',
+            illustrationEmoji: '🥣',
+            consumptionStatus: MealConsumptionStatus.all,
+            teacherNote: 'Cleaned her bowl with excitement and asked for more banana slices.',
+            waterIntakeMl: 180,
+            foodGroups: const ['Grains', 'Fruits', 'Dairy'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_2',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.morningSnack,
+            time: '10:15 AM',
+            foodItems: const ['Crisp Apple Wedges', 'Organic Cheddar Cubes'],
+            foodDescription: 'Fresh local red apple slices served with mild cheddar cheese cubes.',
+            illustrationEmoji: '🍎',
+            consumptionStatus: MealConsumptionStatus.all,
+            teacherNote: 'Chewed well and shared a friendly toast with classmate Maya.',
+            waterIntakeMl: 150,
+            foodGroups: const ['Fruits', 'Dairy'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_3',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.lunch,
+            time: '12:15 PM',
+            foodItems: const ['Steamed Jasmine Rice', 'Mild Pumpkin Dhal', 'Diced Grilled Chicken', 'Steamed Broccoli'],
+            foodDescription: 'Balanced warm preschool platter with tender chicken breast and steamed vegetables.',
+            illustrationEmoji: '🍛',
+            consumptionStatus: MealConsumptionStatus.most,
+            teacherNote: 'Loved the pumpkin dhal and ate all the chicken pieces. Tried a broccoli florets!',
+            waterIntakeMl: 220,
+            foodGroups: const ['Grains', 'Vegetables', 'Protein'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_4',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.afternoonSnack,
+            time: '02:45 PM',
+            foodItems: const ['Whole Grain Crackers', 'Fresh Papaya Spears'],
+            foodDescription: 'Golden baked oat crackers paired with sweet tropical papaya slices.',
+            illustrationEmoji: '🥪',
+            consumptionStatus: MealConsumptionStatus.all,
+            teacherNote: 'Enjoyed every bite after waking up from afternoon nap time.',
+            waterIntakeMl: 160,
+            foodGroups: const ['Grains', 'Fruits'],
+          ),
+        ]);
+      } else if (offset == -1) {
+        // Yesterday
+        list.addAll([
+          MealRecord(
+            id: '${prefix}_c1_1',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.breakfast,
+            time: '08:45 AM',
+            foodItems: const ['Whole Wheat Pancakes', 'Fresh Blueberries', 'Warm Milk (150ml)'],
+            foodDescription: 'Fluffy whole wheat mini pancakes topped with antioxidant-rich blueberries.',
+            illustrationEmoji: '🥞',
+            consumptionStatus: MealConsumptionStatus.all,
+            teacherNote: 'Loved picking up blueberries one by one.',
+            waterIntakeMl: 170,
+            foodGroups: const ['Grains', 'Fruits', 'Dairy'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_2',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.morningSnack,
+            time: '10:15 AM',
+            foodItems: const ['Watermelon Triangles', 'Roasted Chickpeas'],
+            foodDescription: 'Refreshing chilled watermelon with soft baked mildly seasoned chickpeas.',
+            illustrationEmoji: '🍉',
+            consumptionStatus: MealConsumptionStatus.all,
+            teacherNote: 'Very refreshing post-circle snack.',
+            waterIntakeMl: 160,
+            foodGroups: const ['Fruits', 'Protein'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_3',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.lunch,
+            time: '12:15 PM',
+            foodItems: const ['Whole Grain Pasta', 'Tomato Herb Sauce', 'Turkey Meatballs', 'Baby Spinach'],
+            foodDescription: 'Fun spiral pasta tossed in mild garden tomato sauce with soft lean meatballs.',
+            illustrationEmoji: '🍝',
+            consumptionStatus: MealConsumptionStatus.most,
+            teacherNote: 'Ate all meatballs enthusiastically and asked for second serving of pasta.',
+            waterIntakeMl: 200,
+            foodGroups: const ['Grains', 'Vegetables', 'Protein'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_4',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.afternoonSnack,
+            time: '02:45 PM',
+            foodItems: const ['Carrot & Cucumber Sticks', 'Creamy Hummus Dip'],
+            foodDescription: 'Crunchy rainbow vegetable matchsticks with smooth protein-packed chickpea dip.',
+            illustrationEmoji: '🥕',
+            consumptionStatus: MealConsumptionStatus.some,
+            teacherNote: 'Ate all carrots, dipped cucumber with curiosity.',
+            waterIntakeMl: 150,
+            foodGroups: const ['Vegetables', 'Protein'],
+          ),
+        ]);
+      } else if (isFuture) {
+        // Tomorrow / Scheduled Menu
+        list.addAll([
+          MealRecord(
+            id: '${prefix}_c1_1',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.breakfast,
+            time: '08:45 AM',
+            foodItems: const ['Chia Seed Pudding', 'Sweet Mango Cubes', 'Warm Milk (150ml)'],
+            foodDescription: 'Creamy coconut-chia pudding with ripe local mango pieces.',
+            illustrationEmoji: '🥭',
+            consumptionStatus: MealConsumptionStatus.notRecorded,
+            teacherNote: 'Scheduled preschool breakfast menu.',
+            waterIntakeMl: 0,
+            foodGroups: const ['Grains', 'Fruits', 'Dairy'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_2',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.morningSnack,
+            time: '10:15 AM',
+            foodItems: const ['Crispy Pear Slices', 'Puffed Rice Cakes'],
+            foodDescription: 'Delicate sweet pear slices with light crispy rice snacks.',
+            illustrationEmoji: '🍐',
+            consumptionStatus: MealConsumptionStatus.notRecorded,
+            teacherNote: 'Scheduled morning snack.',
+            waterIntakeMl: 0,
+            foodGroups: const ['Fruits', 'Grains'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_3',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.lunch,
+            time: '12:15 PM',
+            foodItems: const ['Red Rice Pilaf', 'Steamed Green Beans', 'Soft Braised Chicken', 'Sweet Carrot Mash'],
+            foodDescription: 'Traditional wholesome Sri Lankan preschool rice plate.',
+            illustrationEmoji: '🍛',
+            consumptionStatus: MealConsumptionStatus.notRecorded,
+            teacherNote: 'Scheduled preschool warm lunch.',
+            waterIntakeMl: 0,
+            foodGroups: const ['Grains', 'Vegetables', 'Protein'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_4',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.afternoonSnack,
+            time: '02:45 PM',
+            foodItems: const ['Baked Banana Muffin', 'Fresh Orange Wedges'],
+            foodDescription: 'Nutritious low-sugar wholemeal banana muffin with citrus wedges.',
+            illustrationEmoji: '🧁',
+            consumptionStatus: MealConsumptionStatus.notRecorded,
+            teacherNote: 'Scheduled afternoon snack.',
+            waterIntakeMl: 0,
+            foodGroups: const ['Grains', 'Fruits'],
+          ),
+        ]);
+      } else {
+        // Past days (-2, -3, -4)
+        list.addAll([
+          MealRecord(
+            id: '${prefix}_c1_1',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.breakfast,
+            time: '08:45 AM',
+            foodItems: const ['Scrambled Egg Cup', 'Avocado Toast Strip', 'Warm Milk (150ml)'],
+            foodDescription: 'Soft fluffy scrambled eggs on wholemeal soldiers with healthy avocado.',
+            illustrationEmoji: '🍳',
+            consumptionStatus: MealConsumptionStatus.all,
+            teacherNote: 'Enjoyed every bite of the avocado toast.',
+            waterIntakeMl: 170,
+            foodGroups: const ['Protein', 'Grains', 'Dairy'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_2',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.morningSnack,
+            time: '10:15 AM',
+            foodItems: const ['Fresh Strawberry Cups', 'Yogurt Drizzle'],
+            foodDescription: 'Plump sweet strawberries served with dollop of plain Greek yogurt.',
+            illustrationEmoji: '🍓',
+            consumptionStatus: MealConsumptionStatus.all,
+            teacherNote: 'Finished quickly and was smiling.',
+            waterIntakeMl: 160,
+            foodGroups: const ['Fruits', 'Dairy'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_3',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.lunch,
+            time: '12:15 PM',
+            foodItems: const ['Steamed Basmati Rice', 'Carrot Potato Stew', 'Steamed Fish Fillet', 'Green Peas'],
+            foodDescription: 'Tender white fish fillet gently braised with carrots and peas.',
+            illustrationEmoji: '🐟',
+            consumptionStatus: MealConsumptionStatus.most,
+            teacherNote: 'Good appetite; ate all the fish and stew.',
+            waterIntakeMl: 210,
+            foodGroups: const ['Grains', 'Vegetables', 'Protein'],
+          ),
+          MealRecord(
+            id: '${prefix}_c1_4',
+            childId: 'child_1',
+            date: date,
+            mealType: MealType.afternoonSnack,
+            time: '02:45 PM',
+            foodItems: const ['Oatmeal Raisin Cookie', 'Warm Milk'],
+            foodDescription: 'Soft homemade preschool cookie made with rolled oats and raisins.',
+            illustrationEmoji: '🍪',
+            consumptionStatus: MealConsumptionStatus.all,
+            teacherNote: 'Ate happily alongside friends.',
+            waterIntakeMl: 150,
+            foodGroups: const ['Grains', 'Dairy'],
+          ),
+        ]);
+      }
+
+      // CHILD 2 (Kael - Toddler Menu)
+      list.addAll([
+        MealRecord(
+          id: '${prefix}_c2_1',
+          childId: 'child_2',
+          date: date,
+          mealType: MealType.breakfast,
+          time: '08:30 AM',
+          foodItems: const ['Soft Banana Oat Mash', 'Warm Oat Milk (120ml)'],
+          foodDescription: 'Smooth organic oat porridge naturally sweetened with mashed ripe banana.',
+          illustrationEmoji: '🥣',
+          consumptionStatus: isFuture ? MealConsumptionStatus.notRecorded : MealConsumptionStatus.all,
+          teacherNote: isFuture ? null : 'Ate enthusiastically from teacher spoon.',
+          waterIntakeMl: isFuture ? 0 : 120,
+          foodGroups: const ['Grains', 'Fruits'],
+        ),
+        MealRecord(
+          id: '${prefix}_c2_2',
+          childId: 'child_2',
+          date: date,
+          mealType: MealType.morningSnack,
+          time: '10:00 AM',
+          foodItems: const ['Steamed Sweet Potato Bites', 'Watermelon Juice (100ml)'],
+          foodDescription: 'Soft steamed golden sweet potato cut for toddler fingers.',
+          illustrationEmoji: '🍠',
+          consumptionStatus: isFuture ? MealConsumptionStatus.notRecorded : MealConsumptionStatus.all,
+          teacherNote: isFuture ? null : 'Practiced pincer grip successfully.',
+          waterIntakeMl: isFuture ? 0 : 100,
+          foodGroups: const ['Vegetables', 'Fruits'],
+        ),
+        MealRecord(
+          id: '${prefix}_c2_3',
+          childId: 'child_2',
+          date: date,
+          mealType: MealType.lunch,
+          time: '12:00 PM',
+          foodItems: const ['Soft Rice & Lentil Khichdi', 'Shredded Chicken Broth', 'Pumpkin Puree'],
+          foodDescription: 'Warm comforting mild khichdi ideal for 2-year old digestion.',
+          illustrationEmoji: '🍲',
+          consumptionStatus: isFuture ? MealConsumptionStatus.notRecorded : MealConsumptionStatus.most,
+          teacherNote: isFuture ? null : 'Loved the pumpkin puree and drank broth.',
+          waterIntakeMl: isFuture ? 0 : 180,
+          foodGroups: const ['Grains', 'Protein', 'Vegetables'],
+        ),
+        MealRecord(
+          id: '${prefix}_c2_4',
+          childId: 'child_2',
+          date: date,
+          mealType: MealType.afternoonSnack,
+          time: '02:30 PM',
+          foodItems: const ['Avocado Puree Dip', 'Soft Rice Biscuit'],
+          foodDescription: 'Creamy fresh avocado puree with gentle teething biscuit.',
+          illustrationEmoji: '🥑',
+          consumptionStatus: isFuture ? MealConsumptionStatus.notRecorded : MealConsumptionStatus.all,
+          teacherNote: isFuture ? null : 'Chewed calmly and smiled after nap.',
+          waterIntakeMl: isFuture ? 0 : 120,
+          foodGroups: const ['Fruits', 'Grains'],
+        ),
+      ]);
+    }
+
+    return list;
+  }
 
   // AI Simulated Insights
   List<AiInsightModel> aiInsights = [
