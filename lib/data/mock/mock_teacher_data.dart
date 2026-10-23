@@ -8,6 +8,7 @@ import '../models/classroom_schedule_model.dart';
 import '../models/child_observation_model.dart';
 import '../models/lesson_plan_model.dart';
 import '../models/teacher_monthly_report_model.dart';
+import '../models/activity_model.dart';
 import '../../core/theme/app_colors.dart';
 
 class TeacherNotificationItem {
@@ -94,8 +95,18 @@ class MockTeacherRepository extends ChangeNotifier {
 
   late String selectedClassId = classrooms.first.id;
 
+  String? selectedStudentId;
+
+  void setSelectedStudent(String? id) {
+    selectedStudentId = id;
+    notifyListeners();
+  }
+
   ClassroomModel get currentClassroom =>
       classrooms.firstWhere((c) => c.id == selectedClassId, orElse: () => classrooms.first);
+
+  List<ClassroomModel> get assignedClassrooms =>
+      classrooms.where((c) => teacher.assignedClassIds.contains(c.id)).toList();
 
   void selectClassroom(String classId) {
     if (selectedClassId != classId) {
@@ -445,20 +456,104 @@ class MockTeacherRepository extends ChangeNotifier {
       parentName: 'Mr. Pathirana',
     ),
 
-    // Tiny Sprouts (Sample)
+    // Tiny Sprouts (7 Students)
     ChildModel(
       id: 'child_2',
       name: 'Kael Perera',
       age: 2,
       birthDate: 'November 20, 2023',
       className: 'Tiny Sprouts',
-      teacherName: 'Ms. Sarah',
+      teacherName: 'Ms. Nethmi',
       nurseryName: 'SmartNest Preschool',
       avatarEmoji: '👦',
       bloodGroup: 'O+',
       allergies: ['None'],
       emergencyContact: '+94 77 123 4567',
       parentName: 'Mr. & Mrs. Perera',
+    ),
+    ChildModel(
+      id: 'child_26',
+      name: 'Aarav Jayasuriya',
+      age: 2,
+      birthDate: 'October 14, 2023',
+      className: 'Tiny Sprouts',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'A+',
+      allergies: ['None'],
+      emergencyContact: '+94 77 912 3456',
+      parentName: 'Mr. Jayasuriya',
+    ),
+    ChildModel(
+      id: 'child_27',
+      name: 'Maya De Mel',
+      age: 2,
+      birthDate: 'December 2, 2023',
+      className: 'Tiny Sprouts',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'B+',
+      allergies: ['Lactose sensitivity'],
+      emergencyContact: '+94 77 823 4567',
+      parentName: 'Mrs. De Mel',
+    ),
+    ChildModel(
+      id: 'child_28',
+      name: 'Leo Wickramatunga',
+      age: 3,
+      birthDate: 'January 18, 2023',
+      className: 'Tiny Sprouts',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'AB+',
+      allergies: ['None'],
+      emergencyContact: '+94 77 734 5678',
+      parentName: 'Dr. Wickramatunga',
+    ),
+    ChildModel(
+      id: 'child_29',
+      name: 'Tara Abeywardena',
+      age: 2,
+      birthDate: 'August 9, 2023',
+      className: 'Tiny Sprouts',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'O-',
+      allergies: ['None'],
+      emergencyContact: '+94 77 645 6789',
+      parentName: 'Mr. & Mrs. Abeywardena',
+    ),
+    ChildModel(
+      id: 'child_30',
+      name: 'Kenzo Silva',
+      age: 3,
+      birthDate: 'March 25, 2023',
+      className: 'Tiny Sprouts',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👦',
+      bloodGroup: 'A-',
+      allergies: ['None'],
+      emergencyContact: '+94 77 556 7890',
+      parentName: 'Mrs. Silva',
+    ),
+    ChildModel(
+      id: 'child_31',
+      name: 'Zoe Fernando',
+      age: 2,
+      birthDate: 'May 11, 2023',
+      className: 'Tiny Sprouts',
+      teacherName: 'Ms. Nethmi',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: '👧',
+      bloodGroup: 'O+',
+      allergies: ['None'],
+      emergencyContact: '+94 77 467 8901',
+      parentName: 'Mr. Fernando',
     ),
   ];
 
@@ -482,34 +577,60 @@ class MockTeacherRepository extends ChangeNotifier {
       String? absenceReason;
       String? teacherNote;
 
-      if (i == 1) {
-        // Liam Fernando: Absent (flu)
-        status = AttendanceStatus.absent;
-        absenceReason = 'Mild viral fever (notified by parent)';
-        teacherNote = 'Mom called at 7:45 AM. Resting at home.';
-      } else if (i == 2) {
-        // Chloe De Silva: Absent (travel)
-        status = AttendanceStatus.absent;
-        absenceReason = 'Family travel to Kandy';
-        teacherNote = 'Planned leave until Friday.';
-      } else if (i == 3) {
-        // Ethan Jayawardena: Late
-        status = AttendanceStatus.lateArrival;
-        checkInTime = '9:10 AM';
-        temp = 36.7;
-        checkedInBy = 'Ms. Nethmi';
-        teacherNote = 'Heavy traffic delay on Galle Road.';
+      if (selectedClassId == 'class_1') {
+        // Little Explorers (24 students)
+        if (i == 1) {
+          // Liam Fernando: Absent (flu)
+          status = AttendanceStatus.absent;
+          absenceReason = 'Mild viral fever (notified by parent)';
+          teacherNote = 'Mom called at 7:45 AM. Resting at home.';
+        } else if (i == 2) {
+          // Chloe De Silva: Absent (travel)
+          status = AttendanceStatus.absent;
+          absenceReason = 'Family travel to Kandy';
+          teacherNote = 'Planned leave until Friday.';
+        } else if (i == 3) {
+          // Ethan Jayawardena: Late
+          status = AttendanceStatus.lateArrival;
+          checkInTime = '9:10 AM';
+          temp = 36.7;
+          checkedInBy = 'Ms. Nethmi';
+          teacherNote = 'Heavy traffic delay on Galle Road.';
+        } else {
+          // Present (21 students)
+          status = AttendanceStatus.present;
+          final hour = 8;
+          final min = 10 + (i % 25);
+          checkInTime = '$hour:${min.toString().padLeft(2, '0')} AM';
+          temp = 36.4 + ((i % 4) * 0.1);
+          checkedInBy = 'Ms. Nethmi';
+          teacherNote = (i == 0)
+              ? 'Amaya entered happily carrying her storybook.'
+              : 'Arrived energetic and greeted teachers.';
+        }
       } else {
-        // Present (21 students)
-        status = AttendanceStatus.present;
-        final hour = 8;
-        final min = 10 + (i % 25);
-        checkInTime = '$hour:${min.toString().padLeft(2, '0')} AM';
-        temp = 36.4 + ((i % 4) * 0.1);
-        checkedInBy = 'Ms. Nethmi';
-        teacherNote = (i == 0)
-            ? 'Amaya entered happily carrying her storybook.'
-            : 'Arrived energetic and greeted teachers.';
+        // Tiny Sprouts (7 students): 4 Present, 1 Absent, 1 Late, 1 Unmarked
+        if (i == 2) {
+          status = AttendanceStatus.absent;
+          absenceReason = 'Parent reported mild fever';
+          teacherNote = 'Resting at home today.';
+        } else if (i == 3) {
+          status = AttendanceStatus.lateArrival;
+          checkInTime = '9:15 AM';
+          temp = 36.6;
+          checkedInBy = 'Ms. Nethmi';
+          teacherNote = 'Doctor appointment in morning.';
+        } else if (i == 6) {
+          // Zoe Fernando: Unmarked
+          status = AttendanceStatus.unmarked;
+          teacherNote = 'Awaiting check-in roll call.';
+        } else {
+          status = AttendanceStatus.present;
+          checkInTime = '8:25 AM';
+          temp = 36.5;
+          checkedInBy = 'Ms. Nethmi';
+          teacherNote = 'Attending morning toddler circle.';
+        }
       }
 
       _todayAttendance[s.id] = AttendanceRecord(
@@ -920,6 +1041,98 @@ class MockTeacherRepository extends ChangeNotifier {
     for (final n in notifications) {
       n.isRead = true;
     }
+    notifyListeners();
+  }
+
+  // Student Detail Helpers
+  List<ChildObservationModel> getObservationsForStudent(String studentId) {
+    return observations.where((obs) => obs.studentId == studentId).toList();
+  }
+
+  List<ActivityModel> getRecentActivitiesForStudent(String studentId) {
+    final now = DateTime.now();
+    return [
+      ActivityModel(
+        id: 'act_${studentId}_1',
+        childId: studentId,
+        date: now,
+        title: 'Morning Circle & Social Greeting',
+        category: 'Social',
+        description: 'Morning song, circle greeting, and emotions check-in.',
+        time: '8:30 AM',
+        startTime: '8:30 AM',
+        endTime: '9:00 AM',
+        durationMinutes: 30,
+        teacherNotes: 'Arrived energetic, smiled during welcome circle, and greeted peers warmly.',
+        mood: 'Happy',
+        participationStatus: 'Full Engagement',
+        skillsPracticed: const ['Communication', 'Social-Emotional', 'Listening'],
+        iconName: 'sunny',
+        illustrationEmoji: '☀️',
+      ),
+      ActivityModel(
+        id: 'act_${studentId}_2',
+        childId: studentId,
+        date: now,
+        title: 'Phonics & Alphabet Discovery',
+        category: 'Learning',
+        description: 'Tracing textured wooden letters and matching animal flashcards.',
+        time: '9:00 AM',
+        startTime: '9:00 AM',
+        endTime: '9:45 AM',
+        durationMinutes: 45,
+        teacherNotes: 'Demonstrated high phonemic curiosity and recognized initial letter sounds.',
+        mood: 'Excited',
+        participationStatus: 'Active & Curious',
+        skillsPracticed: const ['Fine Motor', 'Early Literacy', 'Problem Solving'],
+        iconName: 'spellcheck',
+        illustrationEmoji: '🔤',
+      ),
+      ActivityModel(
+        id: 'act_${studentId}_3',
+        childId: studentId,
+        date: now,
+        title: 'Creative Art & Finger Stamping',
+        category: 'Creative',
+        description: 'Autumn leaf stamping and exploring color blending with washable pastels.',
+        time: '10:30 AM',
+        startTime: '10:30 AM',
+        endTime: '11:15 AM',
+        durationMinutes: 45,
+        teacherNotes: 'Explored primary color blending with delighted tactile experimentation.',
+        mood: 'Happy',
+        participationStatus: 'Expressive & Creative',
+        skillsPracticed: const ['Creativity', 'Pincer Grip', 'Sensory Play'],
+        iconName: 'palette',
+        illustrationEmoji: '🎨',
+      ),
+      ActivityModel(
+        id: 'act_${studentId}_4',
+        childId: studentId,
+        date: now,
+        title: 'Outdoor Play & Balance Obstacles',
+        category: 'Physical',
+        description: 'Stepping stone balance walk, low bridge crossing, and sandbox play.',
+        time: '11:15 AM',
+        startTime: '11:15 AM',
+        endTime: '12:00 PM',
+        durationMinutes: 45,
+        teacherNotes: 'Traversed wooden stepping stones with agility and steady balance control.',
+        mood: 'Energetic',
+        participationStatus: 'Energetic & Confident',
+        skillsPracticed: const ['Gross Motor', 'Equilibrium', 'Team Play'],
+        iconName: 'park',
+        illustrationEmoji: '🏃',
+      ),
+    ];
+  }
+
+  void recordActivityParticipation(
+    String studentId, {
+    required String title,
+    required String mood,
+    required String notes,
+  }) {
     notifyListeners();
   }
 }

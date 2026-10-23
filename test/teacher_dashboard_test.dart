@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smartnest/data/mock/mock_teacher_data.dart';
 import 'package:smartnest/data/models/attendance_model.dart';
 import 'package:smartnest/features/teacher/presentation/screens/teacher_main_scaffold.dart';
-import 'package:smartnest/features/teacher/presentation/screens/teacher_home_dashboard_screen.dart';
 
 void main() {
   group('Teacher Repository & Data Model Tests', () {
@@ -141,7 +140,7 @@ void main() {
       // Tap Students tab
       await tester.tap(find.byIcon(Icons.groups_outlined));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Classroom Students'), findsOneWidget);
+      expect(find.text('My Classroom'), findsOneWidget);
 
       // Tap Activities tab
       await tester.tap(find.byIcon(Icons.palette_outlined));

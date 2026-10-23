@@ -12,6 +12,8 @@ class ChildModel {
   final String emergencyContact;
   final String parentName;
 
+  final String? studentId;
+
   const ChildModel({
     required this.id,
     required this.name,
@@ -25,5 +27,9 @@ class ChildModel {
     required this.allergies,
     required this.emergencyContact,
     required this.parentName,
+    this.studentId,
   });
+
+  String get studentDisplayId =>
+      studentId ?? 'SN-${id.replaceAll("child_", "").padLeft(3, "0")}';
 }
