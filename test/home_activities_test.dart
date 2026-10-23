@@ -41,7 +41,7 @@ void main() {
     test('getFeaturedAiRecommendation returns personalized suggestion for Amaya', () {
       final featured = repo.getFeaturedAiRecommendation('child_1');
       expect(featured, isNotNull);
-      expect(featured!.title, 'Rainbow Color Sorting');
+      expect(featured.title, 'Rainbow Color Sorting');
       expect(featured.category, 'Creativity');
       expect(featured.recommendationReason, contains('Amaya'));
     });

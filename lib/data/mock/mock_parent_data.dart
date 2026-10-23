@@ -1041,38 +1041,291 @@ class MockParentRepository {
   final List<PreschoolEvent> upcomingEvents = [
     PreschoolEvent(
       id: 'ev_1',
-      title: 'Little Botanists: Spring Garden Day',
-      description: 'Children will plant sunflower seeds in the nursery greenhouse with parents invited for afternoon tea.',
-      dateTime: DateTime.now().add(const Duration(days: 3)),
-      timeString: 'Friday, 02:00 PM - 03:30 PM',
-      location: 'SmartNest Greenhouse & Courtyard',
-      category: 'Nature & Family',
+      title: 'Children\'s Art Exhibition & Showcase',
+      description: 'A joyful gallery display of watercolor paintings, clay sculptures, and recycled crafts created by our preschool children.',
+      dateTime: DateTime(DateTime.now().year, DateTime.now().month, 25, 10, 0),
+      timeString: '10:00 AM - 01:00 PM',
+      startTime: '10:00 AM',
+      endTime: '01:00 PM',
+      location: 'SmartNest Creative Gallery & Courtyard',
+      venueDetails: 'Building A, Ground Floor & Shaded Garden',
+      category: 'Celebrations',
+      illustrationEmoji: '🎨',
       requiresRsvp: true,
-      parentRsvpStatus: 'Attending (2 adults)',
+      parentRsvpStatus: 'Going',
+      reminderPreference: '1 day before',
+      organizer: 'Preschool Art Department & Teachers',
+      schedule: [
+        '10:00 AM - Welcome & Ribbon Cutting Ceremony',
+        '10:30 AM - Guided Gallery Walk with Children as Curators',
+        '11:30 AM - Parent & Child Pottery Table Activity',
+        '12:30 PM - Organic Juice & Berry Refreshments',
+      ],
+      materialsRequired: 'Camera or smartphone for family photos. Optional aprons for messy clay table.',
+      parentInstructions: 'Parents and grandparents are encouraged to browse all rooms and write a praise note on their child\'s personal art board.',
     ),
     PreschoolEvent(
       id: 'ev_2',
-      title: 'Parent-Teacher Developmental Check-in',
-      description: 'One-on-one 15-minute conference with Ms. Nethmi to discuss Amaya’s mid-term milestones.',
-      dateTime: DateTime.now().add(const Duration(days: 8)),
-      timeString: 'Next Thursday, 04:15 PM',
-      location: 'Room 2B & Online Option',
-      category: 'Conference',
+      title: 'Parent–Teacher Developmental Check-in',
+      description: 'One-on-one 15-minute conference with Ms. Nethmi to discuss developmental milestones, language progress, and classroom socialization.',
+      dateTime: DateTime(DateTime.now().year, DateTime.now().month, 28, 16, 0),
+      timeString: '04:00 PM - 05:30 PM',
+      startTime: '04:00 PM',
+      endTime: '05:30 PM',
+      location: 'Room 2B (Sunflower Room) & Zoom',
+      venueDetails: 'Sunflower Classroom or Online Video Meeting',
+      category: 'Parent Meetings',
+      illustrationEmoji: '📋',
       requiresRsvp: true,
-      parentRsvpStatus: 'Confirmed',
+      parentRsvpStatus: 'Going',
+      reminderPreference: '2 hours before',
+      organizer: 'Ms. Nethmi Perera (Lead Educator)',
+      schedule: [
+        '04:00 PM - Individual Parent Time Slots Begin (15 mins each)',
+        '04:45 PM - Language & Social Skills Review',
+        '05:15 PM - Home Learning Resource Packet Handout',
+      ],
+      materialsRequired: 'Amaya\'s developmental portfolio binder will be prepared for you.',
+      parentInstructions: 'Please arrive 5 minutes before your booked time slot. The video link is accessible via notification if attending virtually.',
     ),
     PreschoolEvent(
       id: 'ev_3',
-      title: 'Preschool Annual Rhyme & Music Festival',
-      description: 'An enchanting musical showcase by Little Explorers featuring percussion and percussion songs.',
-      dateTime: DateTime.now().add(const Duration(days: 18)),
-      timeString: 'Saturday, 10:00 AM - 12:30 PM',
-      location: 'Grand Auditorium, SmartNest Campus',
-      category: 'Celebration',
+      title: 'Nature Exploration & Garden Day',
+      description: 'Children and parents partner up for an interactive bug safari, herb sensory smelling, and sunflower seed planting.',
+      dateTime: DateTime(DateTime.now().year, DateTime.now().month, 30, 9, 30),
+      timeString: '09:30 AM - 12:00 PM',
+      startTime: '09:30 AM',
+      endTime: '12:00 PM',
+      location: 'Preschool Botanical Garden & Orchard',
+      venueDetails: 'Outdoor Green Lawn & Shaded Greenhouse',
+      category: 'Educational Programs',
+      illustrationEmoji: '🌿',
       requiresRsvp: true,
-      parentRsvpStatus: 'Pending RSVP',
+      parentRsvpStatus: 'Maybe',
+      reminderPreference: '1 day before',
+      organizer: 'Eco-Discovery Club & Nursery Faculty',
+      schedule: [
+        '09:30 AM - Welcome & Bug-Catcher Kit Handout',
+        '10:00 AM - Garden Magnifying Glass Safari',
+        '10:45 AM - Biodegradable Pot Sunflower Planting',
+        '11:30 AM - Homemade Herbal Tea & Fruit Skewers',
+      ],
+      materialsRequired: 'Comfortable outdoor clothes, sun hat, sunscreen, and water bottle.',
+      parentInstructions: 'Expect hands to get pleasantly muddy! Each child takes their potted sunflower seedling home.',
+    ),
+    PreschoolEvent(
+      id: 'ev_4',
+      title: 'Deepavali Festival of Lights Holiday',
+      description: 'Preschool closed in observance of Deepavali holiday. Wishing all celebrating families peace, joy, and prosperity!',
+      dateTime: DateTime(DateTime.now().year, DateTime.now().month, 31, 0, 0),
+      timeString: 'All Day',
+      startTime: 'All Day',
+      endTime: 'All Day',
+      location: 'SmartNest Campus (Closed)',
+      venueDetails: 'Nursery Holiday Observance',
+      category: 'Holidays',
+      illustrationEmoji: '🪔',
+      requiresRsvp: false,
+      parentRsvpStatus: null,
+      reminderPreference: 'None',
+      organizer: 'SmartNest Administration',
+      schedule: [
+        'Full Day Nursery Holiday - Campus Closed',
+      ],
+      materialsRequired: 'No nursery requirements.',
+      parentInstructions: 'Regular classroom sessions resume the following business day at 07:30 AM.',
+    ),
+    PreschoolEvent(
+      id: 'ev_5',
+      title: 'Storytelling Festival & Costume Parade',
+      description: 'Dress up as favorite fairy tale or storybook animal characters! Puppet show performances, interactive guest authors, and reading circles.',
+      dateTime: DateTime(DateTime.now().year, DateTime.now().month + (DateTime.now().month == 12 ? -11 : 1), 6, 9, 30),
+      timeString: '09:30 AM - 12:00 PM',
+      startTime: '09:30 AM',
+      endTime: '12:00 PM',
+      location: 'Main Auditorium & Library Lawn',
+      venueDetails: 'Indoor Auditorium & Outdoor Reading Tents',
+      category: 'Celebrations',
+      illustrationEmoji: '📚',
+      requiresRsvp: true,
+      parentRsvpStatus: null,
+      reminderPreference: '2 days before',
+      organizer: 'Language & Literacy Committee',
+      schedule: [
+        '09:30 AM - Character Costume Parade across the Courtyard',
+        '10:15 AM - Puppet Show: "The Curious Caterpillar"',
+        '11:00 AM - Cozy Corner Story Reading Circles',
+        '11:45 AM - Best Effort Certificate Ceremony',
+      ],
+      materialsRequired: 'Favorite storybook character costume (simple homemade costumes celebrated!).',
+      parentInstructions: 'Parents are invited to dress up too or join the Cozy Corner circles as guest story readers.',
+    ),
+    PreschoolEvent(
+      id: 'ev_6',
+      title: 'Preschool Sports Day & Obstacle Course',
+      description: 'Fun non-competitive obstacle courses, beanbag toss, relay games, and toddler dash focused on motor skills and teamwork.',
+      dateTime: DateTime(DateTime.now().year, DateTime.now().month + (DateTime.now().month == 12 ? -11 : 1), 14, 8, 30),
+      timeString: '08:30 AM - 11:30 AM',
+      startTime: '08:30 AM',
+      endTime: '11:30 AM',
+      location: 'SmartNest Sports Field & Track',
+      venueDetails: 'Main Athletic Grounds & Bleachers',
+      category: 'School Events',
+      illustrationEmoji: '🏃',
+      requiresRsvp: true,
+      parentRsvpStatus: 'Going',
+      reminderPreference: '1 day before',
+      organizer: 'Physical Movement & Health Team',
+      schedule: [
+        '08:30 AM - Marching Parade & Musical Warm-up',
+        '09:00 AM - Age-Group Obstacle Relays & Parachute Fun',
+        '10:00 AM - Fun Parent & Child Three-Legged Walk',
+        '10:45 AM - Participation Medals for Every Child',
+        '11:15 AM - Hydration & Watermelon Feast',
+      ],
+      materialsRequired: 'Nursery sports t-shirt, athletic shoes, labeled water flask, and sun hat.',
+      parentInstructions: 'Every single child receives a golden ribbon! Please cheer passionately for all little athletes.',
+    ),
+    PreschoolEvent(
+      id: 'ev_7',
+      title: 'Annual Family Day & Picnic Carnival',
+      description: 'Our premier annual community celebration! Interactive booths, bouncy obstacle course, acoustic music, and family picnic gathering.',
+      dateTime: DateTime(DateTime.now().year, DateTime.now().month + (DateTime.now().month == 12 ? -11 : 1), 21, 10, 0),
+      timeString: '10:00 AM - 02:00 PM',
+      startTime: '10:00 AM',
+      endTime: '02:00 PM',
+      location: 'Preschool Central Lawn & Event Pavilion',
+      venueDetails: 'Open-Air Lawn & Food Stalls Area',
+      category: 'School Events',
+      illustrationEmoji: '🎪',
+      requiresRsvp: true,
+      parentRsvpStatus: null,
+      reminderPreference: '2 days before',
+      organizer: 'SmartNest Parent-Teacher Association',
+      schedule: [
+        '10:00 AM - Carnival Booths & Bouncy Castle Open',
+        '11:30 AM - Live Acoustic Children\'s Concert',
+        '12:30 PM - Community Family Picnic',
+        '01:30 PM - Lucky Draw & Grand Goodbye',
+      ],
+      materialsRequired: 'Picnic mat or folding chairs, reusable cups.',
+      parentInstructions: 'Bring your home picnic basket or enjoy wholesome meals from parent volunteer food stalls.',
+    ),
+    PreschoolEvent(
+      id: 'ev_8',
+      title: 'Early STEM Discovery: Planetarium Walk',
+      description: 'An inflatable mini-planetarium inside the nursery hall where toddlers gaze at twinkling stars, planets, and singing constellations.',
+      dateTime: DateTime(DateTime.now().year, DateTime.now().month + (DateTime.now().month == 12 ? -11 : 1), 26, 10, 30),
+      timeString: '10:30 AM - 12:30 PM',
+      startTime: '10:30 AM',
+      endTime: '12:30 PM',
+      location: 'Discovery Hall (Mobile Planetarium Dome)',
+      venueDetails: 'Auditorium Dome Zone',
+      category: 'Educational Programs',
+      illustrationEmoji: '🚀',
+      requiresRsvp: true,
+      parentRsvpStatus: 'Going',
+      reminderPreference: '1 day before',
+      organizer: 'Science & Exploration Discovery Lab',
+      schedule: [
+        '10:30 AM - Star Dome Entry & Starlight Visuals',
+        '11:15 AM - Glow-in-the-dark Constellation Activity',
+        '12:00 PM - Astronaut Explorer Certificate Handout',
+      ],
+      materialsRequired: 'Clean white socks for soft carpet dome interior.',
+      parentInstructions: 'Gentle low-light environment designed specifically for preschool wonder and zero sensory overwhelm.',
     ),
   ];
+
+  // Nursery Announcements
+  final List<NurseryAnnouncement> nurseryAnnouncements = [
+    NurseryAnnouncement(
+      id: 'ann_1',
+      title: 'Uniform Reminder: Sports Kit Every Thursday',
+      summary: 'Children should wear nursery PE shorts and comfortable sneakers every Thursday for outdoor gym.',
+      fullContent: 'Dear Parents, Thursday is our designated outdoor gymnastics and gross motor skills day. Please dress your child in the breathable SmartNest cotton sport shirt, yellow gym shorts, and non-slip athletic shoes. Please remember to label all caps and water bottles.',
+      date: DateTime.now().subtract(const Duration(days: 1)),
+      category: 'Uniform Reminder',
+      isUrgent: false,
+      iconEmoji: '👕',
+    ),
+    NurseryAnnouncement(
+      id: 'ann_2',
+      title: 'Holiday Notice: Deepavali Long Weekend',
+      summary: 'Preschool will remain closed on Friday, Oct 31 for the Deepavali festival.',
+      fullContent: 'Please note that SmartNest Preschool will be closed on Friday, October 31st for the Deepavali public holiday. Extended daycare and afternoon clubs will also pause. We reopen with bright smiles on Monday, November 3rd at 07:30 AM. Happy Deepavali to all families celebrating!',
+      date: DateTime.now().subtract(const Duration(days: 2)),
+      category: 'Holiday Notice',
+      isUrgent: true,
+      iconEmoji: '🪔',
+    ),
+    NurseryAnnouncement(
+      id: 'ann_3',
+      title: 'Special Activity: Recycled Materials Collection',
+      summary: 'Please bring clean cardboard tubes and empty egg cartons for our upcoming recycled animal sculptures.',
+      fullContent: 'For next week\'s Creative Hands workshop, our nursery classrooms are collecting clean, dry recyclables: cardboard toilet paper tubes, clean egg cartons, and colorful cereal boxes. A collection bin is located at the front reception desk. Thank you for supporting our eco-friendly art projects!',
+      date: DateTime.now().subtract(const Duration(days: 4)),
+      category: 'Special Activity Materials',
+      isUrgent: false,
+      iconEmoji: '📦',
+    ),
+    NurseryAnnouncement(
+      id: 'ann_4',
+      title: 'Parent Orientation: Term 4 Milestone Review',
+      summary: 'Term 4 developmental guidelines and early phonics prep video recording is now accessible in the parent portal.',
+      fullContent: 'Our early childhood specialists have released the Term 4 milestone overview video, covering phonemic awareness games, sensory counting, and emotional regulation techniques for 3-5 year olds. Check the parent portal or attend the live Q&A session with Ms. Nethmi.',
+      date: DateTime.now().subtract(const Duration(days: 6)),
+      category: 'Parent Orientation',
+      isUrgent: false,
+      iconEmoji: '🎓',
+    ),
+  ];
+
+  // Event Helper Queries
+  List<PreschoolEvent> getEventsForDate(DateTime date) {
+    return upcomingEvents.where((ev) {
+      return ev.dateTime.year == date.year &&
+          ev.dateTime.month == date.month &&
+          ev.dateTime.day == date.day;
+    }).toList();
+  }
+
+  List<PreschoolEvent> getEventsForMonth(DateTime monthDate) {
+    return upcomingEvents.where((ev) {
+      return ev.dateTime.year == monthDate.year &&
+          ev.dateTime.month == monthDate.month;
+    }).toList();
+  }
+
+  List<PreschoolEvent> getFilteredEvents(String filter, DateTime? selectedDate, bool isCalendarView) {
+    List<PreschoolEvent> list = upcomingEvents;
+
+    if (isCalendarView && selectedDate != null) {
+      list = getEventsForDate(selectedDate);
+    }
+
+    if (filter == 'All') return list;
+    if (filter == 'Upcoming') {
+      final now = DateTime.now();
+      return list.where((ev) => ev.dateTime.isAfter(now.subtract(const Duration(hours: 12)))).toList();
+    }
+    if (filter == 'Meetings') {
+      return list.where((ev) => ev.category == 'Parent Meetings').toList();
+    }
+    if (filter == 'Celebrations') {
+      return list.where((ev) => ev.category == 'Celebrations').toList();
+    }
+    if (filter == 'Holidays') {
+      return list.where((ev) => ev.category == 'Holidays').toList();
+    }
+    if (filter == 'Educational') {
+      return list.where((ev) => ev.category == 'Educational Programs').toList();
+    }
+    if (filter == 'School Events') {
+      return list.where((ev) => ev.category == 'School Events').toList();
+    }
+    return list;
+  }
 
   // Fee Invoices
   final List<FeeInvoice> feeInvoices = [
