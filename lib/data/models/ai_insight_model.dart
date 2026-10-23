@@ -39,21 +39,76 @@ class AiInsightModel {
 class HomeActivitySuggestion {
   final String id;
   final String title;
-  final String timeToComplete;
-  final String category;
   final String description;
-  final List<String> materialsNeeded;
-  final String developmentalBenefit;
+  final String ageRange;
+  final String category; // Creativity, Language, Mathematics, Motor Skills, Nature, Music, Social Skills
+  final String duration;
+  final String difficulty;
+  final List<String> materials;
+  final List<String> instructions;
+  final List<String> learningObjectives;
+  final String safetyNotes;
+  final String parentGuidance;
+  final String? imageReference;
+  final String illustrationEmoji;
+  final String recommendationReason;
+  final String relatedClassroomSkill;
+  final bool isFavorite;
   final bool isCompleted;
+  final String? targetChildId;
 
   const HomeActivitySuggestion({
     required this.id,
     required this.title,
-    required this.timeToComplete,
-    required this.category,
     required this.description,
-    required this.materialsNeeded,
-    required this.developmentalBenefit,
+    this.ageRange = '3 - 5 yrs',
+    required this.category,
+    required this.duration,
+    this.difficulty = 'Easy',
+    required this.materials,
+    this.instructions = const [],
+    this.learningObjectives = const [],
+    this.safetyNotes = 'Adult supervision is recommended. Ensure non-toxic, age-appropriate items.',
+    this.parentGuidance = 'Follow your child’s natural curiosity, praise participation, and keep sessions playful.',
+    this.imageReference,
+    this.illustrationEmoji = '🎨',
+    this.recommendationReason = 'Suggested based on recent classroom skills and interests.',
+    this.relatedClassroomSkill = 'Sensory Exploration & Focus',
+    this.isFavorite = false,
     this.isCompleted = false,
+    this.targetChildId,
   });
+
+  // Backward-compatibility getters
+  String get timeToComplete => duration;
+  List<String> get materialsNeeded => materials;
+  String get developmentalBenefit =>
+      learningObjectives.isNotEmpty ? learningObjectives.join(' • ') : description;
+
+  HomeActivitySuggestion copyWith({
+    bool? isFavorite,
+    bool? isCompleted,
+  }) {
+    return HomeActivitySuggestion(
+      id: id,
+      title: title,
+      description: description,
+      ageRange: ageRange,
+      category: category,
+      duration: duration,
+      difficulty: difficulty,
+      materials: materials,
+      instructions: instructions,
+      learningObjectives: learningObjectives,
+      safetyNotes: safetyNotes,
+      parentGuidance: parentGuidance,
+      imageReference: imageReference,
+      illustrationEmoji: illustrationEmoji,
+      recommendationReason: recommendationReason,
+      relatedClassroomSkill: relatedClassroomSkill,
+      isFavorite: isFavorite ?? this.isFavorite,
+      isCompleted: isCompleted ?? this.isCompleted,
+      targetChildId: targetChildId,
+    );
+  }
 }
