@@ -1086,52 +1086,247 @@ class MockTeacherRepository extends ChangeNotifier {
   final List<LessonPlanModel> lessonPlans = [
     LessonPlanModel(
       id: 'lp_1',
-      title: 'Colors in Nature & Leaf Imprinting',
+      title: 'Exploring Colors & Sponge Dabber Art',
       classroomName: 'Little Explorers',
-      date: DateTime.now(),
-      theme: 'Nature & Seasonal Colors',
+      classroomId: 'class_1',
+      date: DateTime.now().subtract(Duration(days: DateTime.now().weekday - DateTime.monday)),
+      startTime: '09:00 AM',
+      endTime: '09:45 AM',
+      category: 'Arts & Crafts',
+      theme: 'Primary Colors & Tactile Blending',
       objectives: const [
-        'Explore primary and secondary color combinations',
-        'Collect natural leaves to compare textures and veins',
-        'Foster curiosity about plants in the preschool garden',
+        'Recognize common primary colors (red, blue, yellow) through play',
+        'Experiment with tactile sponge dabbing and color blending',
+        'Develop finger grip control and creative self-expression',
       ],
       materials: const [
-        'Fresh fallen leaves',
-        'Washable tempera paint',
-        'Textured cartridge paper',
-        'Magnifying glasses',
+        'Non-toxic washable tempera paint',
+        'Textured natural sea sponges',
+        'Large kraft roll paper',
+        'Water basins and smocks',
       ],
-      activitiesCount: 4,
-      status: 'Active Today',
-      aiRecommendationHint:
-          'Pair sensory leaf tracing with tactile outdoor garden discovery for maximum sensory retention.',
-      iconEmoji: '🍃',
+      teachingMethod: 'Tactile Creative Art & Guided Color Mixing',
+      stepActivities: const [
+        '1. Introduce red, yellow, and blue paint tubs in circle',
+        '2. Dab primary colors onto kraft paper using sea sponges',
+        '3. Mix yellow and blue together to discover bright green',
+        '4. Display damp artwork on classroom drying rack',
+      ],
+      estimatedDurationMinutes: 45,
+      teacherNotes: 'Smocks were worn by all children. Delighted tactile curiosity with sponge textures.',
+      planStatus: LessonPlanStatus.completed,
+      aiRecommendationHint: 'AI insight: Children engaged deeply in color discovery. Consider a sensory color water station next.',
+      iconEmoji: '🎨',
     ),
     LessonPlanModel(
       id: 'lp_2',
-      title: 'Underwater Friends & Shape Counting',
+      title: 'Alphabet Phonics & Letter Tracing',
       classroomName: 'Little Explorers',
-      date: DateTime.now().add(const Duration(days: 1)),
-      theme: 'Marine Life & Early Geometry',
+      classroomId: 'class_1',
+      date: DateTime.now().subtract(Duration(days: (DateTime.now().weekday - DateTime.tuesday) % 7)),
+      startTime: '09:30 AM',
+      endTime: '10:15 AM',
+      category: 'Language',
+      theme: 'Phonics & Emergent Literacy',
       objectives: const [
-        'Recognize circles, triangles, and squares on fish scales',
-        'Practice counting items from 1 to 10 using felt sea animals',
-        'Learn about marine habitat through song and rhythm',
+        'Recognize letters A, B, and C through tactile sandpaper cards',
+        'Practice initial phoneme sounds with animal cards',
+        'Promote listening and conversational turn-taking',
       ],
       materials: const [
-        'Felt magnetic ocean board',
-        'Counting starfish counters',
-        'Blue sensory water beads',
+        'Sandpaper alphabet cards',
+        'Animal picture flashcards',
+        'Mini wooden sound shakers',
       ],
-      activitiesCount: 5,
-      status: 'Ready for Review',
-      aiRecommendationHint:
-          'Include rhythmic water sounds during circle time to stimulate auditory imagination.',
-      iconEmoji: '🐠',
+      teachingMethod: 'Interactive Phonics Circle & Guided Tactile Tracing',
+      stepActivities: const [
+        '1. Gather in morning circle and sing alphabet welcome rhyme',
+        '2. Trace textured sandpaper letters with fingers while voicing phonemes',
+        '3. Treasure hunt: Match animal figurines to corresponding sound cards',
+        '4. Closing celebratory round with positive verbal encouragement',
+      ],
+      estimatedDurationMinutes: 45,
+      teacherNotes: 'Focused on letters A, B, and C. High engagement during animal matching game.',
+      planStatus: LessonPlanStatus.completed,
+      aiRecommendationHint: 'AI insight: Ethan and Amaya showed strong phonetic interest. Introduce two-letter blends next week.',
+      iconEmoji: '🔤',
+    ),
+    LessonPlanModel(
+      id: 'lp_3',
+      title: 'Counting Starfish & Number Mats',
+      classroomName: 'Little Explorers',
+      classroomId: 'class_1',
+      date: DateTime.now(),
+      startTime: '10:00 AM',
+      endTime: '10:45 AM',
+      category: 'Early Mathematics',
+      theme: 'Counting & One-to-One Correspondence',
+      objectives: const [
+        'Count from 1 to 10 with confidence using textured starfish counters',
+        'Match numeral cards to physical group counts',
+        'Collaborate with peer partner on counting verification',
+      ],
+      materials: const [
+        'Starfish felt counters',
+        'Numbered floor mats (1-10)',
+        'Wooden counting beads',
+      ],
+      teachingMethod: 'Hands-on Manipulatives & Rhythmic Counting Rhyme',
+      stepActivities: const [
+        '1. Clap and count aloud together from 1 to 10',
+        '2. Distribute 10 starfish counters to each child or pair',
+        '3. Place counters on matching numbered floor mats',
+        '4. Review counting results with cheerful group applause',
+      ],
+      estimatedDurationMinutes: 45,
+      teacherNotes: 'Scheduled for mid-morning center time after snack break.',
+      planStatus: LessonPlanStatus.planned,
+      aiRecommendationHint: 'AI insight: Children loved ocean themes yesterday. Starfish counters will sustain high motivation.',
+      iconEmoji: '🔢',
+    ),
+    LessonPlanModel(
+      id: 'lp_4',
+      title: 'Garden Leaf Scavenger & Texture Discovery',
+      classroomName: 'Little Explorers',
+      classroomId: 'class_1',
+      date: DateTime.now().add(const Duration(days: 1)),
+      startTime: '02:30 PM',
+      endTime: '03:15 PM',
+      category: 'Nature',
+      theme: 'Botanical Observation & Seasonal Textures',
+      objectives: const [
+        'Discover natural leaf shapes and textures in the preschool garden',
+        'Compare smooth, rough, and serrated leaf edges',
+        'Foster respectful care of living plants and nursery environment',
+      ],
+      materials: const [
+        'Magnifying glasses',
+        'Leaf collection buckets',
+        'Kraft paper collage roll',
+        'Child-safe glue sticks',
+      ],
+      teachingMethod: 'Outdoor Sensory Nature Walk & Botanical Observation',
+      stepActivities: const [
+        '1. Discuss outdoor safety boundaries and gentle plant care',
+        '2. Collect fallen leaves of different shapes and sizes',
+        '3. Examine leaf veins and ridges under magnifying glasses',
+        '4. Assemble classroom leaf collage on kraft roll paper',
+      ],
+      estimatedDurationMinutes: 45,
+      teacherNotes: 'Outdoor weather forecast is sunny. Remind children to apply sunscreen hats.',
+      planStatus: LessonPlanStatus.planned,
+      aiRecommendationHint: 'AI insight: Pair leaf collection with tactile sensory rubbings on texture paper.',
+      iconEmoji: '🌿',
+    ),
+    LessonPlanModel(
+      id: 'lp_5',
+      title: 'The Little Caterpillar: Feelings & Storytelling',
+      classroomName: 'Little Explorers',
+      classroomId: 'class_1',
+      date: DateTime.now().add(const Duration(days: 2)),
+      startTime: '11:00 AM',
+      endTime: '11:35 AM',
+      category: 'Language',
+      theme: 'Emotional Expression & Story Sequencing',
+      objectives: const [
+        'Listen attentively to puppet-animated storytelling',
+        'Express and identify character feelings (hungry, tired, joyful)',
+        'Retell story sequence using visual sequence cards',
+      ],
+      materials: const [
+        'Big illustrated picture book',
+        'Caterpillar felt puppet',
+        'Emotion cards and sequence cards',
+      ],
+      teachingMethod: 'Animated Story Circle with Puppet & Open-Ended Inquiry',
+      stepActivities: const [
+        '1. Welcoming circle song on story rug',
+        '2. Read animatedly using felt puppet to voice characters',
+        '3. Open-ended discussion: "How did the caterpillar feel?"',
+        '4. Draw favorite story scene on drawing pads',
+      ],
+      estimatedDurationMinutes: 35,
+      teacherNotes: 'Drafting materials list and checking puppet condition in resource room.',
+      planStatus: LessonPlanStatus.draft,
+      aiRecommendationHint: 'AI suggestion: Ask children to act out crawling like a caterpillar for physical engagement.',
+      iconEmoji: '📚',
+    ),
+    LessonPlanModel(
+      id: 'lp_6',
+      title: 'Classroom Shape Hunt & Geometric Sorting',
+      classroomName: 'Little Explorers',
+      classroomId: 'class_1',
+      date: DateTime.now().add(const Duration(days: 3)),
+      startTime: '09:15 AM',
+      endTime: '09:55 AM',
+      category: 'Early Mathematics',
+      theme: 'Geometric Shapes in Real Life',
+      objectives: const [
+        'Identify circles, squares, and triangles in everyday objects',
+        'Sort discovered objects into corresponding labeled bins',
+      ],
+      materials: const [
+        'Geometric shape cards',
+        'Color-coded sorting bins',
+        'Foam shape cutouts',
+      ],
+      teachingMethod: 'Active Guided Classroom Exploration & Categorization',
+      stepActivities: const [
+        '1. Introduce circle, square, and triangle cards in circle',
+        '2. Search classroom for matching shaped objects',
+        '3. Sort discovered items into color-coded bins',
+        '4. Recap shapes found and celebrate learning',
+      ],
+      estimatedDurationMinutes: 40,
+      teacherNotes: 'Early draft for next week curriculum.',
+      planStatus: LessonPlanStatus.draft,
+      aiRecommendationHint: 'AI insight: Your class enjoyed shape matching last week. Try a classroom shape hunt for your next activity.',
+      iconEmoji: '🔺',
     ),
   ];
 
   int get plannedActivitiesCount => todaySchedule.length;
+
+  void saveLessonPlan(LessonPlanModel plan) {
+    final index = lessonPlans.indexWhere((p) => p.id == plan.id);
+    if (index >= 0) {
+      lessonPlans[index] = plan;
+    } else {
+      lessonPlans.insert(0, plan);
+    }
+    notifyListeners();
+  }
+
+  void deleteLessonPlan(String id) {
+    lessonPlans.removeWhere((p) => p.id == id);
+    notifyListeners();
+  }
+
+  void duplicateLessonPlan(String id) {
+    final existingIndex = lessonPlans.indexWhere((p) => p.id == id);
+    if (existingIndex >= 0) {
+      final existing = lessonPlans[existingIndex];
+      final duplicated = existing.copyWith(
+        id: 'lp_${DateTime.now().millisecondsSinceEpoch}',
+        title: '${existing.title} (Copy)',
+        planStatus: LessonPlanStatus.draft,
+      );
+      lessonPlans.insert(existingIndex + 1, duplicated);
+      notifyListeners();
+    }
+  }
+
+  void setLessonPlanStatus(String id, LessonPlanStatus newStatus) {
+    final index = lessonPlans.indexWhere((p) => p.id == id);
+    if (index >= 0) {
+      lessonPlans[index] = lessonPlans[index].copyWith(planStatus: newStatus);
+      notifyListeners();
+    }
+  }
+
+  List<LessonPlanModel> getLessonPlansForClassroom(String classroomName) {
+    return lessonPlans.where((p) => p.classroomName == classroomName).toList();
+  }
 
   // Monthly Report Mock Data
   final TeacherMonthlyReportModel monthlyReport = const TeacherMonthlyReportModel(
