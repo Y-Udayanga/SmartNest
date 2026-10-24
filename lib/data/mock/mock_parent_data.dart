@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/child_model.dart';
 import '../models/activity_model.dart';
@@ -6,6 +7,7 @@ import '../models/meal_model.dart';
 import '../models/event_model.dart';
 import '../models/payment_model.dart';
 import '../models/ai_insight_model.dart';
+import '../models/child_summary_model.dart';
 
 class MockParentRepository {
   // Singleton pattern for reactive state in demo
@@ -27,6 +29,9 @@ class MockParentRepository {
       allergies: ['Peanut sensitivity (mild)'],
       emergencyContact: '+94 77 123 4567',
       parentName: 'Mr. & Mrs. Perera',
+      enrollmentDate: 'January 10, 2025',
+      interests: ['Color Mixing & Art', 'Interactive Storytelling', 'Block Architecture', 'Garden Discovery'],
+      favoriteActivities: ['Rainbow Color Mixing', 'Storytelling Puppet Show', 'Building Block Towers'],
     ),
     ChildModel(
       id: 'child_2',
@@ -41,6 +46,9 @@ class MockParentRepository {
       allergies: ['None declared'],
       emergencyContact: '+94 77 123 4567',
       parentName: 'Mr. & Mrs. Perera',
+      enrollmentDate: 'June 01, 2025',
+      interests: ['Rhythmic Clapping', 'Soft Block Stacking', 'Animal Sounds', 'Bubble Play'],
+      favoriteActivities: ['Water Play & Floating Ducks', 'Animal Sound Mimicry', 'Gentle Sand Play'],
     ),
   ];
 
@@ -2227,4 +2235,225 @@ class MockParentRepository {
   String get todayMoodSummary => "Bright & Cheerful ☀️";
 
   String get currentAttendanceStatus => "Checked in at 08:15 AM";
+
+  // --- CHILD SUMMARY SCREEN DATA HELPERS ---
+
+  /// Calculates period statistics (attendance, meals, activities, home play, events)
+  PeriodSummaryStats getChildSummaryStats(String childId, String period) {
+    if (period == 'This Week') {
+      final daysAttended = childId == 'child_1' ? 4 : 3;
+      const totalPossible = 5;
+      final rate = (daysAttended / totalPossible) * 100.0;
+      return PeriodSummaryStats(
+        period: period,
+        daysAttended: daysAttended,
+        totalPossibleDays: totalPossible,
+        activitiesCount: childId == 'child_1' ? 12 : 9,
+        mealsRecorded: childId == 'child_1' ? 16 : 12,
+        homeActivitiesCount: childId == 'child_1' ? 4 : 2,
+        upcomingEventsCount: 2,
+        attendanceRate: rate,
+      );
+    } else if (period == 'Previous Month') {
+      final now = DateTime.now();
+      final prevMonthDate = DateTime(now.year, now.month - 1, 1);
+      final stats = getMonthlyStats(prevMonthDate, childId);
+      final attended = stats.daysPresent + stats.lateArrivals;
+      return PeriodSummaryStats(
+        period: period,
+        daysAttended: attended > 0 ? attended : 19,
+        totalPossibleDays: stats.totalScheduledDays > 0 ? stats.totalScheduledDays : 21,
+        activitiesCount: childId == 'child_1' ? 38 : 30,
+        mealsRecorded: childId == 'child_1' ? 58 : 48,
+        homeActivitiesCount: childId == 'child_1' ? 12 : 8,
+        upcomingEventsCount: 0,
+        attendanceRate: stats.totalScheduledDays > 0 ? stats.attendancePercentage : 90.5,
+      );
+    } else {
+      // Default: 'This Month'
+      final now = DateTime.now();
+      final stats = getMonthlyStats(now, childId);
+      final attended = stats.daysPresent + stats.lateArrivals;
+      final upcoming = upcomingEvents.where((e) => e.dateTime.isAfter(DateTime(now.year, now.month, now.day))).length;
+      return PeriodSummaryStats(
+        period: period,
+        daysAttended: attended > 0 ? attended : 18,
+        totalPossibleDays: stats.totalScheduledDays > 0 ? stats.totalScheduledDays : 20,
+        activitiesCount: childId == 'child_1' ? 26 : 20,
+        mealsRecorded: childId == 'child_1' ? 38 : 30,
+        homeActivitiesCount: childId == 'child_1' ? 7 : 5,
+        upcomingEventsCount: upcoming > 0 ? upcoming : 3,
+        attendanceRate: stats.totalScheduledDays > 0 ? stats.attendancePercentage : 90.0,
+      );
+    }
+  }
+
+  /// Learning & Development areas with non-clinical strengths-based categories
+  List<DevelopmentMilestone> getDevelopmentMilestones(String childId) {
+    if (childId == 'child_2') {
+      return const [
+        DevelopmentMilestone(
+          domain: 'Communication',
+          levelLabel: 'Showing Confidence',
+          description: 'Uses 2-3 word phrases to express choices and repeats animal sounds with joy.',
+          icon: Icons.chat_bubble_outline_rounded,
+          progressRatio: 0.85,
+          themeColor: Color(0xFF4A90E2),
+        ),
+        DevelopmentMilestone(
+          domain: 'Creativity',
+          levelLabel: 'Showing Confidence',
+          description: 'Delights in tactile squishy toys, water splash play, and finger paint textures.',
+          icon: Icons.palette_outlined,
+          progressRatio: 0.88,
+          themeColor: Color(0xFFFF9E7D),
+        ),
+        DevelopmentMilestone(
+          domain: 'Social Interaction',
+          levelLabel: 'Practicing',
+          description: 'Plays alongside peers peacefully and waves goodbye enthusiastically during circle time.',
+          icon: Icons.people_outline_rounded,
+          progressRatio: 0.70,
+          themeColor: Color(0xFF55B990),
+        ),
+        DevelopmentMilestone(
+          domain: 'Motor Skills',
+          levelLabel: 'Showing Confidence',
+          description: 'Walks backwards, kicks lightweight foam balls, and dances to morning nursery rhymes.',
+          icon: Icons.pan_tool_outlined,
+          progressRatio: 0.90,
+          themeColor: Color(0xFF9C77D9),
+        ),
+        DevelopmentMilestone(
+          domain: 'Early Numeracy',
+          levelLabel: 'Practicing',
+          description: 'Stacks 4-5 large soft blocks and drops shapes into matching colored buckets.',
+          icon: Icons.format_list_numbered_rounded,
+          progressRatio: 0.65,
+          themeColor: Color(0xFFF5A623),
+        ),
+        DevelopmentMilestone(
+          domain: 'Problem-Solving',
+          levelLabel: 'Exploring',
+          description: 'Searches for hidden soft toys and tries multiple angles to pull open velcro flaps.',
+          icon: Icons.lightbulb_outline_rounded,
+          progressRatio: 0.60,
+          themeColor: Color(0xFF2E86DE),
+        ),
+      ];
+    }
+
+    return const [
+      DevelopmentMilestone(
+        domain: 'Communication',
+        levelLabel: 'Showing Confidence',
+        description: 'Expresses needs clearly, asks curious questions during story circle, and tells mini-stories.',
+        icon: Icons.chat_bubble_outline_rounded,
+        progressRatio: 0.92,
+        themeColor: Color(0xFF4A90E2),
+      ),
+      DevelopmentMilestone(
+        domain: 'Creativity',
+        levelLabel: 'Showing Confidence',
+        description: 'Enjoys experimenting with primary color blending, leaf stamping, and imaginative play.',
+        icon: Icons.palette_outlined,
+        progressRatio: 0.90,
+        themeColor: Color(0xFFFF9E7D),
+      ),
+      DevelopmentMilestone(
+        domain: 'Social Interaction',
+        levelLabel: 'Practicing',
+        description: 'Demonstrates sharing during building-block sessions and takes turns patiently in group games.',
+        icon: Icons.people_outline_rounded,
+        progressRatio: 0.78,
+        themeColor: Color(0xFF55B990),
+      ),
+      DevelopmentMilestone(
+        domain: 'Motor Skills',
+        levelLabel: 'Showing Confidence',
+        description: 'Exhibits steady tripod brush grip, precision with safety scissors, and active playground balance.',
+        icon: Icons.pan_tool_outlined,
+        progressRatio: 0.88,
+        themeColor: Color(0xFF9C77D9),
+      ),
+      DevelopmentMilestone(
+        domain: 'Early Numeracy',
+        levelLabel: 'Practicing',
+        description: 'Recognizes counts from 1 to 10, identifies geometric shapes, and pairs objects by color.',
+        icon: Icons.format_list_numbered_rounded,
+        progressRatio: 0.75,
+        themeColor: Color(0xFFF5A623),
+      ),
+      DevelopmentMilestone(
+        domain: 'Problem-Solving',
+        levelLabel: 'Exploring',
+        description: 'Persists with 12-piece jigsaw puzzles and tests different block foundations before building.',
+        icon: Icons.lightbulb_outline_rounded,
+        progressRatio: 0.70,
+        themeColor: Color(0xFF2E86DE),
+      ),
+    ];
+  }
+
+  /// Teacher's encouraging journey summary
+  TeacherJourneyFeedback getTeacherJourneyFeedback(String childId, String period) {
+    if (childId == 'child_2') {
+      return TeacherJourneyFeedback(
+        teacherName: 'Ms. Sarah',
+        teacherRole: 'Lead Toddler Educator',
+        reportingDate: period == 'This Week' ? 'October 24, 2026' : (period == 'Previous Month' ? 'September 2026' : 'October 2026'),
+        positiveObservation:
+            'Kael had a joyful week engaging in nursery rhymes and soft block tower building. He smiles warmly during snack time and loves exploring water beads with his hands.',
+        skillsToPractice:
+            'Encouraging simple two-word requests ("more water", "help please") and practicing gentle toy handoffs.',
+        parentGuidance:
+            'Sing action songs at home like "Wheels on the Bus" and ask Kael to point to wheels, doors, and wipers to reinforce sound-action associations.',
+      );
+    }
+
+    return TeacherJourneyFeedback(
+      teacherName: 'Ms. Nethmi',
+      teacherRole: 'Lead Preschool Educator',
+      reportingDate: period == 'This Week' ? 'October 24, 2026' : (period == 'Previous Month' ? 'September 2026' : 'October 2026'),
+      positiveObservation:
+          'Amaya has been participating enthusiastically in group storytelling and collaborative painting. She consistently shares craft materials with peers and displays keen curiosity.',
+      skillsToPractice:
+          'Continuing two-handed rhythm clapping and fine-motor scissor cutting along guided curved paper lines.',
+      parentGuidance:
+          'Spend 10 minutes at bedtime asking open-ended questions like "What do you think the squirrel will do next?" to nurture her expressive narrative vocabulary.',
+    );
+  }
+
+  /// AI Learning Insight summary connecting classroom observations to home play
+  AiLearningInsightSummary getChildAiLearningInsight(String childId) {
+    if (childId == 'child_2') {
+      return const AiLearningInsightSummary(
+        observedInterest: 'Rhythmic Music & Animal Sound Mimicry',
+        supportingClassroomActivity: 'Morning Circle Drumming & Animal Song Parade',
+        recommendedHomeActivity: 'Living Room Musical Shaker & Animal March',
+        suggestedActivityId: 'ha_4',
+        rationale:
+            'Kael showed sustained focus (12 mins) during morning percussion songs. Crafting a simple rice-bottle shaker at home reinforces auditory rhythm and gross motor clapping.',
+        continuitySkill: 'Auditory rhythm, bilateral hand clapping, and speech sound imitation',
+      );
+    }
+
+    return const AiLearningInsightSummary(
+      observedInterest: 'Expressive Arts & Primary Color Exploration',
+      supportingClassroomActivity: 'Rainbow Palette Painting & Primary Color Blending',
+      recommendedHomeActivity: 'Living Room Nature Leaf Rubbing & Color Sorting',
+      suggestedActivityId: 'ha_1',
+      rationale:
+          'Amaya demonstrated sustained engagement with brushwork and color naming. Collecting textured garden leaves and rubbing crayons at home links classroom art with natural textures.',
+      continuitySkill: 'Fine motor tripod grip, color taxonomy, and sensory descriptive vocabulary',
+    );
+  }
+
+  /// 2-3 home recommendations matching child's profile
+  List<HomeActivitySuggestion> getSummaryRecommendedActivities(String childId) {
+    if (childId == 'child_2') {
+      return homeActivities.where((a) => a.id == 'ha_4' || a.id == 'ha_3' || a.id == 'ha_6').toList();
+    }
+    return homeActivities.where((a) => a.id == 'ha_1' || a.id == 'ha_2' || a.id == 'ha_5').toList();
+  }
 }
