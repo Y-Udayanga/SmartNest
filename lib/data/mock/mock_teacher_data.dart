@@ -964,15 +964,30 @@ class MockTeacherRepository extends ChangeNotifier {
       studentName: 'Amaya Perera',
       studentAvatar: '👧',
       date: DateTime.now().subtract(const Duration(hours: 3)),
-      domain: 'Fine Motor & Creative',
+      domain: 'Fine Motor Activities',
+      title: 'Leaf Tracing & Sharing Glitter',
+      description:
+          'Demonstrated excellent pencil grip while tracing leaf contours and shared craft materials cooperatively.',
       observationNotes:
           'Amaya demonstrated excellent pencil control while tracing leaf contours. She took turns sharing glitter tubes with Oliver without prompting.',
       aiSuggestedSummary:
           'Demonstrated advanced fine motor pincer grasp and proactive prosocial sharing behavior in small group arts.',
       isParentVisible: true,
+      indicator: LearningObservationIndicator.showingConfidence,
+      categories: const ['Fine Motor Activities', 'Creative Expression', 'Social Interaction'],
       tags: const ['Fine Motor', 'Prosocial Behavior', 'Art Expression'],
       learningMilestone: 'Precise three-finger grasp & cooperative turn-taking',
       teacherRecommendation: 'Offer more complex stencil tracing to foster hand-eye precision.',
+      homeActivitySuggestions: const [
+        'Try drawing shapes with jumbo crayons on large brown paper at home.',
+        'Encourage bilateral hand coordination by cutting soft playdough with child safety scissors.',
+      ],
+      observedInterests: const ['Leaf patterns', 'Glitter crafts', 'Collaborative drawing'],
+      photos: [
+        ObservationPhotoAttachment.presetPhotos[0], // Autumn Leaf Painting
+      ],
+      associatedActivityId: 'act_rec_002',
+      associatedActivityTitle: 'Finger Painting & Color Mixing',
     ),
     ChildObservationModel(
       id: 'obs_2',
@@ -980,15 +995,30 @@ class MockTeacherRepository extends ChangeNotifier {
       studentName: 'Ethan Jayawardena',
       studentAvatar: '👦',
       date: DateTime.now().subtract(const Duration(days: 1)),
-      domain: 'Language & Phonics',
+      domain: 'Communication & Language',
+      title: 'Phonics Discovery & Letter Treasure Hunt',
+      description:
+          'Quickly identified 5 initial letter sounds during the alphabet treasure hunt and encouraged classmates.',
       observationNotes:
           'Quickly identified 5 initial letter sounds during the alphabet treasure hunt. Encouraged peers when they found matching sound cards.',
       aiSuggestedSummary:
           'Strong phonemic awareness and emergent verbal leadership among peer group.',
       isParentVisible: false, // Private teacher note
+      indicator: LearningObservationIndicator.showingConfidence,
+      categories: const ['Communication & Language', 'Problem-Solving'],
       tags: const ['Phonics', 'Emergent Literacy', 'Peer Encouragement'],
       learningMilestone: 'Phonetic initial sound association (A-E)',
       teacherRecommendation: 'Introduce 2-letter phonics blends next week.',
+      homeActivitySuggestions: const [
+        'Read rhyming bedtime stories and pause to let Ethan guess the rhyming words.',
+        'Play the "I Spy" initial sound game around the home pantry.',
+      ],
+      observedInterests: const ['Sound matching cards', 'Letter stamps', 'Storytelling'],
+      photos: [
+        ObservationPhotoAttachment.presetPhotos[3], // Sandpaper Letter Tracing
+      ],
+      associatedActivityId: 'act_rec_001',
+      associatedActivityTitle: 'Morning Circle & Weather Discovery',
     ),
     ChildObservationModel(
       id: 'obs_3',
@@ -996,15 +1026,28 @@ class MockTeacherRepository extends ChangeNotifier {
       studentName: 'Noah Senanayake',
       studentAvatar: '👦',
       date: DateTime.now().subtract(const Duration(days: 2)),
-      domain: 'Gross Motor & Balance',
+      domain: 'Gross Motor Activities',
+      title: 'Stepping Stones Balance Agility',
+      description:
+          'Traversed the wooden stepping stones without stepping off, showing focused agility and balance control.',
       observationNotes:
           'Successfully traversed the wooden stepping stones without stepping off. Showed remarkable agility and cautious confidence.',
       aiSuggestedSummary:
           'Consistent gross motor equilibrium and controlled step coordination on elevated uneven paths.',
       isParentVisible: true,
+      indicator: LearningObservationIndicator.practicing,
+      categories: const ['Gross Motor Activities', 'Independence'],
       tags: const ['Gross Motor', 'Balance', 'Spatial Confidence'],
       learningMilestone: 'Dynamic equilibrium on narrow stepping stones',
       teacherRecommendation: 'Incorporate low hurdle jumps into the outdoor obstacle run.',
+      homeActivitySuggestions: const [
+        'Practice walking heel-to-toe along chalk lines in the garden.',
+        'Hopscotch jumping on one and two feet on soft grass.',
+      ],
+      observedInterests: const ['Obstacle paths', 'Balancing beams', 'Outdoor playground'],
+      photos: [
+        ObservationPhotoAttachment.presetPhotos[2], // Stepping Stones Balance Trail
+      ],
     ),
   ];
 
@@ -1013,6 +1056,30 @@ class MockTeacherRepository extends ChangeNotifier {
   void addObservation(ChildObservationModel observation) {
     observations.insert(0, observation);
     notifyListeners();
+  }
+
+  void saveObservation(ChildObservationModel observation) {
+    final index = observations.indexWhere((o) => o.id == observation.id);
+    if (index >= 0) {
+      observations[index] = observation;
+    } else {
+      observations.insert(0, observation);
+    }
+    notifyListeners();
+  }
+
+  void deleteObservation(String id) {
+    observations.removeWhere((o) => o.id == id);
+    notifyListeners();
+  }
+
+  void toggleObservationVisibility(String id) {
+    final index = observations.indexWhere((o) => o.id == id);
+    if (index >= 0) {
+      final current = observations[index];
+      observations[index] = current.copyWith(isParentVisible: !current.isParentVisible);
+      notifyListeners();
+    }
   }
 
   // Lesson Plans
