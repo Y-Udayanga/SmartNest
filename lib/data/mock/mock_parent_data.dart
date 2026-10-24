@@ -1327,46 +1327,362 @@ class MockParentRepository {
     return list;
   }
 
-  // Fee Invoices
-  final List<FeeInvoice> feeInvoices = [
+  // Fee Invoices (Sri Lankan Rupees - LKR)
+  List<FeeInvoice> feeInvoices = [
     FeeInvoice(
-      id: 'inv_101',
-      invoiceNumber: 'SN-2026-T4-089',
+      id: 'inv_1',
+      invoiceNumber: 'SN-2026-INV-1102',
       childId: 'child_1',
-      title: 'Term 4 Preschool Tuition Fee',
-      term: 'Fourth Term (Oct - Dec 2026)',
-      amount: 280.00,
-      dueDate: DateTime.now().subtract(const Duration(days: 10)),
-      paidDate: DateTime.now().subtract(const Duration(days: 12)),
-      status: PaymentStatus.paid,
-      paymentMethod: 'Bank Transfer (Verified)',
-      lineItems: ['Tuition Fee', 'Art & Craft Material Kit', 'Nursery Library Access'],
-    ),
-    FeeInvoice(
-      id: 'inv_102',
-      invoiceNumber: 'SN-2026-ML-114',
-      childId: 'child_1',
-      title: 'Organic Meal & Nutrition Plan',
-      term: 'November 2026 Meal Service',
-      amount: 65.00,
-      dueDate: DateTime.now().add(const Duration(days: 5)),
+      title: 'November 2026 Preschool Term Fee',
+      term: 'Term 4 (November 2026)',
+      amount: 28000.00,
+      paidAmount: 0.00,
+      dueDate: DateTime(2026, 11, 5),
       status: PaymentStatus.pending,
       paymentMethod: 'Online Card / Bank Transfer',
-      lineItems: ['Morning Snack', 'Hot Organic Lunch', 'Fresh Fruit Tea'],
+      items: const [
+        FeeItem(title: 'Monthly Nursery Tuition', amount: 18000.00, category: 'Tuition'),
+        FeeItem(title: 'Montessori & Activity Kit', amount: 3500.00, category: 'Activity'),
+        FeeItem(title: 'Organic Meal & Snack Plan', amount: 4500.00, category: 'Meal'),
+        FeeItem(title: 'Nursery Safe Transport (Zone B)', amount: 4000.00, category: 'Transport'),
+        FeeItem(title: 'Early Bird Term Concession', amount: 2000.00, category: 'Discount', isDiscount: true),
+      ],
+      lineItems: const [
+        'Monthly Tuition (Rs. 18,000.00)',
+        'Activity Kit (Rs. 3,500.00)',
+        'Organic Meals (Rs. 4,500.00)',
+        'Transport (Rs. 4,000.00)',
+        'Early Bird Concession (-Rs. 2,000.00)',
+      ],
+      notes: 'Monthly fee due on or before November 5, 2026. Sibling and early bird discount applied.',
     ),
     FeeInvoice(
-      id: 'inv_103',
-      invoiceNumber: 'SN-2026-EX-042',
+      id: 'inv_2',
+      invoiceNumber: 'SN-2026-INV-1001',
       childId: 'child_1',
-      title: 'Botanical Garden Field Trip Bus & Pass',
-      term: 'Special Event Transport',
-      amount: 25.00,
-      dueDate: DateTime.now().add(const Duration(days: 12)),
+      title: 'October 2026 Preschool Term Fee',
+      term: 'Term 4 (October 2026)',
+      amount: 28000.00,
+      paidAmount: 28000.00,
+      dueDate: DateTime(2026, 10, 5),
+      paidDate: DateTime(2026, 10, 4, 10, 30),
+      status: PaymentStatus.paid,
+      paymentMethod: 'Commercial Bank Direct Transfer',
+      items: const [
+        FeeItem(title: 'Monthly Nursery Tuition', amount: 18000.00, category: 'Tuition'),
+        FeeItem(title: 'Montessori & Activity Kit', amount: 3500.00, category: 'Activity'),
+        FeeItem(title: 'Organic Meal & Snack Plan', amount: 4500.00, category: 'Meal'),
+        FeeItem(title: 'Nursery Safe Transport (Zone B)', amount: 4000.00, category: 'Transport'),
+        FeeItem(title: 'Early Bird Term Concession', amount: 2000.00, category: 'Discount', isDiscount: true),
+      ],
+      lineItems: const [
+        'Monthly Tuition (Rs. 18,000.00)',
+        'Activity Kit (Rs. 3,500.00)',
+        'Organic Meals (Rs. 4,500.00)',
+        'Transport (Rs. 4,000.00)',
+        'Early Bird Concession (-Rs. 2,000.00)',
+      ],
+      notes: 'Payment received in full and verified by nursery accounts desk.',
+    ),
+    FeeInvoice(
+      id: 'inv_3',
+      invoiceNumber: 'SN-2026-INV-0901',
+      childId: 'child_1',
+      title: 'September 2026 Preschool Term Fee',
+      term: 'Term 3 (September 2026)',
+      amount: 28000.00,
+      paidAmount: 28000.00,
+      dueDate: DateTime(2026, 9, 5),
+      paidDate: DateTime(2026, 9, 4, 14, 15),
+      status: PaymentStatus.paid,
+      paymentMethod: 'Online Visa Card (•••• 4022)',
+      items: const [
+        FeeItem(title: 'Monthly Nursery Tuition', amount: 18000.00, category: 'Tuition'),
+        FeeItem(title: 'Montessori & Activity Kit', amount: 3500.00, category: 'Activity'),
+        FeeItem(title: 'Organic Meal & Snack Plan', amount: 4500.00, category: 'Meal'),
+        FeeItem(title: 'Nursery Safe Transport (Zone B)', amount: 4000.00, category: 'Transport'),
+        FeeItem(title: 'Early Bird Term Concession', amount: 2000.00, category: 'Discount', isDiscount: true),
+      ],
+      lineItems: const [
+        'Monthly Tuition (Rs. 18,000.00)',
+        'Activity Kit (Rs. 3,500.00)',
+        'Organic Meals (Rs. 4,500.00)',
+        'Transport (Rs. 4,000.00)',
+        'Early Bird Concession (-Rs. 2,000.00)',
+      ],
+      notes: 'Payment confirmed via SmartNest Parent App online gateway (demo).',
+    ),
+    FeeInvoice(
+      id: 'inv_4',
+      invoiceNumber: 'SN-2026-EX-004',
+      childId: 'child_1',
+      title: 'Botanical Garden Excursion & Science Kit',
+      term: 'Special Activity (October 2026)',
+      amount: 3500.00,
+      paidAmount: 3500.00,
+      dueDate: DateTime(2026, 10, 20),
+      paidDate: DateTime(2026, 10, 18, 16, 45),
+      status: PaymentStatus.paid,
+      paymentMethod: 'Cash at Reception Desk',
+      items: const [
+        FeeItem(title: 'Botanical Garden Entry Pass', amount: 1500.00, category: 'Activity'),
+        FeeItem(title: 'Charter A/C Bus Transport', amount: 1200.00, category: 'Transport'),
+        FeeItem(title: 'Botanist Discovery Kit & Plant', amount: 800.00, category: 'Activity'),
+      ],
+      lineItems: const [
+        'Garden Entry Pass (Rs. 1,500.00)',
+        'Charter Bus Transport (Rs. 1,200.00)',
+        'Botanist Discovery Kit (Rs. 800.00)',
+      ],
+      notes: 'Special event payment receipt #REC-EX-004 issued.',
+    ),
+    // Child 2 Invoices
+    FeeInvoice(
+      id: 'inv_toddler_1',
+      invoiceNumber: 'SN-2026-INV-1103',
+      childId: 'child_2',
+      title: 'November 2026 Toddler Playgroup Fee',
+      term: 'Term 4 (November 2026)',
+      amount: 22000.00,
+      paidAmount: 0.00,
+      dueDate: DateTime(2026, 11, 5),
       status: PaymentStatus.pending,
-      paymentMethod: 'Credit Card / Cash',
-      lineItems: ['Charter Bus Seat', 'Safety Guide Escort', 'Botanical Kit'],
+      paymentMethod: 'Bank Transfer / Card',
+      items: const [
+        FeeItem(title: 'Toddler Playgroup Tuition', amount: 15000.00, category: 'Tuition'),
+        FeeItem(title: 'Sensory Play Material Kit', amount: 3000.00, category: 'Activity'),
+        FeeItem(title: 'Organic Toddler Meal Plan', amount: 4000.00, category: 'Meal'),
+      ],
+      lineItems: const [
+        'Playgroup Tuition (Rs. 15,000.00)',
+        'Sensory Play Kit (Rs. 3,000.00)',
+        'Toddler Meals (Rs. 4,000.00)',
+      ],
+      notes: 'Toddler fee due November 5, 2026.',
     ),
   ];
+
+  // Payment Transactions History (Chronological)
+  List<PaymentTransaction> paymentTransactions = [
+    PaymentTransaction(
+      id: 'txn_1',
+      reference: 'PAY-2026-OCT-8821',
+      invoiceId: 'inv_2',
+      invoiceNumber: 'SN-2026-INV-1001',
+      childId: 'child_1',
+      title: 'October 2026 Preschool Term Fee',
+      amount: 28000.00,
+      date: DateTime(2026, 10, 4, 10, 30),
+      paymentMethod: 'Commercial Bank Direct Transfer',
+      methodType: PaymentMethodType.bankTransfer,
+      status: PaymentStatus.paid,
+      receiptNumber: 'REC-SN-2026-1001',
+      payerName: 'Kasun Perera',
+      items: const [
+        FeeItem(title: 'Monthly Nursery Tuition', amount: 18000.00, category: 'Tuition'),
+        FeeItem(title: 'Montessori & Activity Kit', amount: 3500.00, category: 'Activity'),
+        FeeItem(title: 'Organic Meal & Snack Plan', amount: 4500.00, category: 'Meal'),
+        FeeItem(title: 'Nursery Safe Transport (Zone B)', amount: 4000.00, category: 'Transport'),
+        FeeItem(title: 'Early Bird Term Concession', amount: 2000.00, category: 'Discount', isDiscount: true),
+      ],
+      notes: 'Payment verified and credited by nursery bursar.',
+    ),
+    PaymentTransaction(
+      id: 'txn_2',
+      reference: 'PAY-2026-OCT-8903',
+      invoiceId: 'inv_4',
+      invoiceNumber: 'SN-2026-EX-004',
+      childId: 'child_1',
+      title: 'Botanical Garden Excursion & Science Kit',
+      amount: 3500.00,
+      date: DateTime(2026, 10, 18, 16, 45),
+      paymentMethod: 'Cash at Reception Desk',
+      methodType: PaymentMethodType.cash,
+      status: PaymentStatus.paid,
+      receiptNumber: 'REC-SN-2026-004',
+      payerName: 'Kasun Perera',
+      items: const [
+        FeeItem(title: 'Botanical Garden Entry Pass', amount: 1500.00, category: 'Activity'),
+        FeeItem(title: 'Charter A/C Bus Transport', amount: 1200.00, category: 'Transport'),
+        FeeItem(title: 'Botanist Discovery Kit & Plant', amount: 800.00, category: 'Activity'),
+      ],
+      notes: 'Manual cash receipt issued at front reception counter.',
+    ),
+    PaymentTransaction(
+      id: 'txn_3',
+      reference: 'PAY-2026-SEP-6743',
+      invoiceId: 'inv_3',
+      invoiceNumber: 'SN-2026-INV-0901',
+      childId: 'child_1',
+      title: 'September 2026 Preschool Term Fee',
+      amount: 28000.00,
+      date: DateTime(2026, 9, 4, 14, 15),
+      paymentMethod: 'Online Visa Card (•••• 4022)',
+      methodType: PaymentMethodType.creditDebitCard,
+      status: PaymentStatus.paid,
+      receiptNumber: 'REC-SN-2026-0901',
+      payerName: 'Kasun Perera',
+      items: const [
+        FeeItem(title: 'Monthly Nursery Tuition', amount: 18000.00, category: 'Tuition'),
+        FeeItem(title: 'Montessori & Activity Kit', amount: 3500.00, category: 'Activity'),
+        FeeItem(title: 'Organic Meal & Snack Plan', amount: 4500.00, category: 'Meal'),
+        FeeItem(title: 'Nursery Safe Transport (Zone B)', amount: 4000.00, category: 'Transport'),
+        FeeItem(title: 'Early Bird Term Concession', amount: 2000.00, category: 'Discount', isDiscount: true),
+      ],
+      notes: 'Successful online payment confirmation #AUTH-78921.',
+    ),
+    PaymentTransaction(
+      id: 'txn_4',
+      reference: 'PAY-2026-AUG-5412',
+      invoiceId: 'inv_aug',
+      invoiceNumber: 'SN-2026-INV-0801',
+      childId: 'child_1',
+      title: 'August 2026 Preschool Term Fee',
+      amount: 28000.00,
+      date: DateTime(2026, 8, 3, 11, 0),
+      paymentMethod: 'Sampath Bank CEFT',
+      methodType: PaymentMethodType.bankTransfer,
+      status: PaymentStatus.paid,
+      receiptNumber: 'REC-SN-2026-0801',
+      payerName: 'Kasun Perera',
+      items: const [
+        FeeItem(title: 'Monthly Nursery Tuition', amount: 18000.00, category: 'Tuition'),
+        FeeItem(title: 'Montessori & Activity Kit', amount: 3500.00, category: 'Activity'),
+        FeeItem(title: 'Organic Meal & Snack Plan', amount: 4500.00, category: 'Meal'),
+        FeeItem(title: 'Nursery Safe Transport (Zone B)', amount: 4000.00, category: 'Transport'),
+        FeeItem(title: 'Early Bird Term Concession', amount: 2000.00, category: 'Discount', isDiscount: true),
+      ],
+      notes: 'CEFT Ref: SB-2026-88912.',
+    ),
+    PaymentTransaction(
+      id: 'txn_5',
+      reference: 'PAY-2026-JUL-3991',
+      invoiceId: 'inv_jul',
+      invoiceNumber: 'SN-2026-INV-0701',
+      childId: 'child_1',
+      title: 'July 2026 Preschool Term Fee',
+      amount: 26000.00,
+      date: DateTime(2026, 7, 5, 9, 20),
+      paymentMethod: 'FriMi Digital Wallet',
+      methodType: PaymentMethodType.digitalWallet,
+      status: PaymentStatus.paid,
+      receiptNumber: 'REC-SN-2026-0701',
+      payerName: 'Kasun Perera',
+      items: const [
+        FeeItem(title: 'Monthly Nursery Tuition', amount: 17000.00, category: 'Tuition'),
+        FeeItem(title: 'Montessori & Activity Kit', amount: 3000.00, category: 'Activity'),
+        FeeItem(title: 'Organic Meal & Snack Plan', amount: 4000.00, category: 'Meal'),
+        FeeItem(title: 'Nursery Safe Transport (Zone B)', amount: 4000.00, category: 'Transport'),
+        FeeItem(title: 'Early Bird Term Concession', amount: 2000.00, category: 'Discount', isDiscount: true),
+      ],
+      notes: 'FriMi Merchant TXN #FRM-99120.',
+    ),
+    PaymentTransaction(
+      id: 'txn_6',
+      reference: 'PEND-2026-NOV-9102',
+      invoiceId: 'inv_1',
+      invoiceNumber: 'SN-2026-INV-1102',
+      childId: 'child_1',
+      title: 'November 2026 Preschool Term Fee',
+      amount: 28000.00,
+      date: DateTime(2026, 11, 5),
+      paymentMethod: 'Pending Payment',
+      methodType: PaymentMethodType.creditDebitCard,
+      status: PaymentStatus.pending,
+      receiptNumber: 'UNPAID-PROFORMA',
+      payerName: 'Kasun Perera',
+      items: const [
+        FeeItem(title: 'Monthly Nursery Tuition', amount: 18000.00, category: 'Tuition'),
+        FeeItem(title: 'Montessori & Activity Kit', amount: 3500.00, category: 'Activity'),
+        FeeItem(title: 'Organic Meal & Snack Plan', amount: 4500.00, category: 'Meal'),
+        FeeItem(title: 'Nursery Safe Transport (Zone B)', amount: 4000.00, category: 'Transport'),
+        FeeItem(title: 'Early Bird Term Concession', amount: 2000.00, category: 'Discount', isDiscount: true),
+      ],
+      notes: 'Upcoming invoice pending parent settlement.',
+    ),
+  ];
+
+  // Helper Queries for Fees & Payments
+  List<FeeInvoice> getFeeInvoicesForChild(String childId) {
+    return feeInvoices.where((inv) => inv.childId == childId).toList();
+  }
+
+  List<PaymentTransaction> getPaymentTransactionsForChild(String childId) {
+    return paymentTransactions.where((txn) => txn.childId == childId).toList();
+  }
+
+  FeeInvoice getCurrentFeeInvoice(String childId) {
+    final list = getFeeInvoicesForChild(childId);
+    return list.firstWhere(
+      (inv) => inv.status == PaymentStatus.pending || inv.status == PaymentStatus.overdue,
+      orElse: () => list.first,
+    );
+  }
+
+  double getTotalFeesForChild(String childId) {
+    return getFeeInvoicesForChild(childId).fold(0.0, (sum, inv) => sum + inv.amount);
+  }
+
+  double getTotalPaidForChild(String childId) {
+    return getFeeInvoicesForChild(childId).fold(0.0, (sum, inv) => sum + inv.paidAmount);
+  }
+
+  double getOutstandingBalanceForChild(String childId) {
+    return getFeeInvoicesForChild(childId).fold(0.0, (sum, inv) => sum + inv.outstandingAmount);
+  }
+
+  DateTime getNextDueDateForChild(String childId) {
+    final pending = getFeeInvoicesForChild(childId)
+        .where((inv) => inv.status == PaymentStatus.pending || inv.status == PaymentStatus.overdue)
+        .toList();
+    if (pending.isNotEmpty) {
+      pending.sort((a, b) => a.dueDate.compareTo(b.dueDate));
+      return pending.first.dueDate;
+    }
+    return DateTime.now().add(const Duration(days: 30));
+  }
+
+  List<MonthlyFinancialBarData> getMonthlyFinancialOverview(String childId) {
+    return const [
+      MonthlyFinancialBarData(monthLabel: 'Jul', billedAmount: 26000, paidAmount: 26000, outstandingAmount: 0),
+      MonthlyFinancialBarData(monthLabel: 'Aug', billedAmount: 28000, paidAmount: 28000, outstandingAmount: 0),
+      MonthlyFinancialBarData(monthLabel: 'Sep', billedAmount: 28000, paidAmount: 28000, outstandingAmount: 0),
+      MonthlyFinancialBarData(monthLabel: 'Oct', billedAmount: 31500, paidAmount: 31500, outstandingAmount: 0),
+      MonthlyFinancialBarData(monthLabel: 'Nov', billedAmount: 28000, paidAmount: 0, outstandingAmount: 28000),
+    ];
+  }
+
+  void processDemoPayment(String invoiceId, double amount, String paymentMethod) {
+    final idx = feeInvoices.indexWhere((inv) => inv.id == invoiceId);
+    if (idx != -1) {
+      final old = feeInvoices[idx];
+      feeInvoices[idx] = old.copyWith(
+        paidAmount: old.amount,
+        status: PaymentStatus.paid,
+        paidDate: DateTime.now(),
+        paymentMethod: paymentMethod,
+      );
+
+      // Also create a confirmed transaction record
+      final newTxn = PaymentTransaction(
+        id: 'txn_demo_${DateTime.now().millisecondsSinceEpoch}',
+        reference: 'PAY-2026-DEMO-${DateTime.now().millisecondsSinceEpoch % 10000}',
+        invoiceId: old.id,
+        invoiceNumber: old.invoiceNumber,
+        childId: old.childId,
+        title: old.title,
+        amount: amount,
+        date: DateTime.now(),
+        paymentMethod: paymentMethod,
+        status: PaymentStatus.paid,
+        receiptNumber: 'REC-DEMO-${DateTime.now().millisecondsSinceEpoch % 10000}',
+        payerName: 'Kasun Perera',
+        items: old.items,
+        notes: 'Simulated demo payment completed during this session.',
+      );
+      paymentTransactions.insert(0, newTxn);
+    }
+  }
 
   // Home Activities Suggestions
   final List<HomeActivitySuggestion> homeActivities = const [
