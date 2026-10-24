@@ -16,6 +16,7 @@ class AppColors {
 
   // Text Colors
   static const Color primaryText = Color(0xFF273449);
+  static const Color textPrimary = primaryText;
   static const Color textSecondary = Color(0xFF5D6B82);
   static const Color textMuted = Color(0xFF8E9BAE);
   static const Color textOnDark = Colors.white;

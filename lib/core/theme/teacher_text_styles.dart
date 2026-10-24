@@ -20,6 +20,13 @@ class TeacherTextStyles {
         height: 1.25,
       );
 
+  static TextStyle screenTitle({
+    Color color = AppColors.primaryText,
+    double fontSize = 26,
+    FontWeight fontWeight = FontWeight.w700,
+  }) =>
+      pageTitle(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
   // Section Headings: Poppins SemiBold (600) 18–22sp
   static TextStyle sectionHeading({
     Color color = AppColors.primaryText,
@@ -72,6 +79,19 @@ class TeacherTextStyles {
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,
+        height: height,
+      );
+
+  static TextStyle body({
+    Color color = AppColors.primaryText,
+    double fontSize = 14.5,
+    FontWeight fontWeight = FontWeight.w400,
+    double height = 1.45,
+  }) =>
+      bodyText(
+        color: color,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
         height: height,
       );
 

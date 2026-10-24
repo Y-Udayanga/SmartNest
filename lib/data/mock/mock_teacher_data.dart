@@ -1328,6 +1328,404 @@ class MockTeacherRepository extends ChangeNotifier {
     return lessonPlans.where((p) => p.classroomName == classroomName).toList();
   }
 
+  // Planned Classroom Learning Activities
+  final List<PlannedClassroomActivity> plannedActivities = [
+    PlannedClassroomActivity(
+      id: 'act_1',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      lessonPlanId: 'lp_1',
+      linkedLessonTitle: 'Exploring Colors & Sponge Dabber Art',
+      title: 'Rainbow Painting',
+      illustrationEmoji: '🎨',
+      category: 'Creative Arts',
+      description:
+          'Collaborative easel painting exploring rainbow color bands with washable tempera paints and soft natural brushes.',
+      learningObjectives: const [
+        'Color Identification',
+        'Fine Motor Control',
+        'Cooperative Expression',
+      ],
+      scheduledDate: DateTime.now(),
+      startTime: '09:30 AM',
+      endTime: '10:15 AM',
+      durationMinutes: 45,
+      status: PlannedActivityStatus.completed,
+      assignedTeacher: 'Ms. Nethmi Perera',
+      studentGroup: 'All Class (24 students)',
+      materialsRequired: 'Colored paper, Safety scissors, Crayons, Drawing sheets, Storage containers',
+      preparationChecklist: const [
+        ActivityChecklistItem(id: 'chk_1_1', label: 'Colored paper', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_1_2', label: 'Safety scissors', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_1_3', label: 'Crayons', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_1_4', label: 'Drawing sheets', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_1_5', label: 'Storage containers', isCompleted: true),
+      ],
+      teacherNotes: 'Children enjoyed blending violet and red. Beautiful results on the drying rack.',
+      participantStudentIds: const ['child_1', 'child_3', 'child_4', 'child_5'],
+      createdAt: DateTime.now().subtract(const Duration(days: 1)),
+      updatedAt: DateTime.now(),
+    ),
+    PlannedClassroomActivity(
+      id: 'act_2',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      lessonPlanId: 'lp_2',
+      linkedLessonTitle: 'Alphabet Phonics & Letter Tracing',
+      title: 'Alphabet Treasure Hunt',
+      illustrationEmoji: '🔤',
+      category: 'Learning',
+      description:
+          'Hide tactile sandpaper letters across the classroom for children to uncover and match with phonetic animal figurines.',
+      learningObjectives: const [
+        'Phonetic Awareness',
+        'Gross Motor Movement',
+        'Observation Skills',
+      ],
+      scheduledDate: DateTime.now(),
+      startTime: '10:30 AM',
+      endTime: '11:15 AM',
+      durationMinutes: 45,
+      status: PlannedActivityStatus.ongoing,
+      assignedTeacher: 'Ms. Nethmi Perera',
+      studentGroup: 'Group A - Explorers (12 students)',
+      materialsRequired: 'Tactile letter cards, treasure baskets, animal picture cards',
+      preparationChecklist: const [
+        ActivityChecklistItem(id: 'chk_2_1', label: 'Hide sandpaper cards in sensory bins', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_2_2', label: 'Distribute explorer baskets', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_2_3', label: 'Prepare phonics reward stickers', isCompleted: false),
+      ],
+      teacherNotes: 'High excitement as children uncover letters B and S!',
+      participantStudentIds: const ['child_1', 'child_3'],
+      createdAt: DateTime.now().subtract(const Duration(days: 1)),
+      updatedAt: DateTime.now(),
+    ),
+    PlannedClassroomActivity(
+      id: 'act_3',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      lessonPlanId: 'lp_4',
+      linkedLessonTitle: 'Nature Exploration & Sensory Textures',
+      title: 'Nature Walk',
+      illustrationEmoji: '🌿',
+      category: 'Outdoor Play',
+      description:
+          'Guided garden trail to collect fallen autumn leaves, observe flower textures, and feel smooth pebbles.',
+      learningObjectives: const [
+        'Sensory Exploration',
+        'Gross Motor Agility',
+        'Respect for Living Nature',
+      ],
+      scheduledDate: DateTime.now(),
+      startTime: '02:00 PM',
+      endTime: '02:45 PM',
+      durationMinutes: 45,
+      status: PlannedActivityStatus.upcoming,
+      assignedTeacher: 'Ms. Kavindi Silva',
+      studentGroup: 'All Class (24 students)',
+      materialsRequired: 'Collection buckets, child magnifying glasses, sun hats, wet wipes',
+      preparationChecklist: const [
+        ActivityChecklistItem(id: 'chk_3_1', label: 'Check nursery garden gate security', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_3_2', label: 'Inspect sensory trail pathway', isCompleted: false),
+        ActivityChecklistItem(id: 'chk_3_3', label: 'Count sun hats & collection buckets', isCompleted: false),
+        ActivityChecklistItem(id: 'chk_3_4', label: 'Refill water dispenser', isCompleted: false),
+      ],
+      teacherNotes: 'Ensure Ethan and Amaya wear their sun hats before stepping outside.',
+      participantStudentIds: const ['child_1', 'child_3', 'child_4', 'child_5'],
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    ),
+    PlannedClassroomActivity(
+      id: 'act_4',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      lessonPlanId: null,
+      title: 'Building Block Challenge',
+      illustrationEmoji: '🧱',
+      category: 'Learning',
+      description:
+          'Construct sturdy towers and archways using natural wooden sensory blocks without letting them tumble.',
+      learningObjectives: const [
+        'Spatial Reasoning',
+        'Fine Motor Balance',
+        'Collaborative Teamwork',
+      ],
+      scheduledDate: DateTime.now(),
+      startTime: '03:00 PM',
+      endTime: '03:40 PM',
+      durationMinutes: 40,
+      status: PlannedActivityStatus.upcoming,
+      assignedTeacher: 'Ms. Nethmi Perera',
+      studentGroup: 'Small Groups (4 per table)',
+      materialsRequired: 'Solid wooden blocks, arch pieces, wooden cars, play mats',
+      preparationChecklist: const [
+        ActivityChecklistItem(id: 'chk_4_1', label: 'Disinfect block sets', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_4_2', label: 'Arrange 4 floor mats', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_4_3', label: 'Set building blueprint cards', isCompleted: false),
+      ],
+      teacherNotes: 'Encourage children to negotiate shared blocks kindly.',
+      participantStudentIds: const ['child_1', 'child_4'],
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    ),
+    PlannedClassroomActivity(
+      id: 'act_5',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      lessonPlanId: 'lp_5',
+      linkedLessonTitle: 'Storytelling: The Brave Little Elephant',
+      title: 'Story Circle',
+      illustrationEmoji: '📚',
+      category: 'Storytelling',
+      description:
+          'Interactive dramatic storytelling with plush animal puppets, sound effects, and open questions.',
+      learningObjectives: const [
+        'Story Comprehension',
+        'Emotional Empathy',
+        'Listening Attention',
+      ],
+      scheduledDate: DateTime.now(),
+      startTime: '11:30 AM',
+      endTime: '12:00 PM',
+      durationMinutes: 30,
+      status: PlannedActivityStatus.completed,
+      assignedTeacher: 'Ms. Nethmi Perera',
+      studentGroup: 'All Class (24 students)',
+      materialsRequired: 'Big illustrated picture book, felt animal puppets, circle rug cushions',
+      preparationChecklist: const [
+        ActivityChecklistItem(id: 'chk_5_1', label: 'Setup circular seating cushions', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_5_2', label: 'Test animal sound box', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_5_3', label: 'Prepare story discussion prompts', isCompleted: true),
+      ],
+      teacherNotes: 'Children loved mimicking the elephant trumpet sound.',
+      participantStudentIds: const ['child_1', 'child_3', 'child_5'],
+      createdAt: DateTime.now().subtract(const Duration(days: 2)),
+      updatedAt: DateTime.now(),
+    ),
+    PlannedClassroomActivity(
+      id: 'act_6',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      lessonPlanId: null,
+      title: 'Music and Movement',
+      illustrationEmoji: '🎵',
+      category: 'Music',
+      description:
+          'Rhythmic percussion circle with colorful egg shakers, triangle chimes, and freeze-dance game.',
+      learningObjectives: const [
+        'Rhythm Perception',
+        'Body Coordination',
+        'Self-Regulation',
+      ],
+      scheduledDate: DateTime.now().add(const Duration(days: 1)),
+      startTime: '10:00 AM',
+      endTime: '10:45 AM',
+      durationMinutes: 45,
+      status: PlannedActivityStatus.upcoming,
+      assignedTeacher: 'Ms. Nethmi Perera',
+      studentGroup: 'All Class (24 students)',
+      materialsRequired: 'Musical egg shakers, triangle chimes, classroom Bluetooth speaker',
+      preparationChecklist: const [
+        ActivityChecklistItem(id: 'chk_6_1', label: 'Charge classroom speaker', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_6_2', label: 'Sanitize percussion shakers', isCompleted: false),
+        ActivityChecklistItem(id: 'chk_6_3', label: 'Clear central floor space', isCompleted: false),
+      ],
+      teacherNotes: 'Practice slow vs fast tempo transitions.',
+      participantStudentIds: const ['child_1', 'child_3', 'child_4', 'child_5'],
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    ),
+    PlannedClassroomActivity(
+      id: 'act_7',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      lessonPlanId: 'lp_3',
+      linkedLessonTitle: 'Counting Starfish & Number Mats',
+      title: 'Shape Sorting',
+      illustrationEmoji: '🔷',
+      category: 'Learning',
+      description:
+          'Tactile sorting of 3D geometric shapes (spheres, cubes, pyramids) into corresponding sensory slots.',
+      learningObjectives: const [
+        'Geometric Shape Recognition',
+        'Tactile Discrimination',
+        'Problem-Solving',
+      ],
+      scheduledDate: DateTime.now().subtract(const Duration(days: 1)),
+      startTime: '09:15 AM',
+      endTime: '09:55 AM',
+      durationMinutes: 40,
+      status: PlannedActivityStatus.completed,
+      assignedTeacher: 'Ms. Kavindi Silva',
+      studentGroup: 'Group B (12 students)',
+      materialsRequired: 'Wooden shape sorting boxes, tactile geometric solids, sensory cloth bags',
+      preparationChecklist: const [
+        ActivityChecklistItem(id: 'chk_7_1', label: 'Sort wooden blocks into trays', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_7_2', label: 'Inspect wooden shapes for splinters', isCompleted: true),
+        ActivityChecklistItem(id: 'chk_7_3', label: 'Print shape reference mats', isCompleted: true),
+      ],
+      teacherNotes: 'All students easily differentiated spheres and cubes.',
+      participantStudentIds: const ['child_3', 'child_4'],
+      createdAt: DateTime.now().subtract(const Duration(days: 3)),
+      updatedAt: DateTime.now(),
+    ),
+    PlannedClassroomActivity(
+      id: 'act_8',
+      classroomId: 'class_1',
+      classroomName: 'Little Explorers',
+      lessonPlanId: null,
+      title: 'Paper Craft Session',
+      illustrationEmoji: '✂️',
+      category: 'Creative Arts',
+      description:
+          'Folded origami paper butterflies and textured collage with tissue paper crumbles.',
+      learningObjectives: const [
+        'Bilateral Hand Coordination',
+        'Color Harmony',
+        'Focus and Patience',
+      ],
+      scheduledDate: DateTime.now().add(const Duration(days: 2)),
+      startTime: '01:30 PM',
+      endTime: '02:15 PM',
+      durationMinutes: 45,
+      status: PlannedActivityStatus.cancelled,
+      assignedTeacher: 'Ms. Nethmi Perera',
+      studentGroup: 'All Class (24 students)',
+      materialsRequired: 'Colored paper sheets, glue sticks, safety scissors, craft trays',
+      preparationChecklist: const [
+        ActivityChecklistItem(id: 'chk_8_1', label: 'Cut tissue paper squares', isCompleted: false),
+        ActivityChecklistItem(id: 'chk_8_2', label: 'Inspect safety scissors', isCompleted: false),
+      ],
+      teacherNotes: 'Postponed to next week due to garden festival rehearsal.',
+      participantStudentIds: const ['child_1', 'child_3', 'child_4', 'child_5'],
+      createdAt: DateTime.now().subtract(const Duration(days: 1)),
+      updatedAt: DateTime.now(),
+    ),
+  ];
+
+  List<PlannedClassroomActivity> getPlannedActivitiesForClassroom(String classId) {
+    return plannedActivities.where((a) => a.classroomId == classId).toList();
+  }
+
+  void savePlannedActivity(PlannedClassroomActivity activity) {
+    final index = plannedActivities.indexWhere((a) => a.id == activity.id);
+    if (index >= 0) {
+      plannedActivities[index] = activity.copyWith(updatedAt: DateTime.now());
+    } else {
+      plannedActivities.insert(0, activity);
+    }
+    notifyListeners();
+  }
+
+  void duplicatePlannedActivity(String activityId) {
+    final originalIndex = plannedActivities.indexWhere((a) => a.id == activityId);
+    if (originalIndex >= 0) {
+      final original = plannedActivities[originalIndex];
+      final newId = 'act_${DateTime.now().millisecondsSinceEpoch}';
+      final duplicate = original.copyWith(
+        id: newId,
+        title: '${original.title} (Copy)',
+        status: PlannedActivityStatus.upcoming,
+        preparationChecklist: original.preparationChecklist
+            .map((item) => item.copyWith(id: '${item.id}_copy', isCompleted: false))
+            .toList(),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      plannedActivities.insert(0, duplicate);
+      notifyListeners();
+    }
+  }
+
+  void updateActivityStatus(String activityId, PlannedActivityStatus newStatus) {
+    final index = plannedActivities.indexWhere((a) => a.id == activityId);
+    if (index >= 0) {
+      final current = plannedActivities[index];
+      // Prevent impossible transitions: cannot complete a cancelled activity directly
+      if (current.status == PlannedActivityStatus.cancelled &&
+          newStatus == PlannedActivityStatus.completed) {
+        return;
+      }
+      plannedActivities[index] = current.copyWith(
+        status: newStatus,
+        updatedAt: DateTime.now(),
+      );
+      notifyListeners();
+    }
+  }
+
+  void cancelPlannedActivity(String activityId, {String? reason}) {
+    final index = plannedActivities.indexWhere((a) => a.id == activityId);
+    if (index >= 0) {
+      final current = plannedActivities[index];
+      // Cannot cancel completed activity without reopening
+      if (current.status == PlannedActivityStatus.completed) {
+        return;
+      }
+      final newNotes = (reason != null && reason.trim().isNotEmpty)
+          ? '${current.teacherNotes ?? ''}\n[Cancellation Note]: $reason'.trim()
+          : current.teacherNotes;
+
+      plannedActivities[index] = current.copyWith(
+        status: PlannedActivityStatus.cancelled,
+        teacherNotes: newNotes,
+        updatedAt: DateTime.now(),
+      );
+      notifyListeners();
+    }
+  }
+
+  void deletePlannedActivity(String activityId) {
+    plannedActivities.removeWhere((a) => a.id == activityId);
+    notifyListeners();
+  }
+
+  void toggleActivityChecklistItem(String activityId, String itemId) {
+    final index = plannedActivities.indexWhere((a) => a.id == activityId);
+    if (index >= 0) {
+      final activity = plannedActivities[index];
+      final updatedChecklist = activity.preparationChecklist.map((item) {
+        if (item.id == itemId) {
+          return item.copyWith(isCompleted: !item.isCompleted);
+        }
+        return item;
+      }).toList();
+
+      plannedActivities[index] = activity.copyWith(
+        preparationChecklist: updatedChecklist,
+        updatedAt: DateTime.now(),
+      );
+      notifyListeners();
+    }
+  }
+
+  int get totalPlannedActivitiesCount =>
+      plannedActivities.where((a) => a.classroomId == selectedClassId).length;
+
+  int get upcomingActivitiesCount => plannedActivities
+      .where((a) =>
+          a.classroomId == selectedClassId &&
+          a.status == PlannedActivityStatus.upcoming)
+      .length;
+
+  int get ongoingActivitiesCount => plannedActivities
+      .where((a) =>
+          a.classroomId == selectedClassId &&
+          a.status == PlannedActivityStatus.ongoing)
+      .length;
+
+  int get completedActivitiesCount => plannedActivities
+      .where((a) =>
+          a.classroomId == selectedClassId &&
+          a.status == PlannedActivityStatus.completed)
+      .length;
+
+  int get cancelledActivitiesCount => plannedActivities
+      .where((a) =>
+          a.classroomId == selectedClassId &&
+          a.status == PlannedActivityStatus.cancelled)
+      .length;
+
   // Monthly Report Mock Data
   final TeacherMonthlyReportModel monthlyReport = const TeacherMonthlyReportModel(
     id: 'rep_oct_2026',

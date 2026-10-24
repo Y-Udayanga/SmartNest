@@ -14,11 +14,13 @@ import '../../../../data/models/classroom_model.dart';
 /// save drafts or publish to parents (demo simulation), and review/edit recent activities.
 class TeacherAddDailyActivityScreen extends StatefulWidget {
   final ClassroomActivityRecord? initialActivityToEdit;
+  final PlannedClassroomActivity? prefilledFromPlannedActivity;
   final bool showAppBarBackButton;
 
   const TeacherAddDailyActivityScreen({
     super.key,
     this.initialActivityToEdit,
+    this.prefilledFromPlannedActivity,
     this.showAppBarBackButton = true,
   });
 
@@ -146,9 +148,35 @@ class _TeacherAddDailyActivityScreenState
 
     if (widget.initialActivityToEdit != null) {
       _loadActivityForEditing(widget.initialActivityToEdit!);
+    } else if (widget.prefilledFromPlannedActivity != null) {
+      _loadFromPlannedActivity(widget.prefilledFromPlannedActivity!);
     } else {
       _resetFormDefaults();
     }
+  }
+
+  void _loadFromPlannedActivity(PlannedClassroomActivity plan) {
+    _editingActivityId = null;
+    _titleController.text = plan.title;
+    _descController.text = plan.description;
+    _materialsController.text = plan.materialsRequired;
+    _notesController.text = plan.teacherNotes ?? '';
+    _selectedDate = plan.scheduledDate;
+    _selectedCategory = plan.category;
+    _selectedObjectives = List.from(plan.learningObjectives);
+    _attachedPhotos = [];
+    _startTime = _parseTimeOfDay(plan.startTime) ?? const TimeOfDay(hour: 9, minute: 30);
+    _endTime = _parseTimeOfDay(plan.endTime) ?? const TimeOfDay(hour: 10, minute: 15);
+    _participations = {};
+    _validationErrorMessage = null;
+    _isFormDirty = true;
+
+    final matchedClass = repo.classrooms.firstWhere(
+      (c) => c.id == plan.classroomId,
+      orElse: () => repo.classrooms.first,
+    );
+    _selectedClassroom = matchedClass;
+    _initializeStudentParticipations();
   }
 
   @override

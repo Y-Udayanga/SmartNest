@@ -532,3 +532,260 @@ class ClassroomActivityRecord {
     }
   }
 }
+
+/// Status of a planned classroom activity.
+enum PlannedActivityStatus {
+  upcoming,
+  ongoing,
+  completed,
+  cancelled;
+
+  String get label {
+    switch (this) {
+      case PlannedActivityStatus.upcoming:
+        return 'Upcoming';
+      case PlannedActivityStatus.ongoing:
+        return 'Ongoing';
+      case PlannedActivityStatus.completed:
+        return 'Completed';
+      case PlannedActivityStatus.cancelled:
+        return 'Cancelled';
+    }
+  }
+
+  IconData get icon {
+    switch (this) {
+      case PlannedActivityStatus.upcoming:
+        return Icons.event_available_rounded;
+      case PlannedActivityStatus.ongoing:
+        return Icons.play_circle_fill_rounded;
+      case PlannedActivityStatus.completed:
+        return Icons.check_circle_rounded;
+      case PlannedActivityStatus.cancelled:
+        return Icons.cancel_rounded;
+    }
+  }
+
+  Color get color {
+    switch (this) {
+      case PlannedActivityStatus.upcoming:
+        return AppColors.skyBlueDark;
+      case PlannedActivityStatus.ongoing:
+        return AppColors.peachDark;
+      case PlannedActivityStatus.completed:
+        return AppColors.mintGreenDark;
+      case PlannedActivityStatus.cancelled:
+        return AppColors.error;
+    }
+  }
+
+  Color get backgroundColor {
+    switch (this) {
+      case PlannedActivityStatus.upcoming:
+        return AppColors.skyBlueLight;
+      case PlannedActivityStatus.ongoing:
+        return AppColors.peachLight;
+      case PlannedActivityStatus.completed:
+        return AppColors.mintGreenLight;
+      case PlannedActivityStatus.cancelled:
+        return const Color(0xFFFDE8E8);
+    }
+  }
+
+  static PlannedActivityStatus fromString(String val) {
+    switch (val.toLowerCase().trim()) {
+      case 'ongoing':
+      case 'in progress':
+      case 'inprogress':
+        return PlannedActivityStatus.ongoing;
+      case 'completed':
+        return PlannedActivityStatus.completed;
+      case 'cancelled':
+      case 'canceled':
+        return PlannedActivityStatus.cancelled;
+      case 'upcoming':
+      default:
+        return PlannedActivityStatus.upcoming;
+    }
+  }
+}
+
+/// Material preparation checklist item for a classroom activity.
+class ActivityChecklistItem {
+  final String id;
+  final String label;
+  final bool isCompleted;
+
+  const ActivityChecklistItem({
+    required this.id,
+    required this.label,
+    this.isCompleted = false,
+  });
+
+  ActivityChecklistItem copyWith({
+    String? id,
+    String? label,
+    bool? isCompleted,
+  }) {
+    return ActivityChecklistItem(
+      id: id ?? this.id,
+      label: label ?? this.label,
+      isCompleted: isCompleted ?? this.isCompleted,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'label': label,
+    'isCompleted': isCompleted,
+  };
+
+  factory ActivityChecklistItem.fromMap(Map<String, dynamic> map) {
+    return ActivityChecklistItem(
+      id: map['id'] as String,
+      label: map['label'] as String,
+      isCompleted: map['isCompleted'] as bool? ?? false,
+    );
+  }
+}
+
+/// Model representing a planned, scheduled classroom activity session.
+class PlannedClassroomActivity {
+  final String id;
+  final String classroomId;
+  final String classroomName;
+  final String? lessonPlanId;
+  final String? linkedLessonTitle;
+  final String title;
+  final String description;
+  final String category;
+  final String illustrationEmoji;
+  final DateTime scheduledDate;
+  final String startTime;
+  final String endTime;
+  final int durationMinutes;
+  final PlannedActivityStatus status;
+  final String assignedTeacher;
+  final String studentGroup;
+  final List<String> learningObjectives;
+  final String materialsRequired;
+  final List<ActivityChecklistItem> preparationChecklist;
+  final String? teacherNotes;
+  final List<String> participantStudentIds;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  const PlannedClassroomActivity({
+    required this.id,
+    required this.classroomId,
+    required this.classroomName,
+    this.lessonPlanId,
+    this.linkedLessonTitle,
+    required this.title,
+    required this.description,
+    required this.category,
+    this.illustrationEmoji = '🎨',
+    required this.scheduledDate,
+    required this.startTime,
+    required this.endTime,
+    required this.durationMinutes,
+    this.status = PlannedActivityStatus.upcoming,
+    this.assignedTeacher = 'Ms. Nethmi Perera',
+    this.studentGroup = 'All Class (24 students)',
+    this.learningObjectives = const [],
+    this.materialsRequired = '',
+    this.preparationChecklist = const [],
+    this.teacherNotes,
+    this.participantStudentIds = const [],
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  int get completedChecklistCount =>
+      preparationChecklist.where((item) => item.isCompleted).length;
+
+  int get totalChecklistCount => preparationChecklist.length;
+
+  double get checklistProgress => totalChecklistCount > 0
+      ? completedChecklistCount / totalChecklistCount
+      : 0.0;
+
+  bool get isChecklistFullyPrepared =>
+      totalChecklistCount > 0 && completedChecklistCount == totalChecklistCount;
+
+  PlannedClassroomActivity copyWith({
+    String? id,
+    String? classroomId,
+    String? classroomName,
+    String? lessonPlanId,
+    String? linkedLessonTitle,
+    String? title,
+    String? description,
+    String? category,
+    String? illustrationEmoji,
+    DateTime? scheduledDate,
+    String? startTime,
+    String? endTime,
+    int? durationMinutes,
+    PlannedActivityStatus? status,
+    String? assignedTeacher,
+    String? studentGroup,
+    List<String>? learningObjectives,
+    String? materialsRequired,
+    List<ActivityChecklistItem>? preparationChecklist,
+    String? teacherNotes,
+    List<String>? participantStudentIds,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return PlannedClassroomActivity(
+      id: id ?? this.id,
+      classroomId: classroomId ?? this.classroomId,
+      classroomName: classroomName ?? this.classroomName,
+      lessonPlanId: lessonPlanId ?? this.lessonPlanId,
+      linkedLessonTitle: linkedLessonTitle ?? this.linkedLessonTitle,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      category: category ?? this.category,
+      illustrationEmoji: illustrationEmoji ?? this.illustrationEmoji,
+      scheduledDate: scheduledDate ?? this.scheduledDate,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      status: status ?? this.status,
+      assignedTeacher: assignedTeacher ?? this.assignedTeacher,
+      studentGroup: studentGroup ?? this.studentGroup,
+      learningObjectives: learningObjectives ?? this.learningObjectives,
+      materialsRequired: materialsRequired ?? this.materialsRequired,
+      preparationChecklist: preparationChecklist ?? this.preparationChecklist,
+      teacherNotes: teacherNotes ?? this.teacherNotes,
+      participantStudentIds: participantStudentIds ?? this.participantStudentIds,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  /// Converts this planned classroom activity into a prefilled draft
+  /// [ClassroomActivityRecord] for the Add Daily Activity Screen.
+  ClassroomActivityRecord toDailyActivityDraft() {
+    return ClassroomActivityRecord(
+      id: 'daily_draft_from_${id}_${DateTime.now().millisecondsSinceEpoch}',
+      classroomId: classroomId,
+      classroomName: classroomName,
+      title: title,
+      date: scheduledDate,
+      startTime: startTime,
+      endTime: endTime,
+      category: category,
+      description: description,
+      learningObjectives: List.from(learningObjectives),
+      materialsUsed: materialsRequired,
+      teacherNotes: teacherNotes,
+      photos: const [],
+      studentParticipations: const {},
+      isPublished: false,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+  }
+}
