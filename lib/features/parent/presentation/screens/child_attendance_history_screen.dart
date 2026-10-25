@@ -718,6 +718,12 @@ class _ChildAttendanceHistoryScreenState
           indicatorColor = const Color(0xFF0288D1);
           indicatorIcon = Icons.info_rounded;
           break;
+        case AttendanceStatus.unmarked:
+          bgColor = const Color(0xFFF1F5F9);
+          textColor = const Color(0xFF64748B);
+          indicatorColor = const Color(0xFF94A3B8);
+          indicatorIcon = Icons.help_outline_rounded;
+          break;
       }
     } else if (isWeekend) {
       bgColor = const Color(0xFFF7F7F7);

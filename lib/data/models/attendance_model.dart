@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-enum AttendanceStatus { present, lateArrival, absent, excused }
+enum AttendanceStatus { present, lateArrival, absent, excused, unmarked }
 
 class AttendanceRecord {
   final String id;
   final String childId;
   final DateTime date;
   final AttendanceStatus status;
+  final String? classroomId;
   final String? checkInTime;
   final String? checkOutTime;
   final double? morningTemperatureCelsius;
@@ -20,6 +21,7 @@ class AttendanceRecord {
     required this.childId,
     required this.date,
     required this.status,
+    this.classroomId,
     this.checkInTime,
     this.checkOutTime,
     this.morningTemperatureCelsius,
@@ -28,6 +30,36 @@ class AttendanceRecord {
     this.absenceReason,
     this.teacherNote,
   });
+
+  AttendanceRecord copyWith({
+    String? id,
+    String? childId,
+    DateTime? date,
+    AttendanceStatus? status,
+    String? classroomId,
+    String? checkInTime,
+    String? checkOutTime,
+    double? morningTemperatureCelsius,
+    String? checkedInBy,
+    String? remarks,
+    String? absenceReason,
+    String? teacherNote,
+  }) {
+    return AttendanceRecord(
+      id: id ?? this.id,
+      childId: childId ?? this.childId,
+      date: date ?? this.date,
+      status: status ?? this.status,
+      classroomId: classroomId ?? this.classroomId,
+      checkInTime: checkInTime ?? this.checkInTime,
+      checkOutTime: checkOutTime ?? this.checkOutTime,
+      morningTemperatureCelsius: morningTemperatureCelsius ?? this.morningTemperatureCelsius,
+      checkedInBy: checkedInBy ?? this.checkedInBy,
+      remarks: remarks ?? this.remarks,
+      absenceReason: absenceReason ?? this.absenceReason,
+      teacherNote: teacherNote ?? this.teacherNote,
+    );
+  }
 
   String get statusLabel {
     switch (status) {
@@ -39,6 +71,8 @@ class AttendanceRecord {
         return 'Absent';
       case AttendanceStatus.excused:
         return 'Excused';
+      case AttendanceStatus.unmarked:
+        return 'Unmarked';
     }
   }
 
@@ -52,6 +86,8 @@ class AttendanceRecord {
         return Icons.cancel_rounded;
       case AttendanceStatus.excused:
         return Icons.info_rounded;
+      case AttendanceStatus.unmarked:
+        return Icons.help_outline_rounded;
     }
   }
 
@@ -65,6 +101,8 @@ class AttendanceRecord {
         return const Color(0xFFD32F2F);
       case AttendanceStatus.excused:
         return const Color(0xFF0288D1);
+      case AttendanceStatus.unmarked:
+        return const Color(0xFF64748B);
     }
   }
 
@@ -78,6 +116,8 @@ class AttendanceRecord {
         return const Color(0xFFFFEBEE);
       case AttendanceStatus.excused:
         return const Color(0xFFE1F5FE);
+      case AttendanceStatus.unmarked:
+        return const Color(0xFFF1F5F9);
     }
   }
 
@@ -91,6 +131,8 @@ class AttendanceRecord {
         return const Color(0xFFFFCDD2);
       case AttendanceStatus.excused:
         return const Color(0xFF81D4FA);
+      case AttendanceStatus.unmarked:
+        return const Color(0xFFCBD5E1);
     }
   }
 }

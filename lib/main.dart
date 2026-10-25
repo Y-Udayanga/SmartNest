@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
-import 'features/parent/presentation/screens/parent_main_scaffold.dart';
+import 'features/teacher/presentation/screens/teacher_main_scaffold.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +25,7 @@ class SmartNestApp extends StatelessWidget {
       title: 'SmartNest Preschool',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const ParentMainScaffold(),
+      home: const TeacherMainScaffold(),
     );
   }
 }
