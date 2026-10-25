@@ -6,6 +6,7 @@ import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/smartnest_brand_widget.dart';
+import 'onboarding_screen.dart';
 
 /// Clean initial Login screen for unauthenticated state.
 /// Full form UI and validation will be implemented in Prompt 3.
@@ -80,6 +81,19 @@ class _LoginPlaceholderScreenState extends State<LoginPlaceholderScreen> {
                     role: UserRole.admin,
                     color: AppColors.accentPeach,
                     onTap: () => _loginAs(UserRole.admin),
+                  ),
+                  const SizedBox(height: 24),
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                      );
+                    },
+                    icon: const Icon(Icons.help_outline_rounded, size: 16, color: AppColors.skyBlueDark),
+                    label: Text(
+                      'Revisit Onboarding Tour',
+                      style: AuthTextStyles.formLabel(color: AppColors.skyBlueDark, fontSize: 13.5),
+                    ),
                   ),
                 ],
               ],

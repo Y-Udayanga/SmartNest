@@ -137,9 +137,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
 
       // Verified: navigated to Onboarding
-      expect(find.byType(OnboardingPlaceholderScreen), findsOneWidget);
-      expect(find.text('Welcome to SmartNest'), findsOneWidget);
-      expect(find.text('Get Started'), findsOneWidget);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+      expect(find.text('Welcome to SmartNest!'), findsOneWidget);
+      expect(find.text('Next'), findsOneWidget);
     });
 
     testWidgets('Returning unauthenticated user navigates to Login', (
