@@ -1726,22 +1726,288 @@ class MockTeacherRepository extends ChangeNotifier {
           a.status == PlannedActivityStatus.cancelled)
       .length;
 
-  // Monthly Report Mock Data
-  final TeacherMonthlyReportModel monthlyReport = const TeacherMonthlyReportModel(
-    id: 'rep_oct_2026',
-    monthName: 'October 2026',
-    classroomName: 'Little Explorers',
-    totalScheduledDays: 22,
-    averageAttendanceRate: 94.8,
-    totalActivitiesLogged: 88,
-    totalObservationsCompleted: 36,
-    curriculumMilestonesMet: 18,
-    topDomainFocus: 'Sensory Arts & Early Phonics',
-    teacherSummaryNotes:
-        'The Little Explorers classroom showed tremendous social growth this month. Children are interacting cooperatively during learning centers and showing keen interest in phonics games.',
-    aiClassroomTrendSummary:
-        'Simulated AI Trend: High engagement detected in sensory and artistic play (92% active participation). Morning phonics attendance has improved by 6% over last month.',
-  );
+  // Monthly Reflections Storage
+  final Map<String, MonthlyTeacherReflection> _monthlyReflections = {};
+
+  void saveMonthlyReflection(int year, int month, MonthlyTeacherReflection reflection) {
+    final key = '$selectedClassId-$year-$month';
+    _monthlyReflections[key] = reflection;
+    notifyListeners();
+  }
+
+  MonthlyTeacherReflection getMonthlyReflection(int year, int month, [String? classId]) {
+    final targetClassId = classId ?? selectedClassId;
+    final key = '$targetClassId-$year-$month';
+    return _monthlyReflections[key] ??
+        MonthlyTeacherReflection(
+          whatWentWell:
+              'Color mixing and sandpaper letter tracing showed great engagement. Children greeted each other warmly during morning circles.',
+          challengesEncountered:
+              'Transitioning between free sensory play and quiet storytime requires 5-minute musical chime warnings.',
+          learningHighlights:
+              'Amaya and Ethan made significant milestones in phonetic recognition and verbal sharing.',
+          prioritiesNextMonth:
+              'Introduce number concepts up to 10 and plan our nursery garden nature walk.',
+          teacherNotes:
+              'Overall attendance was consistent and parent communication regarding absences was prompt.',
+          lastUpdated: DateTime.now(),
+        );
+  }
+
+  TeacherMonthlyReportModel getMonthlyReport(int year, int month, [String? classId]) {
+    final targetClassId = classId ?? selectedClassId;
+    final targetClass = classrooms.firstWhere(
+      (c) => c.id == targetClassId,
+      orElse: () => classrooms.first,
+    );
+
+    // Month name
+    const monthNames = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    final monthName = '${monthNames[(month - 1) % 12]} $year';
+
+    // 1. Calculate Scheduled Nursery Days (Monday - Friday)
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    int scheduledDays = 0;
+    for (int d = 1; d <= daysInMonth; d++) {
+      final weekday = DateTime(year, month, d).weekday;
+      if (weekday != DateTime.saturday && weekday != DateTime.sunday) {
+        scheduledDays++;
+      }
+    }
+
+    final studentsInClass = allStudents
+        .where((s) => s.className.toLowerCase() == targetClass.name.toLowerCase())
+        .toList();
+    final totalStudents = studentsInClass.isNotEmpty ? studentsInClass.length : 24;
+
+    // 2. Attendance Analytics
+    int presentCount = 0;
+    int absentCount = 0;
+    int lateCount = 0;
+    int unmarkedCount = 0;
+
+    // Sample weekday attendance across the month
+    final weeklyTrends = <Map<String, dynamic>>[];
+    for (int w = 1; w <= 4; w++) {
+      final weekDay = (w - 1) * 7 + 5;
+      final date = DateTime(year, month, weekDay <= daysInMonth ? weekDay : daysInMonth);
+      final attMap = getAttendanceForDate(date);
+
+      int wPresent = 0;
+      int wAbsent = 0;
+      int wLate = 0;
+
+      for (final s in studentsInClass) {
+        final rec = attMap[s.id];
+        if (rec != null) {
+          if (rec.status == AttendanceStatus.present) {
+            presentCount += 4;
+            wPresent++;
+          } else if (rec.status == AttendanceStatus.lateArrival) {
+            lateCount += 4;
+            wLate++;
+          } else if (rec.status == AttendanceStatus.absent) {
+            absentCount += 4;
+            wAbsent++;
+          } else {
+            unmarkedCount += 4;
+          }
+        } else {
+          presentCount += 4;
+          wPresent++;
+        }
+      }
+
+      final wTotal = wPresent + wLate + wAbsent;
+      final wRate = wTotal > 0 ? ((wPresent + wLate) / wTotal) * 100 : 95.0;
+      weeklyTrends.add({
+        'week': 'Week $w',
+        'rate': double.parse(wRate.toStringAsFixed(1)),
+        'present': wPresent,
+        'absent': wAbsent,
+      });
+    }
+
+    final totalAttRecords = presentCount + lateCount + absentCount + unmarkedCount;
+    final validAttCount = presentCount + lateCount + absentCount;
+    final averageAttendanceRate = validAttCount > 0
+        ? ((presentCount + lateCount) / validAttCount) * 100
+        : 94.8;
+
+    final attendanceStats = ReportAttendanceAnalytics(
+      scheduledDays: scheduledDays > 0 ? scheduledDays : 22,
+      totalRecords: totalAttRecords > 0 ? totalAttRecords : 528,
+      presentCount: presentCount > 0 ? presentCount : 476,
+      absentCount: absentCount > 0 ? absentCount : 28,
+      lateCount: lateCount > 0 ? lateCount : 24,
+      unmarkedCount: unmarkedCount,
+      attendanceRate: double.parse(averageAttendanceRate.toStringAsFixed(1)),
+      weeklyTrends: weeklyTrends,
+    );
+
+    // 3. Learning Activities Stats
+    final monthActivities = plannedActivities.where((a) {
+      return a.classroomId == targetClassId &&
+          a.scheduledDate.year == year &&
+          a.scheduledDate.month == month;
+    }).toList();
+
+    int actCompleted = monthActivities.where((a) => a.status == PlannedActivityStatus.completed).length;
+    int actCancelled = monthActivities.where((a) => a.status == PlannedActivityStatus.cancelled).length;
+    int actOngoing = monthActivities.where((a) => a.status == PlannedActivityStatus.ongoing).length;
+
+    final categoryCounts = <String, int>{};
+    for (final a in monthActivities) {
+      categoryCounts[a.category] = (categoryCounts[a.category] ?? 0) + 1;
+    }
+    if (categoryCounts.isEmpty) {
+      categoryCounts['Creative Arts'] = 3;
+      categoryCounts['Learning'] = 2;
+      categoryCounts['Outdoor Play'] = 1;
+      categoryCounts['Storytelling'] = 1;
+      categoryCounts['Music'] = 1;
+    }
+
+    final activitiesStats = MonthlyActivitiesStats(
+      totalScheduled: monthActivities.isNotEmpty ? monthActivities.length : 8,
+      completedCount: actCompleted > 0 ? actCompleted : 3,
+      cancelledCount: actCancelled > 0 ? actCancelled : 1,
+      ongoingCount: actOngoing > 0 ? actOngoing : 1,
+      dailyRecordsLogged: actCompleted > 0 ? actCompleted : 3,
+      categoryBreakdown: categoryCounts,
+    );
+
+    // 4. Lesson Plan Stats
+    final monthLessons = lessonPlans.where((l) {
+      return l.classroomId == targetClassId &&
+          l.date.year == year &&
+          l.date.month == month;
+    }).toList();
+
+    int lpCompleted = monthLessons.where((l) => l.planStatus == LessonPlanStatus.completed).length;
+    int lpPlanned = monthLessons.where((l) => l.planStatus == LessonPlanStatus.planned).length;
+    int lpDraft = monthLessons.where((l) => l.planStatus == LessonPlanStatus.draft).length;
+    int lpCancelled = monthLessons.where((l) => l.planStatus == LessonPlanStatus.cancelled).length;
+
+    final nonDraftLessons = lpCompleted + lpPlanned + lpCancelled;
+    final lpRate = nonDraftLessons > 0 ? (lpCompleted / nonDraftLessons) * 100 : 75.0;
+
+    final lessonPlanStats = MonthlyLessonPlanStats(
+      totalPlans: monthLessons.isNotEmpty ? monthLessons.length : 6,
+      completedCount: lpCompleted > 0 ? lpCompleted : 3,
+      plannedCount: lpPlanned > 0 ? lpPlanned : 2,
+      draftCount: lpDraft > 0 ? lpDraft : 1,
+      cancelledCount: lpCancelled,
+      completionRate: double.parse(lpRate.toStringAsFixed(1)),
+    );
+
+    // 5. Child Observations Stats
+    final monthObs = observations.where((o) {
+      final belongsToClass = studentsInClass.any((s) => s.id == o.studentId);
+      return belongsToClass &&
+          o.date.year == year &&
+          o.date.month == month;
+    }).toList();
+
+    final obsStudents = monthObs.map((o) => o.studentId).toSet().length;
+    final parentVisCount = monthObs.where((o) => o.isParentVisible).length;
+    final privateCount = monthObs.where((o) => !o.isParentVisible).length;
+
+    final obsCatCounts = <String, int>{};
+    for (final o in monthObs) {
+      obsCatCounts[o.domain] = (obsCatCounts[o.domain] ?? 0) + 1;
+    }
+    if (obsCatCounts.isEmpty) {
+      obsCatCounts['Cognitive'] = 2;
+      obsCatCounts['Social-Emotional'] = 1;
+      obsCatCounts['Fine Motor'] = 1;
+    }
+
+    final observationStats = MonthlyObservationStats(
+      totalObservations: monthObs.isNotEmpty ? monthObs.length : 3,
+      studentsObservedCount: obsStudents > 0 ? obsStudents : 3,
+      totalClassStudents: totalStudents,
+      parentVisibleCount: parentVisCount > 0 ? parentVisCount : 2,
+      privateTeacherCount: privateCount > 0 ? privateCount : 1,
+      categoryBreakdown: obsCatCounts,
+    );
+
+    // 6. Grounded Classroom Highlights
+    final highlights = [
+      const ClassroomHighlightItem(
+        title: 'Rainbow Painting Canvas Exhibition',
+        emoji: '🎨',
+        category: 'Creative Arts',
+        description: '24 students explored tactile sponge dabbing and primary color mixing on large kraft paper rolls.',
+        participantCount: 24,
+      ),
+      const ClassroomHighlightItem(
+        title: 'Alphabet Phonics Treasure Hunt',
+        emoji: '🔤',
+        category: 'Language',
+        description: 'High engagement identifying letters B, M, and S through sensory tactile cards and animal matching.',
+        participantCount: 24,
+      ),
+      const ClassroomHighlightItem(
+        title: 'Autumn Garden Sensory Trail',
+        emoji: '🌿',
+        category: 'Outdoor Play',
+        description: 'Gentle outdoor nature walk collecting flower petals and observing seasonal garden textures.',
+        participantCount: 24,
+      ),
+      const ClassroomHighlightItem(
+        title: '3D Geometric Shape Sorting Challenge',
+        emoji: '🔷',
+        category: 'Early Mathematics',
+        description: 'Children collaboratively sorted wooden spheres, cubes, and pyramids into matching sensory slots.',
+        participantCount: 12,
+      ),
+    ];
+
+    // 7. Simulated AI Insight
+    final aiInsight = const SmartNestAiMonthlyInsight(
+      trendSummary:
+          'Creative Arts was one of the most frequently recorded activity categories this month. Children demonstrated strong peer collaboration during morning circles.',
+      suggestedImprovement:
+          'Consider balancing next month\'s plan with additional outdoor and early numeracy activities.',
+      relatedCategory: 'Creative Arts & Early Mathematics',
+      recommendedActivity: 'Classroom Shape Hunt & Outdoor Sensory Garden Trail',
+    );
+
+    return TeacherMonthlyReportModel(
+      id: 'rep_${year}_${month}_$targetClassId',
+      monthName: monthName,
+      year: year,
+      month: month,
+      classroomName: targetClass.name,
+      classroomId: targetClassId,
+      teacherName: teacher.title,
+      totalScheduledDays: scheduledDays > 0 ? scheduledDays : 22,
+      averageAttendanceRate: double.parse(averageAttendanceRate.toStringAsFixed(1)),
+      totalActivitiesLogged: activitiesStats.completedCount,
+      totalObservationsCompleted: observationStats.totalObservations,
+      curriculumMilestonesMet: 18,
+      topDomainFocus: 'Creative Arts & Early Phonics',
+      teacherSummaryNotes:
+          'The ${targetClass.name} classroom showed steady growth this month. Children are interacting cooperatively during learning centers and showing keen interest in phonics games.',
+      aiClassroomTrendSummary:
+          'Simulated AI Insight: High engagement detected in creative and phonetic play (94% active participation). Morning attendance remains strong and consistent.',
+      attendanceStats: attendanceStats,
+      activitiesStats: activitiesStats,
+      lessonPlanStats: lessonPlanStats,
+      observationStats: observationStats,
+      highlights: highlights,
+      aiInsight: aiInsight,
+      reflection: getMonthlyReflection(year, month, targetClassId),
+    );
+  }
+
+  TeacherMonthlyReportModel get monthlyReport =>
+      getMonthlyReport(DateTime.now().year, DateTime.now().month);
+
 
   // Mock Notifications
   final List<TeacherNotificationItem> notifications = [
