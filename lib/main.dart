@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'core/theme/app_theme.dart';
-import 'features/teacher/presentation/screens/teacher_main_scaffold.dart';
+import 'features/auth/presentation/screens/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,7 +18,9 @@ void main() {
 }
 
 class SmartNestApp extends StatelessWidget {
-  const SmartNestApp({super.key});
+  final Widget? home;
+
+  const SmartNestApp({super.key, this.home});
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +28,7 @@ class SmartNestApp extends StatelessWidget {
       title: 'SmartNest Preschool',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const TeacherMainScaffold(),
+      home: home ?? const SplashScreen(),
     );
   }
 }

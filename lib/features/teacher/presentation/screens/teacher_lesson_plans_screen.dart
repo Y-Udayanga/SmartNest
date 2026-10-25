@@ -872,6 +872,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'teacher_new_lesson_plan_fab',
         onPressed: () => _openLessonPlanFormSheet(),
         backgroundColor: AppColors.skyBlueDark,
         foregroundColor: Colors.white,

@@ -326,6 +326,7 @@ class _TeacherDailyActivitiesScreenState
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'teacher_create_activity_fab',
         onPressed: () => _openCreateEditActivitySheet(),
         backgroundColor: AppColors.peachDark,
         foregroundColor: Colors.white,
