@@ -166,8 +166,8 @@ void main() {
 
       // Verified: navigated to Login
       expect(find.byType(LoginPlaceholderScreen), findsOneWidget);
-      expect(find.text('Welcome Back'), findsOneWidget);
-      expect(find.text('Login as Demo Parent'), findsOneWidget);
+      expect(find.text('Welcome Back!'), findsOneWidget);
+      expect(find.text('Sign In'), findsOneWidget);
     });
 
     testWidgets(

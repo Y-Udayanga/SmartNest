@@ -227,7 +227,7 @@ void main() {
       // Verified: flag stored and navigated to Login
       expect(MockAuthRepository.instance.hasCompletedOnboarding, isTrue);
       expect(find.byType(LoginPlaceholderScreen), findsOneWidget);
-      expect(find.text('Welcome Back'), findsOneWidget);
+      expect(find.text('Welcome Back!'), findsOneWidget);
     });
 
     testWidgets('Tapping Get Started on final page completes onboarding and navigates to Login', (tester) async {
@@ -261,7 +261,7 @@ void main() {
       // Verified: completed onboarding and reached Login
       expect(MockAuthRepository.instance.hasCompletedOnboarding, isTrue);
       expect(find.byType(LoginPlaceholderScreen), findsOneWidget);
-      expect(find.text('Welcome Back'), findsOneWidget);
+      expect(find.text('Welcome Back!'), findsOneWidget);
     });
 
     testWidgets('Revisiting onboarding from Login screen opens OnboardingScreen', (tester) async {

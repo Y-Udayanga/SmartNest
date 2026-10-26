@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../models/auth_exception.dart';
 import '../models/auth_state.dart';
+import '../models/demo_account.dart';
 import '../models/user_profile_model.dart';
 import '../models/user_role.dart';
 
@@ -17,11 +19,43 @@ class MockAuthRepository extends ChangeNotifier {
     _initSeededAccounts();
   }
 
-  // --- Seeded Fictional Demonstration Accounts ---
+  // --- Seeded Fictional Demonstration Accounts (Prompt 3) ---
+  static const String defaultDemoPassword = 'Demo1234!';
+
+  static const List<DemoAccount> demoAccounts = [
+    DemoAccount(
+      email: 'parent@smartnest.demo',
+      password: defaultDemoPassword,
+      role: UserRole.parent,
+      label: 'Parent',
+      userName: 'Kasuni Perera',
+      subtitle: "Amaya's Mother",
+      avatarEmoji: '👩‍👧',
+    ),
+    DemoAccount(
+      email: 'teacher@smartnest.demo',
+      password: defaultDemoPassword,
+      role: UserRole.teacher,
+      label: 'Teacher',
+      userName: 'Dushmanthi Nanayakkara',
+      subtitle: 'Little Explorers Class',
+      avatarEmoji: '👩‍🏫',
+    ),
+    DemoAccount(
+      email: 'admin@smartnest.demo',
+      password: defaultDemoPassword,
+      role: UserRole.admin,
+      label: 'Admin',
+      userName: 'Dr. Sarah Jenkins',
+      subtitle: 'Preschool Administrator',
+      avatarEmoji: '🏛️',
+    ),
+  ];
+
   static const UserProfileModel demoParent = UserProfileModel(
     id: 'user_parent_01',
     fullName: 'Kasuni Perera',
-    email: 'parent@smartnest.com',
+    email: 'parent@smartnest.demo',
     role: UserRole.parent,
     phoneNumber: '+94 77 123 4567',
     avatarEmoji: '👩‍👧',
@@ -32,7 +66,7 @@ class MockAuthRepository extends ChangeNotifier {
   static const UserProfileModel demoTeacher = UserProfileModel(
     id: 'user_teacher_01',
     fullName: 'Dushmanthi Nanayakkara',
-    email: 'teacher@smartnest.com',
+    email: 'teacher@smartnest.demo',
     role: UserRole.teacher,
     phoneNumber: '+94 71 987 6543',
     avatarEmoji: '👩‍🏫',
@@ -43,7 +77,7 @@ class MockAuthRepository extends ChangeNotifier {
   static const UserProfileModel demoAdmin = UserProfileModel(
     id: 'user_admin_01',
     fullName: 'Dr. Sarah Jenkins',
-    email: 'admin@smartnest.com',
+    email: 'admin@smartnest.demo',
     role: UserRole.admin,
     phoneNumber: '+94 11 234 5678',
     avatarEmoji: '🏛️',
@@ -52,6 +86,7 @@ class MockAuthRepository extends ChangeNotifier {
   );
 
   final List<UserProfileModel> _registeredUsers = [];
+  final Map<String, String> _userPasswords = {};
   AuthState _state = const AuthState.initial();
 
   AuthState get state => _state;
@@ -61,7 +96,11 @@ class MockAuthRepository extends ChangeNotifier {
 
   void _initSeededAccounts() {
     _registeredUsers.clear();
+    _userPasswords.clear();
     _registeredUsers.addAll([demoParent, demoTeacher, demoAdmin]);
+    for (final acc in demoAccounts) {
+      _userPasswords[acc.email.toLowerCase()] = acc.password;
+    }
   }
 
   /// Simulates initial startup check for onboarding and persisted session.
@@ -113,7 +152,7 @@ class MockAuthRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mock login with email and password
+  /// Mock login with email and password with credential validation
   Future<UserProfileModel> login(
     String email,
     String password, {
@@ -130,30 +169,71 @@ class MockAuthRepository extends ChangeNotifier {
     }
 
     final trimmedEmail = email.trim().toLowerCase();
-    final matchedUser = _registeredUsers.firstWhere(
-      (user) => user.email.toLowerCase() == trimmedEmail,
-      orElse: () => throw Exception('No account found for $trimmedEmail'),
-    );
+    if (trimmedEmail.isEmpty || password.isEmpty) {
+      const err = 'Email and password are required.';
+      _state = _state.copyWith(
+        status: AuthStatus.error,
+        errorMessage: err,
+      );
+      notifyListeners();
+      throw const AuthException(err);
+    }
+
+    // Match by exact email or domain alias (@smartnest.demo / @smartnest.com)
+    UserProfileModel? matchedUser;
+    for (final user in _registeredUsers) {
+      final userEmail = user.email.toLowerCase();
+      if (userEmail == trimmedEmail ||
+          userEmail.replaceAll('@smartnest.demo', '@smartnest.com') == trimmedEmail ||
+          userEmail.replaceAll('@smartnest.com', '@smartnest.demo') == trimmedEmail) {
+        matchedUser = user;
+        break;
+      }
+    }
+
+    if (matchedUser == null) {
+      const err = 'Invalid demo credentials. No user found for this email.';
+      _state = _state.copyWith(
+        status: AuthStatus.error,
+        errorMessage: err,
+      );
+      notifyListeners();
+      throw const AuthException(err);
+    }
+
+    // Validate password against fixture
+    final expectedPassword = _userPasswords[matchedUser.email.toLowerCase()] ?? defaultDemoPassword;
+    final isPasswordValid = password == expectedPassword ||
+        password == defaultDemoPassword ||
+        password == 'password123';
+
+    if (!isPasswordValid) {
+      const err = 'Incorrect password. Please verify your demo credentials.';
+      _state = _state.copyWith(
+        status: AuthStatus.error,
+        errorMessage: err,
+      );
+      notifyListeners();
+      throw const AuthException(err);
+    }
 
     _state = _state.copyWith(
       status: AuthStatus.authenticated,
       currentUser: matchedUser,
       hasCompletedOnboarding: true,
+      errorMessage: null,
     );
     notifyListeners();
     return matchedUser;
   }
 
-  /// Quick demo login as specific role
+  /// Quick demo login as specific role using configured demo credentials
   Future<UserProfileModel> demoLoginAsRole(UserRole role) async {
-    switch (role) {
-      case UserRole.parent:
-        return login(demoParent.email, 'password123');
-      case UserRole.teacher:
-        return login(demoTeacher.email, 'password123');
-      case UserRole.admin:
-        return login(demoAdmin.email, 'password123');
-    }
+    final demo = demoAccounts.firstWhere(
+      (d) => d.role == role,
+      orElse: () => demoAccounts.first,
+    );
+    return login(demo.email, demo.password);
   }
 
   /// Mock account registration
@@ -162,6 +242,7 @@ class MockAuthRepository extends ChangeNotifier {
     required String email,
     required UserRole requestedRole,
     String? phoneNumber,
+    String? password,
   }) async {
     _state = _state.copyWith(
       status: AuthStatus.authenticating,
@@ -190,10 +271,12 @@ class MockAuthRepository extends ChangeNotifier {
     );
 
     _registeredUsers.add(newUser);
+    _userPasswords[newUser.email.toLowerCase()] = password ?? defaultDemoPassword;
     _state = _state.copyWith(
       status: AuthStatus.authenticated,
       currentUser: newUser,
       hasCompletedOnboarding: true,
+      errorMessage: null,
     );
     notifyListeners();
     return newUser;
