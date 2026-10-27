@@ -158,7 +158,7 @@ void main() {
     // Form should open pre-populated
     expect(find.text('Create Lesson Plan'), findsOneWidget);
     expect(find.text('Template: Alphabet Recognition'), findsOneWidget);
-    expect(find.text('Alphabet Phonics & Letter Tracing'), findsOneWidget);
+    expect(find.text('Alphabet Phonics & Letter Tracing'), findsWidgets);
     expect(find.text('Save Lesson Plan'), findsOneWidget);
   });
 

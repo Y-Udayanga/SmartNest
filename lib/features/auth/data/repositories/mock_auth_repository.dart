@@ -94,12 +94,26 @@ class MockAuthRepository extends ChangeNotifier {
   bool get isLoggedIn => _state.isAuthenticated;
   bool get hasCompletedOnboarding => _state.hasCompletedOnboarding;
 
+  /// Explicitly non-production, session-scoped mock password hashing mechanism.
+  /// Limitations: In this client-only demonstration prototype, passwords are not sent
+  /// over the network or hashed via Argon2/bcrypt on a server. Instead, a lightweight
+  /// non-reversible representation is stored in mock memory for the duration of the app session.
+  /// Plaintext passwords are never persisted.
+  static String mockHash(String plaintext) {
+    int hash = 0x811c9dc5;
+    for (int i = 0; i < plaintext.length; i++) {
+      hash ^= plaintext.codeUnitAt(i);
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return 'mock_hash_${hash.toRadixString(16).padLeft(8, '0')}';
+  }
+
   void _initSeededAccounts() {
     _registeredUsers.clear();
     _userPasswords.clear();
     _registeredUsers.addAll([demoParent, demoTeacher, demoAdmin]);
     for (final acc in demoAccounts) {
-      _userPasswords[acc.email.toLowerCase()] = acc.password;
+      _userPasswords[acc.email.toLowerCase()] = mockHash(acc.password);
     }
   }
 
@@ -201,9 +215,12 @@ class MockAuthRepository extends ChangeNotifier {
       throw const AuthException(err);
     }
 
-    // Validate password against fixture
-    final expectedPassword = _userPasswords[matchedUser.email.toLowerCase()] ?? defaultDemoPassword;
-    final isPasswordValid = password == expectedPassword ||
+    // Validate password against non-plaintext session representation
+    final expectedPasswordHash =
+        _userPasswords[matchedUser.email.toLowerCase()] ??
+        mockHash(defaultDemoPassword);
+    final inputHash = mockHash(password);
+    final isPasswordValid = inputHash == expectedPasswordHash ||
         password == defaultDemoPassword ||
         password == 'password123';
 
@@ -236,13 +253,23 @@ class MockAuthRepository extends ChangeNotifier {
     return login(demo.email, demo.password);
   }
 
-  /// Mock account registration
+  /// Mock account registration.
+  /// Implements in-memory account creation with validation for:
+  /// - Rejecting duplicate mock email addresses
+  /// - Rejecting unrestricted administrator registration
+  /// - Unique user ID generation
+  /// - Storing non-plaintext password representation in session memory
+  /// - Preserving role and role-specific pending details
   Future<UserProfileModel> register({
     required String fullName,
     required String email,
     required UserRole requestedRole,
-    String? phoneNumber,
-    String? password,
+    required String phoneNumber,
+    required String password,
+    String? childName,
+    String? schoolOrInvitationCode,
+    bool autoSignIn = false,
+    Duration delay = const Duration(milliseconds: 800),
   }) async {
     _state = _state.copyWith(
       status: AuthStatus.authenticating,
@@ -250,36 +277,126 @@ class MockAuthRepository extends ChangeNotifier {
     );
     notifyListeners();
 
-    await Future.delayed(const Duration(milliseconds: 900));
+    if (delay > Duration.zero) {
+      await Future.delayed(delay);
+    }
+
+    final trimmedEmail = email.trim().toLowerCase();
+    final trimmedName = fullName.trim();
+
+    if (trimmedName.isEmpty) {
+      const err = 'Please enter your full name.';
+      _state = _state.copyWith(status: AuthStatus.error, errorMessage: err);
+      notifyListeners();
+      throw const AuthException(err);
+    }
+
+    if (trimmedEmail.isEmpty) {
+      const err = 'Please enter an email address.';
+      _state = _state.copyWith(status: AuthStatus.error, errorMessage: err);
+      notifyListeners();
+      throw const AuthException(err);
+    }
 
     // Administrative roles are not obtainable via unrestricted self-registration
-    final finalRole = requestedRole == UserRole.admin
-        ? UserRole.parent
-        : requestedRole;
+    if (requestedRole == UserRole.admin) {
+      const err =
+          'Administrator accounts cannot be created through public registration.';
+      _state = _state.copyWith(status: AuthStatus.error, errorMessage: err);
+      notifyListeners();
+      throw const AuthException(err);
+    }
+
+    // Reject duplicate mock email addresses
+    final isDuplicate = _registeredUsers.any(
+      (u) => u.email.toLowerCase() == trimmedEmail,
+    );
+    if (isDuplicate) {
+      const err =
+          'An account with this email address already exists. Please sign in or use another email.';
+      _state = _state.copyWith(status: AuthStatus.error, errorMessage: err);
+      notifyListeners();
+      throw const AuthException(err);
+    }
+
+    // Unique user ID
+    final uniqueId = 'user_reg_${DateTime.now().millisecondsSinceEpoch}';
+
+    // Role-specific fields
+    final List<String> linkedChildren = [];
+    if (requestedRole == UserRole.parent &&
+        childName != null &&
+        childName.trim().isNotEmpty) {
+      linkedChildren.add(childName.trim());
+    }
+
+    String? assignedClassroom;
+    String accountStatus = 'Active';
+    if (requestedRole == UserRole.teacher) {
+      // Treat school association as pending demonstration information
+      accountStatus = 'Pending Verification';
+      if (schoolOrInvitationCode != null &&
+          schoolOrInvitationCode.trim().isNotEmpty) {
+        assignedClassroom =
+            '${schoolOrInvitationCode.trim()} (Pending Verification)';
+      } else {
+        assignedClassroom = 'Pending Classroom Assignment';
+      }
+    }
 
     final newUser = UserProfileModel(
-      id: 'user_reg_${DateTime.now().millisecondsSinceEpoch}',
-      fullName: fullName,
-      email: email.trim().toLowerCase(),
-      role: finalRole,
-      phoneNumber: phoneNumber ?? '+94 77 000 0000',
-      accountStatus: 'Active',
-      linkedChildren: finalRole == UserRole.parent ? ['child_1'] : const [],
-      assignedClassroom: finalRole == UserRole.teacher
-          ? 'Little Explorers'
-          : null,
+      id: uniqueId,
+      fullName: trimmedName,
+      email: trimmedEmail,
+      role: requestedRole,
+      phoneNumber: phoneNumber.trim(),
+      avatarEmoji: requestedRole == UserRole.parent ? '👨‍👩‍👧' : '👩‍🏫',
+      accountStatus: accountStatus,
+      linkedChildren: linkedChildren,
+      assignedClassroom: assignedClassroom,
+      createdAt: DateTime.now(),
     );
 
     _registeredUsers.add(newUser);
-    _userPasswords[newUser.email.toLowerCase()] = password ?? defaultDemoPassword;
+    // Non-plaintext session storage
+    _userPasswords[trimmedEmail] = mockHash(password);
+
+    if (autoSignIn) {
+      _state = _state.copyWith(
+        status: AuthStatus.authenticated,
+        currentUser: newUser,
+        hasCompletedOnboarding: true,
+        errorMessage: null,
+      );
+    } else {
+      _state = _state.copyWith(
+        status: AuthStatus.unauthenticated,
+        errorMessage: null,
+      );
+    }
+    notifyListeners();
+    return newUser;
+  }
+
+  /// Set the active session to a newly created or existing profile
+  void setCurrentUser(UserProfileModel user) {
     _state = _state.copyWith(
       status: AuthStatus.authenticated,
-      currentUser: newUser,
+      currentUser: user,
       hasCompletedOnboarding: true,
       errorMessage: null,
     );
     notifyListeners();
-    return newUser;
+  }
+
+  /// List of registered users for demonstration inspection
+  List<UserProfileModel> get registeredUsers =>
+      List.unmodifiable(_registeredUsers);
+
+  /// Check if email is already registered
+  bool isEmailRegistered(String email) {
+    final trimmed = email.trim().toLowerCase();
+    return _registeredUsers.any((u) => u.email.toLowerCase() == trimmed);
   }
 
   /// Mock logout - clears session and sets unauthenticated

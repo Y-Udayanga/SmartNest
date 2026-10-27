@@ -397,7 +397,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.byType(RegisterScreen), findsOneWidget);
-      expect(find.text('Create an Account'), findsOneWidget);
+      expect(find.text('Join SmartNest'), findsOneWidget);
     });
   });
 }
