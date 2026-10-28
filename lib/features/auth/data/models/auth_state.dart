@@ -43,12 +43,13 @@ class AuthState {
   AuthState copyWith({
     AuthStatus? status,
     UserProfileModel? currentUser,
+    bool clearCurrentUser = false,
     String? errorMessage,
     bool? hasCompletedOnboarding,
   }) {
     return AuthState(
       status: status ?? this.status,
-      currentUser: currentUser ?? this.currentUser,
+      currentUser: clearCurrentUser ? null : (currentUser ?? this.currentUser),
       errorMessage: errorMessage ?? this.errorMessage,
       hasCompletedOnboarding:
           hasCompletedOnboarding ?? this.hasCompletedOnboarding,

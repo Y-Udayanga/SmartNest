@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../widgets/welcome_header.dart';
 import '../widgets/today_snapshot_card.dart';
 import '../widgets/today_overview_section.dart';
@@ -35,6 +36,22 @@ class ParentHomeDashboardScreen extends StatefulWidget {
 class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
   final repo = MockParentRepository.instance;
   int _unreadNotifications = 2;
+
+  @override
+  void initState() {
+    super.initState();
+    MockAuthRepository.instance.addListener(_onAuthChanged);
+  }
+
+  @override
+  void dispose() {
+    MockAuthRepository.instance.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  void _onAuthChanged() {
+    if (mounted) setState(() {});
+  }
 
   void _refreshDashboard() {
     setState(() {});
@@ -280,6 +297,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                 // A. Welcome Header with animated preschool illustration background
                 WelcomeHeader(
                   childName: currentChild.name,
+                  guardianName: MockAuthRepository.instance.currentUser?.fullName,
+                  avatarEmoji: MockAuthRepository.instance.currentUser?.avatarEmoji,
                   unreadCount: _unreadNotifications,
                   onNotificationTap: _showNotificationsSheet,
                   onProfileTap: () {

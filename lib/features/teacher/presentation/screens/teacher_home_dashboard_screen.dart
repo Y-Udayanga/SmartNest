@@ -3,6 +3,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
+import '../../../auth/data/models/user_role.dart';
+import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../widgets/teacher_welcome_header.dart';
 import '../widgets/classroom_overview_card.dart';
 import '../widgets/dashboard_summary_cards.dart';
@@ -42,11 +44,13 @@ class _TeacherHomeDashboardScreenState
   void initState() {
     super.initState();
     repo.addListener(_onRepositoryUpdated);
+    MockAuthRepository.instance.addListener(_onRepositoryUpdated);
   }
 
   @override
   void dispose() {
     repo.removeListener(_onRepositoryUpdated);
+    MockAuthRepository.instance.removeListener(_onRepositoryUpdated);
     super.dispose();
   }
 
@@ -173,12 +177,20 @@ class _TeacherHomeDashboardScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 1. Welcome Header
-                TeacherWelcomeHeader(
-                  teacherName: repo.teacher.name,
-                  unreadCount: repo.unreadNotificationCount,
-                  onNotificationTap: () => TeacherNotificationSheet.show(context),
-                  onProfileTap: () => TeacherProfileDialog.show(context),
-                ),
+                () {
+                  final authUser = MockAuthRepository.instance.currentUser;
+                  final isTeacherAuth = authUser != null && authUser.role == UserRole.teacher;
+                  final teacherDisplayName = isTeacherAuth ? authUser.fullName : repo.teacher.name;
+                  final teacherAvatar = isTeacherAuth ? authUser.avatarEmoji : null;
+
+                  return TeacherWelcomeHeader(
+                    teacherName: teacherDisplayName,
+                    avatarEmoji: teacherAvatar,
+                    unreadCount: repo.unreadNotificationCount,
+                    onNotificationTap: () => TeacherNotificationSheet.show(context),
+                    onProfileTap: () => TeacherProfileDialog.show(context),
+                  );
+                }(),
 
                 const SizedBox(height: 18),
 

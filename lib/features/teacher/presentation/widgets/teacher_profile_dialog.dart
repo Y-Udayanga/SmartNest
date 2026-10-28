@@ -3,6 +3,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../parent/presentation/screens/parent_main_scaffold.dart';
+import '../../../auth/data/models/user_role.dart';
+import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/presentation/screens/user_profile_screen.dart';
 
 class TeacherProfileDialog extends StatelessWidget {
   const TeacherProfileDialog({super.key});
@@ -18,6 +21,10 @@ class TeacherProfileDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = MockTeacherRepository.instance;
     final teacher = repo.teacher;
+    final authUser = MockAuthRepository.instance.currentUser;
+    final isTeacherAuth = authUser != null && authUser.role == UserRole.teacher;
+    final displayTitle = isTeacherAuth ? authUser.fullName : teacher.title;
+    final displayAvatar = isTeacherAuth ? authUser.avatarEmoji : '👩‍🏫';
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -39,15 +46,15 @@ class TeacherProfileDialog extends StatelessWidget {
                 ),
                 shape: BoxShape.circle,
               ),
-              child: const Center(
-                child: Text('👩‍🏫', style: TextStyle(fontSize: 38)),
+              child: Center(
+                child: Text(displayAvatar, style: const TextStyle(fontSize: 38)),
               ),
             ),
             const SizedBox(height: 14),
 
             // Name & Title
             Text(
-              teacher.title,
+              displayTitle,
               style: TeacherTextStyles.sectionHeading(fontSize: 20),
             ),
             const SizedBox(height: 2),
@@ -103,6 +110,39 @@ class TeacherProfileDialog extends StatelessWidget {
 
             const SizedBox(height: 18),
 
+            // Profile View & Edit Button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                key: const Key('teacher_dialog_view_profile_button'),
+                onPressed: () {
+                  Navigator.pop(context); // Close dialog
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const UserProfileScreen(initialRole: UserRole.teacher),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.person_outline_rounded, size: 18),
+                label: Text(
+                  'View & Edit Profile',
+                  style: TeacherTextStyles.button(
+                    fontSize: 13.5,
+                    color: Colors.white,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.skyBlueDark,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
             // Role Switch Button: Switch to Parent Module
             SizedBox(
               width: double.infinity,
@@ -154,22 +194,30 @@ class TeacherProfileDialog extends StatelessWidget {
   }
 
   Widget _buildStatItem(String label, String value) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TeacherTextStyles.statistics(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.primaryText,
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+            style: TeacherTextStyles.statistics(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primaryText,
+            ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textSecondary),
-        ),
-      ],
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            maxLines: 1,
+            style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textSecondary),
+          ),
+        ],
+      ),
     );
   }
 }

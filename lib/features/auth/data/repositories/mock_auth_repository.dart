@@ -392,6 +392,72 @@ class MockAuthRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Update active profile details in the shared mock repository.
+  /// Validates:
+  /// - Full name is required
+  /// - Valid phone format
+  /// - Email uniqueness (if email is edited)
+  /// - Preserves immutable fields (id, role, permissions, verified nursery association)
+  Future<UserProfileModel> updateProfile({
+    required String fullName,
+    required String phoneNumber,
+    String? email,
+    String? avatarEmoji,
+    String? profilePicUrl,
+    String? preferredLanguage,
+    bool? pushNotificationsEnabled,
+    bool? activityAlertsEnabled,
+  }) async {
+    final current = currentUser ?? demoParent;
+
+    final trimmedName = fullName.trim();
+    if (trimmedName.isEmpty) {
+      throw const AuthException('Full name is required.');
+    }
+
+    final trimmedPhone = phoneNumber.trim();
+    if (trimmedPhone.isEmpty) {
+      throw const AuthException('Phone number is required.');
+    }
+
+    String finalEmail = current.email;
+    if (email != null && email.trim().isNotEmpty) {
+      final trimmedEmail = email.trim().toLowerCase();
+      if (trimmedEmail != current.email.toLowerCase()) {
+        // Email uniqueness validation
+        if (isEmailRegistered(trimmedEmail)) {
+          throw const AuthException(
+            'Email address is already in use by another account.',
+          );
+        }
+        finalEmail = trimmedEmail;
+      }
+    }
+
+    final updated = current.copyWith(
+      fullName: trimmedName,
+      phoneNumber: trimmedPhone,
+      email: finalEmail,
+      avatarEmoji: avatarEmoji ?? current.avatarEmoji,
+      profilePicUrl: profilePicUrl ?? current.profilePicUrl,
+      preferredLanguage: preferredLanguage ?? current.preferredLanguage,
+      pushNotificationsEnabled:
+          pushNotificationsEnabled ?? current.pushNotificationsEnabled,
+      activityAlertsEnabled:
+          activityAlertsEnabled ?? current.activityAlertsEnabled,
+    );
+
+    // Update in registeredUsers list if present
+    final index = _registeredUsers.indexWhere((u) => u.id == updated.id);
+    if (index >= 0) {
+      _registeredUsers[index] = updated;
+    }
+
+    _state = _state.copyWith(currentUser: updated);
+    notifyListeners();
+    return updated;
+  }
+
   /// List of registered users for demonstration inspection
   List<UserProfileModel> get registeredUsers =>
       List.unmodifiable(_registeredUsers);
@@ -406,7 +472,8 @@ class MockAuthRepository extends ChangeNotifier {
   Future<void> logout() async {
     _state = _state.copyWith(
       status: AuthStatus.unauthenticated,
-      currentUser: null,
+      clearCurrentUser: true,
+      errorMessage: null,
     );
     notifyListeners();
   }

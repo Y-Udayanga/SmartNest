@@ -6,6 +6,7 @@ import '../../../../core/theme/teacher_text_styles.dart';
 
 class TeacherWelcomeHeader extends StatefulWidget {
   final String teacherName;
+  final String? avatarEmoji;
   final int unreadCount;
   final VoidCallback onNotificationTap;
   final VoidCallback onProfileTap;
@@ -13,6 +14,7 @@ class TeacherWelcomeHeader extends StatefulWidget {
   const TeacherWelcomeHeader({
     super.key,
     required this.teacherName,
+    this.avatarEmoji,
     this.unreadCount = 2,
     required this.onNotificationTap,
     required this.onProfileTap,
@@ -249,10 +251,10 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                                   ),
                                 ],
                               ),
-                              child: const Center(
+                              child: Center(
                                 child: Text(
-                                  '👩‍🏫',
-                                  style: TextStyle(fontSize: 22),
+                                  widget.avatarEmoji ?? '👩‍🏫',
+                                  style: const TextStyle(fontSize: 22),
                                 ),
                               ),
                             ),

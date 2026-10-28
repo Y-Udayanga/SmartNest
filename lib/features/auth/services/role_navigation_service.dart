@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../parent/presentation/screens/parent_main_scaffold.dart';
 import '../../teacher/presentation/screens/teacher_main_scaffold.dart';
 import '../data/models/user_role.dart';
-import '../presentation/screens/login_placeholder_screen.dart';
+import '../presentation/screens/login_screen.dart';
 import '../presentation/widgets/admin_placeholder_screen.dart';
 
 /// Centralized role-based navigation service.
@@ -33,7 +33,7 @@ class RoleNavigationService {
   /// Logout and redirect to login screen
   static void navigateToLogin(BuildContext context) {
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginPlaceholderScreen()),
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
       (route) => false,
     );
   }

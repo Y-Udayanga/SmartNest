@@ -20,6 +20,11 @@ class UserProfileModel {
   final String?
   nurseryInfo; // Admin: nursery branch info (e.g. 'SmartNest Central Branch')
 
+  // Preferences
+  final String preferredLanguage;
+  final bool pushNotificationsEnabled;
+  final bool activityAlertsEnabled;
+
   const UserProfileModel({
     required this.id,
     required this.fullName,
@@ -33,6 +38,9 @@ class UserProfileModel {
     this.linkedChildren = const [],
     this.assignedClassroom,
     this.nurseryInfo,
+    this.preferredLanguage = 'English',
+    this.pushNotificationsEnabled = true,
+    this.activityAlertsEnabled = true,
   });
 
   DateTime get creationDate => createdAt ?? DateTime(2026, 1, 1);
@@ -50,6 +58,9 @@ class UserProfileModel {
     List<String>? linkedChildren,
     String? assignedClassroom,
     String? nurseryInfo,
+    String? preferredLanguage,
+    bool? pushNotificationsEnabled,
+    bool? activityAlertsEnabled,
   }) {
     return UserProfileModel(
       id: id ?? this.id,
@@ -64,6 +75,11 @@ class UserProfileModel {
       linkedChildren: linkedChildren ?? this.linkedChildren,
       assignedClassroom: assignedClassroom ?? this.assignedClassroom,
       nurseryInfo: nurseryInfo ?? this.nurseryInfo,
+      preferredLanguage: preferredLanguage ?? this.preferredLanguage,
+      pushNotificationsEnabled:
+          pushNotificationsEnabled ?? this.pushNotificationsEnabled,
+      activityAlertsEnabled:
+          activityAlertsEnabled ?? this.activityAlertsEnabled,
     );
   }
 }

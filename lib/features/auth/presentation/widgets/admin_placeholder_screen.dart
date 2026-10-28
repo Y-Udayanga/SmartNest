@@ -2,14 +2,37 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
+import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
-import '../screens/login_placeholder_screen.dart';
+import '../../services/role_navigation_service.dart';
+import '../screens/user_profile_screen.dart';
 import 'smartnest_brand_widget.dart';
 
 /// Polished destination shown when an Administrator logs in,
-/// gracefully explaining that the Admin module is currently under development.
-class AdminPlaceholderScreen extends StatelessWidget {
+/// providing admin overview and entry points to User Profile & Edit Profile.
+class AdminPlaceholderScreen extends StatefulWidget {
   const AdminPlaceholderScreen({super.key});
+
+  @override
+  State<AdminPlaceholderScreen> createState() => _AdminPlaceholderScreenState();
+}
+
+class _AdminPlaceholderScreenState extends State<AdminPlaceholderScreen> {
+  @override
+  void initState() {
+    super.initState();
+    MockAuthRepository.instance.addListener(_onAuthRepoChanged);
+  }
+
+  @override
+  void dispose() {
+    MockAuthRepository.instance.removeListener(_onAuthRepoChanged);
+    super.dispose();
+  }
+
+  void _onAuthRepoChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +64,22 @@ class AdminPlaceholderScreen extends StatelessWidget {
         ),
         actions: [
           IconButton(
+            key: const Key('admin_profile_button'),
+            icon: const Icon(
+              Icons.person_outline_rounded,
+              color: AppColors.peachDark,
+            ),
+            tooltip: 'My Profile',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const UserProfileScreen(initialRole: UserRole.admin),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            key: const Key('admin_logout_button'),
             icon: const Icon(
               Icons.logout_rounded,
               color: AppColors.textSecondary,
@@ -49,12 +88,7 @@ class AdminPlaceholderScreen extends StatelessWidget {
             onPressed: () async {
               await MockAuthRepository.instance.logout();
               if (context.mounted) {
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(
-                    builder: (_) => const LoginPlaceholderScreen(),
-                  ),
-                  (route) => false,
-                );
+                RoleNavigationService.navigateToLogin(context);
               }
             },
           ),
@@ -93,10 +127,11 @@ class AdminPlaceholderScreen extends StatelessWidget {
                       ),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.admin_panel_settings_rounded,
-                      size: 44,
-                      color: AppColors.peachDark,
+                    child: Center(
+                      child: Text(
+                        user.avatarEmoji,
+                        style: const TextStyle(fontSize: 38),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -135,6 +170,36 @@ class AdminPlaceholderScreen extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     height: 50,
+                    child: OutlinedButton.icon(
+                      key: const Key('admin_view_profile_button'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.peachDark,
+                        side: const BorderSide(color: AppColors.peachDark, width: 1.4),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const UserProfileScreen(initialRole: UserRole.admin),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.person_outline_rounded),
+                      label: Text(
+                        'View & Edit Profile',
+                        style: AuthTextStyles.button(
+                          color: AppColors.peachDark,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primarySkyBlue,
@@ -147,12 +212,7 @@ class AdminPlaceholderScreen extends StatelessWidget {
                       onPressed: () async {
                         await MockAuthRepository.instance.logout();
                         if (context.mounted) {
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute(
-                              builder: (_) => const LoginPlaceholderScreen(),
-                            ),
-                            (route) => false,
-                          );
+                          RoleNavigationService.navigateToLogin(context);
                         }
                       },
                       icon: const Icon(Icons.arrow_back_rounded),
