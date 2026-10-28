@@ -12,6 +12,7 @@ import '../widgets/smartnest_brand_widget.dart';
 import 'forgot_password_screen.dart';
 import 'onboarding_screen.dart';
 import 'register_screen.dart';
+import 'role_selection_screen.dart';
 
 /// Professional, welcoming Login Screen for SmartNest supporting mock
 /// authentication, inline validation, demo accounts panel, and role-based navigation.
@@ -682,6 +683,56 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               );
             }).toList(),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: InkWell(
+              key: const Key('browse_roles_button'),
+              borderRadius: BorderRadius.circular(8),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => RoleSelectionScreen(
+                      mode: RoleSelectionMode.demoEntry,
+                      enableContinuousAnimation: widget.enableContinuousAnimation,
+                    ),
+                  ),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Icon(
+                        Icons.visibility_outlined,
+                        size: 14,
+                        color: AppColors.skyBlueDark,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'Browse Role Experiences & Features',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.skyBlueDark,
+                        ),
+                      ),
+                      SizedBox(width: 2),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 10,
+                        color: AppColors.skyBlueDark,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),

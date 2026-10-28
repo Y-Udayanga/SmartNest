@@ -245,12 +245,15 @@ class MockAuthRepository extends ChangeNotifier {
   }
 
   /// Quick demo login as specific role using configured demo credentials
-  Future<UserProfileModel> demoLoginAsRole(UserRole role) async {
+  Future<UserProfileModel> demoLoginAsRole(
+    UserRole role, {
+    Duration delay = const Duration(milliseconds: 600),
+  }) async {
     final demo = demoAccounts.firstWhere(
       (d) => d.role == role,
       orElse: () => demoAccounts.first,
     );
-    return login(demo.email, demo.password);
+    return login(demo.email, demo.password, delay: delay);
   }
 
   /// Mock account registration.

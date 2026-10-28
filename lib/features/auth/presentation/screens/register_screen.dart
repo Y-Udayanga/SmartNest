@@ -8,6 +8,7 @@ import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/registration_illustration.dart';
+import 'role_selection_screen.dart';
 
 /// Comprehensive, accessible, and beautiful Registration Screen for SmartNest.
 /// Provides demonstration mock registration with:
@@ -19,10 +20,12 @@ import '../widgets/registration_illustration.dart';
 /// - Demonstration confirmation dialog with direct Login or Dashboard routing
 class RegisterScreen extends StatefulWidget {
   final bool enableContinuousAnimation;
+  final UserRole initialRole;
 
   const RegisterScreen({
     super.key,
     this.enableContinuousAnimation = true,
+    this.initialRole = UserRole.parent,
   });
 
   @override
@@ -54,6 +57,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedRole =
+        widget.initialRole == UserRole.admin ? UserRole.parent : widget.initialRole;
     _passwordController.addListener(_onPasswordChanged);
     _confirmPasswordController.addListener(_onPasswordChanged);
   }
@@ -570,6 +575,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      // Explore Roles & Capabilities Button
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const Key('explore_roles_button'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.skyBlueDark,
+                            side: BorderSide(
+                              color: AppColors.primarySkyBlue.withValues(alpha: 0.45),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                          ),
+                          onPressed: () async {
+                            final chosenRole =
+                                await Navigator.of(context).push<UserRole>(
+                              MaterialPageRoute(
+                                builder: (_) => RoleSelectionScreen(
+                                  mode: RoleSelectionMode.registration,
+                                  initialRole: _selectedRole,
+                                  enableContinuousAnimation:
+                                      widget.enableContinuousAnimation,
+                                ),
+                              ),
+                            );
+                            if (chosenRole != null &&
+                                chosenRole != UserRole.admin &&
+                                mounted) {
+                              setState(() {
+                                _selectedRole = chosenRole;
+                              });
+                            }
+                          },
+                          icon: const Icon(Icons.explore_outlined, size: 16),
+                          label: const Text(
+                            'Explore Roles & Capabilities',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                     ],
