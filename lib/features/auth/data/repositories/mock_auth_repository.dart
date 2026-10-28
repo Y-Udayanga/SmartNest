@@ -408,9 +408,57 @@ class MockAuthRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Simulated password recovery
-  Future<void> sendPasswordReset(String email) async {
-    await Future.delayed(const Duration(milliseconds: 600));
+  final Map<String, DateTime> _lastResetRequests = {};
+
+  /// Simulated password recovery with mock rate-limiting and error simulation options.
+  /// Operates purely in-memory without sending real emails.
+  /// Generic response ensures no information leakage about real accounts.
+  Future<void> sendPasswordReset(
+    String email, {
+    bool simulateError = false,
+    Duration delay = const Duration(milliseconds: 600),
+  }) async {
+    if (delay > Duration.zero) {
+      await Future.delayed(delay);
+    }
+
+    if (simulateError) {
+      throw const AuthException(
+        'Unable to process reset request. Please verify connection and try again.',
+      );
+    }
+
+    final trimmedEmail = email.trim().toLowerCase();
+    final now = DateTime.now();
+    final lastTime = _lastResetRequests[trimmedEmail];
+    if (lastTime != null && now.difference(lastTime).inSeconds < 10) {
+      throw const AuthException(
+        'Reset instructions were recently requested. Please check your inbox or wait a moment.',
+      );
+    }
+    _lastResetRequests[trimmedEmail] = now;
+  }
+
+  /// Optional demonstration-only password reset mechanism.
+  /// Operates only on in-memory mock accounts and session hashes.
+  /// Keeps mock account state internally consistent without real email delivery
+  /// or production credential changes.
+  Future<void> resetDemoPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    final trimmedEmail = email.trim().toLowerCase();
+    final isRegistered = _registeredUsers.any(
+      (u) => u.email.toLowerCase() == trimmedEmail,
+    );
+    if (!isRegistered) {
+      throw const AuthException(
+        'Cannot update mock password. Specified email is not a registered demonstration account.',
+      );
+    }
+
+    _userPasswords[trimmedEmail] = mockHash(newPassword);
+    notifyListeners();
   }
 
   /// Reset repository to a clean state (for testing)
@@ -419,6 +467,7 @@ class MockAuthRepository extends ChangeNotifier {
     UserProfileModel? initialUser,
     AuthStatus status = AuthStatus.unauthenticated,
   }) {
+    _lastResetRequests.clear();
     _initSeededAccounts();
     _state = AuthState(
       status: status,

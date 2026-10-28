@@ -376,7 +376,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.byType(ForgotPasswordScreen), findsOneWidget);
-      expect(find.text('Reset Password'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ForgotPasswordScreen),
+          matching: find.text('Forgot Password?'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Create Account navigation opens RegisterScreen', (tester) async {
