@@ -1,0 +1,650 @@
+import 'package:intl/intl.dart';
+import '../../../../data/models/child_model.dart';
+import '../../../../data/models/classroom_model.dart';
+import '../../../../data/models/payment_model.dart';
+import '../../../../data/models/teacher_model.dart';
+
+// --- NURSERY PROFILE MODEL ---
+
+class NurseryModel {
+  final String id;
+  final String name;
+  final String tagline;
+  final String address;
+  final String phone;
+  final String email;
+  final String website;
+  final String principalName;
+  final String licenseNumber;
+  final int establishedYear;
+
+  const NurseryModel({
+    required this.id,
+    required this.name,
+    required this.tagline,
+    required this.address,
+    required this.phone,
+    required this.email,
+    required this.website,
+    required this.principalName,
+    required this.licenseNumber,
+    this.establishedYear = 2018,
+  });
+
+  NurseryModel copyWith({
+    String? id,
+    String? name,
+    String? tagline,
+    String? address,
+    String? phone,
+    String? email,
+    String? website,
+    String? principalName,
+    String? licenseNumber,
+    int? establishedYear,
+  }) {
+    return NurseryModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      tagline: tagline ?? this.tagline,
+      address: address ?? this.address,
+      phone: phone ?? this.phone,
+      email: email ?? this.email,
+      website: website ?? this.website,
+      principalName: principalName ?? this.principalName,
+      licenseNumber: licenseNumber ?? this.licenseNumber,
+      establishedYear: establishedYear ?? this.establishedYear,
+    );
+  }
+}
+
+// --- STUDENT MODEL & ENUMS ---
+
+enum StudentEnrollmentStatus { active, pending, inactive }
+
+extension StudentEnrollmentStatusExtension on StudentEnrollmentStatus {
+  String get label {
+    switch (this) {
+      case StudentEnrollmentStatus.active:
+        return 'Active';
+      case StudentEnrollmentStatus.pending:
+        return 'Pending';
+      case StudentEnrollmentStatus.inactive:
+        return 'Inactive / Archived';
+    }
+  }
+}
+
+class AdminStudentModel {
+  final String id;
+  final String studentDisplayId;
+  final String fullName;
+  final DateTime dateOfBirth;
+  final String gender;
+  final String parentGuardianId;
+  final String parentName;
+  final String parentPhone;
+  final String parentEmail;
+  final String classroomId;
+  final String classroomName;
+  final DateTime enrollmentDate;
+  final StudentEnrollmentStatus status;
+  final String emergencyContact;
+  final String bloodGroup;
+  final List<String> allergiesDietary;
+  final String avatarEmoji;
+  final String notes;
+
+  const AdminStudentModel({
+    required this.id,
+    required this.studentDisplayId,
+    required this.fullName,
+    required this.dateOfBirth,
+    this.gender = 'Girl',
+    required this.parentGuardianId,
+    required this.parentName,
+    required this.parentPhone,
+    this.parentEmail = '',
+    required this.classroomId,
+    required this.classroomName,
+    required this.enrollmentDate,
+    this.status = StudentEnrollmentStatus.active,
+    required this.emergencyContact,
+    this.bloodGroup = 'A+',
+    this.allergiesDietary = const [],
+    this.avatarEmoji = '🧒',
+    this.notes = '',
+  });
+
+  int get age {
+    final now = DateTime.now();
+    int computedAge = now.year - dateOfBirth.year;
+    if (now.month < dateOfBirth.month ||
+        (now.month == dateOfBirth.month && now.day < dateOfBirth.day)) {
+      computedAge--;
+    }
+    return computedAge < 0 ? 0 : computedAge;
+  }
+
+  String get formattedDOB => DateFormat('MMM d, yyyy').format(dateOfBirth);
+  String get formattedEnrollmentDate =>
+      DateFormat('MMM d, yyyy').format(enrollmentDate);
+
+  ChildModel toChildModel() {
+    return ChildModel(
+      id: id,
+      name: fullName,
+      age: age,
+      birthDate: formattedDOB,
+      className: classroomName,
+      teacherName: '',
+      nurseryName: 'SmartNest Preschool',
+      avatarEmoji: avatarEmoji,
+      bloodGroup: bloodGroup,
+      allergies: allergiesDietary.isEmpty ? ['None'] : allergiesDietary,
+      emergencyContact: emergencyContact,
+      parentName: parentName,
+      studentId: studentDisplayId,
+      enrollmentDate: formattedEnrollmentDate,
+    );
+  }
+
+  AdminStudentModel copyWith({
+    String? id,
+    String? studentDisplayId,
+    String? fullName,
+    DateTime? dateOfBirth,
+    String? gender,
+    String? parentGuardianId,
+    String? parentName,
+    String? parentPhone,
+    String? parentEmail,
+    String? classroomId,
+    String? classroomName,
+    DateTime? enrollmentDate,
+    StudentEnrollmentStatus? status,
+    String? emergencyContact,
+    String? bloodGroup,
+    List<String>? allergiesDietary,
+    String? avatarEmoji,
+    String? notes,
+  }) {
+    return AdminStudentModel(
+      id: id ?? this.id,
+      studentDisplayId: studentDisplayId ?? this.studentDisplayId,
+      fullName: fullName ?? this.fullName,
+      dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      gender: gender ?? this.gender,
+      parentGuardianId: parentGuardianId ?? this.parentGuardianId,
+      parentName: parentName ?? this.parentName,
+      parentPhone: parentPhone ?? this.parentPhone,
+      parentEmail: parentEmail ?? this.parentEmail,
+      classroomId: classroomId ?? this.classroomId,
+      classroomName: classroomName ?? this.classroomName,
+      enrollmentDate: enrollmentDate ?? this.enrollmentDate,
+      status: status ?? this.status,
+      emergencyContact: emergencyContact ?? this.emergencyContact,
+      bloodGroup: bloodGroup ?? this.bloodGroup,
+      allergiesDietary: allergiesDietary ?? this.allergiesDietary,
+      avatarEmoji: avatarEmoji ?? this.avatarEmoji,
+      notes: notes ?? this.notes,
+    );
+  }
+}
+
+// --- STAFF / TEACHER MODEL & ENUMS ---
+
+enum StaffJobRole {
+  leadTeacher,
+  assistantTeacher,
+  earlyYearsEducator,
+  nurseryNurse,
+  administrator,
+  specialNeedsAide,
+}
+
+extension StaffJobRoleExtension on StaffJobRole {
+  String get label {
+    switch (this) {
+      case StaffJobRole.leadTeacher:
+        return 'Lead Teacher';
+      case StaffJobRole.assistantTeacher:
+        return 'Assistant Teacher';
+      case StaffJobRole.earlyYearsEducator:
+        return 'Early Years Educator';
+      case StaffJobRole.nurseryNurse:
+        return 'Nursery Nurse';
+      case StaffJobRole.administrator:
+        return 'Administrator';
+      case StaffJobRole.specialNeedsAide:
+        return 'Special Needs Aide';
+    }
+  }
+}
+
+enum StaffEmploymentStatus { active, onLeave, inactive }
+
+extension StaffEmploymentStatusExtension on StaffEmploymentStatus {
+  String get label {
+    switch (this) {
+      case StaffEmploymentStatus.active:
+        return 'Active';
+      case StaffEmploymentStatus.onLeave:
+        return 'On Leave';
+      case StaffEmploymentStatus.inactive:
+        return 'Inactive';
+    }
+  }
+}
+
+class AdminStaffModel {
+  final String id;
+  final String staffDisplayId;
+  final String fullName;
+  final String title;
+  final StaffJobRole jobRole;
+  final String email;
+  final String phone;
+  final List<String> assignedClassroomIds;
+  final List<String> assignedClassroomNames;
+  final StaffEmploymentStatus employmentStatus;
+  final DateTime joiningDate;
+  final String avatarEmoji;
+  final int yearsOfExperience;
+  final String bio;
+  final List<String> qualifications;
+
+  const AdminStaffModel({
+    required this.id,
+    required this.staffDisplayId,
+    required this.fullName,
+    required this.title,
+    required this.jobRole,
+    required this.email,
+    required this.phone,
+    this.assignedClassroomIds = const [],
+    this.assignedClassroomNames = const [],
+    this.employmentStatus = StaffEmploymentStatus.active,
+    required this.joiningDate,
+    this.avatarEmoji = '👩‍🏫',
+    this.yearsOfExperience = 5,
+    this.bio = '',
+    this.qualifications = const [],
+  });
+
+  String get formattedJoiningDate =>
+      DateFormat('MMM d, yyyy').format(joiningDate);
+
+  TeacherModel toTeacherModel() {
+    return TeacherModel(
+      id: id,
+      name: fullName,
+      title: '$title $fullName',
+      nurseryName: 'SmartNest Preschool',
+      primaryClassId:
+          assignedClassroomIds.isNotEmpty ? assignedClassroomIds.first : '',
+      primaryClassName:
+          assignedClassroomNames.isNotEmpty ? assignedClassroomNames.first : '',
+      assignedClassIds: assignedClassroomIds,
+      avatarEmoji: avatarEmoji,
+      email: email,
+      phone: phone,
+      bio: bio,
+      yearsOfExperience: yearsOfExperience,
+    );
+  }
+
+  AdminStaffModel copyWith({
+    String? id,
+    String? staffDisplayId,
+    String? fullName,
+    String? title,
+    StaffJobRole? jobRole,
+    String? email,
+    String? phone,
+    List<String>? assignedClassroomIds,
+    List<String>? assignedClassroomNames,
+    StaffEmploymentStatus? employmentStatus,
+    DateTime? joiningDate,
+    String? avatarEmoji,
+    int? yearsOfExperience,
+    String? bio,
+    List<String>? qualifications,
+  }) {
+    return AdminStaffModel(
+      id: id ?? this.id,
+      staffDisplayId: staffDisplayId ?? this.staffDisplayId,
+      fullName: fullName ?? this.fullName,
+      title: title ?? this.title,
+      jobRole: jobRole ?? this.jobRole,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      assignedClassroomIds: assignedClassroomIds ?? this.assignedClassroomIds,
+      assignedClassroomNames:
+          assignedClassroomNames ?? this.assignedClassroomNames,
+      employmentStatus: employmentStatus ?? this.employmentStatus,
+      joiningDate: joiningDate ?? this.joiningDate,
+      avatarEmoji: avatarEmoji ?? this.avatarEmoji,
+      yearsOfExperience: yearsOfExperience ?? this.yearsOfExperience,
+      bio: bio ?? this.bio,
+      qualifications: qualifications ?? this.qualifications,
+    );
+  }
+}
+
+// --- CLASSROOM MODEL & ENUMS ---
+
+enum ClassroomStatus { active, maintenance, archived }
+
+extension ClassroomStatusExtension on ClassroomStatus {
+  String get label {
+    switch (this) {
+      case ClassroomStatus.active:
+        return 'Active';
+      case ClassroomStatus.maintenance:
+        return 'Maintenance';
+      case ClassroomStatus.archived:
+        return 'Archived';
+    }
+  }
+}
+
+class AdminClassroomModel {
+  final String id;
+  final String name;
+  final String ageGroup;
+  final String roomNumber;
+  final int capacity;
+  final List<String> assignedTeacherIds;
+  final String leadTeacherId;
+  final String leadTeacherName;
+  final String assistantTeacherName;
+  final String schedule;
+  final ClassroomStatus status;
+  final String emoji;
+  final String description;
+
+  const AdminClassroomModel({
+    required this.id,
+    required this.name,
+    required this.ageGroup,
+    required this.roomNumber,
+    required this.capacity,
+    this.assignedTeacherIds = const [],
+    required this.leadTeacherId,
+    required this.leadTeacherName,
+    required this.assistantTeacherName,
+    this.schedule = 'Mon - Fri, 8:00 AM - 1:00 PM',
+    this.status = ClassroomStatus.active,
+    this.emoji = '🌱',
+    this.description = '',
+  });
+
+  ClassroomModel toClassroomModel() {
+    return ClassroomModel(
+      id: id,
+      name: name,
+      ageGroup: ageGroup,
+      roomNumber: roomNumber,
+      totalCapacity: capacity,
+      leadTeacherId: leadTeacherId,
+      leadTeacherName: leadTeacherName,
+      assistantTeacherName: assistantTeacherName,
+      emoji: emoji,
+      description: description,
+    );
+  }
+
+  AdminClassroomModel copyWith({
+    String? id,
+    String? name,
+    String? ageGroup,
+    String? roomNumber,
+    int? capacity,
+    List<String>? assignedTeacherIds,
+    String? leadTeacherId,
+    String? leadTeacherName,
+    String? assistantTeacherName,
+    String? schedule,
+    ClassroomStatus? status,
+    String? emoji,
+    String? description,
+  }) {
+    return AdminClassroomModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      ageGroup: ageGroup ?? this.ageGroup,
+      roomNumber: roomNumber ?? this.roomNumber,
+      capacity: capacity ?? this.capacity,
+      assignedTeacherIds: assignedTeacherIds ?? this.assignedTeacherIds,
+      leadTeacherId: leadTeacherId ?? this.leadTeacherId,
+      leadTeacherName: leadTeacherName ?? this.leadTeacherName,
+      assistantTeacherName: assistantTeacherName ?? this.assistantTeacherName,
+      schedule: schedule ?? this.schedule,
+      status: status ?? this.status,
+      emoji: emoji ?? this.emoji,
+      description: description ?? this.description,
+    );
+  }
+}
+
+// --- FEE & FINANCIAL MODEL & ENUMS ---
+
+enum AdminFeeType {
+  tuition,
+  meals,
+  activity,
+  transport,
+  enrollment,
+  uniformsAndSupplies,
+}
+
+extension AdminFeeTypeExtension on AdminFeeType {
+  String get label {
+    switch (this) {
+      case AdminFeeType.tuition:
+        return 'Tuition Fee';
+      case AdminFeeType.meals:
+        return 'Nutrition & Meals';
+      case AdminFeeType.activity:
+        return 'Activity / Excursion';
+      case AdminFeeType.transport:
+        return 'Transport Shuttle';
+      case AdminFeeType.enrollment:
+        return 'Annual Enrollment';
+      case AdminFeeType.uniformsAndSupplies:
+        return 'Supplies & Uniforms';
+    }
+  }
+}
+
+class AdminFeeTransaction {
+  final String id;
+  final double amount;
+  final DateTime date;
+  final String paymentMethod;
+  final String referenceNumber;
+  final String recordedBy;
+
+  const AdminFeeTransaction({
+    required this.id,
+    required this.amount,
+    required this.date,
+    required this.paymentMethod,
+    required this.referenceNumber,
+    this.recordedBy = 'Admin Desk',
+  });
+
+  String get formattedDate => DateFormat('MMM d, yyyy h:mm a').format(date);
+}
+
+class AdminFeeModel {
+  final String id;
+  final String invoiceNumber;
+  final String studentId;
+  final String studentName;
+  final String classroomId;
+  final String classroomName;
+  final AdminFeeType feeType;
+  final String title;
+  final String billingPeriod;
+  final double amount;
+  final double paidAmount;
+  final DateTime dueDate;
+  final DateTime? paidDate;
+  final PaymentStatus status;
+  final String paymentMethod;
+  final String notes;
+  final List<AdminFeeTransaction> transactions;
+
+  const AdminFeeModel({
+    required this.id,
+    required this.invoiceNumber,
+    required this.studentId,
+    required this.studentName,
+    required this.classroomId,
+    required this.classroomName,
+    required this.feeType,
+    required this.title,
+    required this.billingPeriod,
+    required this.amount,
+    this.paidAmount = 0.0,
+    required this.dueDate,
+    this.paidDate,
+    required this.status,
+    this.paymentMethod = 'Bank Transfer',
+    this.notes = '',
+    this.transactions = const [],
+  });
+
+  double get outstandingAmount {
+    final diff = amount - paidAmount;
+    return diff > 0 ? diff : 0.0;
+  }
+
+  String get statusLabel {
+    switch (status) {
+      case PaymentStatus.paid:
+        return 'Paid';
+      case PaymentStatus.pending:
+        return 'Pending';
+      case PaymentStatus.overdue:
+        return 'Overdue';
+      case PaymentStatus.partiallyPaid:
+        return 'Partially Paid';
+    }
+  }
+
+  bool get isOverdue {
+    if (status == PaymentStatus.paid) return false;
+    final now = DateTime.now();
+    return dueDate.isBefore(DateTime(now.year, now.month, now.day));
+  }
+
+  String get formattedDueDate => DateFormat('MMM d, yyyy').format(dueDate);
+  String? get formattedPaidDate =>
+      paidDate != null ? DateFormat('MMM d, yyyy').format(paidDate!) : null;
+
+  FeeInvoice toFeeInvoice() {
+    return FeeInvoice(
+      id: id,
+      invoiceNumber: invoiceNumber,
+      childId: studentId,
+      title: title,
+      term: billingPeriod,
+      amount: amount,
+      paidAmount: paidAmount,
+      dueDate: dueDate,
+      paidDate: paidDate,
+      status: status,
+      paymentMethod: paymentMethod,
+      notes: notes,
+    );
+  }
+
+  AdminFeeModel copyWith({
+    String? id,
+    String? invoiceNumber,
+    String? studentId,
+    String? studentName,
+    String? classroomId,
+    String? classroomName,
+    AdminFeeType? feeType,
+    String? title,
+    String? billingPeriod,
+    double? amount,
+    double? paidAmount,
+    DateTime? dueDate,
+    DateTime? paidDate,
+    PaymentStatus? status,
+    String? paymentMethod,
+    String? notes,
+    List<AdminFeeTransaction>? transactions,
+  }) {
+    return AdminFeeModel(
+      id: id ?? this.id,
+      invoiceNumber: invoiceNumber ?? this.invoiceNumber,
+      studentId: studentId ?? this.studentId,
+      studentName: studentName ?? this.studentName,
+      classroomId: classroomId ?? this.classroomId,
+      classroomName: classroomName ?? this.classroomName,
+      feeType: feeType ?? this.feeType,
+      title: title ?? this.title,
+      billingPeriod: billingPeriod ?? this.billingPeriod,
+      amount: amount ?? this.amount,
+      paidAmount: paidAmount ?? this.paidAmount,
+      dueDate: dueDate ?? this.dueDate,
+      paidDate: paidDate ?? this.paidDate,
+      status: status ?? this.status,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      notes: notes ?? this.notes,
+      transactions: transactions ?? this.transactions,
+    );
+  }
+}
+
+// --- MOCK AI INSIGHT MODEL ---
+
+class AdminAiInsight {
+  final String id;
+  final String category;
+  final String title;
+  final String summary;
+  final String recommendedAction;
+  final double confidenceScore;
+  final bool isSimulated;
+  final String urgency; // 'High', 'Moderate', 'Informative'
+
+  const AdminAiInsight({
+    required this.id,
+    required this.category,
+    required this.title,
+    required this.summary,
+    required this.recommendedAction,
+    this.confidenceScore = 0.92,
+    this.isSimulated = true,
+    this.urgency = 'Moderate',
+  });
+}
+
+// --- AUDIT LOG MODEL ---
+
+class AdminAuditLog {
+  final String id;
+  final String action;
+  final String targetType;
+  final String targetName;
+  final DateTime timestamp;
+  final String actor;
+
+  const AdminAuditLog({
+    required this.id,
+    required this.action,
+    required this.targetType,
+    required this.targetName,
+    required this.timestamp,
+    this.actor = 'Administrator',
+  });
+
+  String get formattedTime => DateFormat('h:mm a').format(timestamp);
+}

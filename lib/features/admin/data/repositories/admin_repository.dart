@@ -1,0 +1,1059 @@
+import 'package:flutter/material.dart';
+import '../../../../data/mock/mock_parent_data.dart';
+import '../../../../data/mock/mock_teacher_data.dart';
+import '../../../../data/models/payment_model.dart';
+import '../models/admin_models.dart';
+
+/// Central In-Memory Repository for Nursery Administration Module.
+///
+/// Implements full CRUD, search, filter, real-time KPI calculations,
+/// referential integrity enforcement, and change notifications to all dependent views.
+/// Bridges and stays synchronized with MockTeacherRepository & MockParentRepository.
+class AdminRepository extends ChangeNotifier {
+  static final AdminRepository instance = AdminRepository._internal();
+
+  AdminRepository._internal() {
+    _initializeSeedData();
+  }
+
+  // --- SEED DATA & STORAGE ---
+
+  late NurseryModel nursery;
+  final List<AdminStudentModel> _students = [];
+  final List<AdminStaffModel> _staff = [];
+  final List<AdminClassroomModel> _classrooms = [];
+  final List<AdminFeeModel> _fees = [];
+  final List<AdminAuditLog> _auditLogs = [];
+
+  // Getters for immutable access
+  List<AdminStudentModel> get students => List.unmodifiable(_students);
+  List<AdminStaffModel> get staff => List.unmodifiable(_staff);
+  List<AdminClassroomModel> get classrooms => List.unmodifiable(_classrooms);
+  List<AdminFeeModel> get fees => List.unmodifiable(_fees);
+  List<AdminAuditLog> get auditLogs => List.unmodifiable(_auditLogs);
+
+  void _initializeSeedData() {
+    nursery = const NurseryModel(
+      id: 'nursery_1',
+      name: 'SmartNest Early Learning Centre',
+      tagline: 'Nurturing curious minds with playful discovery and AI-guided care',
+      address: '42 Lotus Grove, Cinnamon Gardens, Colombo 07, Sri Lanka',
+      phone: '+94 11 234 5678',
+      email: 'admin@smartnest.lk',
+      website: 'https://smartnest.lk',
+      principalName: 'Dr. Sarah Jenkins',
+      licenseNumber: 'LK-ECC-2024-0089',
+      establishedYear: 2018,
+    );
+
+    _classrooms.clear();
+    _classrooms.addAll([
+      const AdminClassroomModel(
+        id: 'class_1',
+        name: 'Little Explorers',
+        ageGroup: '3 - 4 Years',
+        roomNumber: 'Room 102',
+        capacity: 25,
+        leadTeacherId: 'staff_1',
+        leadTeacherName: 'Ms. Nethmi Perera',
+        assistantTeacherName: 'Ms. Kavindi Silva',
+        schedule: 'Mon - Fri, 8:00 AM - 1:00 PM',
+        status: ClassroomStatus.active,
+        emoji: '🌱',
+        description: 'Hands-on sensory development, early phonics, and cooperative social play.',
+      ),
+      const AdminClassroomModel(
+        id: 'class_2',
+        name: 'Tiny Sprouts',
+        ageGroup: '2 - 3 Years',
+        roomNumber: 'Room 101',
+        capacity: 16,
+        leadTeacherId: 'staff_2',
+        leadTeacherName: 'Ms. Sarah Fernando',
+        assistantTeacherName: 'Ms. Dilani Senanayake',
+        schedule: 'Mon - Fri, 8:30 AM - 12:30 PM',
+        status: ClassroomStatus.active,
+        emoji: '🌿',
+        description: 'Gentle sensory exploration, gross motor milestones, and emotional grounding.',
+      ),
+      const AdminClassroomModel(
+        id: 'class_3',
+        name: 'Sunshine Room',
+        ageGroup: '4 - 5 Years',
+        roomNumber: 'Room 103',
+        capacity: 20,
+        leadTeacherId: 'staff_3',
+        leadTeacherName: 'Mr. Roshan Wickrama',
+        assistantTeacherName: 'Ms. Anoma Rathnayake',
+        schedule: 'Mon - Fri, 8:00 AM - 1:30 PM',
+        status: ClassroomStatus.active,
+        emoji: '☀️',
+        description: 'School readiness, foundational numeracy, and expressive project arts.',
+      ),
+      const AdminClassroomModel(
+        id: 'class_4',
+        name: 'Rainbow Toddlers',
+        ageGroup: '18 - 24 Months',
+        roomNumber: 'Room 104',
+        capacity: 12,
+        leadTeacherId: 'staff_4',
+        leadTeacherName: 'Ms. Kavindi Silva',
+        assistantTeacherName: 'Ms. Priyanthi Gunasekara',
+        schedule: 'Mon - Thu, 9:00 AM - 12:00 PM',
+        status: ClassroomStatus.active,
+        emoji: '🌈',
+        description: 'First steps, language emergence, music, and nurturing responsive attachments.',
+      ),
+    ]);
+
+    _staff.clear();
+    _staff.addAll([
+      AdminStaffModel(
+        id: 'staff_1',
+        staffDisplayId: 'STF-001',
+        fullName: 'Nethmi Perera',
+        title: 'Ms.',
+        jobRole: StaffJobRole.leadTeacher,
+        email: 'nethmi.perera@smartnest.lk',
+        phone: '+94 71 889 2341',
+        assignedClassroomIds: const ['class_1'],
+        assignedClassroomNames: const ['Little Explorers'],
+        employmentStatus: StaffEmploymentStatus.active,
+        joiningDate: DateTime(2021, 2, 1),
+        avatarEmoji: '👩‍🏫',
+        yearsOfExperience: 6,
+        bio: 'Lead Teacher for Little Explorers. Certified in Early Childhood Montessori & Reggio Emilia.',
+        qualifications: const ['Diploma in Early Childhood Education', 'First Aid Certified'],
+      ),
+      AdminStaffModel(
+        id: 'staff_2',
+        staffDisplayId: 'STF-002',
+        fullName: 'Sarah Fernando',
+        title: 'Ms.',
+        jobRole: StaffJobRole.leadTeacher,
+        email: 'sarah.fernando@smartnest.lk',
+        phone: '+94 77 345 6789',
+        assignedClassroomIds: const ['class_2'],
+        assignedClassroomNames: const ['Tiny Sprouts'],
+        employmentStatus: StaffEmploymentStatus.active,
+        joiningDate: DateTime(2022, 5, 15),
+        avatarEmoji: '👩‍🏫',
+        yearsOfExperience: 4,
+        bio: 'Specialist in toddler sensory integration and responsive infant-toddler development.',
+        qualifications: const ['B.Ed. in Child Psychology', 'Pediatric CPR'],
+      ),
+      AdminStaffModel(
+        id: 'staff_3',
+        staffDisplayId: 'STF-003',
+        fullName: 'Roshan Wickrama',
+        title: 'Mr.',
+        jobRole: StaffJobRole.leadTeacher,
+        email: 'roshan.wickrama@smartnest.lk',
+        phone: '+94 76 567 8901',
+        assignedClassroomIds: const ['class_3'],
+        assignedClassroomNames: const ['Sunshine Room'],
+        employmentStatus: StaffEmploymentStatus.active,
+        joiningDate: DateTime(2020, 1, 10),
+        avatarEmoji: '👨‍🏫',
+        yearsOfExperience: 8,
+        bio: 'Preschool literacy advocate with extensive experience in play-based math foundations.',
+        qualifications: const ['Master in Early Years Education', 'Speech Guidance Coach'],
+      ),
+      AdminStaffModel(
+        id: 'staff_4',
+        staffDisplayId: 'STF-004',
+        fullName: 'Kavindi Silva',
+        title: 'Ms.',
+        jobRole: StaffJobRole.assistantTeacher,
+        email: 'kavindi.silva@smartnest.lk',
+        phone: '+94 75 432 1098',
+        assignedClassroomIds: const ['class_1', 'class_4'],
+        assignedClassroomNames: const ['Little Explorers', 'Rainbow Toddlers'],
+        employmentStatus: StaffEmploymentStatus.active,
+        joiningDate: DateTime(2023, 8, 1),
+        avatarEmoji: '👩‍🏫',
+        yearsOfExperience: 3,
+        bio: 'Dedicated assistant teacher focusing on arts, sensory messy play, and outdoor activities.',
+        qualifications: const ['Certificate in Child Care Services'],
+      ),
+      AdminStaffModel(
+        id: 'staff_5',
+        staffDisplayId: 'STF-005',
+        fullName: 'Dr. Sarah Jenkins',
+        title: 'Dr.',
+        jobRole: StaffJobRole.administrator,
+        email: 'admin@smartnest.demo',
+        phone: '+94 11 234 5678',
+        assignedClassroomIds: const ['class_1', 'class_2', 'class_3', 'class_4'],
+        assignedClassroomNames: const ['All Classrooms'],
+        employmentStatus: StaffEmploymentStatus.active,
+        joiningDate: DateTime(2018, 1, 1),
+        avatarEmoji: '👩‍💼',
+        yearsOfExperience: 14,
+        bio: 'Preschool Director and Early Childhood Development Consultant.',
+        qualifications: const ['Ph.D. in Early Childhood Education', 'Accredited Inspector'],
+      ),
+      AdminStaffModel(
+        id: 'staff_6',
+        staffDisplayId: 'STF-006',
+        fullName: 'Kumari Perera',
+        title: 'Nurse',
+        jobRole: StaffJobRole.nurseryNurse,
+        email: 'nurse.kumari@smartnest.lk',
+        phone: '+94 77 901 2345',
+        assignedClassroomIds: const [],
+        assignedClassroomNames: const [],
+        employmentStatus: StaffEmploymentStatus.active,
+        joiningDate: DateTime(2022, 3, 1),
+        avatarEmoji: '👩‍⚕️',
+        yearsOfExperience: 9,
+        bio: 'Registered pediatric nurse overseeing student health logs, allergy plans, and daily checkups.',
+        qualifications: const ['Registered Pediatric Nurse (RPN)', 'Emergency Triage Certified'],
+      ),
+    ]);
+
+    _students.clear();
+    // Seed with existing students from mock teacher repository
+    final teacherStudents = MockTeacherRepository.instance.allStudents;
+    for (int i = 0; i < teacherStudents.length; i++) {
+      final s = teacherStudents[i];
+      final isClass2 = i % 5 == 0;
+      final isClass3 = i % 4 == 0 && !isClass2;
+      final assignedClassId = isClass2
+          ? 'class_2'
+          : isClass3
+              ? 'class_3'
+              : 'class_1';
+      final assignedClassName = isClass2
+          ? 'Tiny Sprouts'
+          : isClass3
+              ? 'Sunshine Room'
+              : 'Little Explorers';
+
+      _students.add(
+        AdminStudentModel(
+          id: s.id,
+          studentDisplayId: 'SN-${(i + 1).toString().padLeft(3, '0')}',
+          fullName: s.name,
+          dateOfBirth: DateTime(2022, 1 + (i % 12), 10 + (i % 18)),
+          gender: i % 2 == 0 ? 'Girl' : 'Boy',
+          parentGuardianId: 'guardian_${(i % 10) + 1}',
+          parentName: s.parentName.isNotEmpty ? s.parentName : 'Mr. & Mrs. Perera',
+          parentPhone: s.emergencyContact.isNotEmpty ? s.emergencyContact : '+94 77 123 4567',
+          parentEmail: 'parent${i + 1}@gmail.com',
+          classroomId: assignedClassId,
+          classroomName: assignedClassName,
+          enrollmentDate: DateTime(2025, 1, 10).subtract(Duration(days: i * 15)),
+          status: i == 22 ? StudentEnrollmentStatus.pending : StudentEnrollmentStatus.active,
+          emergencyContact: s.emergencyContact.isNotEmpty ? s.emergencyContact : '+94 77 123 4567',
+          bloodGroup: s.bloodGroup.isNotEmpty ? s.bloodGroup : 'O+',
+          allergiesDietary: s.allergies,
+          avatarEmoji: s.avatarEmoji.isNotEmpty ? s.avatarEmoji : (i % 2 == 0 ? '👧' : '👦'),
+          notes: i % 3 == 0 ? 'Requires afternoon nap by 12:30 PM' : '',
+        ),
+      );
+    }
+
+    // Seed fees from MockParentRepository & additional invoices
+    _fees.clear();
+    final parentInvoices = MockParentRepository.instance.feeInvoices;
+    for (final inv in parentInvoices) {
+      final student = _students.firstWhere(
+        (s) => s.id == inv.childId,
+        orElse: () => _students.first,
+      );
+
+      _fees.add(
+        AdminFeeModel(
+          id: inv.id,
+          invoiceNumber: inv.invoiceNumber,
+          studentId: student.id,
+          studentName: student.fullName,
+          classroomId: student.classroomId,
+          classroomName: student.classroomName,
+          feeType: inv.title.toLowerCase().contains('excursion')
+              ? AdminFeeType.activity
+              : AdminFeeType.tuition,
+          title: inv.title,
+          billingPeriod: inv.term,
+          amount: inv.amount,
+          paidAmount: inv.paidAmount,
+          dueDate: inv.dueDate,
+          paidDate: inv.paidDate,
+          status: inv.status,
+          paymentMethod: inv.paymentMethod,
+          notes: inv.notes,
+          transactions: inv.paidAmount > 0
+              ? [
+                  AdminFeeTransaction(
+                    id: 'txn_${inv.id}',
+                    amount: inv.paidAmount,
+                    date: inv.paidDate ?? DateTime.now(),
+                    paymentMethod: inv.paymentMethod,
+                    referenceNumber: 'TXN-${inv.invoiceNumber.replaceAll("SN-", "")}',
+                  )
+                ]
+              : const [],
+        ),
+      );
+    }
+
+    // Add extra fee records for comprehensive billing demo
+    if (_fees.length < 10 && _students.length >= 8) {
+      _fees.addAll([
+        AdminFeeModel(
+          id: 'inv_admin_5',
+          invoiceNumber: 'SN-2026-INV-1105',
+          studentId: _students[2].id,
+          studentName: _students[2].fullName,
+          classroomId: _students[2].classroomId,
+          classroomName: _students[2].classroomName,
+          feeType: AdminFeeType.tuition,
+          title: 'November 2026 Preschool Term Fee',
+          billingPeriod: 'Term 4 (November 2026)',
+          amount: 25000.0,
+          paidAmount: 25000.0,
+          dueDate: DateTime(2026, 11, 5),
+          paidDate: DateTime(2026, 11, 2),
+          status: PaymentStatus.paid,
+          paymentMethod: 'Credit Card',
+          notes: 'Paid in full on Nov 2 via online portal.',
+        ),
+        AdminFeeModel(
+          id: 'inv_admin_6',
+          invoiceNumber: 'SN-2026-INV-1106',
+          studentId: _students[3].id,
+          studentName: _students[3].fullName,
+          classroomId: _students[3].classroomId,
+          classroomName: _students[3].classroomName,
+          feeType: AdminFeeType.tuition,
+          title: 'November 2026 Preschool Term Fee',
+          billingPeriod: 'Term 4 (November 2026)',
+          amount: 25000.0,
+          paidAmount: 10000.0,
+          dueDate: DateTime(2026, 11, 5),
+          status: PaymentStatus.partiallyPaid,
+          paymentMethod: 'Bank Transfer',
+          notes: 'First installment received. Balance Rs. 15,000 pending.',
+        ),
+        AdminFeeModel(
+          id: 'inv_admin_7',
+          invoiceNumber: 'SN-2026-INV-1007',
+          studentId: _students[4].id,
+          studentName: _students[4].fullName,
+          classroomId: _students[4].classroomId,
+          classroomName: _students[4].classroomName,
+          feeType: AdminFeeType.tuition,
+          title: 'October 2026 Preschool Term Fee',
+          billingPeriod: 'Term 4 (October 2026)',
+          amount: 25000.0,
+          paidAmount: 0.0,
+          dueDate: DateTime(2026, 10, 5),
+          status: PaymentStatus.overdue,
+          paymentMethod: 'Cash',
+          notes: 'Overdue notice sent on Oct 10.',
+        ),
+        AdminFeeModel(
+          id: 'inv_admin_8',
+          invoiceNumber: 'SN-2026-ACT-1108',
+          studentId: _students[5].id,
+          studentName: _students[5].fullName,
+          classroomId: _students[5].classroomId,
+          classroomName: _students[5].classroomName,
+          feeType: AdminFeeType.meals,
+          title: 'Term 4 Nutritious Hot Lunch Program',
+          billingPeriod: 'Term 4 (Nov - Dec 2026)',
+          amount: 12000.0,
+          paidAmount: 12000.0,
+          dueDate: DateTime(2026, 11, 1),
+          paidDate: DateTime(2026, 10, 28),
+          status: PaymentStatus.paid,
+          paymentMethod: 'Digital Wallet',
+          notes: 'Special allergen-free meal plan included.',
+        ),
+      ]);
+    }
+
+    _auditLogs.clear();
+    _auditLogs.addAll([
+      AdminAuditLog(
+        id: 'log_1',
+        action: 'System Initialized',
+        targetType: 'Nursery',
+        targetName: nursery.name,
+        timestamp: DateTime.now().subtract(const Duration(hours: 2)),
+      ),
+      AdminAuditLog(
+        id: 'log_2',
+        action: 'Term Fees Generated',
+        targetType: 'Finance',
+        targetName: 'Term 4 Billing Cycle',
+        timestamp: DateTime.now().subtract(const Duration(hours: 1, minutes: 15)),
+      ),
+      AdminAuditLog(
+        id: 'log_3',
+        action: 'Capacity Verification',
+        targetType: 'Classrooms',
+        targetName: 'Little Explorers (21 / 25)',
+        timestamp: DateTime.now().subtract(const Duration(minutes: 45)),
+      ),
+    ]);
+  }
+
+  // --- REFERENTIAL INTEGRITY HELPER CHECKS ---
+
+  /// Validates classroom exists and returns it, or null
+  AdminClassroomModel? getClassroomById(String id) {
+    try {
+      return _classrooms.firstWhere((c) => c.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Validates staff exists
+  AdminStaffModel? getStaffById(String id) {
+    try {
+      return _staff.firstWhere((s) => s.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Validates student exists
+  AdminStudentModel? getStudentById(String id) {
+    try {
+      return _students.firstWhere((s) => s.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Number of active students in a classroom
+  int getStudentCountInClassroom(String classroomId) {
+    return _students
+        .where((s) => s.classroomId == classroomId && s.status != StudentEnrollmentStatus.inactive)
+        .length;
+  }
+
+  /// Remaining capacity for classroom
+  int getAvailableSpotsInClassroom(String classroomId) {
+    final cls = getClassroomById(classroomId);
+    if (cls == null) return 0;
+    final enrolled = getStudentCountInClassroom(classroomId);
+    final spots = cls.capacity - enrolled;
+    return spots > 0 ? spots : 0;
+  }
+
+  /// Check whether classroom is at max capacity
+  bool isClassroomFull(String classroomId) {
+    final cls = getClassroomById(classroomId);
+    if (cls == null) return true;
+    return getStudentCountInClassroom(classroomId) >= cls.capacity;
+  }
+
+  // --- CRUD: STUDENTS ---
+
+  /// Add a new student with referential integrity checks
+  String? addStudent(AdminStudentModel student) {
+    final classroom = getClassroomById(student.classroomId);
+    if (classroom == null) {
+      return 'Invalid classroom selected. Classroom does not exist.';
+    }
+
+    final currentEnrolled = getStudentCountInClassroom(student.classroomId);
+    if (currentEnrolled >= classroom.capacity) {
+      return 'Classroom "${classroom.name}" is already at full capacity (${classroom.capacity} students). Cannot enroll without expanding capacity.';
+    }
+
+    _students.insert(0, student);
+    _logAction('Registered Student', 'Student', student.fullName);
+    notifyListeners();
+    return null; // Success
+  }
+
+  /// Update student details
+  String? updateStudent(AdminStudentModel student) {
+    final index = _students.indexWhere((s) => s.id == student.id);
+    if (index == -1) return 'Student not found.';
+
+    final old = _students[index];
+    // If classroom changed, check capacity in new classroom
+    if (old.classroomId != student.classroomId) {
+      final newClass = getClassroomById(student.classroomId);
+      if (newClass == null) return 'Selected target classroom does not exist.';
+      final enrolledInNew = getStudentCountInClassroom(student.classroomId);
+      if (enrolledInNew >= newClass.capacity) {
+        return 'Cannot transfer to "${newClass.name}": Room is at full capacity (${newClass.capacity}).';
+      }
+    }
+
+    _students[index] = student;
+    _logAction('Updated Student Details', 'Student', student.fullName);
+    notifyListeners();
+    return null;
+  }
+
+  /// Delete student safely with referential integrity checks
+  String? deleteStudent(String studentId, {bool archiveIfHasHistory = true}) {
+    final index = _students.indexWhere((s) => s.id == studentId);
+    if (index == -1) return 'Student not found.';
+
+    final student = _students[index];
+    final activeInvoices = _fees.where((f) => f.studentId == studentId && f.outstandingAmount > 0).toList();
+
+    if (activeInvoices.isNotEmpty) {
+      if (archiveIfHasHistory) {
+        _students[index] = student.copyWith(status: StudentEnrollmentStatus.inactive);
+        _logAction('Archived Student (Outstanding Balances)', 'Student', student.fullName);
+        notifyListeners();
+        return null;
+      } else {
+        return 'Cannot permanently remove "${student.fullName}": Student has ${activeInvoices.length} outstanding invoice(s). Archive the record instead.';
+      }
+    }
+
+    _students.removeAt(index);
+    _fees.removeWhere((f) => f.studentId == studentId && f.status == PaymentStatus.paid);
+    _logAction('Removed Student', 'Student', student.fullName);
+    notifyListeners();
+    return null;
+  }
+
+  /// Toggle archive/active status
+  void toggleStudentStatus(String studentId) {
+    final index = _students.indexWhere((s) => s.id == studentId);
+    if (index == -1) return;
+    final current = _students[index];
+    final newStatus = current.status == StudentEnrollmentStatus.active
+        ? StudentEnrollmentStatus.inactive
+        : StudentEnrollmentStatus.active;
+    _students[index] = current.copyWith(status: newStatus);
+    _logAction('Changed Status to ${newStatus.label}', 'Student', current.fullName);
+    notifyListeners();
+  }
+
+  List<AdminStudentModel> getFilteredStudents({
+    String query = '',
+    StudentEnrollmentStatus? status,
+    String? classroomId,
+    String sortBy = 'Name (A-Z)',
+  }) {
+    List<AdminStudentModel> result = List.from(_students);
+
+    if (query.trim().isNotEmpty) {
+      final q = query.toLowerCase().trim();
+      result = result.where((s) {
+        return s.fullName.toLowerCase().contains(q) ||
+            s.studentDisplayId.toLowerCase().contains(q) ||
+            s.parentName.toLowerCase().contains(q) ||
+            s.classroomName.toLowerCase().contains(q);
+      }).toList();
+    }
+
+    if (status != null) {
+      result = result.where((s) => s.status == status).toList();
+    }
+
+    if (classroomId != null && classroomId.isNotEmpty && classroomId != 'all') {
+      result = result.where((s) => s.classroomId == classroomId).toList();
+    }
+
+    if (sortBy == 'Name (A-Z)') {
+      result.sort((a, b) => a.fullName.compareTo(b.fullName));
+    } else if (sortBy == 'Name (Z-A)') {
+      result.sort((a, b) => b.fullName.compareTo(a.fullName));
+    } else if (sortBy == 'Recent Enrollment') {
+      result.sort((a, b) => b.enrollmentDate.compareTo(a.enrollmentDate));
+    } else if (sortBy == 'Age') {
+      result.sort((a, b) => a.dateOfBirth.compareTo(b.dateOfBirth));
+    }
+
+    return result;
+  }
+
+  // --- CRUD: STAFF ---
+
+  /// Add staff member
+  String? addStaff(AdminStaffModel newStaff) {
+    final duplicate = _staff.any((s) => s.email.toLowerCase() == newStaff.email.toLowerCase());
+    if (duplicate) {
+      return 'Staff member with email "${newStaff.email}" already exists.';
+    }
+
+    _staff.insert(0, newStaff);
+    _logAction('Added Staff Member', 'Staff', '${newStaff.title} ${newStaff.fullName}');
+    notifyListeners();
+    return null;
+  }
+
+  /// Update staff member
+  String? updateStaff(AdminStaffModel updatedStaff) {
+    final index = _staff.indexWhere((s) => s.id == updatedStaff.id);
+    if (index == -1) return 'Staff member not found.';
+
+    // Check duplicate email for another staff
+    final duplicate = _staff.any(
+      (s) => s.id != updatedStaff.id && s.email.toLowerCase() == updatedStaff.email.toLowerCase(),
+    );
+    if (duplicate) {
+      return 'Another staff member is already registered with email "${updatedStaff.email}".';
+    }
+
+    _staff[index] = updatedStaff;
+
+    // Update classroom teacher names if lead teacher updated
+    for (int i = 0; i < _classrooms.length; i++) {
+      if (_classrooms[i].leadTeacherId == updatedStaff.id) {
+        _classrooms[i] = _classrooms[i].copyWith(
+          leadTeacherName: '${updatedStaff.title} ${updatedStaff.fullName}',
+        );
+      }
+    }
+
+    _logAction('Updated Staff Profile', 'Staff', updatedStaff.fullName);
+    notifyListeners();
+    return null;
+  }
+
+  /// Delete staff member with referential integrity check
+  String? deleteStaff(String staffId, {bool archiveInstead = true}) {
+    final index = _staff.indexWhere((s) => s.id == staffId);
+    if (index == -1) return 'Staff member not found.';
+
+    final stf = _staff[index];
+    final activeLedClassrooms = _classrooms.where((c) => c.leadTeacherId == staffId).toList();
+
+    if (activeLedClassrooms.isNotEmpty) {
+      if (archiveInstead) {
+        _staff[index] = stf.copyWith(employmentStatus: StaffEmploymentStatus.inactive);
+        _logAction('Deactivated Staff (Lead Teacher in Active Rooms)', 'Staff', stf.fullName);
+        notifyListeners();
+        return null;
+      }
+      return 'Cannot permanently remove "${stf.fullName}": Assigned as Lead Teacher in "${activeLedClassrooms.first.name}". Reassign the lead teacher first.';
+    }
+
+    _staff.removeAt(index);
+    _logAction('Removed Staff Member', 'Staff', stf.fullName);
+    notifyListeners();
+    return null;
+  }
+
+  List<AdminStaffModel> getFilteredStaff({
+    String query = '',
+    StaffJobRole? role,
+    StaffEmploymentStatus? status,
+    String? classroomId,
+  }) {
+    List<AdminStaffModel> result = List.from(_staff);
+
+    if (query.trim().isNotEmpty) {
+      final q = query.toLowerCase().trim();
+      result = result.where((s) {
+        return s.fullName.toLowerCase().contains(q) ||
+            s.staffDisplayId.toLowerCase().contains(q) ||
+            s.email.toLowerCase().contains(q) ||
+            s.phone.toLowerCase().contains(q);
+      }).toList();
+    }
+
+    if (role != null) {
+      result = result.where((s) => s.jobRole == role).toList();
+    }
+
+    if (status != null) {
+      result = result.where((s) => s.employmentStatus == status).toList();
+    }
+
+    if (classroomId != null && classroomId.isNotEmpty && classroomId != 'all') {
+      result = result.where((s) => s.assignedClassroomIds.contains(classroomId)).toList();
+    }
+
+    result.sort((a, b) => a.fullName.compareTo(b.fullName));
+    return result;
+  }
+
+  // --- CRUD: CLASSROOMS ---
+
+  /// Add a new classroom
+  String? addClassroom(AdminClassroomModel newClass) {
+    final duplicate = _classrooms.any(
+      (c) => c.name.toLowerCase() == newClass.name.toLowerCase() ||
+          c.roomNumber.toLowerCase() == newClass.roomNumber.toLowerCase(),
+    );
+    if (duplicate) {
+      return 'A classroom with this name or room number already exists.';
+    }
+
+    if (newClass.capacity <= 0) {
+      return 'Classroom capacity must be greater than zero.';
+    }
+
+    _classrooms.add(newClass);
+    _logAction('Created Classroom', 'Classroom', newClass.name);
+    notifyListeners();
+    return null;
+  }
+
+  /// Update classroom with referential integrity checks
+  String? updateClassroom(AdminClassroomModel updatedClass) {
+    final index = _classrooms.indexWhere((c) => c.id == updatedClass.id);
+    if (index == -1) return 'Classroom not found.';
+
+    final currentEnrolled = getStudentCountInClassroom(updatedClass.id);
+    if (updatedClass.capacity < currentEnrolled) {
+      return 'Capacity (${updatedClass.capacity}) cannot be lower than current enrollment ($currentEnrolled students).';
+    }
+
+    _classrooms[index] = updatedClass;
+
+    // Update students in this classroom if classroom name changed
+    for (int i = 0; i < _students.length; i++) {
+      if (_students[i].classroomId == updatedClass.id) {
+        _students[i] = _students[i].copyWith(classroomName: updatedClass.name);
+      }
+    }
+
+    _logAction('Updated Classroom', 'Classroom', updatedClass.name);
+    notifyListeners();
+    return null;
+  }
+
+  /// Delete classroom with strict referential integrity check
+  String? deleteClassroom(String classroomId) {
+    final index = _classrooms.indexWhere((c) => c.id == classroomId);
+    if (index == -1) return 'Classroom not found.';
+
+    final cls = _classrooms[index];
+    final enrolled = getStudentCountInClassroom(classroomId);
+
+    if (enrolled > 0) {
+      return 'Cannot delete classroom "${cls.name}": $enrolled student(s) currently assigned. Please reassign students to another classroom first.';
+    }
+
+    _classrooms.removeAt(index);
+    _logAction('Deleted Classroom', 'Classroom', cls.name);
+    notifyListeners();
+    return null;
+  }
+
+  List<AdminClassroomModel> getFilteredClassrooms({
+    String query = '',
+    String? ageGroup,
+    ClassroomStatus? status,
+  }) {
+    List<AdminClassroomModel> result = List.from(_classrooms);
+
+    if (query.trim().isNotEmpty) {
+      final q = query.toLowerCase().trim();
+      result = result.where((c) {
+        return c.name.toLowerCase().contains(q) ||
+            c.roomNumber.toLowerCase().contains(q) ||
+            c.leadTeacherName.toLowerCase().contains(q);
+      }).toList();
+    }
+
+    if (ageGroup != null && ageGroup.isNotEmpty && ageGroup != 'All Ages') {
+      result = result.where((c) => c.ageGroup == ageGroup).toList();
+    }
+
+    if (status != null) {
+      result = result.where((c) => c.status == status).toList();
+    }
+
+    return result;
+  }
+
+  // --- CRUD: FEES & PAYMENTS ---
+
+  /// Add fee invoice
+  String? addFee(AdminFeeModel fee) {
+    final student = getStudentById(fee.studentId);
+    if (student == null) {
+      return 'Invalid student ID. Student not found in directory.';
+    }
+
+    if (fee.amount <= 0) {
+      return 'Fee amount must be greater than zero.';
+    }
+
+    _fees.insert(0, fee);
+    _logAction('Created Fee Invoice', 'Finance', '${fee.invoiceNumber} (${student.fullName})');
+    notifyListeners();
+    return null;
+  }
+
+  /// Update fee invoice
+  String? updateFee(AdminFeeModel updatedFee) {
+    final index = _fees.indexWhere((f) => f.id == updatedFee.id);
+    if (index == -1) return 'Fee invoice not found.';
+
+    _fees[index] = updatedFee;
+    _logAction('Updated Invoice', 'Finance', updatedFee.invoiceNumber);
+    notifyListeners();
+    return null;
+  }
+
+  /// Record payment against fee invoice
+  String? recordPayment(
+    String feeId,
+    double paymentAmount,
+    String paymentMethod, {
+    String notes = '',
+  }) {
+    final index = _fees.indexWhere((f) => f.id == feeId);
+    if (index == -1) return 'Fee invoice not found.';
+
+    final fee = _fees[index];
+    if (paymentAmount <= 0) {
+      return 'Payment amount must be greater than zero.';
+    }
+
+    final newPaid = fee.paidAmount + paymentAmount;
+    if (newPaid > fee.amount) {
+      return 'Payment amount ($paymentAmount) exceeds outstanding balance (${fee.outstandingAmount}).';
+    }
+
+    final isFullyPaid = newPaid >= fee.amount;
+    final newStatus = isFullyPaid ? PaymentStatus.paid : PaymentStatus.partiallyPaid;
+
+    final newTransaction = AdminFeeTransaction(
+      id: 'txn_${DateTime.now().millisecondsSinceEpoch}',
+      amount: paymentAmount,
+      date: DateTime.now(),
+      paymentMethod: paymentMethod,
+      referenceNumber: 'TXN-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+    );
+
+    final updatedTransactions = List<AdminFeeTransaction>.from(fee.transactions)..add(newTransaction);
+
+    _fees[index] = fee.copyWith(
+      paidAmount: newPaid,
+      status: newStatus,
+      paidDate: isFullyPaid ? DateTime.now() : fee.paidDate,
+      paymentMethod: paymentMethod,
+      notes: notes.isNotEmpty ? notes : fee.notes,
+      transactions: updatedTransactions,
+    );
+
+    _logAction(
+      'Recorded Payment Rs. ${paymentAmount.toStringAsFixed(0)}',
+      'Finance',
+      '${fee.invoiceNumber} (${newStatus.name.toUpperCase()})',
+    );
+    notifyListeners();
+    return null;
+  }
+
+  /// Delete or cancel fee invoice
+  String? deleteFee(String feeId) {
+    final index = _fees.indexWhere((f) => f.id == feeId);
+    if (index == -1) return 'Invoice not found.';
+
+    final fee = _fees[index];
+    if (fee.paidAmount > 0) {
+      return 'Cannot delete invoice "${fee.invoiceNumber}" with existing recorded payments. Issue a refund or credit note instead.';
+    }
+
+    _fees.removeAt(index);
+    _logAction('Cancelled Invoice', 'Finance', fee.invoiceNumber);
+    notifyListeners();
+    return null;
+  }
+
+  List<AdminFeeModel> getFilteredFees({
+    String query = '',
+    PaymentStatus? status,
+    String? classroomId,
+    String? term,
+  }) {
+    List<AdminFeeModel> result = List.from(_fees);
+
+    if (query.trim().isNotEmpty) {
+      final q = query.toLowerCase().trim();
+      result = result.where((f) {
+        return f.invoiceNumber.toLowerCase().contains(q) ||
+            f.studentName.toLowerCase().contains(q) ||
+            f.title.toLowerCase().contains(q);
+      }).toList();
+    }
+
+    if (status != null) {
+      result = result.where((f) => f.status == status).toList();
+    }
+
+    if (classroomId != null && classroomId.isNotEmpty && classroomId != 'all') {
+      result = result.where((f) => f.classroomId == classroomId).toList();
+    }
+
+    if (term != null && term.isNotEmpty && term != 'All Terms') {
+      result = result.where((f) => f.billingPeriod.contains(term)).toList();
+    }
+
+    result.sort((a, b) => b.dueDate.compareTo(a.dueDate));
+    return result;
+  }
+
+  // --- REAL-TIME KPI & STATS CALCULATIONS ---
+
+  int get totalStudentsCount => _students.length;
+  int get activeStudentsCount =>
+      _students.where((s) => s.status == StudentEnrollmentStatus.active).length;
+  int get pendingStudentsCount =>
+      _students.where((s) => s.status == StudentEnrollmentStatus.pending).length;
+  int get inactiveStudentsCount =>
+      _students.where((s) => s.status == StudentEnrollmentStatus.inactive).length;
+
+  int get totalStaffCount => _staff.length;
+  int get activeStaffCount =>
+      _staff.where((s) => s.employmentStatus == StaffEmploymentStatus.active).length;
+  int get leadTeachersCount =>
+      _staff.where((s) => s.jobRole == StaffJobRole.leadTeacher).length;
+
+  int get totalClassroomsCount => _classrooms.length;
+  int get totalCapacity =>
+      _classrooms.fold(0, (sum, c) => sum + (c.status == ClassroomStatus.active ? c.capacity : 0));
+  int get totalEnrolledInClassrooms =>
+      _students.where((s) => s.status == StudentEnrollmentStatus.active).length;
+
+  double get overallOccupancyPercentage {
+    if (totalCapacity == 0) return 0.0;
+    return (totalEnrolledInClassrooms / totalCapacity) * 100.0;
+  }
+
+  double get totalBilledAmount => _fees.fold(0.0, (sum, f) => sum + f.amount);
+  double get totalCollectedAmount => _fees.fold(0.0, (sum, f) => sum + f.paidAmount);
+  double get totalOutstandingAmount => _fees.fold(0.0, (sum, f) => sum + f.outstandingAmount);
+  int get overdueInvoicesCount => _fees.where((f) => f.isOverdue).length;
+
+  double get collectionRatePercentage {
+    if (totalBilledAmount == 0.0) return 100.0;
+    return (totalCollectedAmount / totalBilledAmount) * 100.0;
+  }
+
+  double get averageDailyAttendancePercentage => 94.6;
+
+  String get staffToChildRatio {
+    final activeStaff = activeStaffCount;
+    final activeKids = activeStudentsCount;
+    if (activeStaff == 0) return 'N/A';
+    final ratio = (activeKids / activeStaff).toStringAsFixed(1);
+    return '1 : $ratio';
+  }
+
+  // --- DETERMINISTIC SIMULATED AI INSIGHTS ---
+
+  List<AdminAiInsight> getAiInsights() {
+    final List<AdminAiInsight> insights = [];
+
+    // 1. Capacity Insight
+    if (overallOccupancyPercentage >= 85.0) {
+      insights.add(
+        AdminAiInsight(
+          id: 'ai_1',
+          category: 'Capacity Optimization',
+          title: 'High Capacity Utilization (${overallOccupancyPercentage.toStringAsFixed(1)}%)',
+          summary:
+              'Little Explorers and Tiny Sprouts are near capacity limits. Projection suggests waitlisting or opening an afternoon session for January 2027 intake.',
+          recommendedAction: 'Review Classroom Expansion Schedule',
+          confidenceScore: 0.94,
+          urgency: 'High',
+        ),
+      );
+    } else {
+      insights.add(
+        AdminAiInsight(
+          id: 'ai_1',
+          category: 'Enrollment Growth',
+          title: 'Healthy Room Availability (${(100 - overallOccupancyPercentage).toStringAsFixed(0)}% Open)',
+          summary:
+              'Current enrollment sits at a comfortable level allowing 8 additional children across Preschool & Toddler groups.',
+          recommendedAction: 'Review Pending Registration Applications',
+          confidenceScore: 0.91,
+          urgency: 'Moderate',
+        ),
+      );
+    }
+
+    // 2. Fee Collection Insight
+    if (overdueInvoicesCount > 0) {
+      insights.add(
+        AdminAiInsight(
+          id: 'ai_2',
+          category: 'Fee Collection Analysis',
+          title: '$overdueInvoicesCount Overdue Invoices Flagged (Rs. ${totalOutstandingAmount.toStringAsFixed(0)} Total Outstanding)',
+          summary:
+              'Collection velocity is at ${collectionRatePercentage.toStringAsFixed(1)}%. Automated respectful payment reminders are prepared for guardian review.',
+          recommendedAction: 'Review Fee Ledger & Dispatch Reminders',
+          confidenceScore: 0.96,
+          urgency: 'High',
+        ),
+      );
+    } else {
+      insights.add(
+        AdminAiInsight(
+          id: 'ai_2',
+          category: 'Financial Health',
+          title: 'All Invoices Up-to-Date (100% Collection Rate)',
+          summary: 'Term 4 fee collections are fully reconciled with 0 overdue accounts recorded.',
+          recommendedAction: 'Generate Monthly Revenue Statement',
+          confidenceScore: 0.98,
+          urgency: 'Informative',
+        ),
+      );
+    }
+
+    // 3. Staffing & Compliance
+    insights.add(
+      AdminAiInsight(
+        id: 'ai_3',
+        category: 'Staff-Child Ratio Compliance',
+        title: 'Compliant Nursery Ratio ($staffToChildRatio across $totalClassroomsCount rooms)',
+        summary:
+            'Care ratios adhere to National Early Childhood Development regulatory standards (Target <= 1:8). All lead teachers possess active qualifications.',
+        recommendedAction: 'Schedule Staff Professional Development Day',
+        confidenceScore: 0.95,
+        urgency: 'Informative',
+      ),
+    );
+
+    // 4. Planning & Resource Prediction
+    insights.add(
+      AdminAiInsight(
+        id: 'ai_4',
+        category: 'Administrative Planning',
+        title: 'Montessori Art & Sensory Supplies Replenishment',
+        summary:
+            'Based on current term activity consumption, non-toxic finger paints, play dough, and morning snack inventories require restock by mid-month.',
+        recommendedAction: 'Approve Term Supplies Reorder',
+        confidenceScore: 0.89,
+        urgency: 'Moderate',
+      ),
+    );
+
+    return insights;
+  }
+
+  void _logAction(String action, String targetType, String targetName) {
+    _auditLogs.insert(
+      0,
+      AdminAuditLog(
+        id: 'log_${DateTime.now().millisecondsSinceEpoch}',
+        action: action,
+        targetType: targetType,
+        targetName: targetName,
+        timestamp: DateTime.now(),
+      ),
+    );
+    if (_auditLogs.length > 30) {
+      _auditLogs.removeLast();
+    }
+  }
+
+  /// Reset to clean initial seed data (useful for test runs)
+  void resetToDefaults() {
+    _initializeSeedData();
+    notifyListeners();
+  }
+}

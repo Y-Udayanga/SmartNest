@@ -1,0 +1,97 @@
+import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../widgets/admin_app_bar.dart';
+import '../widgets/admin_bottom_navigation.dart';
+import 'admin_dashboard_screen.dart';
+import 'admin_reports_screen.dart';
+import 'classroom_management_screen.dart';
+import 'fee_management_screen.dart';
+import 'staff_management_screen.dart';
+import 'student_management_screen.dart';
+
+class AdminMainScaffold extends StatefulWidget {
+  final int initialIndex;
+
+  const AdminMainScaffold({
+    super.key,
+    this.initialIndex = 0,
+  });
+
+  @override
+  State<AdminMainScaffold> createState() => _AdminMainScaffoldState();
+}
+
+class _AdminMainScaffoldState extends State<AdminMainScaffold> {
+  late int _currentIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+  }
+
+  void _onTabTapped(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+  }
+
+  String get _currentTitle {
+    switch (_currentIndex) {
+      case 0:
+        return 'Nursery Administration';
+      case 1:
+        return 'Student Management';
+      case 2:
+        return 'Staff Management';
+      case 3:
+        return 'Classroom Management';
+      case 4:
+        return 'Nursery Reports';
+      default:
+        return 'Admin Portal';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Widget> screens = [
+      AdminDashboardScreen(onNavigateTab: _onTabTapped),
+      const StudentManagementScreen(showAppBarBackButton: false),
+      const StaffManagementScreen(showAppBarBackButton: false),
+      const ClassroomManagementScreen(showAppBarBackButton: false),
+      const AdminReportsScreen(showAppBarBackButton: false),
+    ];
+
+    return Scaffold(
+      backgroundColor: AppColors.backgroundCream,
+      appBar: AdminAppBar(
+        title: _currentTitle,
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.receipt_long_rounded,
+              color: AppColors.yellowDark,
+            ),
+            tooltip: 'Fee Management',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const FeeManagementScreen(showBackButton: true),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: screens,
+      ),
+      bottomNavigationBar: AdminBottomNavigation(
+        currentIndex: _currentIndex,
+        onTap: _onTabTapped,
+      ),
+    );
+  }
+}
