@@ -83,6 +83,7 @@ class AdminStudentModel {
   final String gender;
   final String parentGuardianId;
   final String parentName;
+  final String relationship;
   final String parentPhone;
   final String parentEmail;
   final String classroomId;
@@ -90,9 +91,11 @@ class AdminStudentModel {
   final DateTime enrollmentDate;
   final StudentEnrollmentStatus status;
   final String emergencyContact;
+  final String secondaryEmergencyContact;
   final String bloodGroup;
   final List<String> allergiesDietary;
   final String avatarEmoji;
+  final String emergencyNotes;
   final String notes;
 
   const AdminStudentModel({
@@ -103,6 +106,7 @@ class AdminStudentModel {
     this.gender = 'Girl',
     required this.parentGuardianId,
     required this.parentName,
+    this.relationship = 'Mother',
     required this.parentPhone,
     this.parentEmail = '',
     required this.classroomId,
@@ -110,9 +114,11 @@ class AdminStudentModel {
     required this.enrollmentDate,
     this.status = StudentEnrollmentStatus.active,
     required this.emergencyContact,
+    this.secondaryEmergencyContact = '',
     this.bloodGroup = 'A+',
     this.allergiesDietary = const [],
     this.avatarEmoji = '🧒',
+    this.emergencyNotes = '',
     this.notes = '',
   });
 
@@ -157,6 +163,7 @@ class AdminStudentModel {
     String? gender,
     String? parentGuardianId,
     String? parentName,
+    String? relationship,
     String? parentPhone,
     String? parentEmail,
     String? classroomId,
@@ -164,9 +171,11 @@ class AdminStudentModel {
     DateTime? enrollmentDate,
     StudentEnrollmentStatus? status,
     String? emergencyContact,
+    String? secondaryEmergencyContact,
     String? bloodGroup,
     List<String>? allergiesDietary,
     String? avatarEmoji,
+    String? emergencyNotes,
     String? notes,
   }) {
     return AdminStudentModel(
@@ -177,6 +186,7 @@ class AdminStudentModel {
       gender: gender ?? this.gender,
       parentGuardianId: parentGuardianId ?? this.parentGuardianId,
       parentName: parentName ?? this.parentName,
+      relationship: relationship ?? this.relationship,
       parentPhone: parentPhone ?? this.parentPhone,
       parentEmail: parentEmail ?? this.parentEmail,
       classroomId: classroomId ?? this.classroomId,
@@ -184,9 +194,12 @@ class AdminStudentModel {
       enrollmentDate: enrollmentDate ?? this.enrollmentDate,
       status: status ?? this.status,
       emergencyContact: emergencyContact ?? this.emergencyContact,
+      secondaryEmergencyContact:
+          secondaryEmergencyContact ?? this.secondaryEmergencyContact,
       bloodGroup: bloodGroup ?? this.bloodGroup,
       allergiesDietary: allergiesDietary ?? this.allergiesDietary,
       avatarEmoji: avatarEmoji ?? this.avatarEmoji,
+      emergencyNotes: emergencyNotes ?? this.emergencyNotes,
       notes: notes ?? this.notes,
     );
   }

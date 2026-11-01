@@ -537,6 +537,7 @@ class AdminRepository extends ChangeNotifier {
     String query = '',
     StudentEnrollmentStatus? status,
     String? classroomId,
+    bool onlyRecent = false,
     String sortBy = 'Name (A-Z)',
   }) {
     List<AdminStudentModel> result = List.from(_students);
@@ -553,6 +554,15 @@ class AdminRepository extends ChangeNotifier {
 
     if (status != null) {
       result = result.where((s) => s.status == status).toList();
+    }
+
+    if (onlyRecent) {
+      final now = DateTime.now();
+      result = result.where((s) {
+        return now.difference(s.enrollmentDate).inDays <= 60 ||
+            (s.enrollmentDate.year == now.year &&
+                s.enrollmentDate.month == now.month);
+      }).toList();
     }
 
     if (classroomId != null && classroomId.isNotEmpty && classroomId != 'all') {
@@ -904,6 +914,13 @@ class AdminRepository extends ChangeNotifier {
       _students.where((s) => s.status == StudentEnrollmentStatus.pending).length;
   int get inactiveStudentsCount =>
       _students.where((s) => s.status == StudentEnrollmentStatus.inactive).length;
+  int get recentlyEnrolledCount {
+    final now = DateTime.now();
+    return _students.where((s) {
+      return now.difference(s.enrollmentDate).inDays <= 60 ||
+          (s.enrollmentDate.year == now.year && s.enrollmentDate.month == now.month);
+    }).length;
+  }
 
   int get totalStaffCount => _staff.length;
   int get activeStaffCount =>

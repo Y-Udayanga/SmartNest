@@ -36,12 +36,16 @@ class FormTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              label,
-              style: AdminTextStyles.formLabel(
-                color: AppColors.primaryText,
-                fontSize: 13.5,
+            Flexible(
+              child: Text(
+                label,
+                style: AdminTextStyles.formLabel(
+                  color: AppColors.primaryText,
+                  fontSize: 13.5,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             if (isRequired)

@@ -182,6 +182,146 @@ void main() {
         expect(insight.isSimulated, isTrue);
       }
     });
+
+    test('Register student creates typed record and updates stats', () {
+      final repo = AdminRepository.instance;
+      final initialCount = repo.totalStudentsCount;
+      final initialRoomCount = repo.getStudentCountInClassroom('class_1');
+
+      final newStudent = AdminStudentModel(
+        id: 'new_student_crud_1',
+        studentDisplayId: 'SN-777',
+        fullName: 'Kavisha Senanayake',
+        dateOfBirth: DateTime(2022, 4, 15),
+        gender: 'Girl',
+        parentGuardianId: 'guardian_777',
+        parentName: 'Mrs. Priyanthi Senanayake',
+        relationship: 'Mother',
+        parentPhone: '+94 77 999 8888',
+        parentEmail: 'priyanthi@example.com',
+        classroomId: 'class_1',
+        classroomName: 'Little Explorers',
+        enrollmentDate: DateTime.now(),
+        status: StudentEnrollmentStatus.active,
+        emergencyContact: '+94 77 999 8888',
+        secondaryEmergencyContact: '+94 11 222 3333',
+        bloodGroup: 'B+',
+        allergiesDietary: const ['Peanuts'],
+        avatarEmoji: '👧',
+        emergencyNotes: 'Carry EpiPen in nursery bag',
+        notes: 'Enjoys finger painting',
+      );
+
+      final err = repo.addStudent(newStudent);
+      expect(err, isNull);
+      expect(repo.totalStudentsCount, initialCount + 1);
+      expect(repo.getStudentCountInClassroom('class_1'), initialRoomCount + 1);
+
+      // Verify Read / lookup
+      final retrieved = repo.getStudentById('new_student_crud_1');
+      expect(retrieved, isNotNull);
+      expect(retrieved!.fullName, 'Kavisha Senanayake');
+      expect(retrieved.relationship, 'Mother');
+      expect(retrieved.allergiesDietary, contains('Peanuts'));
+    });
+
+    test('Edit student updates details and preserves student ID', () {
+      final repo = AdminRepository.instance;
+      final existing = repo.students.first;
+
+      final updated = existing.copyWith(
+        fullName: 'Amaya Updated Perera',
+        relationship: 'Father',
+        parentPhone: '+94 77 555 4444',
+      );
+
+      final err = repo.updateStudent(updated);
+      expect(err, isNull);
+
+      final retrieved = repo.getStudentById(existing.id);
+      expect(retrieved?.fullName, 'Amaya Updated Perera');
+      expect(retrieved?.studentDisplayId, existing.studentDisplayId);
+      expect(retrieved?.relationship, 'Father');
+    });
+
+    test('Changing classroom recalculates room occupancy across both classrooms', () {
+      final repo = AdminRepository.instance;
+      final student = repo.students.firstWhere((s) => s.classroomId == 'class_1');
+      final c1Before = repo.getStudentCountInClassroom('class_1');
+      final c2Before = repo.getStudentCountInClassroom('class_2');
+
+      final transferred = student.copyWith(
+        classroomId: 'class_2',
+        classroomName: 'Tiny Sprouts',
+      );
+      final err = repo.updateStudent(transferred);
+      expect(err, isNull);
+
+      expect(repo.getStudentCountInClassroom('class_1'), c1Before - 1);
+      expect(repo.getStudentCountInClassroom('class_2'), c2Before + 1);
+    });
+
+    test('Search and filter students works across name, ID, and classroom', () {
+      final repo = AdminRepository.instance;
+      final all = repo.getFilteredStudents();
+      expect(all.length, repo.totalStudentsCount);
+
+      // Search by partial name
+      final searchByName = repo.getFilteredStudents(query: repo.students.first.fullName.substring(0, 3));
+      expect(searchByName.isNotEmpty, isTrue);
+
+      // Search by display ID
+      final searchById = repo.getFilteredStudents(query: repo.students.first.studentDisplayId);
+      expect(searchById.any((s) => s.id == repo.students.first.id), isTrue);
+
+      // Filter by classroom
+      final roomFiltered = repo.getFilteredStudents(classroomId: 'class_1');
+      for (final s in roomFiltered) {
+        expect(s.classroomId, 'class_1');
+      }
+
+      // Filter by inactive status
+      final inactiveOnly = repo.getFilteredStudents(status: StudentEnrollmentStatus.inactive);
+      for (final s in inactiveOnly) {
+        expect(s.status, StudentEnrollmentStatus.inactive);
+      }
+    });
+
+    test('Safely archives student when outstanding fee records exist', () {
+      final repo = AdminRepository.instance;
+      // Find or assign fee with outstanding balance
+      final student = repo.students.first;
+      final fee = AdminFeeModel(
+        id: 'test_student_outstanding_inv',
+        invoiceNumber: 'SN-TEST-OUT-01',
+        studentId: student.id,
+        studentName: student.fullName,
+        classroomId: student.classroomId,
+        classroomName: student.classroomName,
+        feeType: AdminFeeType.tuition,
+        title: 'Outstanding Fee For Integrity Test',
+        billingPeriod: 'Nov 2026',
+        amount: 25000.0,
+        paidAmount: 5000.0,
+        dueDate: DateTime(2026, 11, 25),
+        status: PaymentStatus.partiallyPaid,
+      );
+      repo.addFee(fee);
+
+      // Deleting with archiveIfHasHistory = true
+      final err = repo.deleteStudent(student.id, archiveIfHasHistory: true);
+      expect(err, isNull);
+
+      // Student is still in repository, but status is now inactive/archived
+      final archived = repo.getStudentById(student.id);
+      expect(archived, isNotNull);
+      expect(archived?.status, StudentEnrollmentStatus.inactive);
+
+      // Attempting destructive delete should be rejected to protect ledger integrity
+      final rejectErr = repo.deleteStudent(student.id, archiveIfHasHistory: false);
+      expect(rejectErr, isNotNull);
+      expect(rejectErr, contains('outstanding invoice'));
+    });
   });
 
   group('Admin Module - Presentation & Widget Tests', () {
@@ -338,6 +478,45 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('StudentManagementScreen renders header, overview cards, and opens registration form', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 932));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(
+            body: StudentManagementScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Screen Header
+      expect(find.text('Student Management'), findsOneWidget);
+      expect(find.text("Every child's journey starts here! Track registrations, classroom rosters, and nursery profiles."), findsOneWidget);
+      expect(find.text('Add Student'), findsOneWidget);
+
+      // Overview Summary Cards
+      expect(find.text('Total Students'), findsOneWidget);
+      expect(find.text('Active Enrollments'), findsOneWidget);
+      expect(find.text('New This Month'), findsOneWidget);
+      expect(find.text('Inactive / Archived'), findsOneWidget);
+
+      // Floating Action Button
+      expect(find.byKey(const Key('register_student_fab')), findsOneWidget);
+
+      // Tap Register Student FAB to open bottom sheet
+      await tester.tap(find.byKey(const Key('register_student_fab')));
+      await tester.pumpAndSettle();
+
+      // Modal sections
+      expect(find.text('Register New Student'), findsOneWidget);
+      expect(find.text('1. Personal Information'), findsOneWidget);
+      expect(find.text('2. Guardian Information'), findsOneWidget);
+      expect(find.text('3. Nursery Information'), findsOneWidget);
+      expect(find.text('4. Health & Additional Notes'), findsOneWidget);
+      expect(find.text('Complete Registration'), findsOneWidget);
     });
   });
 }

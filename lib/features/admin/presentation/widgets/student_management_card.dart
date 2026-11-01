@@ -232,7 +232,9 @@ class StudentManagementCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              student.parentName,
+                              student.relationship.isNotEmpty
+                                  ? '${student.parentName} (${student.relationship})'
+                                  : student.parentName,
                               style: AdminTextStyles.caption(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,

@@ -145,32 +145,39 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const SmartNestBrandWidget(
-                          compact: true,
-                          logoSize: 28,
-                          showText: false,
-                        ),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'SmartNest Preschool',
-                              style: AdminTextStyles.sectionHeading(fontSize: 16),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const SmartNestBrandWidget(
+                            compact: true,
+                            logoSize: 28,
+                            showText: false,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'SmartNest Preschool',
+                                  style: AdminTextStyles.sectionHeading(fontSize: 16),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  todayDate,
+                                  style: AdminTextStyles.caption(
+                                    fontSize: 11.5,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
                             ),
-                            Text(
-                              todayDate,
-                              style: AdminTextStyles.caption(
-                                fontSize: 11.5,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     InkWell(
                       onTap: () => _showNotificationSheet(context),
                       borderRadius: BorderRadius.circular(12),
@@ -821,18 +828,27 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildMiniMetric(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: AdminTextStyles.kpiValue(fontSize: 18, color: color),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: AdminTextStyles.caption(fontSize: 11),
-        ),
-      ],
+    return Expanded(
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: AdminTextStyles.kpiValue(fontSize: 18, color: color),
+            ),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: AdminTextStyles.caption(fontSize: 11),
+              maxLines: 1,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
