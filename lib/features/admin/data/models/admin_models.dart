@@ -648,3 +648,21 @@ class AdminAuditLog {
 
   String get formattedTime => DateFormat('h:mm a').format(timestamp);
 }
+
+// --- ADMINISTRATIVE ALERT MODEL ---
+
+class AdminAlertItem {
+  final String id;
+  final String title;
+  final String message;
+  final String urgency; // 'High', 'Moderate', 'Informational'
+  final String category;
+
+  const AdminAlertItem({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.urgency,
+    required this.category,
+  });
+}

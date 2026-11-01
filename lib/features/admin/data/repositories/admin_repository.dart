@@ -934,6 +934,25 @@ class AdminRepository extends ChangeNotifier {
 
   double get averageDailyAttendancePercentage => 94.6;
 
+  int get activeClassroomsCount =>
+      _classrooms.where((c) => c.status == ClassroomStatus.active).length;
+
+  int get availableClassroomPlaces {
+    final diff = totalCapacity - totalEnrolledInClassrooms;
+    return diff > 0 ? diff : 0;
+  }
+
+  int get newEnrollmentsThisMonth {
+    final now = DateTime.now();
+    return _students.where((s) {
+      return s.enrollmentDate.year == now.year && s.enrollmentDate.month == now.month;
+    }).length;
+  }
+
+  double get pendingFeesAmount => _fees
+      .where((f) => f.status == PaymentStatus.pending || f.status == PaymentStatus.partiallyPaid)
+      .fold(0.0, (sum, f) => sum + f.outstandingAmount);
+
   String get staffToChildRatio {
     final activeStaff = activeStaffCount;
     final activeKids = activeStudentsCount;
@@ -1033,6 +1052,57 @@ class AdminRepository extends ChangeNotifier {
     );
 
     return insights;
+  }
+
+  // --- DYNAMIC IMPORTANT ADMINISTRATIVE ALERTS ---
+
+  List<AdminAlertItem> getImportantAlerts() {
+    final List<AdminAlertItem> alerts = [];
+
+    // 1. Capacity warnings for rooms near or at capacity
+    for (final c in _classrooms) {
+      final count = getStudentCountInClassroom(c.id);
+      final ratio = c.capacity > 0 ? count / c.capacity : 0.0;
+      if (ratio >= 0.8) {
+        alerts.add(
+          AdminAlertItem(
+            id: 'alert_cap_${c.id}',
+            title: '${c.name} Nearing Capacity',
+            message: '${(ratio * 100).toInt()}% seats occupied ($count / ${c.capacity} enrolled). Only ${c.capacity - count} spot(s) remaining.',
+            urgency: ratio >= 0.95 ? 'High' : 'Moderate',
+            category: 'Classroom Capacity',
+          ),
+        );
+      }
+    }
+
+    // 2. Financial & overdue fee alerts
+    if (overdueInvoicesCount > 0) {
+      alerts.add(
+        AdminAlertItem(
+          id: 'alert_fees_overdue',
+          title: '$overdueInvoicesCount Overdue Fee Invoices',
+          message: 'Total overdue balance is Rs. ${totalOutstandingAmount.toStringAsFixed(0)}. Automated payment reminders prepared.',
+          urgency: 'High',
+          category: 'Outstanding Fees',
+        ),
+      );
+    }
+
+    // 3. Pending registrations alert
+    if (pendingStudentsCount > 0) {
+      alerts.add(
+        AdminAlertItem(
+          id: 'alert_pending_students',
+          title: '$pendingStudentsCount Student Registration Pending',
+          message: 'Review health information, guardian details, and room placement to finalize enrollment.',
+          urgency: 'Moderate',
+          category: 'Registration',
+        ),
+      );
+    }
+
+    return alerts;
   }
 
   void _logAction(String action, String targetType, String targetName) {
