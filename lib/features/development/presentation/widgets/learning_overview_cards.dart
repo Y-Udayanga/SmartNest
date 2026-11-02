@@ -32,23 +32,29 @@ class LearningOverviewCards extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.pie_chart_outline_rounded,
-                  size: 18,
-                  color: AppColors.skyBlueDark,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Learning Overview',
-                  style: AppTextStyles.sectionHeading(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+            Expanded(
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.pie_chart_outline_rounded,
+                    size: 18,
+                    color: AppColors.skyBlueDark,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Learning Overview',
+                      style: AppTextStyles.sectionHeading(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(

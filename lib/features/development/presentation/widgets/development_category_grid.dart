@@ -23,28 +23,35 @@ class DevelopmentCategoryGrid extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.grid_view_rounded,
-                  size: 18,
-                  color: AppColors.skyBlueDark,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Development Categories',
-                  style: AppTextStyles.sectionHeading(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+            Expanded(
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.grid_view_rounded,
+                    size: 18,
+                    color: AppColors.skyBlueDark,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Development Categories',
+                      style: AppTextStyles.sectionHeading(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 6),
             Text(
               '8 Core Areas',
               style: AppTextStyles.caption(
                 color: AppColors.textSecondary,
                 fontWeight: FontWeight.w600,
+                fontSize: 11,
               ),
             ),
           ],
