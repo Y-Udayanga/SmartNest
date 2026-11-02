@@ -209,7 +209,11 @@ class AdminStudentModel {
 
 enum StaffJobRole {
   leadTeacher,
+  nurseryTeacher,
   assistantTeacher,
+  classroomAssistant,
+  nurseryCoordinator,
+  supportStaff,
   earlyYearsEducator,
   nurseryNurse,
   administrator,
@@ -221,8 +225,16 @@ extension StaffJobRoleExtension on StaffJobRole {
     switch (this) {
       case StaffJobRole.leadTeacher:
         return 'Lead Teacher';
+      case StaffJobRole.nurseryTeacher:
+        return 'Nursery Teacher';
       case StaffJobRole.assistantTeacher:
         return 'Assistant Teacher';
+      case StaffJobRole.classroomAssistant:
+        return 'Classroom Assistant';
+      case StaffJobRole.nurseryCoordinator:
+        return 'Nursery Coordinator';
+      case StaffJobRole.supportStaff:
+        return 'Support Staff';
       case StaffJobRole.earlyYearsEducator:
         return 'Early Years Educator';
       case StaffJobRole.nurseryNurse:
@@ -233,6 +245,17 @@ extension StaffJobRoleExtension on StaffJobRole {
         return 'Special Needs Aide';
     }
   }
+
+  bool get isTeacherRole =>
+      this == StaffJobRole.leadTeacher ||
+      this == StaffJobRole.nurseryTeacher ||
+      this == StaffJobRole.assistantTeacher ||
+      this == StaffJobRole.classroomAssistant ||
+      this == StaffJobRole.earlyYearsEducator;
+
+  bool get isAssistantRole =>
+      this == StaffJobRole.assistantTeacher ||
+      this == StaffJobRole.classroomAssistant;
 }
 
 enum StaffEmploymentStatus { active, onLeave, inactive }
@@ -266,6 +289,7 @@ class AdminStaffModel {
   final int yearsOfExperience;
   final String bio;
   final List<String> qualifications;
+  final String notes;
 
   const AdminStaffModel({
     required this.id,
@@ -283,7 +307,13 @@ class AdminStaffModel {
     this.yearsOfExperience = 5,
     this.bio = '',
     this.qualifications = const [],
+    this.notes = '',
   });
+
+  String get primaryClassroomId =>
+      assignedClassroomIds.isNotEmpty ? assignedClassroomIds.first : '';
+  String get primaryClassroomName =>
+      assignedClassroomNames.isNotEmpty ? assignedClassroomNames.first : 'Unassigned';
 
   String get formattedJoiningDate =>
       DateFormat('MMM d, yyyy').format(joiningDate);
@@ -323,6 +353,7 @@ class AdminStaffModel {
     int? yearsOfExperience,
     String? bio,
     List<String>? qualifications,
+    String? notes,
   }) {
     return AdminStaffModel(
       id: id ?? this.id,
@@ -341,6 +372,7 @@ class AdminStaffModel {
       yearsOfExperience: yearsOfExperience ?? this.yearsOfExperience,
       bio: bio ?? this.bio,
       qualifications: qualifications ?? this.qualifications,
+      notes: notes ?? this.notes,
     );
   }
 }

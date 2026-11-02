@@ -322,6 +322,113 @@ void main() {
       expect(rejectErr, isNotNull);
       expect(rejectErr, contains('outstanding invoice'));
     });
+
+    test('Add staff creates typed record, updates counts, and prevents duplicates', () {
+      final repo = AdminRepository.instance;
+      final initialStaffCount = repo.totalStaffCount;
+
+      final newStaff = AdminStaffModel(
+        id: 'new_staff_crud_1',
+        staffDisplayId: 'STF-888',
+        fullName: 'Manjula Wickramasinghe',
+        title: 'Mrs.',
+        jobRole: StaffJobRole.nurseryTeacher,
+        email: 'manjula.w@smartnest.lk',
+        phone: '+94 77 444 3322',
+        joiningDate: DateTime.now(),
+        employmentStatus: StaffEmploymentStatus.active,
+        avatarEmoji: '👩‍🏫',
+        yearsOfExperience: 6,
+        bio: 'Montessori early literacy coach.',
+        qualifications: const ['Diploma in Early Childhood', 'First Aid Certified'],
+      );
+
+      final err = repo.addStaff(newStaff);
+      expect(err, isNull);
+      expect(repo.totalStaffCount, initialStaffCount + 1);
+
+      // Verify Read lookup
+      final retrieved = repo.getStaffById('new_staff_crud_1');
+      expect(retrieved, isNotNull);
+      expect(retrieved?.fullName, 'Manjula Wickramasinghe');
+      expect(retrieved?.jobRole, StaffJobRole.nurseryTeacher);
+
+      // Duplicate email rejection check
+      final duplicateStaff = AdminStaffModel(
+        id: 'duplicate_staff_test',
+        staffDisplayId: 'STF-889',
+        fullName: 'Duplicate Person',
+        title: 'Mr.',
+        jobRole: StaffJobRole.supportStaff,
+        email: 'manjula.w@smartnest.lk',
+        phone: '+94 77 000 0000',
+        joiningDate: DateTime.now(),
+      );
+      final dupErr = repo.addStaff(duplicateStaff);
+      expect(dupErr, isNotNull);
+      expect(dupErr, contains('already exists'));
+    });
+
+    test('Edit staff updates profile and preserves staff ID', () {
+      final repo = AdminRepository.instance;
+      final staff = repo.staff.first;
+
+      final updated = staff.copyWith(
+        fullName: 'Dr. Sarah Updated Jenkins',
+        phone: '+94 11 999 8888',
+        yearsOfExperience: 16,
+      );
+      final err = repo.updateStaff(updated);
+      expect(err, isNull);
+
+      final retrieved = repo.getStaffById(staff.id);
+      expect(retrieved?.fullName, 'Dr. Sarah Updated Jenkins');
+      expect(retrieved?.staffDisplayId, staff.staffDisplayId);
+      expect(retrieved?.yearsOfExperience, 16);
+    });
+
+    test('Assigning and reassigning staff classrooms updates classroom lead relations', () {
+      final repo = AdminRepository.instance;
+      final staff = repo.staff.firstWhere((s) => s.jobRole == StaffJobRole.leadTeacher);
+
+      // Reassign to class_2 as primary
+      final assignErr = repo.assignStaffClassrooms(
+        staff.id,
+        ['class_2', 'class_3'],
+        primaryClassroomId: 'class_2',
+      );
+      expect(assignErr, isNull);
+
+      final updatedStaff = repo.getStaffById(staff.id);
+      expect(updatedStaff?.assignedClassroomIds, contains('class_2'));
+      expect(updatedStaff?.assignedClassroomIds, contains('class_3'));
+
+      // Check classroom lead teacher was updated
+      final class2 = repo.getClassroomById('class_2');
+      expect(class2?.leadTeacherId, staff.id);
+    });
+
+    test('Search and filter staff works across name, ID, role, and category', () {
+      final repo = AdminRepository.instance;
+      final all = repo.getFilteredStaff();
+      expect(all.length, repo.totalStaffCount);
+
+      // Filter by role
+      final teachersOnly = repo.getFilteredStaff(categoryFilter: 'teachers');
+      for (final t in teachersOnly) {
+        expect(t.jobRole.isTeacherRole, isTrue);
+      }
+
+      // Filter by active status
+      final activeOnly = repo.getFilteredStaff(categoryFilter: 'active');
+      for (final s in activeOnly) {
+        expect(s.employmentStatus, StaffEmploymentStatus.active);
+      }
+
+      // Search by partial name
+      final searchResult = repo.getFilteredStaff(query: repo.staff.first.fullName.substring(0, 3));
+      expect(searchResult.isNotEmpty, isTrue);
+    });
   });
 
   group('Admin Module - Presentation & Widget Tests', () {
@@ -517,6 +624,45 @@ void main() {
       expect(find.text('3. Nursery Information'), findsOneWidget);
       expect(find.text('4. Health & Additional Notes'), findsOneWidget);
       expect(find.text('Complete Registration'), findsOneWidget);
+    });
+
+    testWidgets('StaffManagementScreen renders header, overview cards, and opens staff registration form', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 932));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(
+            body: StaffManagementScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Screen Header
+      expect(find.text('Teachers & Staff'), findsOneWidget);
+      expect(find.text('Meet the people who make learning special! Manage nursery educators, classroom allocations, and staff records.'), findsOneWidget);
+      expect(find.text('Add Staff'), findsWidgets);
+
+      // Overview Cards
+      expect(find.text('Total Staff'), findsOneWidget);
+      expect(find.text('Active Teachers'), findsOneWidget);
+      expect(find.text('Other Staff'), findsOneWidget);
+      expect(find.text('Unassigned Teachers'), findsOneWidget);
+
+      // Floating Action Button
+      expect(find.byKey(const Key('add_staff_fab')), findsOneWidget);
+
+      // Tap Add Staff FAB to open form
+      await tester.tap(find.byKey(const Key('add_staff_fab')));
+      await tester.pumpAndSettle();
+
+      // Modal sections
+      expect(find.text('Add Staff Member'), findsOneWidget);
+      expect(find.text('1. Personal Information'), findsOneWidget);
+      expect(find.text('2. Employment Information'), findsOneWidget);
+      expect(find.text('3. Classroom Assignment'), findsOneWidget);
+      expect(find.text('4. Qualifications & Notes'), findsOneWidget);
+      expect(find.text('Complete Staff Registration'), findsOneWidget);
     });
   });
 }

@@ -592,16 +592,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '${repo.totalEnrolledInClassrooms} Seats Occupied',
-                      style: AdminTextStyles.caption(fontSize: 11.5),
+                    Flexible(
+                      child: Text(
+                        '${repo.totalEnrolledInClassrooms} Seats Occupied',
+                        style: AdminTextStyles.caption(fontSize: 11.5),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    Text(
-                      '${repo.availableClassroomPlaces} Places Available',
-                      style: AdminTextStyles.caption(
-                        fontSize: 11.5,
-                        color: AppColors.mintGreenDark,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '${repo.availableClassroomPlaces} Places Available',
+                        style: AdminTextStyles.caption(
+                          fontSize: 11.5,
+                          color: AppColors.mintGreenDark,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],

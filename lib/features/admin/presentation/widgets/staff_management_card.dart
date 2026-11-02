@@ -8,6 +8,7 @@ class StaffManagementCard extends StatelessWidget {
   final AdminStaffModel staff;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
+  final VoidCallback? onManageAssignment;
   final VoidCallback? onDelete;
   final VoidCallback? onToggleStatus;
 
@@ -16,6 +17,7 @@ class StaffManagementCard extends StatelessWidget {
     required this.staff,
     this.onTap,
     this.onEdit,
+    this.onManageAssignment,
     this.onDelete,
     this.onToggleStatus,
   });
@@ -114,7 +116,10 @@ class StaffManagementCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
-                          Row(
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            runSpacing: 2,
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
@@ -130,7 +135,6 @@ class StaffManagementCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
                               Text(
                                 '${staff.yearsOfExperience} yrs exp',
                                 style: AdminTextStyles.caption(fontSize: 12),
@@ -148,6 +152,7 @@ class StaffManagementCard extends StatelessWidget {
                       onSelected: (val) {
                         if (val == 'view') onTap?.call();
                         if (val == 'edit') onEdit?.call();
+                        if (val == 'assignment') onManageAssignment?.call();
                         if (val == 'toggle') onToggleStatus?.call();
                         if (val == 'delete') onDelete?.call();
                       },
@@ -158,7 +163,7 @@ class StaffManagementCard extends StatelessWidget {
                             children: [
                               Icon(Icons.visibility_outlined, size: 18, color: AppColors.skyBlueDark),
                               SizedBox(width: 8),
-                              Text('View Profile'),
+                              Text('View Details'),
                             ],
                           ),
                         ),
@@ -169,6 +174,16 @@ class StaffManagementCard extends StatelessWidget {
                               Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryText),
                               SizedBox(width: 8),
                               Text('Edit Details'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'assignment',
+                          child: Row(
+                            children: [
+                              Icon(Icons.meeting_room_outlined, size: 18, color: AppColors.mintGreenDark),
+                              SizedBox(width: 8),
+                              Text('Manage Assignment'),
                             ],
                           ),
                         ),
@@ -196,7 +211,7 @@ class StaffManagementCard extends StatelessWidget {
                             children: [
                               Icon(Icons.delete_outline, size: 18, color: AppColors.error),
                               SizedBox(width: 8),
-                              Text('Remove Staff', style: TextStyle(color: AppColors.error)),
+                              Text('Deactivate / Remove', style: TextStyle(color: AppColors.error)),
                             ],
                           ),
                         ),
@@ -219,10 +234,12 @@ class StaffManagementCard extends StatelessWidget {
                             child: Text(
                               staff.assignedClassroomNames.isNotEmpty
                                   ? staff.assignedClassroomNames.join(', ')
-                                  : 'No direct classroom assignment',
+                                  : 'Floating / Unassigned',
                               style: AdminTextStyles.bodyMedium(
                                 fontSize: 12.5,
-                                color: AppColors.primaryText,
+                                color: staff.assignedClassroomNames.isNotEmpty
+                                    ? AppColors.primaryText
+                                    : AppColors.textMuted,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -234,7 +251,7 @@ class StaffManagementCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Row(
                       children: [
-                        const Icon(Icons.call_outlined, size: 14, color: AppColors.textSecondary),
+                        const Icon(Icons.call_outlined, size: 13, color: AppColors.textSecondary),
                         const SizedBox(width: 4),
                         Text(
                           staff.phone,
@@ -244,6 +261,26 @@ class StaffManagementCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (staff.email.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.email_outlined, size: 13, color: AppColors.textMuted),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          staff.email,
+                          style: AdminTextStyles.caption(
+                            fontSize: 11.5,
+                            color: AppColors.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

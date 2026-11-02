@@ -650,11 +650,73 @@ class AdminRepository extends ChangeNotifier {
     return null;
   }
 
+  /// Assign or reassign classrooms to a staff member
+  String? assignStaffClassrooms(
+    String staffId,
+    List<String> classroomIds, {
+    String? primaryClassroomId,
+  }) {
+    final index = _staff.indexWhere((s) => s.id == staffId);
+    if (index == -1) return 'Staff member not found.';
+
+    final stf = _staff[index];
+    final uniqueIds = <String>[];
+    if (primaryClassroomId != null &&
+        primaryClassroomId.isNotEmpty &&
+        classroomIds.contains(primaryClassroomId)) {
+      uniqueIds.add(primaryClassroomId);
+    }
+    for (final cid in classroomIds) {
+      if (!uniqueIds.contains(cid)) uniqueIds.add(cid);
+    }
+
+    final classNames = uniqueIds
+        .map((cid) => getClassroomById(cid)?.name)
+        .whereType<String>()
+        .toList();
+
+    _staff[index] = stf.copyWith(
+      assignedClassroomIds: uniqueIds,
+      assignedClassroomNames: classNames,
+    );
+
+    // Update classroom relations
+    for (int i = 0; i < _classrooms.length; i++) {
+      final c = _classrooms[i];
+      if (uniqueIds.contains(c.id)) {
+        if (stf.jobRole == StaffJobRole.leadTeacher &&
+            (c.id == primaryClassroomId || c.leadTeacherId.isEmpty)) {
+          _classrooms[i] = c.copyWith(
+            leadTeacherId: stf.id,
+            leadTeacherName: '${stf.title} ${stf.fullName}',
+          );
+        } else if (stf.jobRole.isAssistantRole) {
+          _classrooms[i] = c.copyWith(
+            assistantTeacherName: '${stf.title} ${stf.fullName}',
+          );
+        }
+      } else {
+        if (c.leadTeacherId == stf.id) {
+          _classrooms[i] = c.copyWith(
+            leadTeacherId: '',
+            leadTeacherName: 'Unassigned',
+          );
+        }
+      }
+    }
+
+    _logAction('Updated Classroom Assignments', 'Staff', stf.fullName);
+    notifyListeners();
+    return null;
+  }
+
   List<AdminStaffModel> getFilteredStaff({
     String query = '',
     StaffJobRole? role,
     StaffEmploymentStatus? status,
+    String? categoryFilter,
     String? classroomId,
+    String sortBy = 'Name (A-Z)',
   }) {
     List<AdminStaffModel> result = List.from(_staff);
 
@@ -664,7 +726,8 @@ class AdminRepository extends ChangeNotifier {
         return s.fullName.toLowerCase().contains(q) ||
             s.staffDisplayId.toLowerCase().contains(q) ||
             s.email.toLowerCase().contains(q) ||
-            s.phone.toLowerCase().contains(q);
+            s.phone.toLowerCase().contains(q) ||
+            s.jobRole.label.toLowerCase().contains(q);
       }).toList();
     }
 
@@ -676,11 +739,50 @@ class AdminRepository extends ChangeNotifier {
       result = result.where((s) => s.employmentStatus == status).toList();
     }
 
-    if (classroomId != null && classroomId.isNotEmpty && classroomId != 'all') {
-      result = result.where((s) => s.assignedClassroomIds.contains(classroomId)).toList();
+    if (categoryFilter != null) {
+      switch (categoryFilter) {
+        case 'teachers':
+          result = result.where((s) => s.jobRole.isTeacherRole).toList();
+          break;
+        case 'assistants':
+          result = result.where((s) => s.jobRole.isAssistantRole).toList();
+          break;
+        case 'other':
+          result = result.where((s) => !s.jobRole.isTeacherRole).toList();
+          break;
+        case 'active':
+          result = result
+              .where((s) => s.employmentStatus == StaffEmploymentStatus.active)
+              .toList();
+          break;
+        case 'inactive':
+          result = result
+              .where((s) => s.employmentStatus != StaffEmploymentStatus.active)
+              .toList();
+          break;
+        default:
+          break;
+      }
     }
 
-    result.sort((a, b) => a.fullName.compareTo(b.fullName));
+    if (classroomId != null && classroomId.isNotEmpty && classroomId != 'all') {
+      if (classroomId == 'unassigned') {
+        result = result.where((s) => s.assignedClassroomIds.isEmpty).toList();
+      } else {
+        result = result.where((s) => s.assignedClassroomIds.contains(classroomId)).toList();
+      }
+    }
+
+    if (sortBy == 'Name (A-Z)') {
+      result.sort((a, b) => a.fullName.compareTo(b.fullName));
+    } else if (sortBy == 'Name (Z-A)') {
+      result.sort((a, b) => b.fullName.compareTo(a.fullName));
+    } else if (sortBy == 'Role') {
+      result.sort((a, b) => a.jobRole.label.compareTo(b.jobRole.label));
+    } else if (sortBy == 'Experience') {
+      result.sort((a, b) => b.yearsOfExperience.compareTo(a.yearsOfExperience));
+    }
+
     return result;
   }
 
@@ -925,6 +1027,15 @@ class AdminRepository extends ChangeNotifier {
   int get totalStaffCount => _staff.length;
   int get activeStaffCount =>
       _staff.where((s) => s.employmentStatus == StaffEmploymentStatus.active).length;
+  int get activeTeachersCount => _staff.where((s) =>
+      s.jobRole.isTeacherRole &&
+      s.employmentStatus == StaffEmploymentStatus.active).length;
+  int get otherStaffCount =>
+      _staff.where((s) => !s.jobRole.isTeacherRole).length;
+  int get unassignedTeachersCount => _staff.where((s) =>
+      s.jobRole.isTeacherRole &&
+      s.assignedClassroomIds.isEmpty &&
+      s.employmentStatus == StaffEmploymentStatus.active).length;
   int get leadTeachersCount =>
       _staff.where((s) => s.jobRole == StaffJobRole.leadTeacher).length;
 
