@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../data/models/child_observation_model.dart';
-import '../models/development_models.dart';
+import '../../data/models/development_models.dart';
 
 /// Recent parent-visible or educator-appropriate observations list
 /// with formatted dates, qualitative badges, and "View All" CTA.
@@ -39,7 +39,7 @@ class RecentObservationsSection extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Recent Observations',
-                  style: AppTextStyles.h3(
+                  style: AppTextStyles.sectionHeading(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),

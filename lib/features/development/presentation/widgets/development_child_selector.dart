@@ -80,7 +80,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                     children: [
                       Text(
                         'Select Child Profile',
-                        style: AppTextStyles.h3(
+                        style: AppTextStyles.sectionHeading(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),

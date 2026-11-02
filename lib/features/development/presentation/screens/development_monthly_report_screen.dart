@@ -36,7 +36,7 @@ class _DevelopmentMonthlyReportScreenState
       appBar: AppBar(
         title: Text(
           'Monthly Progress Report',
-          style: AppTextStyles.h3(fontSize: 18, color: AppColors.primaryText),
+          style: AppTextStyles.sectionHeading(fontSize: 18, color: AppColors.primaryText),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -120,7 +120,7 @@ class _DevelopmentMonthlyReportScreenState
             ),
             child: Row(
               children: [
-                ChildAvatar(avatarUrl: child.avatarEmoji, radius: 26),
+                ChildAvatar(emoji: child.avatarEmoji, radius: 26),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -128,7 +128,7 @@ class _DevelopmentMonthlyReportScreenState
                     children: [
                       Text(
                         child.name,
-                        style: AppTextStyles.h3(fontSize: 17, fontWeight: FontWeight.w800),
+                        style: AppTextStyles.sectionHeading(fontSize: 17, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -319,7 +319,7 @@ class _DevelopmentMonthlyReportScreenState
           children: [
             Text(
               value,
-              style: AppTextStyles.h3(
+              style: AppTextStyles.sectionHeading(
                 fontSize: 16,
                 color: textColor,
                 fontWeight: FontWeight.w800,

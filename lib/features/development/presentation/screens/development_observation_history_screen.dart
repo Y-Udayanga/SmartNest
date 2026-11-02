@@ -63,7 +63,7 @@ class _DevelopmentObservationHistoryScreenState
       appBar: AppBar(
         title: Text(
           'Observation History',
-          style: AppTextStyles.h3(
+          style: AppTextStyles.sectionHeading(
             fontSize: 18,
             color: AppColors.primaryText,
           ),

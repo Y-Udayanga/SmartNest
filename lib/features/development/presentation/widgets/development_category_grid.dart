@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../data/models/child_observation_model.dart';
-import '../models/development_models.dart';
+import '../../data/models/development_models.dart';
 
 /// Eight interactive development category cards with pastel accents,
 /// qualitative indicators, observation counts, and detail navigation.
@@ -34,7 +34,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Development Categories',
-                  style: AppTextStyles.h3(
+                  style: AppTextStyles.sectionHeading(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),

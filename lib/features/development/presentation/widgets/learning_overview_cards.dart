@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../models/development_models.dart';
+import '../../data/models/development_models.dart';
 
 /// Summary overview cards for observed learning experiences,
 /// activities recorded, milestones, and categories explored.
@@ -42,7 +42,7 @@ class LearningOverviewCards extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Learning Overview',
-                  style: AppTextStyles.h3(
+                  style: AppTextStyles.sectionHeading(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -204,7 +204,7 @@ class LearningOverviewCards extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               value,
-              style: AppTextStyles.h2(
+              style: AppTextStyles.screenTitle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primaryText,

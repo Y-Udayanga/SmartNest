@@ -61,7 +61,7 @@ class _DevelopmentCategoryDetailScreenState
       appBar: AppBar(
         title: Text(
           _selectedCategory.displayName,
-          style: AppTextStyles.h3(
+          style: AppTextStyles.sectionHeading(
             fontSize: 18,
             color: AppColors.primaryText,
           ),
@@ -177,7 +177,7 @@ class _DevelopmentCategoryDetailScreenState
                               children: [
                                 Text(
                                   _selectedCategory.displayName,
-                                  style: AppTextStyles.h3(
+                                  style: AppTextStyles.sectionHeading(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -234,7 +234,7 @@ class _DevelopmentCategoryDetailScreenState
                   children: [
                     Text(
                       'Recorded Observations (${observations.length})',
-                      style: AppTextStyles.h3(
+                      style: AppTextStyles.sectionHeading(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),

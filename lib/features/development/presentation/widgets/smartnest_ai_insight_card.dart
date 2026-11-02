@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
-import '../models/development_models.dart';
+import '../../data/models/development_models.dart';
 
 /// SmartNest AI-inspired learning insight card with demo suggestion banner,
 /// observation context, and home follow-up activity.
@@ -215,7 +215,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               insight.recommendedActivityTitle,
-              style: AppTextStyles.h3(fontSize: 18),
+              style: AppTextStyles.sectionHeading(fontSize: 18),
             ),
             const SizedBox(height: 8),
             Text(

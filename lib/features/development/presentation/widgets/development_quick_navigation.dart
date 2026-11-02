@@ -87,7 +87,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               'Quick Navigation',
-              style: AppTextStyles.h3(
+              style: AppTextStyles.sectionHeading(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),

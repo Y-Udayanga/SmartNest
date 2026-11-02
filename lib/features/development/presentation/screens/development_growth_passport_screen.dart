@@ -46,7 +46,7 @@ class _DevelopmentGrowthPassportScreenState
       appBar: AppBar(
         title: Text(
           'Growth Passport',
-          style: AppTextStyles.h3(fontSize: 18, color: AppColors.primaryText),
+          style: AppTextStyles.sectionHeading(fontSize: 18, color: AppColors.primaryText),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -95,7 +95,7 @@ class _DevelopmentGrowthPassportScreenState
                           style: AppTextStyles.caption(
                             color: const Color(0xFFFFD59E),
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2,
+                            
                           ),
                         ),
                       ],
@@ -126,7 +126,7 @@ class _DevelopmentGrowthPassportScreenState
                         shape: BoxShape.circle,
                         border: Border.all(color: const Color(0xFFFFD59E), width: 1.5),
                       ),
-                      child: ChildAvatar(avatarUrl: child.avatarEmoji, radius: 26),
+                      child: ChildAvatar(emoji: child.avatarEmoji, radius: 26),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -135,7 +135,7 @@ class _DevelopmentGrowthPassportScreenState
                         children: [
                           Text(
                             child.name,
-                            style: AppTextStyles.h2(
+                            style: AppTextStyles.screenTitle(
                               fontSize: 18,
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
@@ -171,7 +171,7 @@ class _DevelopmentGrowthPassportScreenState
             children: [
               Text(
                 'Commemorative Stamps (${entries.length})',
-                style: AppTextStyles.h3(fontSize: 16, fontWeight: FontWeight.w800),
+                style: AppTextStyles.sectionHeading(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               Text(
                 'Keepsake Milestones',
@@ -323,7 +323,7 @@ class _DevelopmentGrowthPassportScreenState
               'Educator Reflection: ${entry.reflectionNote}',
               style: AppTextStyles.caption(
                 color: AppColors.textSecondary,
-                fontStyle: FontStyle.italic,
+                
               ),
             ),
             const SizedBox(height: 6),

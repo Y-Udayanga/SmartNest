@@ -113,7 +113,7 @@ class DevelopmentHeader extends StatelessWidget {
                             children: [
                               Text(
                                 'My Learning Journey',
-                                style: AppTextStyles.h2(
+                                style: AppTextStyles.screenTitle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.primaryText,
@@ -214,7 +214,7 @@ class DevelopmentHeader extends StatelessWidget {
                                   ),
                                 ),
                                 child: ChildAvatar(
-                                  avatarUrl: child.avatarEmoji,
+                                  emoji: child.avatarEmoji,
                                   radius: 28,
                                 ),
                               ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../models/development_models.dart';
+import '../../data/models/development_models.dart';
 
 /// Growth Passport Preview Card displaying memorable milestone entries,
 /// keepsake stamps, and direct navigation to the full Growth Passport screen.
@@ -34,7 +34,7 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Growth Passport',
-                  style: AppTextStyles.h3(
+                  style: AppTextStyles.sectionHeading(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -214,7 +214,7 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                               style: AppTextStyles.body(
                                 fontSize: 13,
                                 color: AppColors.primaryText,
-                                fontStyle: FontStyle.italic,
+                                
                               ),
                             ),
                           ],

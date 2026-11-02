@@ -953,6 +953,58 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        InkWell(
+          key: const Key('btn_open_learning_journey'),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ChildDevelopmentDashboardScreen(showAppBarBackButton: true),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFEAF5FF), Color(0xFFF3EBFF)],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.primarySkyBlue.withValues(alpha: 0.7)),
+            ),
+            child: Row(
+              children: [
+                const Text('🌟', style: TextStyle(fontSize: 20)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Open Child Development Dashboard',
+                        style: AppTextStyles.cardTitle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.skyBlueDark,
+                        ),
+                      ),
+                      Text(
+                        'View 8 categories, Growth Passport, milestones & highlights',
+                        style: AppTextStyles.caption(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.skyBlueDark),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -2140,6 +2192,20 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 context,
                 MaterialPageRoute(
                   builder: (_) => const ParentFeesPaymentScreen(showAppBarBackButton: true),
+                ),
+              ),
+            ),
+            _buildNavHubTile(
+              context: context,
+              title: 'Learning Journey',
+              subtitle: 'Categories & Passport',
+              icon: Icons.auto_stories_rounded,
+              color: AppColors.skyBlueDark,
+              bgColor: AppColors.skyBlueLight,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ChildDevelopmentDashboardScreen(showAppBarBackButton: true),
                 ),
               ),
             ),

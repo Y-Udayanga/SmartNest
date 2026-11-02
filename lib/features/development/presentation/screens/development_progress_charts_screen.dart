@@ -49,7 +49,7 @@ class _DevelopmentProgressChartsScreenState
       appBar: AppBar(
         title: Text(
           'Learning Journey Charts',
-          style: AppTextStyles.h3(fontSize: 18, color: AppColors.primaryText),
+          style: AppTextStyles.sectionHeading(fontSize: 18, color: AppColors.primaryText),
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -144,7 +144,7 @@ class _DevelopmentProgressChartsScreenState
             children: [
               Text(
                 'Domain Exploration Balance',
-                style: AppTextStyles.h3(fontSize: 16, fontWeight: FontWeight.w800),
+                style: AppTextStyles.sectionHeading(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const Icon(Icons.bar_chart_rounded, color: AppColors.skyBlueDark, size: 20),
             ],
@@ -247,7 +247,7 @@ class _DevelopmentProgressChartsScreenState
             children: [
               Text(
                 'Engagement Dynamics',
-                style: AppTextStyles.h3(fontSize: 16, fontWeight: FontWeight.w800),
+                style: AppTextStyles.sectionHeading(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const Icon(Icons.donut_large_rounded, color: AppColors.mintGreenDark, size: 20),
             ],

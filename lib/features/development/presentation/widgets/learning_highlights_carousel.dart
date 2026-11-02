@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../models/development_models.dart';
+import '../../data/models/development_models.dart';
 
 /// Friendly highlights carousel showing creative work, participation,
 /// new activities, and teacher-recorded milestones.
@@ -56,7 +56,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                 const SizedBox(width: 8),
                 Text(
                   'Learning Highlights',
-                  style: AppTextStyles.h3(
+                  style: AppTextStyles.sectionHeading(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
@@ -209,7 +209,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                       item.teacherComment!,
                       style: AppTextStyles.caption(
                         color: AppColors.textSecondary,
-                        fontStyle: FontStyle.italic,
+                        
                         fontSize: 11,
                       ),
                       maxLines: 1,
