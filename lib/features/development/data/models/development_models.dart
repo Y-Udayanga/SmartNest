@@ -55,6 +55,28 @@ enum DevelopmentCategoryType {
     }
   }
 
+  /// Parent-friendly explanation avoiding diagnostic or clinical phrasing.
+  String get parentFriendlyDescription {
+    switch (this) {
+      case DevelopmentCategoryType.communicationAndLanguage:
+        return 'Exploring words, listening, storytelling, and expressing ideas through daily activities and conversations.';
+      case DevelopmentCategoryType.socialInteraction:
+        return 'Building friendships, sharing materials, collaborating in group play, and taking turns with peers.';
+      case DevelopmentCategoryType.emotionalExpression:
+        return 'Recognizing feelings, expressing emotions positively, and building empathy and self-regulation.';
+      case DevelopmentCategoryType.physicalAndMotor:
+        return 'Developing balance, coordination, spatial body awareness, and fine-motor precision with hands and tools.';
+      case DevelopmentCategoryType.cognitiveExploration:
+        return 'Curiosity, problem-solving, exploring patterns, and discovering how things work through hands-on play.';
+      case DevelopmentCategoryType.creativityAndImagination:
+        return 'Expressing ideas through art, sensory play, imaginative pretend games, rhythm, and inventive building.';
+      case DevelopmentCategoryType.independence:
+        return 'Practicing self-help habits, making choices, caring for belongings, and building everyday autonomy.';
+      case DevelopmentCategoryType.earlyLiteracyAndNumeracy:
+        return 'Noticing print, sounds, rhymes, counting, sorting shapes, and exploring numbers in everyday life.';
+    }
+  }
+
   String get emoji {
     switch (this) {
       case DevelopmentCategoryType.communicationAndLanguage:
@@ -311,4 +333,107 @@ class DevelopmentSummaryStats {
     required this.categoriesExplored,
   });
 }
+
+/// Date filter options for development observations.
+enum DateFilterOption {
+  thisWeek,
+  thisMonth,
+  previousMonth,
+  allRecords;
+
+  String get label {
+    switch (this) {
+      case DateFilterOption.thisWeek:
+        return 'This Week';
+      case DateFilterOption.thisMonth:
+        return 'This Month';
+      case DateFilterOption.previousMonth:
+        return 'Previous Month';
+      case DateFilterOption.allRecords:
+        return 'All Records';
+    }
+  }
+
+  bool matches(DateTime date, DateTime now) {
+    switch (this) {
+      case DateFilterOption.thisWeek:
+        final sevenDaysAgo = now.subtract(const Duration(days: 7));
+        return date.isAfter(sevenDaysAgo) && !date.isAfter(now);
+      case DateFilterOption.thisMonth:
+        return date.year == now.year && date.month == now.month;
+      case DateFilterOption.previousMonth:
+        final prevMonth = now.month == 1 ? 12 : now.month - 1;
+        final prevYear = now.month == 1 ? now.year - 1 : now.year;
+        return date.year == prevYear && date.month == prevMonth;
+      case DateFilterOption.allRecords:
+        return true;
+    }
+  }
+}
+
+/// Classroom activity example relevant to an early learning category.
+class CategoryActivityExample {
+  final String id;
+  final String title;
+  final String emoji;
+  final String duration;
+  final String description;
+  final List<String> materials;
+  final List<String> learningFocus;
+  final DevelopmentCategoryType category;
+  final String teacherNote;
+
+  const CategoryActivityExample({
+    required this.id,
+    required this.title,
+    required this.emoji,
+    required this.duration,
+    required this.description,
+    required this.materials,
+    required this.learningFocus,
+    required this.category,
+    required this.teacherNote,
+  });
+}
+
+/// Home learning idea connected to a development category.
+class CategoryHomeSuggestion {
+  final String id;
+  final String title;
+  final String emoji;
+  final String duration;
+  final String materials;
+  final String instructions;
+  final DevelopmentCategoryType category;
+  final String ageRange;
+
+  const CategoryHomeSuggestion({
+    required this.id,
+    required this.title,
+    required this.emoji,
+    required this.duration,
+    required this.materials,
+    required this.instructions,
+    required this.category,
+    this.ageRange = 'Ages 3–5',
+  });
+}
+
+/// Teacher observation summary and feedback for a category.
+class CategoryTeacherFeedback {
+  final String teacherName;
+  final String teacherAvatar;
+  final String parentVisibleSummary;
+  final String educatorReflection;
+  final DateTime date;
+
+  const CategoryTeacherFeedback({
+    required this.teacherName,
+    required this.teacherAvatar,
+    required this.parentVisibleSummary,
+    required this.educatorReflection,
+    required this.date,
+  });
+}
+
 
