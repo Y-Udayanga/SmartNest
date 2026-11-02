@@ -311,3 +311,4 @@ class DevelopmentSummaryStats {
     required this.categoriesExplored,
   });
 }
+

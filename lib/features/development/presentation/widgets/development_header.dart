@@ -290,68 +290,39 @@ class DevelopmentHeader extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.meeting_room_outlined,
-                                      size: 13,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      child.className,
-                                      style: AppTextStyles.caption(
-                                        color: AppColors.textSecondary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    const Text('•', style: TextStyle(color: AppColors.textMuted)),
-                                    const SizedBox(width: 8),
-                                    const Icon(
-                                      Icons.person_outline_rounded,
-                                      size: 13,
-                                      color: AppColors.textMuted,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        child.teacherName,
-                                        style: AppTextStyles.caption(
-                                          color: AppColors.textSecondary,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Switch Child CTA
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.skyBlueLight,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(
-                              Icons.swap_horiz_rounded,
-                              color: AppColors.skyBlueDark,
-                              size: 18,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+                                   children: [
+                                     const Icon(
+                                       Icons.meeting_room_outlined,
+                                       size: 12,
+                                       color: AppColors.textMuted,
+                                     ),
+                                     const SizedBox(width: 3),
+                                     Flexible(
+                                       child: Text(
+                                         child.className,
+                                         style: AppTextStyles.caption(
+                                           color: AppColors.textSecondary,
+                                           fontWeight: FontWeight.w600,
+                                           fontSize: 11,
+                                         ),
+                                         overflow: TextOverflow.ellipsis,
+                                       ),
+                                     ),
+                                     const SizedBox(width: 6),
+                                     const Text('•', style: TextStyle(color: AppColors.textMuted, fontSize: 10)),
+                                     const SizedBox(width: 6),
+                                     Flexible(
+                                       child: Text(
+                                         child.teacherName,
+                                         style: AppTextStyles.caption(
+                                           color: AppColors.textSecondary,
+                                           fontSize: 11,
+                                         ),
+                                         overflow: TextOverflow.ellipsis,
+                                       ),
+                                     ),
+                                   ],
+                                 )
   }
 
   Widget _buildPlayfulDecor(String symbol, double size, double rotation) {

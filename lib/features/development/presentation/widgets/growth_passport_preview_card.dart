@@ -228,23 +228,29 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.verified_outlined,
-                            size: 13,
-                            color: AppColors.mintGreenDark,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Recorded by ${latestEntry!.teacherName}',
-                            style: AppTextStyles.caption(
-                              color: AppColors.textSecondary,
-                              fontSize: 11,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.verified_outlined,
+                              size: 13,
+                              color: AppColors.mintGreenDark,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                'Recorded by ${latestEntry!.teacherName}',
+                                style: AppTextStyles.caption(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 6),
                       Text(
                         'Open Passport →',
                         style: AppTextStyles.caption(
@@ -254,12 +260,6 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                         ),
                       ),
                     ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
+                  )
   }
 }

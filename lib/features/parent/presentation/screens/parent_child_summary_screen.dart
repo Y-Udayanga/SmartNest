@@ -19,6 +19,7 @@ import 'parent_home_activity_suggestions_screen.dart';
 import 'parent_events_calendar_screen.dart';
 import 'parent_fees_payment_screen.dart';
 import '../../../development/presentation/screens/child_development_dashboard_screen.dart';
+import '../../development/presentation/screens/child_development_dashboard_screen.dart';
 
 /// Parent Child Summary Screen ("My Child's Journey")
 ///
