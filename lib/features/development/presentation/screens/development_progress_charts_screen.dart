@@ -1,3 +1,4 @@
+import '../../../../data/models/child_observation_model.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -220,9 +221,9 @@ class _DevelopmentProgressChartsScreenState
   }
 
   Widget _buildIndicatorBreakdownCard(List observations) {
-    final confidentCount = observations.where((o) => o.indicator.name == 'showingConfidence').length;
-    final practicingCount = observations.where((o) => o.indicator.name == 'practicing').length;
-    final exploringCount = observations.where((o) => o.indicator.name == 'exploring').length;
+    final confidentCount = observations.where((o) => o.indicator == LearningObservationIndicator.showingConfidence).length;
+    final practicingCount = observations.where((o) => o.indicator == LearningObservationIndicator.practicing).length;
+    final exploringCount = observations.where((o) => o.indicator == LearningObservationIndicator.exploring).length;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -284,8 +285,10 @@ class _DevelopmentProgressChartsScreenState
           const SizedBox(height: 14),
 
           // Legend
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+          Wrap(
+            alignment: WrapAlignment.spaceAround,
+            spacing: 12,
+            runSpacing: 8,
             children: [
               _buildLegendItem('⭐ Confident', '$confidentCount', AppColors.mintGreenDark),
               _buildLegendItem('🔄 Practicing', '$practicingCount', AppColors.lavenderDark),

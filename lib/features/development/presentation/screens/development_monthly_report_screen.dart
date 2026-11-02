@@ -166,16 +166,32 @@ class _DevelopmentMonthlyReportScreenState
                   style: AppTextStyles.cardTitle(fontSize: 15, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    _buildStatPill('Observations', '${stats.observationsThisMonth}', AppColors.skyBlueLight, AppColors.skyBlueDark),
-                    const SizedBox(width: 8),
-                    _buildStatPill('Activities', '${stats.learningActivitiesRecorded}', AppColors.peachLight, AppColors.peachDark),
-                    const SizedBox(width: 8),
-                    _buildStatPill('Milestones', '${stats.recentMilestones}', AppColors.mintGreenLight, AppColors.mintGreenDark),
-                    const SizedBox(width: 8),
-                    _buildStatPill('Domains', '${stats.categoriesExplored}/8', AppColors.lavenderLight, AppColors.lavenderDark),
-                  ],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final itemWidth = (constraints.maxWidth - 8) / 2;
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        SizedBox(
+                          width: itemWidth,
+                          child: _buildStatPill('Observations', '${stats.observationsThisMonth}', AppColors.skyBlueLight, AppColors.skyBlueDark),
+                        ),
+                        SizedBox(
+                          width: itemWidth,
+                          child: _buildStatPill('Activities', '${stats.learningActivitiesRecorded}', AppColors.peachLight, AppColors.peachDark),
+                        ),
+                        SizedBox(
+                          width: itemWidth,
+                          child: _buildStatPill('Milestones', '${stats.recentMilestones}', AppColors.mintGreenLight, AppColors.mintGreenDark),
+                        ),
+                        SizedBox(
+                          width: itemWidth,
+                          child: _buildStatPill('Domains', '${stats.categoriesExplored}/8', AppColors.lavenderLight, AppColors.lavenderDark),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -308,34 +324,32 @@ class _DevelopmentMonthlyReportScreenState
   }
 
   Widget _buildStatPill(String label, String value, Color bgColor, Color textColor) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: AppTextStyles.sectionHeading(
-                fontSize: 16,
-                color: textColor,
-                fontWeight: FontWeight.w800,
-              ),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: AppTextStyles.sectionHeading(
+              fontSize: 16,
+              color: textColor,
+              fontWeight: FontWeight.w800,
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: AppTextStyles.caption(
-                color: textColor,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: AppTextStyles.caption(
+              color: textColor,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

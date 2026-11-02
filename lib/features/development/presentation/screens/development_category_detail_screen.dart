@@ -286,12 +286,15 @@ class _DevelopmentCategoryDetailScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                obs.title,
-                style: AppTextStyles.cardTitle(fontSize: 15, fontWeight: FontWeight.w700),
+              Expanded(
+                child: Text(
+                  obs.title,
+                  style: AppTextStyles.cardTitle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(

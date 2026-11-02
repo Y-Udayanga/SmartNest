@@ -82,7 +82,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
       borderRadius: BorderRadius.circular(22),
       child: Container(
         width: width,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
@@ -164,7 +164,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
 
             // Qualitative Indicator Pill
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
                 color: indicator.backgroundColor,
                 borderRadius: BorderRadius.circular(10),
@@ -197,18 +197,21 @@ class DevelopmentCategoryGrid extends StatelessWidget {
             // Navigation action hint
             Row(
               children: [
-                Text(
-                  'Explore Area',
-                  style: AppTextStyles.caption(
-                    color: cat.accentColor,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
+                Flexible(
+                  child: Text(
+                    'Explore Area',
+                    style: AppTextStyles.caption(
+                      color: cat.accentColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10.5,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 3),
                 Icon(
                   Icons.arrow_forward_rounded,
-                  size: 12,
+                  size: 11,
                   color: cat.accentColor,
                 ),
               ],

@@ -74,11 +74,12 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Select Child Profile',
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Select Child Profile',
                         style: AppTextStyles.sectionHeading(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -89,8 +90,10 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                         'View learning progress & milestones',
                         style: AppTextStyles.caption(color: AppColors.textSecondary),
                       ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
@@ -163,12 +166,15 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    Text(
-                                      child.name,
+                                    Flexible(
+                                      child: Text(
+                                        child.name,
+                                        overflow: TextOverflow.ellipsis,
                                       style: AppTextStyles.cardTitle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w700,
                                       ),
+                                    ),
                                     ),
                                     const SizedBox(width: 6),
                                     Text(

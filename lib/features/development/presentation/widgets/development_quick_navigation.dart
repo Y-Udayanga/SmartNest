@@ -98,7 +98,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
 
         // Horizontal scrolling chips / cards for quick navigation
         SizedBox(
-          height: 94,
+          height: 104,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -112,7 +112,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
                 child: Container(
                   width: 110,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(18),
@@ -145,7 +145,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
                         style: AppTextStyles.caption(
                           color: AppColors.primaryText,
                           fontWeight: FontWeight.w700,
-                          fontSize: 11,
+                          fontSize: 10.5,
                         ),
                         textAlign: TextAlign.center,
                         maxLines: 2,

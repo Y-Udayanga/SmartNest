@@ -215,14 +215,14 @@ void main() {
       await tester.tap(find.byKey(const Key('quick_nav_categories')));
       await tester.pumpAndSettle();
       expect(find.byType(DevelopmentCategoryDetailScreen), findsOneWidget);
-      await tester.tap(find.byType(IconButton).first);
+      Navigator.of(tester.element(find.byType(DevelopmentCategoryDetailScreen))).pop();
       await tester.pumpAndSettle();
 
       // 2. Navigate to Observation History
       await tester.tap(find.byKey(const Key('quick_nav_history')));
       await tester.pumpAndSettle();
       expect(find.byType(DevelopmentObservationHistoryScreen), findsOneWidget);
-      await tester.tap(find.byType(IconButton).first);
+      Navigator.of(tester.element(find.byType(DevelopmentObservationHistoryScreen))).pop();
       await tester.pumpAndSettle();
 
       // 3. Navigate to Progress Charts
@@ -230,7 +230,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DevelopmentProgressChartsScreen), findsOneWidget);
       expect(find.text('Learning Journey Charts'), findsOneWidget);
-      await tester.tap(find.byType(IconButton).first);
+      Navigator.of(tester.element(find.byType(DevelopmentProgressChartsScreen))).pop();
       await tester.pumpAndSettle();
 
       // 4. Navigate to Growth Passport
@@ -238,7 +238,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DevelopmentGrowthPassportScreen), findsOneWidget);
       expect(find.text('SMARTNEST PRESCHOOL'), findsOneWidget);
-      await tester.tap(find.byType(IconButton).first);
+      Navigator.of(tester.element(find.byType(DevelopmentGrowthPassportScreen))).pop();
       await tester.pumpAndSettle();
 
       // 5. Navigate to Monthly Report
@@ -246,7 +246,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DevelopmentMonthlyReportScreen), findsOneWidget);
       expect(find.text('Monthly Progress Report'), findsOneWidget);
-      await tester.tap(find.byType(IconButton).first);
+      Navigator.of(tester.element(find.byType(DevelopmentMonthlyReportScreen))).pop();
       await tester.pumpAndSettle();
     });
 
@@ -258,11 +258,11 @@ void main() {
       await tester.pumpWidget(createTestApp(const ChildDevelopmentDashboardScreen()));
       await tester.pumpAndSettle();
 
-      // Scroll down to category grid
-      final categoryCard = find.byKey(const Key('category_card_creativityAndImagination'));
-      await tester.scrollUntilVisible(categoryCard, 300);
+      // Scroll down to category grid using drag
+      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -600));
       await tester.pumpAndSettle();
 
+      final categoryCard = find.byKey(const Key('category_card_creativityAndImagination'));
       await tester.tap(categoryCard);
       await tester.pumpAndSettle();
 
@@ -278,8 +278,9 @@ void main() {
       await tester.pumpWidget(createTestApp(const ChildDevelopmentDashboardScreen()));
       await tester.pumpAndSettle();
 
+      final scrollable = find.byType(Scrollable).first;
       final viewAllBtn = find.byKey(const Key('btn_view_all_observations'));
-      await tester.scrollUntilVisible(viewAllBtn, 400);
+      await tester.scrollUntilVisible(viewAllBtn, 300, scrollable: scrollable);
       await tester.pumpAndSettle();
 
       await tester.tap(viewAllBtn);

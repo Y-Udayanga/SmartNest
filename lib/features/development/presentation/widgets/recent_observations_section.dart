@@ -29,42 +29,47 @@ class RecentObservationsSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.rate_review_outlined,
-                  size: 18,
-                  color: AppColors.skyBlueDark,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Recent Observations',
-                  style: AppTextStyles.sectionHeading(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+            Expanded(
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.rate_review_outlined,
+                    size: 18,
+                    color: AppColors.skyBlueDark,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Recent Observations',
+                      style: AppTextStyles.sectionHeading(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
             TextButton(
               key: const Key('btn_view_all_observations'),
               onPressed: onViewAllTap,
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.skyBlueDark,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'View All Observations',
+                    'View All',
                     style: AppTextStyles.caption(
                       color: AppColors.skyBlueDark,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.arrow_forward_rounded, size: 14),
+                  const SizedBox(width: 3),
+                  const Icon(Icons.arrow_forward_rounded, size: 13),
                 ],
               ),
             ),
@@ -122,35 +127,41 @@ class RecentObservationsSection extends StatelessWidget {
             // Top Row: Category pill, Qualitative Indicator, Date
             Row(
               children: [
-                // Category Pill
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: categoryType.pastelColor,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: categoryType.accentColor.withValues(alpha: 0.3),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(categoryType.emoji, style: const TextStyle(fontSize: 10)),
-                      const SizedBox(width: 4),
-                      Text(
-                        categoryType.displayName,
-                        style: AppTextStyles.caption(
-                          color: categoryType.accentColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 10.5,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: categoryType.pastelColor,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: categoryType.accentColor.withValues(alpha: 0.3),
+                          width: 0.8,
                         ),
                       ),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(categoryType.emoji, style: const TextStyle(fontSize: 10)),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              categoryType.displayName,
+                              style: AppTextStyles.caption(
+                                color: categoryType.accentColor,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 10.5,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                const Spacer(),
-                // Date
+                const SizedBox(width: 8),
                 Text(
                   dateStr,
                   style: AppTextStyles.caption(
@@ -184,29 +195,34 @@ class RecentObservationsSection extends StatelessWidget {
 
             // Bottom row: Teacher name & Qualitative indicator badge
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.person_outline_rounded,
-                      size: 13,
-                      color: AppColors.textMuted,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Teacher: Ms. Nethmi',
-                      style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 11,
+                Expanded(
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.person_outline_rounded,
+                        size: 13,
+                        color: AppColors.textMuted,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'Teacher: Ms. Nethmi',
+                          style: AppTextStyles.caption(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 11,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 6),
                 // Indicator Badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
                     color: indicator.backgroundColor,
                     borderRadius: BorderRadius.circular(8),
@@ -221,7 +237,7 @@ class RecentObservationsSection extends StatelessWidget {
                         style: AppTextStyles.caption(
                           color: indicator.color,
                           fontWeight: FontWeight.w700,
-                          fontSize: 11,
+                          fontSize: 10.5,
                         ),
                       ),
                     ],
