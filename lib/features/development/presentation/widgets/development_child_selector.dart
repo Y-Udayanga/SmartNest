@@ -3,7 +3,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../data/models/child_model.dart';
-import '../../data/repositories/development_repository.dart';
 
 /// Interactive modal sheet to switch between child profiles with smooth animations.
 class DevelopmentChildSelectorSheet extends StatelessWidget {
@@ -154,7 +153,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                       child: Row(
                         children: [
                           ChildAvatar(
-                            avatarUrl: child.avatarEmoji,
+                            emoji: child.avatarEmoji,
                             radius: 24,
                           ),
                           const SizedBox(width: 14),

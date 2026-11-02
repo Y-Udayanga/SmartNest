@@ -223,7 +223,6 @@ class _DevelopmentProgressChartsScreenState
     final confidentCount = observations.where((o) => o.indicator.name == 'showingConfidence').length;
     final practicingCount = observations.where((o) => o.indicator.name == 'practicing').length;
     final exploringCount = observations.where((o) => o.indicator.name == 'exploring').length;
-    final total = observations.isEmpty ? 1 : observations.length;
 
     return Container(
       padding: const EdgeInsets.all(18),

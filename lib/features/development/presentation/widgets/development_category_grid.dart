@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../data/models/child_observation_model.dart';
 import '../../data/models/development_models.dart';
 
 /// Eight interactive development category cards with pastel accents,

@@ -1,7 +1,6 @@
 import '../../../../core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import '../../../../data/mock/mock_parent_data.dart';
-import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
 import '../../../../data/models/child_summary_model.dart';
