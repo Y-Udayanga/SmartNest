@@ -38,6 +38,10 @@ class DevelopmentRepository extends ChangeNotifier {
   late List<GrowthPassportEntry> _passportEntries;
   late List<LearningHighlightItem> _highlights;
   late List<DevelopmentAiInsight> _aiInsights;
+  late Map<DevelopmentCategoryType, List<CategoryActivityExample>> _classroomActivities;
+  late Map<DevelopmentCategoryType, List<CategoryHomeSuggestion>> _homeSuggestions;
+  late Map<DevelopmentCategoryType, CategoryTeacherFeedback> _teacherFeedbacks;
+
 
   void _initializeData() {
     // 1. Children from MockParentRepository and MockTeacherRepository
@@ -400,6 +404,587 @@ class DevelopmentRepository extends ChangeNotifier {
         teacherRecommendation: 'Offer 24-piece floor puzzles with complex landscape motifs.',
       ),
     ];
+
+
+    // 4. Classroom Activity Examples (per early learning category)
+    _classroomActivities = {
+      DevelopmentCategoryType.communicationAndLanguage: const [
+        CategoryActivityExample(
+          id: 'act_comm_1',
+          title: 'Story Circle & Puppet Dialogues',
+          emoji: '📚',
+          duration: '30 mins',
+          description: 'Interactive storytelling with character puppets, predictive questions, and group recall.',
+          materials: ['Plush story puppets', 'Illustrated picture book', 'Circle mat'],
+          learningFocus: ['Expressive vocabulary', 'Conversational turn-taking', 'Story sequencing'],
+          category: DevelopmentCategoryType.communicationAndLanguage,
+          teacherNote: 'Children loved voicing the character puppets and answering open-ended story questions.',
+        ),
+        CategoryActivityExample(
+          id: 'act_comm_2',
+          title: 'Picture Description & Mystery Bag',
+          emoji: '🔍',
+          duration: '25 mins',
+          description: 'Exploring sensory objects hidden in a velvet pouch and describing their tactile attributes aloud.',
+          materials: ['Velvet mystery bag', 'Textured geometric shapes', 'Descriptive cue cards'],
+          learningFocus: ['Sensory adjective use', 'Auditory listening', 'Descriptive clarity'],
+          category: DevelopmentCategoryType.communicationAndLanguage,
+          teacherNote: 'Prompted rich multi-word phrases such as "bumpy and cold" or "soft like a cloud".',
+        ),
+        CategoryActivityExample(
+          id: 'act_comm_3',
+          title: 'Echo Songs & Call-and-Response',
+          emoji: '🎵',
+          duration: '20 mins',
+          description: 'Rhythmic chanting with hand claps and rhyming phrases to build phonological cadence.',
+          materials: ['Rhythm egg shakers', 'Chant rhyme cards'],
+          learningFocus: ['Phonemic awareness', 'Rhythmic repetition', 'Auditory imitation'],
+          category: DevelopmentCategoryType.communicationAndLanguage,
+          teacherNote: 'Reinforced natural syllables and speech cadence through joyful melodic echoes.',
+        ),
+      ],
+      DevelopmentCategoryType.socialInteraction: const [
+        CategoryActivityExample(
+          id: 'act_soc_1',
+          title: 'Cooperative Block Castle Architecture',
+          emoji: '🏰',
+          duration: '35 mins',
+          description: 'Small groups collaborate to plan and construct a large wooden castle with shared block arches.',
+          materials: ['Hardwood block set', 'Mini wooden vehicles', 'Teamwork planning mat'],
+          learningFocus: ['Peer collaboration', 'Material sharing', 'Verbal negotiation'],
+          category: DevelopmentCategoryType.socialInteraction,
+          teacherNote: 'Encouraged problem-solving when towers wobbled, fostering calm peer teamwork.',
+        ),
+        CategoryActivityExample(
+          id: 'act_soc_2',
+          title: 'Parachute Ball Wave Play',
+          emoji: '🌈',
+          duration: '25 mins',
+          description: 'Working together in a giant circle to keep lightweight rainbow foam balls dancing on the parachute.',
+          materials: ['Multi-color parachute', 'Soft foam balls'],
+          learningFocus: ['Group synchronization', 'Social responsiveness', 'Cooperative enjoyment'],
+          category: DevelopmentCategoryType.socialInteraction,
+          teacherNote: 'High collective giggles and wonderful rhythm synchronization across the whole class.',
+        ),
+        CategoryActivityExample(
+          id: 'act_soc_3',
+          title: 'Friendship Tea Party & Sharing Mat',
+          emoji: '🤝',
+          duration: '20 mins',
+          description: 'Taking turns pouring pretend tea, offering snack plates to neighbors, and polite greetings.',
+          materials: ['Pastel wooden tea set', 'Felt snacks', 'Woven picnic cloth'],
+          learningFocus: ['Prosocial courtesy', 'Sharing reciprocity', 'Peer empathy'],
+          category: DevelopmentCategoryType.socialInteraction,
+          teacherNote: 'Great opportunity for practicing polite requests and joyful hospitality among friends.',
+        ),
+      ],
+      DevelopmentCategoryType.emotionalExpression: const [
+        CategoryActivityExample(
+          id: 'act_emot_1',
+          title: 'Feelings Puppet Theater & Emotion Cards',
+          emoji: '🎭',
+          duration: '25 mins',
+          description: 'Using handheld expression cards (happy, sad, calm, surprised) to identify how story characters feel.',
+          materials: ['Emotion mirror boards', 'Felt emotion faces', 'Character scenarios'],
+          learningFocus: ['Emotion labeling', 'Empathetic attunement', 'Self-awareness'],
+          category: DevelopmentCategoryType.emotionalExpression,
+          teacherNote: 'Children readily connected facial cues with personal feelings and comforted puppets.',
+        ),
+        CategoryActivityExample(
+          id: 'act_emot_2',
+          title: 'Calm Down Corner & Glitter Sensory Bottles',
+          emoji: '🧘',
+          duration: '20 mins',
+          description: 'Mindful relaxation with swirling slow-fall sensory glitter bottles and calming breathing plushies.',
+          materials: ['Sensory swirl bottles', 'Weighted plush sloth', 'Soft chime timer'],
+          learningFocus: ['Self-regulation', 'Calming strategies', 'Emotional recovery'],
+          category: DevelopmentCategoryType.emotionalExpression,
+          teacherNote: 'Provides a safe, nurturing retreat whenever big emotions or fatigue arise.',
+        ),
+        CategoryActivityExample(
+          id: 'act_emot_3',
+          title: 'Mood Dance with Silk Scarves',
+          emoji: '💃',
+          duration: '25 mins',
+          description: 'Moving lightly with colorful silk scarves to slow, upbeat, and gentle instrumental music.',
+          materials: ['Rainbow silk scarves', 'Instrumental tempo tracks'],
+          learningFocus: ['Expressive somatic movement', 'Mood awareness', 'Creative release'],
+          category: DevelopmentCategoryType.emotionalExpression,
+          teacherNote: 'Allowed free physical expression of joy and peaceful relaxation.',
+        ),
+      ],
+      DevelopmentCategoryType.physicalAndMotor: const [
+        CategoryActivityExample(
+          id: 'act_phys_1',
+          title: 'Zigzag Stepping Stone Obstacle Trail',
+          emoji: '🏃',
+          duration: '30 mins',
+          description: 'Traversing textured balance river stones, low curved beams, and soft landing pads.',
+          materials: ['Tactile non-slip balance stones', 'Mini foam balance beam'],
+          learningFocus: ['Dynamic equilibrium', 'Bilateral coordination', 'Vestibular balance'],
+          category: DevelopmentCategoryType.physicalAndMotor,
+          teacherNote: 'Children showed great body awareness and celebrated soft two-foot landings.',
+        ),
+        CategoryActivityExample(
+          id: 'act_phys_2',
+          title: 'Tweezer Bead & Pom-Pom Sorting',
+          emoji: '🤏',
+          duration: '20 mins',
+          description: 'Using wooden pincer tongs to grasp fluffy pom-poms and deposit them into color-matched test tubes.',
+          materials: ['Wooden toddler tongs', 'Color pom-poms', 'Wooden sorting stand'],
+          learningFocus: ['Pincer grasp strength', 'Hand-eye coordination', 'Finger isolation'],
+          category: DevelopmentCategoryType.physicalAndMotor,
+          teacherNote: 'Builds finger endurance and precision necessary for pencil control and tool use.',
+        ),
+        CategoryActivityExample(
+          id: 'act_phys_3',
+          title: 'Soft Ball Roll & Target Toss',
+          emoji: '⚽',
+          duration: '25 mins',
+          description: 'Two-handed chest passes, gentle bowling into foam pins, and underhand target beanbag tosses.',
+          materials: ['Lightweight squishy foam balls', 'Numbered cloth target cones'],
+          learningFocus: ['Visual-motor tracking', 'Bilateral arm throw', 'Spatial depth estimation'],
+          category: DevelopmentCategoryType.physicalAndMotor,
+          teacherNote: 'Encouraged coordination and joyful gross motor confidence.',
+        ),
+      ],
+      DevelopmentCategoryType.cognitiveExploration: const [
+        CategoryActivityExample(
+          id: 'act_cog_1',
+          title: 'Shape Matching & Pattern Grid Discovery',
+          emoji: '🧩',
+          duration: '25 mins',
+          description: 'Matching geometric wooden tiles to pattern cards and creating repeating AB and AABB sequences.',
+          materials: ['Wooden pattern blocks', 'Laminated design cards'],
+          learningFocus: ['Pattern recognition', 'Spatial reasoning', 'Visual discrimination'],
+          category: DevelopmentCategoryType.cognitiveExploration,
+          teacherNote: 'Children discovered how two triangles combine to form a diamond or square.',
+        ),
+        CategoryActivityExample(
+          id: 'act_cog_2',
+          title: 'Water Sink or Float Prediction Lab',
+          emoji: '💧',
+          duration: '30 mins',
+          description: 'Testing leaves, pebbles, corks, and coins in a transparent water basin after making predictions.',
+          materials: ['Clear water basin', 'Assorted test objects', 'Yes/No floating chart'],
+          learningFocus: ['Scientific prediction', 'Cause-and-effect inquiry', 'Material density curiosity'],
+          category: DevelopmentCategoryType.cognitiveExploration,
+          teacherNote: 'Sparked deep curiosity when heavy-looking wood floats while tiny coins sink.',
+        ),
+        CategoryActivityExample(
+          id: 'act_cog_3',
+          title: 'Magnifying Lens Nature Textures',
+          emoji: '🔍',
+          duration: '25 mins',
+          description: 'Inspecting tree bark, dried leaves, feather quills, and seed pods under child-safe magnifying glasses.',
+          materials: ['Child-safe magnifying glasses', 'Natural specimen trays', 'Texture rubbing papers'],
+          learningFocus: ['Observational inquiry', 'Detail inspection', 'Classification by attribute'],
+          category: DevelopmentCategoryType.cognitiveExploration,
+          teacherNote: 'Children formulated questions about why veins on leaves branch like tree limbs.',
+        ),
+      ],
+      DevelopmentCategoryType.creativityAndImagination: const [
+        CategoryActivityExample(
+          id: 'act_creat_1',
+          title: 'Finger Painting & Texture Discovery',
+          emoji: '🎨',
+          duration: '35 mins',
+          description: 'Hands-on exploration of washable non-toxic tempera paints on textured butcher paper rolls.',
+          materials: ['Tempera paint jars', 'Textured sea sponges', 'Kraft paper rolls', 'Smocks'],
+          learningFocus: ['Tactile exploration', 'Color blending', 'Freeform artistic expression'],
+          category: DevelopmentCategoryType.creativityAndImagination,
+          teacherNote: 'Allowed children to discover color mixing through spontaneous tactile play.',
+        ),
+        CategoryActivityExample(
+          id: 'act_creat_2',
+          title: 'Playdough Sculpting & Animal Impressing',
+          emoji: '🐘',
+          duration: '30 mins',
+          description: 'Rolling, pinching, and sculpting scented organic playdough with wooden stamps and cutters.',
+          materials: ['Homemade chamomile playdough', 'Wooden animal stamps', 'Mini rolling pins'],
+          learningFocus: ['3D form creation', 'Hand strength', 'Imaginative pretend design'],
+          category: DevelopmentCategoryType.creativityAndImagination,
+          teacherNote: 'Children narrated stories about the miniature animals they molded from clay.',
+        ),
+        CategoryActivityExample(
+          id: 'act_creat_3',
+          title: 'Costume Pretend Grocery Market',
+          emoji: '🛒',
+          duration: '30 mins',
+          description: 'Dramatic roleplay with aprons, woven shopping baskets, fabric veggies, and toy checkout scales.',
+          materials: ['Felt fruits and veggies', 'Wooden register', 'Cloth tote bags'],
+          learningFocus: ['Dramatic pretend play', 'Social role modeling', 'Imaginative dialogue'],
+          category: DevelopmentCategoryType.creativityAndImagination,
+          teacherNote: 'Wonderful open-ended pretend exchanges between shoppers and shopkeepers.',
+        ),
+      ],
+      DevelopmentCategoryType.independence: const [
+        CategoryActivityExample(
+          id: 'act_indep_1',
+          title: 'Snack Table Self-Service & Pouring',
+          emoji: '🥛',
+          duration: '20 mins',
+          description: 'Children pour their own water from mini glass pitchers and use tongs to choose fruit slices.',
+          materials: ['Child-sized glass pitchers', 'Wooden tongs', 'Wash cloth sponges'],
+          learningFocus: ['Self-help autonomy', 'Fine motor pouring control', 'Practical life habits'],
+          category: DevelopmentCategoryType.independence,
+          teacherNote: 'Children feel great pride when successfully serving themselves and wiping spills.',
+        ),
+        CategoryActivityExample(
+          id: 'act_indep_2',
+          title: 'Shoe Strap & Button Dressing Station',
+          emoji: '👟',
+          duration: '15 mins',
+          description: 'Practicing large wooden buttons, velcro straps, and snap fasteners on dressing practice frames.',
+          materials: ['Wooden dressing frames', 'Velcro practice shoes', 'Large button smocks'],
+          learningFocus: ['Self-dressing mastery', 'Task persistence', 'Bilateral finger precision'],
+          category: DevelopmentCategoryType.independence,
+          teacherNote: 'Fosters confidence when children can fasten their own coats for outdoor time.',
+        ),
+        CategoryActivityExample(
+          id: 'act_indep_3',
+          title: 'Classroom Tool Cleanup Challenge',
+          emoji: '🧹',
+          duration: '15 mins',
+          description: 'Sorting art brushes, returning wooden blocks to labeled silhouette shelves, and dusting mats.',
+          materials: ['Picture-labeled bins', 'Mini wooden brooms', 'Dustpans'],
+          learningFocus: ['Community responsibility', 'Categorization', 'Order and care of environment'],
+          category: DevelopmentCategoryType.independence,
+          teacherNote: 'Children happily sing the tidy-up tune and take ownership of our shared room.',
+        ),
+      ],
+      DevelopmentCategoryType.earlyLiteracyAndNumeracy: const [
+        CategoryActivityExample(
+          id: 'act_lit_1',
+          title: 'Sandpaper Letter Tracing & Phonics',
+          emoji: '🔤',
+          duration: '25 mins',
+          description: 'Tracing sandpaper letter cards with index fingers while saying phonetic sound echoes.',
+          materials: ['Sandpaper letter cards', 'Fine quartz sand trays', 'Letter sound object figurines'],
+          learningFocus: ['Multi-sensory letter recognition', 'Phonemic sound association', 'Pre-writing motion'],
+          category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
+          teacherNote: 'Tactile friction of sandpaper reinforces muscle memory for letter curves and strokes.',
+        ),
+        CategoryActivityExample(
+          id: 'act_lit_2',
+          title: 'Counting Pegs & Wooden Abacus',
+          emoji: '🔢',
+          duration: '20 mins',
+          description: 'Placing numbered pegs into wooden count boards and sliding abacus beads from left to right.',
+          materials: ['Numbered pegboards 1-10', 'Rainbow wooden abacus'],
+          learningFocus: ['One-to-one correspondence', 'Number cardinality', 'Early quantity comparison'],
+          category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
+          teacherNote: 'Helps bridge physical quantities with written numeral symbols playfully.',
+        ),
+        CategoryActivityExample(
+          id: 'act_lit_3',
+          title: 'Rhyming Picture Hunt & Syllable Claps',
+          emoji: '📖',
+          duration: '25 mins',
+          description: 'Finding pairs of rhyming cards (sun/run, frog/log) and clapping out syllable counts with sticks.',
+          materials: ['Rhyme picture cards', 'Wooden rhythm sticks'],
+          learningFocus: ['Phonological sensitivity', 'Syllable segmentation', 'Auditory discrimination'],
+          category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
+          teacherNote: 'Children celebrated each matching rhyming pair with loud rhythm claps.',
+        ),
+      ],
+    };
+
+    // 5. Home Learning Suggestions (2-3 per category)
+    _homeSuggestions = {
+      DevelopmentCategoryType.communicationAndLanguage: const [
+        CategoryHomeSuggestion(
+          id: 'home_comm_1',
+          title: 'Bedtime Picture Book Retelling',
+          emoji: '📖',
+          duration: '15 mins',
+          materials: 'Favorite illustrated picture book',
+          instructions: 'Pause on a vibrant page and ask open-ended questions like "What do you think the rabbit will do next?" Let your child invent their own delightful ending.',
+          category: DevelopmentCategoryType.communicationAndLanguage,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_comm_2',
+          title: 'I Spy Sound & Color Hunt',
+          emoji: '🔍',
+          duration: '10 mins',
+          materials: 'Everyday living room objects',
+          instructions: 'Say "I spy with my little eye something blue that starts with the sound /b/!" Take turns guessing and celebrating creative descriptions.',
+          category: DevelopmentCategoryType.communicationAndLanguage,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_comm_3',
+          title: 'Family Photo Album Story',
+          emoji: '📸',
+          duration: '15 mins',
+          materials: 'Family photo album or phone gallery',
+          instructions: 'Look back at photos from a weekend walk or holiday. Ask your child to narrate who was there, what they ate, and what made them laugh the hardest.',
+          category: DevelopmentCategoryType.communicationAndLanguage,
+        ),
+      ],
+      DevelopmentCategoryType.socialInteraction: const [
+        CategoryHomeSuggestion(
+          id: 'home_soc_1',
+          title: 'My Turn, Your Turn Ball Roll',
+          emoji: '⚽',
+          duration: '15 mins',
+          materials: 'Soft plush ball or rolled clean socks',
+          instructions: 'Sit on the carpet 4 feet apart and gently roll the ball back and forth, saying "My turn... your turn!" Builds natural conversational rhythm and turn-taking.',
+          category: DevelopmentCategoryType.socialInteraction,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_soc_2',
+          title: 'Teddy Bear Tea Party & Picnic',
+          emoji: '🧸',
+          duration: '20 mins',
+          materials: '2 stuffed animals, small cups, crackers',
+          instructions: 'Host an imaginary tea party. Ask your child to make sure both teddy guests receive equal fruit slices and practice saying "Here you go, Teddy!"',
+          category: DevelopmentCategoryType.socialInteraction,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_soc_3',
+          title: 'Living Room Blanket Fort Teamwork',
+          emoji: '⛺',
+          duration: '25 mins',
+          materials: 'Couch cushions, lightweight sheet, clothes pegs',
+          instructions: 'Collaborate on a cozy reading cave! Ask your child where to clip the sheet and work together to test which pillows make the best pillars.',
+          category: DevelopmentCategoryType.socialInteraction,
+        ),
+      ],
+      DevelopmentCategoryType.emotionalExpression: const [
+        CategoryHomeSuggestion(
+          id: 'home_emot_1',
+          title: 'Emotion Mirror Faces Game',
+          emoji: '🪞',
+          duration: '10 mins',
+          materials: 'Bathroom mirror or handheld mirror',
+          instructions: 'Stand together and make happy, surprised, silly, and peaceful faces. Ask "How does your face feel when you are super excited?" Name emotions gently.',
+          category: DevelopmentCategoryType.emotionalExpression,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_emot_2',
+          title: 'Tummy Teddy Belly Breathing',
+          emoji: '🧸',
+          duration: '10 mins',
+          materials: 'Small light plush toy',
+          instructions: 'Have your child lie on their back with a teddy resting on their stomach. Take slow deep breaths together, watching the teddy rise and fall like a gentle boat.',
+          category: DevelopmentCategoryType.emotionalExpression,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_emot_3',
+          title: 'Draw What Calm Feels Like',
+          emoji: '🖍️',
+          duration: '15 mins',
+          materials: 'Paper and favorite crayons',
+          instructions: 'Put on soft instrumental music and invite your child to draw swirls or landscapes that feel warm and peaceful. Reassure them there are no wrong lines in art.',
+          category: DevelopmentCategoryType.emotionalExpression,
+        ),
+      ],
+      DevelopmentCategoryType.physicalAndMotor: const [
+        CategoryHomeSuggestion(
+          id: 'home_phys_1',
+          title: 'Living Room Pillow Stepping Trail',
+          emoji: '🛋️',
+          duration: '20 mins',
+          materials: 'Sofa cushions, painter tape lines',
+          instructions: 'Place cushions on the floor as river stepping stones. Challenge your child to balance on one foot like a flamingo before stepping to the next pillow.',
+          category: DevelopmentCategoryType.physicalAndMotor,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_phys_2',
+          title: 'Kitchen Tongs & Pasta Sorting',
+          emoji: '🍝',
+          duration: '15 mins',
+          materials: 'Dry pasta shapes, egg carton, salad tongs',
+          instructions: 'Challenge your child to use salad tongs or fingers to transfer rigatoni into each egg cup. Fantastic for hand grip strength and coordination.',
+          category: DevelopmentCategoryType.physicalAndMotor,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_phys_3',
+          title: 'Sock Ball Laundry Basket Toss',
+          emoji: '🧺',
+          duration: '15 mins',
+          materials: 'Rolled clean socks, laundry basket',
+          instructions: 'Set a laundry basket 4 feet away. Practice gentle underhand throws, taking a step back after each successful toss into the basket.',
+          category: DevelopmentCategoryType.physicalAndMotor,
+        ),
+      ],
+      DevelopmentCategoryType.cognitiveExploration: const [
+        CategoryHomeSuggestion(
+          id: 'home_cog_1',
+          title: 'Sink or Float Kitchen Basin Lab',
+          emoji: '🌊',
+          duration: '20 mins',
+          materials: 'Bowl of water, coin, plastic spoon, apple slice, leaf',
+          instructions: 'Before dropping each item in the water, ask: "Do you predict this will float or sink?" Test each item gently and talk about why heavy-looking wood floats.',
+          category: DevelopmentCategoryType.cognitiveExploration,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_cog_2',
+          title: 'Color Scavenger Hunt & Size Lineup',
+          emoji: '🎨',
+          duration: '15 mins',
+          materials: 'A sheet of colored construction paper (e.g. green)',
+          instructions: 'Hand your child the paper and challenge them to find 3 green items in the room, then arrange them from shortest to tallest.',
+          category: DevelopmentCategoryType.cognitiveExploration,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_cog_3',
+          title: 'Cardboard Box Shape Sorter',
+          emoji: '📦',
+          duration: '20 mins',
+          materials: 'Shoebox lid, scissors (parent-guided), small toys',
+          instructions: 'Cut a circle and square slot in the lid. Let your child find toys and blocks around the room that fit through each shape cutout.',
+          category: DevelopmentCategoryType.cognitiveExploration,
+        ),
+      ],
+      DevelopmentCategoryType.creativityAndImagination: const [
+        CategoryHomeSuggestion(
+          id: 'home_creat_1',
+          title: 'Nature Texture Leaf Rubbings',
+          emoji: '🍃',
+          duration: '20 mins',
+          materials: 'Fallen leaves, white paper, peeled wax crayons',
+          instructions: 'Collect interesting textured leaves during an outdoor walk. Place them vein-side up under paper and rub gently with the side of a crayon to reveal patterns.',
+          category: DevelopmentCategoryType.creativityAndImagination,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_creat_2',
+          title: 'Pots & Spoons Kitchen Orchestra',
+          emoji: '🥁',
+          duration: '15 mins',
+          materials: 'Wooden spoon, metal pot, plastic bowl',
+          instructions: 'Create soft and loud beats together, mimicking the sound of gentle raindrops, galloping horses, or a ticking clock.',
+          category: DevelopmentCategoryType.creativityAndImagination,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_creat_3',
+          title: 'Cardboard Spaceship / Castle Adventure',
+          emoji: '🚀',
+          duration: '30 mins',
+          materials: 'Delivery box, washable markers, stickers',
+          instructions: 'Transform an everyday box into an imaginative vehicle or castle. Join your child in pretend roleplay adventures to outer space or fairy lands.',
+          category: DevelopmentCategoryType.creativityAndImagination,
+        ),
+      ],
+      DevelopmentCategoryType.independence: const [
+        CategoryHomeSuggestion(
+          id: 'home_indep_1',
+          title: 'Snack Chef Self-Serving Station',
+          emoji: '🍌',
+          duration: '15 mins',
+          materials: 'Peeled banana, child-safe dull butter knife, small plate',
+          instructions: 'Show your child how to slice soft banana rounds and arrange them on the plate independently. Celebrate their self-reliance and motor pride.',
+          category: DevelopmentCategoryType.independence,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_indep_2',
+          title: 'Shoe & Coat Dressing Song Challenge',
+          emoji: '👟',
+          duration: '10 mins',
+          materials: 'Velcro shoes, lightweight jacket',
+          instructions: 'Turn getting dressed into a fun song: "Arms in the sleeves, zip goes the zipper, velcro tap-tap!" Let them do the final fasten independently.',
+          category: DevelopmentCategoryType.independence,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_indep_3',
+          title: 'Toy Category Clean-Up Race',
+          emoji: '🧹',
+          duration: '10 mins',
+          materials: 'Two storage bins or cloth bags',
+          instructions: 'Put on a 2-minute clean-up tune and challenge: "Let's see if all the red blocks can get back to their box before the music stops!"',
+          category: DevelopmentCategoryType.independence,
+        ),
+      ],
+      DevelopmentCategoryType.earlyLiteracyAndNumeracy: const [
+        CategoryHomeSuggestion(
+          id: 'home_lit_1',
+          title: 'Flour Tray Finger Letter Tracing',
+          emoji: '🌾',
+          duration: '15 mins',
+          materials: 'Shallow baking tray, thin dusting of flour',
+          instructions: 'Gently trace straight lines, wavy ocean waves, and letter curves like 'S' and 'O' with pointer fingers, then shake the tray gently to reset.',
+          category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_lit_2',
+          title: 'Snack Math Counting Game',
+          emoji: '🍇',
+          duration: '10 mins',
+          materials: 'Grapes, blueberries, or small crackers',
+          instructions: 'Count snacks one-by-one: "We have 4 blueberries. If you eat 1, how many are left on the plate?" Celebrates emerging cardinality and subtraction.',
+          category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
+        ),
+        CategoryHomeSuggestion(
+          id: 'home_lit_3',
+          title: 'Silly Rhyme Riddles',
+          emoji: '🔤',
+          duration: '10 mins',
+          materials: 'No materials needed',
+          instructions: 'Say: "I am thinking of a pet that rhymes with hat... meow! What is it?" Encourage your child to invent silly rhyming riddles for you to guess.',
+          category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
+        ),
+      ],
+    };
+
+    // 6. Teacher Feedback per category
+    _teacherFeedbacks = {
+      DevelopmentCategoryType.communicationAndLanguage: CategoryTeacherFeedback(
+        teacherName: 'Ms. Elena Rostova',
+        teacherAvatar: '👩‍🏫',
+        parentVisibleSummary: 'Amaya is an articulate and expressive communicator in our classroom. During story circle and small group projects, she shares her ideas with enthusiasm and listens attentively to peers. We love seeing her vocabulary and storytelling blossom!',
+        educatorReflection: 'Curriculum Milestone: Level 4 Narrative Construction. Amaya demonstrates high receptive and expressive syntax. Continuing to scaffold peer conflict verbalization during unscripted free play stations.',
+        date: now.subtract(const Duration(days: 2)),
+      ),
+      DevelopmentCategoryType.socialInteraction: CategoryTeacherFeedback(
+        teacherName: 'Ms. Elena Rostova',
+        teacherAvatar: '👩‍🏫',
+        parentVisibleSummary: 'Amaya shows wonderful warmth and cooperation with classmates. She readily shares building materials and demonstrates patient turn-taking during group games.',
+        educatorReflection: 'Staff Note: Prosocial development is robust. She naturally models inclusive behaviors for younger peers during morning arrival routines.',
+        date: now.subtract(const Duration(days: 1)),
+      ),
+      DevelopmentCategoryType.emotionalExpression: CategoryTeacherFeedback(
+        teacherName: 'Ms. Elena Rostova',
+        teacherAvatar: '👩‍🏫',
+        parentVisibleSummary: 'Amaya is developing remarkable empathetic attunement. When friends feel down, she notices quickly and offers comforting words or toys.',
+        educatorReflection: 'Staff Assessment: Highly tuned emotional perception. Beginning to express personal frustration calmly using "I need a moment" strategy in quiet corner.',
+        date: now.subtract(const Duration(days: 11)),
+      ),
+      DevelopmentCategoryType.physicalAndMotor: CategoryTeacherFeedback(
+        teacherName: 'Ms. Elena Rostova',
+        teacherAvatar: '👩‍🏫',
+        parentVisibleSummary: 'Amaya shows great balance and energy on our outdoor obstacle trails. Her fine-motor dexterity with child scissors and art tools continues to progress steadily.',
+        educatorReflection: 'Physical Progress: Gross motor equilibrium is advanced. Fine motor tripod grip shows occasional fatigue after 15 minutes of cutting; continue playdough warm-ups.',
+        date: now.subtract(const Duration(days: 4)),
+      ),
+      DevelopmentCategoryType.cognitiveExploration: CategoryTeacherFeedback(
+        teacherName: 'Ms. Elena Rostova',
+        teacherAvatar: '👩‍🏫',
+        parentVisibleSummary: 'Amaya is deeply curious about nature, patterns, and how things work. She loves exploring textures with magnifying lenses and asking thoughtful "why" questions.',
+        educatorReflection: 'Cognitive Inquiry: Demonstrates logical sorting by multiple attributes (color + size). Ready for 3-part sequential pattern challenges.',
+        date: now.subtract(const Duration(days: 9)),
+      ),
+      DevelopmentCategoryType.creativityAndImagination: CategoryTeacherFeedback(
+        teacherName: 'Ms. Elena Rostova',
+        teacherAvatar: '👩‍🏫',
+        parentVisibleSummary: 'Amaya brings vibrant imagination to our art studio! She loves blending paint colors, sculpting with clay, and narrating stories behind every creation.',
+        educatorReflection: 'Aesthetic Engagement: Outstanding color mixing intuition and narrative integration into 2D art projects. Excellent open-ended exploration.',
+        date: now.subtract(const Duration(hours: 4)),
+      ),
+      DevelopmentCategoryType.independence: CategoryTeacherFeedback(
+        teacherName: 'Ms. Elena Rostova',
+        teacherAvatar: '👩‍🏫',
+        parentVisibleSummary: 'Amaya takes great pride in classroom responsibilities! She independently serves her snack, clears her plate, and helps tidy up work areas with a smile.',
+        educatorReflection: 'Autonomy Development: High task persistence and pride in practical life routines. Fastens shoe velcro independently and hangs coat promptly on designated hook.',
+        date: now.subtract(const Duration(days: 7)),
+      ),
+      DevelopmentCategoryType.earlyLiteracyAndNumeracy: CategoryTeacherFeedback(
+        teacherName: 'Ms. Elena Rostova',
+        teacherAvatar: '👩‍🏫',
+        parentVisibleSummary: 'Amaya has shown exciting curiosity with letter sounds and rhyming games! She enjoys clapping out syllables and exploring counting pegs during free play.',
+        educatorReflection: 'Pre-Literacy Metrics: Strong phonological awareness. Identifies initial consonant sounds for B, M, and S. Cardinality verified up to 10 with 1-to-1 correspondence.',
+        date: now.subtract(const Duration(days: 5)),
+      ),
+    };
 
     // 3. Growth Passport Entries (Keepsake memories)
     _passportEntries = [
@@ -791,4 +1376,80 @@ class DevelopmentRepository extends ChangeNotifier {
   List<DevelopmentMilestone> getMilestones(String childId) {
     return MockParentRepository.instance.getDevelopmentMilestones(childId);
   }
+
+  /// Classroom activity examples for an early learning category.
+  List<CategoryActivityExample> getCategoryClassroomActivities(DevelopmentCategoryType category) {
+    return _classroomActivities[category] ?? const [];
+  }
+
+  /// Home learning suggestions for an early learning category.
+  List<CategoryHomeSuggestion> getCategoryHomeSuggestions(DevelopmentCategoryType category) {
+    return _homeSuggestions[category] ?? const [];
+  }
+
+  /// Teacher feedback and pedagogical reflection for a category.
+  CategoryTeacherFeedback getTeacherFeedback(String childId, DevelopmentCategoryType category) {
+    final feedback = _teacherFeedbacks[category];
+    if (feedback != null) return feedback;
+    final now = DateTime.now();
+    return CategoryTeacherFeedback(
+      teacherName: currentChild.teacherName,
+      teacherAvatar: '👩‍🏫',
+      parentVisibleSummary: '${currentChild.name} is making wonderful exploratory progress in ${category.displayName}. We celebrate every step of learning!',
+      educatorReflection: 'Classroom observations confirm steady engagement across core activities.',
+      date: now.subtract(const Duration(days: 3)),
+    );
+  }
+
+  /// Filtered observations for a specific category and date filter.
+  List<ChildObservationModel> getCategoryFilteredObservations(
+    String childId,
+    DevelopmentCategoryType category, {
+    DateFilterOption dateFilter = DateFilterOption.allRecords,
+    bool? parentOnly,
+  }) {
+    final useParentOnly = parentOnly ?? !_isEducatorView;
+    var list = getFilteredObservations(childId, parentOnly: useParentOnly);
+
+    list = list.where((obs) {
+      final matchesDomain = DevelopmentCategoryType.fromString(obs.domain) == category;
+      final matchesTags = obs.categories.any((c) => DevelopmentCategoryType.fromString(c) == category);
+      return matchesDomain || matchesTags;
+    }).toList();
+
+    final now = DateTime.now();
+    list = list.where((obs) => dateFilter.matches(obs.date, now)).toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
+
+  /// Overview statistics for a specific category and date filter.
+  Map<String, dynamic> getCategoryOverviewStats(
+    String childId,
+    DevelopmentCategoryType category, {
+    DateFilterOption dateFilter = DateFilterOption.allRecords,
+    bool? parentOnly,
+  }) {
+    final obs = getCategoryFilteredObservations(
+      childId,
+      category,
+      dateFilter: dateFilter,
+      parentOnly: parentOnly,
+    );
+
+    final activities = getCategoryClassroomActivities(category);
+    final count = obs.length;
+    final latestDate = obs.isNotEmpty ? obs.first.date : null;
+    final latestIndicator = obs.isNotEmpty
+        ? obs.first.indicator
+        : LearningObservationIndicator.notObserved;
+
+    return {
+      'observationCount': count,
+      'activityCount': activities.length,
+      'latestDate': latestDate,
+      'latestIndicator': latestIndicator,
+    };
+  }
+
 }
