@@ -234,13 +234,22 @@ class _AdminReportsScreenState extends State<AdminReportsScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              Text(cls.emoji, style: const TextStyle(fontSize: 18)),
-                              const SizedBox(width: 8),
-                              Text(cls.name, style: AdminTextStyles.cardTitle(fontSize: 14)),
-                            ],
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Text(cls.emoji, style: const TextStyle(fontSize: 18)),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    cls.name,
+                                    style: AdminTextStyles.cardTitle(fontSize: 14),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             '$count / ${cls.capacity} (${(ratio * 100).toInt()}%)',
                             style: AdminTextStyles.bodyMedium(fontSize: 12.5),
@@ -288,12 +297,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen>
             ),
             child: Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     _buildDemographicPill('👧 Girls', '$girls', AppColors.peachLight, AppColors.peachDark),
                     _buildDemographicPill('👦 Boys', '$boys', AppColors.skyBlueLight, AppColors.skyBlueDark),
-                    _buildDemographicPill('🧒 Special Needs', '2', AppColors.lavenderLight, AppColors.lavenderDark),
+                    _buildDemographicPill('🧒 Needs', '2', AppColors.lavenderLight, AppColors.lavenderDark),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -694,7 +705,14 @@ class _AdminReportsScreenState extends State<AdminReportsScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: AdminTextStyles.caption(fontSize: 13)),
+          Expanded(
+            child: Text(
+              label,
+              style: AdminTextStyles.caption(fontSize: 13),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(value, style: AdminTextStyles.bodyMedium(fontSize: 13.5)),
         ],
       ),

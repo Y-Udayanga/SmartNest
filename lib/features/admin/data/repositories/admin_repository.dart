@@ -818,6 +818,7 @@ class AdminRepository extends ChangeNotifier {
       return 'Capacity (${updatedClass.capacity}) cannot be lower than current enrollment ($currentEnrolled students).';
     }
 
+    final oldClass = _classrooms[index];
     _classrooms[index] = updatedClass;
 
     // Update students in this classroom if classroom name changed
@@ -827,9 +828,138 @@ class AdminRepository extends ChangeNotifier {
       }
     }
 
+    // Sync teacher assignments if lead teacher changed
+    if (oldClass.leadTeacherId != updatedClass.leadTeacherId) {
+      // Remove room from old lead teacher if any
+      if (oldClass.leadTeacherId.isNotEmpty) {
+        final oldStaffIndex = _staff.indexWhere((s) => s.id == oldClass.leadTeacherId);
+        if (oldStaffIndex != -1) {
+          final oldStaff = _staff[oldStaffIndex];
+          final updatedClassIds = oldStaff.assignedClassroomIds.where((cid) => cid != updatedClass.id).toList();
+          final updatedClassNames = updatedClassIds
+              .map((cid) => getClassroomById(cid)?.name)
+              .whereType<String>()
+              .toList();
+          _staff[oldStaffIndex] = oldStaff.copyWith(
+            assignedClassroomIds: updatedClassIds,
+            assignedClassroomNames: updatedClassNames,
+          );
+        }
+      }
+
+      // Add room to new lead teacher if any
+      if (updatedClass.leadTeacherId.isNotEmpty) {
+        final newStaffIndex = _staff.indexWhere((s) => s.id == updatedClass.leadTeacherId);
+        if (newStaffIndex != -1) {
+          final newStaff = _staff[newStaffIndex];
+          final updatedClassIds = List<String>.from(newStaff.assignedClassroomIds);
+          if (!updatedClassIds.contains(updatedClass.id)) {
+            updatedClassIds.add(updatedClass.id);
+          }
+          final updatedClassNames = updatedClassIds
+              .map((cid) => getClassroomById(cid)?.name)
+              .whereType<String>()
+              .toList();
+          _staff[newStaffIndex] = newStaff.copyWith(
+            assignedClassroomIds: updatedClassIds,
+            assignedClassroomNames: updatedClassNames,
+          );
+        }
+      }
+    }
+
     _logAction('Updated Classroom', 'Classroom', updatedClass.name);
     notifyListeners();
     return null;
+  }
+
+  /// Assign or change lead teacher for a classroom
+  String? assignLeadTeacherToClassroom(String classroomId, String? teacherStaffId) {
+    final index = _classrooms.indexWhere((c) => c.id == classroomId);
+    if (index == -1) return 'Classroom not found.';
+    final current = _classrooms[index];
+
+    if (teacherStaffId == null || teacherStaffId.isEmpty || teacherStaffId == 'unassigned') {
+      return updateClassroom(current.copyWith(
+        leadTeacherId: '',
+        leadTeacherName: 'Unassigned',
+      ));
+    }
+
+    final staff = getStaffById(teacherStaffId);
+    if (staff == null) return 'Selected teacher not found.';
+
+    return updateClassroom(current.copyWith(
+      leadTeacherId: staff.id,
+      leadTeacherName: '${staff.title} ${staff.fullName}',
+    ));
+  }
+
+  /// Transfer student between classrooms with capacity verification
+  String? transferStudent(String studentId, String targetClassroomId) {
+    final studentIndex = _students.indexWhere((s) => s.id == studentId);
+    if (studentIndex == -1) return 'Student not found.';
+    final student = _students[studentIndex];
+
+    if (student.classroomId == targetClassroomId) {
+      return 'Student is already enrolled in this classroom.';
+    }
+
+    final targetClass = getClassroomById(targetClassroomId);
+    if (targetClass == null) return 'Target classroom not found.';
+    if (targetClass.status != ClassroomStatus.active) {
+      return 'Target classroom "${targetClass.name}" is currently inactive.';
+    }
+
+    final enrolledInTarget = getStudentCountInClassroom(targetClassroomId);
+    if (enrolledInTarget >= targetClass.capacity) {
+      return 'Cannot transfer to "${targetClass.name}": Room is at full capacity (${targetClass.capacity} places).';
+    }
+
+    final oldRoomName = student.classroomName;
+    _students[studentIndex] = student.copyWith(
+      classroomId: targetClass.id,
+      classroomName: targetClass.name,
+    );
+
+    _logAction('Transferred Student', 'Classroom', '${student.fullName}: $oldRoomName -> ${targetClass.name}');
+    notifyListeners();
+    return null;
+  }
+
+  /// Assign student to classroom
+  String? assignStudentToClassroom(String studentId, String classroomId) {
+    return transferStudent(studentId, classroomId);
+  }
+
+  /// Remove student from classroom
+  String? removeStudentFromClassroom(String studentId) {
+    final studentIndex = _students.indexWhere((s) => s.id == studentId);
+    if (studentIndex == -1) return 'Student not found.';
+    final student = _students[studentIndex];
+    final oldRoomName = student.classroomName;
+
+    _students[studentIndex] = student.copyWith(
+      classroomId: '',
+      classroomName: 'Unassigned',
+    );
+
+    _logAction('Unassigned Student from Room', 'Classroom', '${student.fullName} (was in $oldRoomName)');
+    notifyListeners();
+    return null;
+  }
+
+  /// Toggle classroom active / archived status
+  void toggleClassroomStatus(String classroomId) {
+    final index = _classrooms.indexWhere((c) => c.id == classroomId);
+    if (index == -1) return;
+    final current = _classrooms[index];
+    final newStatus = current.status == ClassroomStatus.active
+        ? ClassroomStatus.archived
+        : ClassroomStatus.active;
+    _classrooms[index] = current.copyWith(status: newStatus);
+    _logAction('Changed Classroom Status to ${newStatus.label}', 'Classroom', current.name);
+    notifyListeners();
   }
 
   /// Delete classroom with strict referential integrity check
@@ -854,6 +984,8 @@ class AdminRepository extends ChangeNotifier {
     String query = '',
     String? ageGroup,
     ClassroomStatus? status,
+    String? categoryFilter,
+    String sortBy = 'Name (A-Z)',
   }) {
     List<AdminClassroomModel> result = List.from(_classrooms);
 
@@ -862,16 +994,51 @@ class AdminRepository extends ChangeNotifier {
       result = result.where((c) {
         return c.name.toLowerCase().contains(q) ||
             c.roomNumber.toLowerCase().contains(q) ||
-            c.leadTeacherName.toLowerCase().contains(q);
+            c.leadTeacherName.toLowerCase().contains(q) ||
+            c.ageGroup.toLowerCase().contains(q);
       }).toList();
     }
 
-    if (ageGroup != null && ageGroup.isNotEmpty && ageGroup != 'All Ages') {
+    if (ageGroup != null && ageGroup.isNotEmpty && ageGroup != 'All Ages' && ageGroup != 'All') {
       result = result.where((c) => c.ageGroup == ageGroup).toList();
     }
 
     if (status != null) {
       result = result.where((c) => c.status == status).toList();
+    }
+
+    if (categoryFilter != null) {
+      switch (categoryFilter) {
+        case 'active':
+          result = result.where((c) => c.status == ClassroomStatus.active).toList();
+          break;
+        case 'inactive':
+          result = result.where((c) => c.status != ClassroomStatus.active).toList();
+          break;
+        case 'nearCapacity':
+          result = result.where((c) {
+            final count = getStudentCountInClassroom(c.id);
+            final ratio = c.capacity > 0 ? count / c.capacity : 0.0;
+            return ratio >= 0.85;
+          }).toList();
+          break;
+        case 'availablePlaces':
+          result = result.where((c) => getAvailableSpotsInClassroom(c.id) > 0).toList();
+          break;
+        case 'all':
+        default:
+          break;
+      }
+    }
+
+    if (sortBy == 'Name (A-Z)') {
+      result.sort((a, b) => a.name.compareTo(b.name));
+    } else if (sortBy == 'Name (Z-A)') {
+      result.sort((a, b) => b.name.compareTo(a.name));
+    } else if (sortBy == 'Capacity (High-Low)') {
+      result.sort((a, b) => b.capacity.compareTo(a.capacity));
+    } else if (sortBy == 'Available Spots') {
+      result.sort((a, b) => getAvailableSpotsInClassroom(b.id).compareTo(getAvailableSpotsInClassroom(a.id)));
     }
 
     return result;
@@ -1065,10 +1232,18 @@ class AdminRepository extends ChangeNotifier {
   int get activeClassroomsCount =>
       _classrooms.where((c) => c.status == ClassroomStatus.active).length;
 
+  int get unassignedClassroomsCount => _classrooms.where((c) =>
+      c.status == ClassroomStatus.active &&
+      (c.leadTeacherId.isEmpty ||
+          c.leadTeacherName.trim().isEmpty ||
+          c.leadTeacherName.toLowerCase() == 'unassigned')).length;
+
   int get availableClassroomPlaces {
     final diff = totalCapacity - totalEnrolledInClassrooms;
     return diff > 0 ? diff : 0;
   }
+
+  int get totalAvailablePlaces => availableClassroomPlaces;
 
   int get newEnrollmentsThisMonth {
     final now = DateTime.now();

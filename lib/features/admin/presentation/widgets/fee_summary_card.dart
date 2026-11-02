@@ -202,52 +202,70 @@ class FeeSummaryCard extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Billed Amount',
-                            style: AdminTextStyles.caption(fontSize: 11),
-                          ),
-                          Text(
-                            'Rs. ${fee.amount.toStringAsFixed(0)}',
-                            style: AdminTextStyles.financialAmount(fontSize: 15),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Paid',
-                            style: AdminTextStyles.caption(fontSize: 11),
-                          ),
-                          Text(
-                            'Rs. ${fee.paidAmount.toStringAsFixed(0)}',
-                            style: AdminTextStyles.financialAmount(
-                              fontSize: 15,
-                              color: AppColors.mintGreenDark,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Billed',
+                              style: AdminTextStyles.caption(fontSize: 11),
                             ),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            'Outstanding',
-                            style: AdminTextStyles.caption(fontSize: 11),
-                          ),
-                          Text(
-                            'Rs. ${fee.outstandingAmount.toStringAsFixed(0)}',
-                            style: AdminTextStyles.financialAmount(
-                              fontSize: 15,
-                              color: fee.outstandingAmount > 0
-                                  ? (fee.isOverdue ? AppColors.error : AppColors.yellowDark)
-                                  : AppColors.textSecondary,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Rs. ${fee.amount.toStringAsFixed(0)}',
+                                style: AdminTextStyles.financialAmount(fontSize: 14),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Paid',
+                              style: AdminTextStyles.caption(fontSize: 11),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Rs. ${fee.paidAmount.toStringAsFixed(0)}',
+                                style: AdminTextStyles.financialAmount(
+                                  fontSize: 14,
+                                  color: AppColors.mintGreenDark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              'Due',
+                              style: AdminTextStyles.caption(fontSize: 11),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                'Rs. ${fee.outstandingAmount.toStringAsFixed(0)}',
+                                style: AdminTextStyles.financialAmount(
+                                  fontSize: 14,
+                                  color: fee.outstandingAmount > 0
+                                      ? (fee.isOverdue ? AppColors.error : AppColors.yellowDark)
+                                      : AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

@@ -314,7 +314,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextButton.icon(
-                        key: const Key('admin_logout_button'),
+                        key: const Key('dashboard_logout_button'),
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.textSecondary,
                           shape: RoundedRectangleBorder(
@@ -865,7 +865,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: AdminTextStyles.caption(fontSize: 13)),
+          Expanded(
+            child: Text(
+              label,
+              style: AdminTextStyles.caption(fontSize: 13),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(
             value,
             style: AdminTextStyles.financialAmount(

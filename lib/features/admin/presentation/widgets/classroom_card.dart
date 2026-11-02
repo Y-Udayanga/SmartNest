@@ -11,6 +11,8 @@ class ClassroomCard extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onViewRoster;
+  final VoidCallback? onManageTeacher;
+  final VoidCallback? onToggleStatus;
 
   const ClassroomCard({
     super.key,
@@ -20,30 +22,53 @@ class ClassroomCard extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.onViewRoster,
+    this.onManageTeacher,
+    this.onToggleStatus,
   });
 
   @override
   Widget build(BuildContext context) {
+    final availableSpots = classroom.capacity - enrolledCount;
     final occupancyRatio = classroom.capacity > 0
         ? (enrolledCount / classroom.capacity).clamp(0.0, 1.0)
         : 0.0;
     final occupancyPercent = (occupancyRatio * 100).toInt();
 
     Color progressColor;
-    if (occupancyRatio >= 0.95) {
+    String? capacityBadgeText;
+    Color capacityBadgeBg;
+    Color capacityBadgeFg;
+
+    if (occupancyRatio >= 1.0) {
       progressColor = AppColors.error;
-    } else if (occupancyRatio >= 0.80) {
+      capacityBadgeText = 'Full';
+      capacityBadgeBg = const Color(0xFFFFECEC);
+      capacityBadgeFg = AppColors.error;
+    } else if (occupancyRatio >= 0.85) {
       progressColor = AppColors.yellowDark;
+      capacityBadgeText = 'Near Capacity';
+      capacityBadgeBg = AppColors.yellowLight;
+      capacityBadgeFg = AppColors.yellowDark;
     } else {
       progressColor = AppColors.mintGreenDark;
+      capacityBadgeBg = AppColors.mintGreenLight;
+      capacityBadgeFg = AppColors.mintGreenDark;
     }
+
+    final isUnassigned = classroom.leadTeacherId.isEmpty ||
+        classroom.leadTeacherName.trim().isEmpty ||
+        classroom.leadTeacherName.toLowerCase() == 'unassigned';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(
+          color: classroom.status != ClassroomStatus.active
+              ? AppColors.cardBorder.withValues(alpha: 0.6)
+              : AppColors.cardBorder,
+        ),
         boxShadow: const [
           BoxShadow(
             color: AppColors.cardShadow,
@@ -62,6 +87,7 @@ class ClassroomCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Top Header Row: Emoji icon + Name / Age / Status + Menu
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -69,7 +95,9 @@ class ClassroomCard extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.mintGreenLight,
+                        color: classroom.status != ClassroomStatus.active
+                            ? const Color(0xFFF0F2F5)
+                            : AppColors.mintGreenLight,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: AppColors.secondaryMintGreen.withValues(alpha: 0.5),
@@ -86,7 +114,10 @@ class ClassroomCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6,
+                            runSpacing: 4,
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -102,7 +133,21 @@ class ClassroomCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              const Spacer(),
+                              if (capacityBadgeText != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: capacityBadgeBg,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    capacityBadgeText,
+                                    style: AdminTextStyles.badge(
+                                      color: capacityBadgeFg,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                ),
                               StatusChip(
                                 label: classroom.status.label,
                                 type: classroom.status == ClassroomStatus.active
@@ -122,6 +167,8 @@ class ClassroomCard extends StatelessWidget {
                           Text(
                             'Age: ${classroom.ageGroup} • ${classroom.schedule}',
                             style: AdminTextStyles.caption(fontSize: 12),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -134,6 +181,8 @@ class ClassroomCard extends StatelessWidget {
                       onSelected: (val) {
                         if (val == 'roster') onViewRoster?.call();
                         if (val == 'edit') onEdit?.call();
+                        if (val == 'teacher') onManageTeacher?.call();
+                        if (val == 'status') onToggleStatus?.call();
                         if (val == 'delete') onDelete?.call();
                       },
                       itemBuilder: (ctx) => [
@@ -148,12 +197,40 @@ class ClassroomCard extends StatelessWidget {
                           ),
                         ),
                         const PopupMenuItem(
+                          value: 'teacher',
+                          child: Row(
+                            children: [
+                              Icon(Icons.person_pin_circle_outlined, size: 18, color: AppColors.lavenderDark),
+                              SizedBox(width: 8),
+                              Text('Assign Teacher'),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
                           value: 'edit',
                           child: Row(
                             children: [
                               Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryText),
                               SizedBox(width: 8),
                               Text('Edit Classroom'),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'status',
+                          child: Row(
+                            children: [
+                              Icon(
+                                classroom.status == ClassroomStatus.active
+                                    ? Icons.archive_outlined
+                                    : Icons.unarchive_outlined,
+                                size: 18,
+                                color: AppColors.yellowDark,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(classroom.status == ClassroomStatus.active
+                                  ? 'Archive Classroom'
+                                  : 'Activate Classroom'),
                             ],
                           ),
                         ),
@@ -172,20 +249,31 @@ class ClassroomCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                // Capacity Progress Bar
+
+                // Capacity & Available Places
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Capacity: $enrolledCount / ${classroom.capacity} enrolled',
-                      style: AdminTextStyles.bodyMedium(fontSize: 12.5),
+                    Flexible(
+                      child: Text(
+                        '$enrolledCount / ${classroom.capacity} enrolled',
+                        style: AdminTextStyles.bodyMedium(fontSize: 12.5),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    Text(
-                      '$occupancyPercent% occupied',
-                      style: AdminTextStyles.dataLabel(
-                        color: progressColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        availableSpots > 0
+                            ? '$availableSpots places ($occupancyPercent%)'
+                            : 'Full ($occupancyPercent%)',
+                        style: AdminTextStyles.dataLabel(
+                          color: progressColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        textAlign: TextAlign.end,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -203,33 +291,58 @@ class ClassroomCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 const Divider(height: 1, color: AppColors.cardBorder),
                 const SizedBox(height: 10),
+
+                // Footer Row: Lead Teacher assignment indicator + View Roster button
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.person_pin_circle_outlined, size: 15, color: AppColors.textSecondary),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Lead: ${classroom.leadTeacherName}',
-                          style: AdminTextStyles.caption(
-                            fontSize: 12.5,
-                            color: AppColors.primaryText,
+                    Expanded(
+                      child: InkWell(
+                        onTap: onManageTeacher,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2.0),
+                          child: Row(
+                            children: [
+                              Icon(
+                                isUnassigned
+                                    ? Icons.warning_amber_rounded
+                                    : Icons.person_pin_circle_outlined,
+                                size: 16,
+                                color: isUnassigned ? AppColors.yellowDark : AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  isUnassigned
+                                      ? 'No Lead Teacher'
+                                      : 'Lead: ${classroom.leadTeacherName}',
+                                  style: AdminTextStyles.caption(
+                                    fontSize: 12.5,
+                                    color: isUnassigned ? AppColors.yellowDark : AppColors.primaryText,
+                                    fontWeight: isUnassigned ? FontWeight.w600 : FontWeight.w500,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     TextButton(
                       onPressed: onViewRoster,
                       style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        foregroundColor: AppColors.skyBlueDark,
+                        backgroundColor: AppColors.skyBlueLight,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       child: Text(
                         'Roster ($enrolledCount) →',
-                        style: AdminTextStyles.badge(color: AppColors.skyBlueDark, fontSize: 12),
+                        style: AdminTextStyles.badge(color: AppColors.skyBlueDark, fontSize: 11.5),
                       ),
                     ),
                   ],

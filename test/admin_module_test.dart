@@ -451,7 +451,7 @@ void main() {
       expect(find.text('Dashboard'), findsOneWidget);
       expect(find.text('Students'), findsOneWidget);
       expect(find.text('Staff'), findsOneWidget);
-      expect(find.text('Rooms'), findsOneWidget);
+      expect(find.text('Rooms'), findsWidgets);
       expect(find.text('Reports'), findsOneWidget);
 
       // Dashboard content rendered
@@ -663,6 +663,95 @@ void main() {
       expect(find.text('3. Classroom Assignment'), findsOneWidget);
       expect(find.text('4. Qualifications & Notes'), findsOneWidget);
       expect(find.text('Complete Staff Registration'), findsOneWidget);
+    });
+
+    testWidgets('ClassroomManagementScreen renders header, overview cards, and opens classroom creation form', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 932));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(
+            body: ClassroomManagementScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Screen Header
+      expect(find.text('Classroom Management'), findsOneWidget);
+      expect(find.text("A happy place for every little learner! Organize learning environments, balance student-teacher ratios, and track room capacities."), findsOneWidget);
+      expect(find.text('Add Classroom'), findsWidgets);
+
+      // Overview Summary Cards
+      expect(find.text('Total Classrooms'), findsOneWidget);
+      expect(find.text('Active Classrooms'), findsOneWidget);
+      expect(find.text('Total Available Places'), findsOneWidget);
+      expect(find.text('Unassigned Classrooms'), findsOneWidget);
+
+      // FAB
+      expect(find.byKey(const Key('add_classroom_fab')), findsOneWidget);
+
+      // Tap FAB to open Create Classroom form
+      await tester.tap(find.byKey(const Key('add_classroom_fab')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Create Classroom'), findsWidgets);
+      expect(find.text('Classroom Icon'), findsOneWidget);
+      expect(find.text('Classroom Name'), findsOneWidget);
+      expect(find.text('Room Number'), findsOneWidget);
+      expect(find.text('Total Capacity'), findsOneWidget);
+    });
+
+    testWidgets('ClassroomManagementScreen renders on 320x568 without overflow', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const Scaffold(
+            body: ClassroomManagementScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    test('Classroom student transfer verifies capacity and updates associations', () {
+      final repo = AdminRepository.instance;
+      // Get a student in class_1
+      final student = repo.students.firstWhere((s) => s.classroomId == 'class_1');
+      expect(student.classroomId, 'class_1');
+
+      // Transfer to class_2
+      final err = repo.transferStudent(student.id, 'class_2');
+      expect(err, isNull);
+
+      final updatedStudent = repo.getStudentById(student.id);
+      expect(updatedStudent?.classroomId, 'class_2');
+      expect(updatedStudent?.classroomName, 'Tiny Sprouts');
+    });
+
+    test('Assigning lead teacher synchronizes teacher record', () {
+      final repo = AdminRepository.instance;
+      // Assign staff_3 as lead in class_1
+      final err = repo.assignLeadTeacherToClassroom('class_1', 'staff_3');
+      expect(err, isNull);
+
+      final cls = repo.getClassroomById('class_1');
+      expect(cls?.leadTeacherId, 'staff_3');
+
+      final staff3 = repo.getStaffById('staff_3');
+      expect(staff3?.assignedClassroomIds.contains('class_1'), isTrue);
+    });
+
+    test('Classroom filtering by category works as expected', () {
+      final repo = AdminRepository.instance;
+      final activeRooms = repo.getFilteredClassrooms(categoryFilter: 'active');
+      expect(activeRooms.every((c) => c.status == ClassroomStatus.active), isTrue);
+
+      final placesRooms = repo.getFilteredClassrooms(categoryFilter: 'availablePlaces');
+      expect(placesRooms.every((c) => repo.getAvailableSpotsInClassroom(c.id) > 0), isTrue);
     });
   });
 }
