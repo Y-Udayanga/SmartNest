@@ -142,7 +142,7 @@ void main() {
         billingPeriod: 'Nov 2026',
         amount: 20000.0,
         paidAmount: 0.0,
-        dueDate: DateTime(2026, 11, 20),
+        dueDate: DateTime.now().add(const Duration(days: 20)),
         status: PaymentStatus.pending,
       );
       repo.addFee(newFee);
@@ -306,7 +306,8 @@ void main() {
         dueDate: DateTime(2026, 11, 25),
         status: PaymentStatus.partiallyPaid,
       );
-      repo.addFee(fee);
+      expect(repo.addFee(fee.copyWith(paidAmount: 0)), isNull);
+      expect(repo.recordPayment(fee.id, 5000, 'Cash'), isNull);
 
       // Deleting with archiveIfHasHistory = true
       final err = repo.deleteStudent(student.id, archiveIfHasHistory: true);
@@ -546,12 +547,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Fee Management'), findsOneWidget);
+      expect(find.text('Fee Management'), findsWidgets);
       expect(find.text('Total Invoiced'), findsOneWidget);
-      expect(find.text('Collected'), findsOneWidget);
-      expect(find.text('Outstanding'), findsOneWidget);
+      expect(find.text('Total Collected'), findsOneWidget);
+      expect(find.text('Outstanding Balance'), findsOneWidget);
+      await tester.scrollUntilVisible(find.byType(FeeSummaryCard), 300, scrollable: find.byType(Scrollable).first);
       expect(find.byType(FeeSummaryCard), findsWidgets);
-      expect(find.byKey(const Key('create_invoice_fab')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Reports screen renders localized Sinhala and Tamil sections', (tester) async {

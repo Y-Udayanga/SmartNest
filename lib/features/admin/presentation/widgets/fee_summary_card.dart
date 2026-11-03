@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/payment_model.dart';
@@ -39,6 +41,8 @@ class FeeSummaryCard extends StatelessWidget {
         break;
     }
 
+    if (fee.isVoided) chipType = StatusChipType.inactive;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -77,21 +81,21 @@ class FeeSummaryCard extends StatelessWidget {
                         color: fee.status == PaymentStatus.paid
                             ? AppColors.mintGreenLight
                             : fee.isOverdue
-                                ? const Color(0xFFFFECEB)
-                                : AppColors.yellowLight,
+                            ? const Color(0xFFFFECEB)
+                            : AppColors.yellowLight,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
                         fee.status == PaymentStatus.paid
                             ? Icons.check_circle_outline_rounded
                             : fee.isOverdue
-                                ? Icons.warning_amber_rounded
-                                : Icons.receipt_long_rounded,
+                            ? Icons.warning_amber_rounded
+                            : Icons.receipt_long_rounded,
                         color: fee.status == PaymentStatus.paid
                             ? AppColors.mintGreenDark
                             : fee.isOverdue
-                                ? AppColors.error
-                                : AppColors.yellowDark,
+                            ? AppColors.error
+                            : AppColors.yellowDark,
                         size: 22,
                       ),
                     ),
@@ -102,15 +106,18 @@ class FeeSummaryCard extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                fee.invoiceNumber,
-                                style: AdminTextStyles.caption(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
+                              Flexible(
+                                child: Text(
+                                  fee.invoiceNumber,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AdminTextStyles.caption(
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 6),
                               StatusChip(
                                 label: fee.statusLabel,
                                 type: chipType,
@@ -126,7 +133,7 @@ class FeeSummaryCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 1),
                           Text(
-                            '${fee.title} • ${fee.billingPeriod}',
+                            '${fee.classroomName} • ${fee.billingPeriod}',
                             style: AdminTextStyles.caption(fontSize: 12),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -135,10 +142,16 @@ class FeeSummaryCard extends StatelessWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert, color: AppColors.textSecondary, size: 20),
+                      icon: const Icon(
+                        Icons.more_vert,
+                        color: AppColors.textSecondary,
+                        size: 20,
+                      ),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                       onSelected: (val) {
                         if (val == 'view') onTap?.call();
                         if (val == 'pay') onRecordPayment?.call();
@@ -150,41 +163,61 @@ class FeeSummaryCard extends StatelessWidget {
                           value: 'view',
                           child: Row(
                             children: [
-                              Icon(Icons.visibility_outlined, size: 18, color: AppColors.skyBlueDark),
+                              Icon(
+                                Icons.visibility_outlined,
+                                size: 18,
+                                color: AppColors.skyBlueDark,
+                              ),
                               SizedBox(width: 8),
                               Text('View Receipt / Ledger'),
                             ],
                           ),
                         ),
-                        if (fee.status != PaymentStatus.paid)
+                        if (!fee.isVoided && fee.outstandingAmount > 0)
                           const PopupMenuItem(
                             value: 'pay',
                             child: Row(
                               children: [
-                                Icon(Icons.payment_rounded, size: 18, color: AppColors.mintGreenDark),
+                                Icon(
+                                  Icons.payment_rounded,
+                                  size: 18,
+                                  color: AppColors.mintGreenDark,
+                                ),
                                 SizedBox(width: 8),
                                 Text('Record Payment'),
                               ],
                             ),
                           ),
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Row(
-                            children: [
-                              Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryText),
-                              SizedBox(width: 8),
-                              Text('Edit Invoice'),
-                            ],
-                          ),
-                        ),
-                        if (fee.paidAmount == 0)
+                        if (!fee.isVoided)
                           const PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.edit_outlined,
+                                  size: 18,
+                                  color: AppColors.primaryText,
+                                ),
+                                SizedBox(width: 8),
+                                Text('Edit Invoice'),
+                              ],
+                            ),
+                          ),
+                        if (!fee.isVoided)
+                          PopupMenuItem(
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(Icons.cancel_outlined, size: 18, color: AppColors.error),
+                                Icon(
+                                  Icons.cancel_outlined,
+                                  size: 18,
+                                  color: AppColors.error,
+                                ),
                                 SizedBox(width: 8),
-                                Text('Cancel Invoice', style: TextStyle(color: AppColors.error)),
+                                Text(
+                                  'Cancel Invoice',
+                                  style: TextStyle(color: AppColors.error),
+                                ),
                               ],
                             ),
                           ),
@@ -194,7 +227,10 @@ class FeeSummaryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF9FAFC),
                     borderRadius: BorderRadius.circular(12),
@@ -214,8 +250,14 @@ class FeeSummaryCard extends StatelessWidget {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                'Rs. ${fee.amount.toStringAsFixed(0)}',
-                                style: AdminTextStyles.financialAmount(fontSize: 14),
+                                NumberFormat.currency(
+                                  locale: 'en_LK',
+                                  symbol: 'LKR ',
+                                  decimalDigits: 2,
+                                ).format(fee.amount),
+                                style: AdminTextStyles.financialAmount(
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
                           ],
@@ -233,7 +275,11 @@ class FeeSummaryCard extends StatelessWidget {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.center,
                               child: Text(
-                                'Rs. ${fee.paidAmount.toStringAsFixed(0)}',
+                                NumberFormat.currency(
+                                  locale: 'en_LK',
+                                  symbol: 'LKR ',
+                                  decimalDigits: 2,
+                                ).format(fee.paidAmount),
                                 style: AdminTextStyles.financialAmount(
                                   fontSize: 14,
                                   color: AppColors.mintGreenDark,
@@ -255,11 +301,17 @@ class FeeSummaryCard extends StatelessWidget {
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerRight,
                               child: Text(
-                                'Rs. ${fee.outstandingAmount.toStringAsFixed(0)}',
+                                NumberFormat.currency(
+                                  locale: 'en_LK',
+                                  symbol: 'LKR ',
+                                  decimalDigits: 2,
+                                ).format(fee.outstandingAmount),
                                 style: AdminTextStyles.financialAmount(
                                   fontSize: 14,
                                   color: fee.outstandingAmount > 0
-                                      ? (fee.isOverdue ? AppColors.error : AppColors.yellowDark)
+                                      ? (fee.isOverdue
+                                            ? AppColors.error
+                                            : AppColors.yellowDark)
                                       : AppColors.textSecondary,
                                 ),
                               ),
@@ -271,35 +323,46 @@ class FeeSummaryCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Row(
                       children: [
                         Icon(
                           Icons.event_outlined,
                           size: 14,
-                          color: fee.isOverdue ? AppColors.error : AppColors.textSecondary,
+                          color: fee.isOverdue
+                              ? AppColors.error
+                              : AppColors.textSecondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           'Due: ${fee.formattedDueDate}',
                           style: AdminTextStyles.caption(
-                            color: fee.isOverdue ? AppColors.error : AppColors.textSecondary,
-                            fontWeight: fee.isOverdue ? FontWeight.w600 : FontWeight.w400,
+                            color: fee.isOverdue
+                                ? AppColors.error
+                                : AppColors.textSecondary,
+                            fontWeight: fee.isOverdue
+                                ? FontWeight.w600
+                                : FontWeight.w400,
                             fontSize: 12,
                           ),
                         ),
                       ],
                     ),
-                    if (fee.status != PaymentStatus.paid)
+                    if (!fee.isVoided && fee.outstandingAmount > 0)
                       ElevatedButton.icon(
                         onPressed: onRecordPayment,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primarySkyBlue,
                           foregroundColor: AppColors.primaryText,
                           elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           shape: RoundedRectangleBorder(
@@ -308,17 +371,26 @@ class FeeSummaryCard extends StatelessWidget {
                         ),
                         icon: const Icon(Icons.add, size: 14),
                         label: Text(
-                          'Record Pay',
-                          style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 11.5),
+                          'Record Payment',
+                          style: AdminTextStyles.button(
+                            color: AppColors.primaryText,
+                            fontSize: 11.5,
+                          ),
                         ),
                       )
                     else
                       Row(
                         children: [
-                          const Icon(Icons.check, size: 14, color: AppColors.mintGreenDark),
+                          const Icon(
+                            Icons.check,
+                            size: 14,
+                            color: AppColors.mintGreenDark,
+                          ),
                           const SizedBox(width: 4),
                           Text(
-                            fee.paymentMethod,
+                            fee.isVoided
+                                ? 'Void • history retained'
+                                : fee.paymentMethod,
                             style: AdminTextStyles.caption(
                               color: AppColors.mintGreenDark,
                               fontWeight: FontWeight.w600,

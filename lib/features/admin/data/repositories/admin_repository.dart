@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/payment_model.dart';
@@ -36,7 +37,8 @@ class AdminRepository extends ChangeNotifier {
     nursery = const NurseryModel(
       id: 'nursery_1',
       name: 'SmartNest Early Learning Centre',
-      tagline: 'Nurturing curious minds with playful discovery and AI-guided care',
+      tagline:
+          'Nurturing curious minds with playful discovery and AI-guided care',
       address: '42 Lotus Grove, Cinnamon Gardens, Colombo 07, Sri Lanka',
       phone: '+94 11 234 5678',
       email: 'admin@smartnest.lk',
@@ -123,7 +125,10 @@ class AdminRepository extends ChangeNotifier {
         avatarEmoji: '👩‍🏫',
         yearsOfExperience: 6,
         bio: 'Lead Teacher for Little Explorers. Certified in Early Childhood Montessori & Reggio Emilia.',
-        qualifications: const ['Diploma in Early Childhood Education', 'First Aid Certified'],
+        qualifications: const [
+          'Diploma in Early Childhood Education',
+          'First Aid Certified',
+        ],
       ),
       AdminStaffModel(
         id: 'staff_2',
@@ -157,7 +162,10 @@ class AdminRepository extends ChangeNotifier {
         avatarEmoji: '👨‍🏫',
         yearsOfExperience: 8,
         bio: 'Preschool literacy advocate with extensive experience in play-based math foundations.',
-        qualifications: const ['Master in Early Years Education', 'Speech Guidance Coach'],
+        qualifications: const [
+          'Master in Early Years Education',
+          'Speech Guidance Coach',
+        ],
       ),
       AdminStaffModel(
         id: 'staff_4',
@@ -184,14 +192,22 @@ class AdminRepository extends ChangeNotifier {
         jobRole: StaffJobRole.administrator,
         email: 'admin@smartnest.demo',
         phone: '+94 11 234 5678',
-        assignedClassroomIds: const ['class_1', 'class_2', 'class_3', 'class_4'],
+        assignedClassroomIds: const [
+          'class_1',
+          'class_2',
+          'class_3',
+          'class_4',
+        ],
         assignedClassroomNames: const ['All Classrooms'],
         employmentStatus: StaffEmploymentStatus.active,
         joiningDate: DateTime(2018, 1, 1),
         avatarEmoji: '👩‍💼',
         yearsOfExperience: 14,
         bio: 'Preschool Director and Early Childhood Development Consultant.',
-        qualifications: const ['Ph.D. in Early Childhood Education', 'Accredited Inspector'],
+        qualifications: const [
+          'Ph.D. in Early Childhood Education',
+          'Accredited Inspector',
+        ],
       ),
       AdminStaffModel(
         id: 'staff_6',
@@ -208,7 +224,10 @@ class AdminRepository extends ChangeNotifier {
         avatarEmoji: '👩‍⚕️',
         yearsOfExperience: 9,
         bio: 'Registered pediatric nurse overseeing student health logs, allergy plans, and daily checkups.',
-        qualifications: const ['Registered Pediatric Nurse (RPN)', 'Emergency Triage Certified'],
+        qualifications: const [
+          'Registered Pediatric Nurse (RPN)',
+          'Emergency Triage Certified',
+        ],
       ),
     ]);
 
@@ -222,13 +241,13 @@ class AdminRepository extends ChangeNotifier {
       final assignedClassId = isClass2
           ? 'class_2'
           : isClass3
-              ? 'class_3'
-              : 'class_1';
+          ? 'class_3'
+          : 'class_1';
       final assignedClassName = isClass2
           ? 'Tiny Sprouts'
           : isClass3
-              ? 'Sunshine Room'
-              : 'Little Explorers';
+          ? 'Sunshine Room'
+          : 'Little Explorers';
 
       _students.add(
         AdminStudentModel(
@@ -238,17 +257,31 @@ class AdminRepository extends ChangeNotifier {
           dateOfBirth: DateTime(2022, 1 + (i % 12), 10 + (i % 18)),
           gender: i % 2 == 0 ? 'Girl' : 'Boy',
           parentGuardianId: 'guardian_${(i % 10) + 1}',
-          parentName: s.parentName.isNotEmpty ? s.parentName : 'Mr. & Mrs. Perera',
-          parentPhone: s.emergencyContact.isNotEmpty ? s.emergencyContact : '+94 77 123 4567',
+          parentName: s.parentName.isNotEmpty
+              ? s.parentName
+              : 'Mr. & Mrs. Perera',
+          parentPhone: s.emergencyContact.isNotEmpty
+              ? s.emergencyContact
+              : '+94 77 123 4567',
           parentEmail: 'parent${i + 1}@gmail.com',
           classroomId: assignedClassId,
           classroomName: assignedClassName,
-          enrollmentDate: DateTime(2025, 1, 10).subtract(Duration(days: i * 15)),
-          status: i == 22 ? StudentEnrollmentStatus.pending : StudentEnrollmentStatus.active,
-          emergencyContact: s.emergencyContact.isNotEmpty ? s.emergencyContact : '+94 77 123 4567',
+          enrollmentDate: DateTime(
+            2025,
+            1,
+            10,
+          ).subtract(Duration(days: i * 15)),
+          status: i == 22
+              ? StudentEnrollmentStatus.pending
+              : StudentEnrollmentStatus.active,
+          emergencyContact: s.emergencyContact.isNotEmpty
+              ? s.emergencyContact
+              : '+94 77 123 4567',
           bloodGroup: s.bloodGroup.isNotEmpty ? s.bloodGroup : 'O+',
           allergiesDietary: s.allergies,
-          avatarEmoji: s.avatarEmoji.isNotEmpty ? s.avatarEmoji : (i % 2 == 0 ? '👧' : '👦'),
+          avatarEmoji: s.avatarEmoji.isNotEmpty
+              ? s.avatarEmoji
+              : (i % 2 == 0 ? '👧' : '👦'),
           notes: i % 3 == 0 ? 'Requires afternoon nap by 12:30 PM' : '',
         ),
       );
@@ -290,8 +323,9 @@ class AdminRepository extends ChangeNotifier {
                     amount: inv.paidAmount,
                     date: inv.paidDate ?? DateTime.now(),
                     paymentMethod: inv.paymentMethod,
-                    referenceNumber: 'TXN-${inv.invoiceNumber.replaceAll("SN-", "")}',
-                  )
+                    referenceNumber:
+                        'TXN-${inv.invoiceNumber.replaceAll("SN-", "")}',
+                  ),
                 ]
               : const [],
         ),
@@ -374,6 +408,26 @@ class AdminRepository extends ChangeNotifier {
       ]);
     }
 
+    // Reconstruct opening transactions for legacy demonstration invoices.
+    for (var i = 0; i < _fees.length; i++) {
+      final fee = _fees[i];
+      _fees[i] = fee.copyWith(
+        transactions: List.unmodifiable(
+          fee.transactions.isEmpty && fee.paidAmount > 0
+              ? [
+                  AdminFeeTransaction(
+                    id: 'opening_${fee.id}',
+                    amount: fee.paidAmount,
+                    date: fee.paidDate ?? fee.dueDate,
+                    paymentMethod: fee.paymentMethod,
+                    referenceNumber: 'OPEN-${fee.invoiceNumber}',
+                    note: 'Opening demonstration payment',
+                  ),
+                ]
+              : fee.transactions,
+        ),
+      );
+    }
     _auditLogs.clear();
     _auditLogs.addAll([
       AdminAuditLog(
@@ -388,7 +442,9 @@ class AdminRepository extends ChangeNotifier {
         action: 'Term Fees Generated',
         targetType: 'Finance',
         targetName: 'Term 4 Billing Cycle',
-        timestamp: DateTime.now().subtract(const Duration(hours: 1, minutes: 15)),
+        timestamp: DateTime.now().subtract(
+          const Duration(hours: 1, minutes: 15),
+        ),
       ),
       AdminAuditLog(
         id: 'log_3',
@@ -432,7 +488,11 @@ class AdminRepository extends ChangeNotifier {
   /// Number of active students in a classroom
   int getStudentCountInClassroom(String classroomId) {
     return _students
-        .where((s) => s.classroomId == classroomId && s.status != StudentEnrollmentStatus.inactive)
+        .where(
+          (s) =>
+              s.classroomId == classroomId &&
+              s.status != StudentEnrollmentStatus.inactive,
+        )
         .length;
   }
 
@@ -500,21 +560,29 @@ class AdminRepository extends ChangeNotifier {
     if (index == -1) return 'Student not found.';
 
     final student = _students[index];
-    final activeInvoices = _fees.where((f) => f.studentId == studentId && f.outstandingAmount > 0).toList();
+    final activeInvoices = _fees
+        .where((f) => f.studentId == studentId)
+        .toList();
 
     if (activeInvoices.isNotEmpty) {
       if (archiveIfHasHistory) {
-        _students[index] = student.copyWith(status: StudentEnrollmentStatus.inactive);
-        _logAction('Archived Student (Outstanding Balances)', 'Student', student.fullName);
+        _students[index] = student.copyWith(
+          status: StudentEnrollmentStatus.inactive,
+        );
+        _logAction(
+          'Archived Student (Outstanding Balances)',
+          'Student',
+          student.fullName,
+        );
         notifyListeners();
         return null;
       } else {
-        return 'Cannot permanently remove "${student.fullName}": Student has ${activeInvoices.length} outstanding invoice(s). Archive the record instead.';
+        return 'Cannot permanently remove "${student.fullName}": Student has ${activeInvoices.length} outstanding invoice or historical invoice record(s). Archive the record instead.';
       }
     }
 
     _students.removeAt(index);
-    _fees.removeWhere((f) => f.studentId == studentId && f.status == PaymentStatus.paid);
+
     _logAction('Removed Student', 'Student', student.fullName);
     notifyListeners();
     return null;
@@ -529,7 +597,11 @@ class AdminRepository extends ChangeNotifier {
         ? StudentEnrollmentStatus.inactive
         : StudentEnrollmentStatus.active;
     _students[index] = current.copyWith(status: newStatus);
-    _logAction('Changed Status to ${newStatus.label}', 'Student', current.fullName);
+    _logAction(
+      'Changed Status to ${newStatus.label}',
+      'Student',
+      current.fullName,
+    );
     notifyListeners();
   }
 
@@ -586,13 +658,19 @@ class AdminRepository extends ChangeNotifier {
 
   /// Add staff member
   String? addStaff(AdminStaffModel newStaff) {
-    final duplicate = _staff.any((s) => s.email.toLowerCase() == newStaff.email.toLowerCase());
+    final duplicate = _staff.any(
+      (s) => s.email.toLowerCase() == newStaff.email.toLowerCase(),
+    );
     if (duplicate) {
       return 'Staff member with email "${newStaff.email}" already exists.';
     }
 
     _staff.insert(0, newStaff);
-    _logAction('Added Staff Member', 'Staff', '${newStaff.title} ${newStaff.fullName}');
+    _logAction(
+      'Added Staff Member',
+      'Staff',
+      '${newStaff.title} ${newStaff.fullName}',
+    );
     notifyListeners();
     return null;
   }
@@ -604,7 +682,9 @@ class AdminRepository extends ChangeNotifier {
 
     // Check duplicate email for another staff
     final duplicate = _staff.any(
-      (s) => s.id != updatedStaff.id && s.email.toLowerCase() == updatedStaff.email.toLowerCase(),
+      (s) =>
+          s.id != updatedStaff.id &&
+          s.email.toLowerCase() == updatedStaff.email.toLowerCase(),
     );
     if (duplicate) {
       return 'Another staff member is already registered with email "${updatedStaff.email}".';
@@ -632,12 +712,20 @@ class AdminRepository extends ChangeNotifier {
     if (index == -1) return 'Staff member not found.';
 
     final stf = _staff[index];
-    final activeLedClassrooms = _classrooms.where((c) => c.leadTeacherId == staffId).toList();
+    final activeLedClassrooms = _classrooms
+        .where((c) => c.leadTeacherId == staffId)
+        .toList();
 
     if (activeLedClassrooms.isNotEmpty) {
       if (archiveInstead) {
-        _staff[index] = stf.copyWith(employmentStatus: StaffEmploymentStatus.inactive);
-        _logAction('Deactivated Staff (Lead Teacher in Active Rooms)', 'Staff', stf.fullName);
+        _staff[index] = stf.copyWith(
+          employmentStatus: StaffEmploymentStatus.inactive,
+        );
+        _logAction(
+          'Deactivated Staff (Lead Teacher in Active Rooms)',
+          'Staff',
+          stf.fullName,
+        );
         notifyListeners();
         return null;
       }
@@ -769,7 +857,9 @@ class AdminRepository extends ChangeNotifier {
       if (classroomId == 'unassigned') {
         result = result.where((s) => s.assignedClassroomIds.isEmpty).toList();
       } else {
-        result = result.where((s) => s.assignedClassroomIds.contains(classroomId)).toList();
+        result = result
+            .where((s) => s.assignedClassroomIds.contains(classroomId))
+            .toList();
       }
     }
 
@@ -791,7 +881,8 @@ class AdminRepository extends ChangeNotifier {
   /// Add a new classroom
   String? addClassroom(AdminClassroomModel newClass) {
     final duplicate = _classrooms.any(
-      (c) => c.name.toLowerCase() == newClass.name.toLowerCase() ||
+      (c) =>
+          c.name.toLowerCase() == newClass.name.toLowerCase() ||
           c.roomNumber.toLowerCase() == newClass.roomNumber.toLowerCase(),
     );
     if (duplicate) {
@@ -832,10 +923,14 @@ class AdminRepository extends ChangeNotifier {
     if (oldClass.leadTeacherId != updatedClass.leadTeacherId) {
       // Remove room from old lead teacher if any
       if (oldClass.leadTeacherId.isNotEmpty) {
-        final oldStaffIndex = _staff.indexWhere((s) => s.id == oldClass.leadTeacherId);
+        final oldStaffIndex = _staff.indexWhere(
+          (s) => s.id == oldClass.leadTeacherId,
+        );
         if (oldStaffIndex != -1) {
           final oldStaff = _staff[oldStaffIndex];
-          final updatedClassIds = oldStaff.assignedClassroomIds.where((cid) => cid != updatedClass.id).toList();
+          final updatedClassIds = oldStaff.assignedClassroomIds
+              .where((cid) => cid != updatedClass.id)
+              .toList();
           final updatedClassNames = updatedClassIds
               .map((cid) => getClassroomById(cid)?.name)
               .whereType<String>()
@@ -849,10 +944,14 @@ class AdminRepository extends ChangeNotifier {
 
       // Add room to new lead teacher if any
       if (updatedClass.leadTeacherId.isNotEmpty) {
-        final newStaffIndex = _staff.indexWhere((s) => s.id == updatedClass.leadTeacherId);
+        final newStaffIndex = _staff.indexWhere(
+          (s) => s.id == updatedClass.leadTeacherId,
+        );
         if (newStaffIndex != -1) {
           final newStaff = _staff[newStaffIndex];
-          final updatedClassIds = List<String>.from(newStaff.assignedClassroomIds);
+          final updatedClassIds = List<String>.from(
+            newStaff.assignedClassroomIds,
+          );
           if (!updatedClassIds.contains(updatedClass.id)) {
             updatedClassIds.add(updatedClass.id);
           }
@@ -874,25 +973,31 @@ class AdminRepository extends ChangeNotifier {
   }
 
   /// Assign or change lead teacher for a classroom
-  String? assignLeadTeacherToClassroom(String classroomId, String? teacherStaffId) {
+  String? assignLeadTeacherToClassroom(
+    String classroomId,
+    String? teacherStaffId,
+  ) {
     final index = _classrooms.indexWhere((c) => c.id == classroomId);
     if (index == -1) return 'Classroom not found.';
     final current = _classrooms[index];
 
-    if (teacherStaffId == null || teacherStaffId.isEmpty || teacherStaffId == 'unassigned') {
-      return updateClassroom(current.copyWith(
-        leadTeacherId: '',
-        leadTeacherName: 'Unassigned',
-      ));
+    if (teacherStaffId == null ||
+        teacherStaffId.isEmpty ||
+        teacherStaffId == 'unassigned') {
+      return updateClassroom(
+        current.copyWith(leadTeacherId: '', leadTeacherName: 'Unassigned'),
+      );
     }
 
     final staff = getStaffById(teacherStaffId);
     if (staff == null) return 'Selected teacher not found.';
 
-    return updateClassroom(current.copyWith(
-      leadTeacherId: staff.id,
-      leadTeacherName: '${staff.title} ${staff.fullName}',
-    ));
+    return updateClassroom(
+      current.copyWith(
+        leadTeacherId: staff.id,
+        leadTeacherName: '${staff.title} ${staff.fullName}',
+      ),
+    );
   }
 
   /// Transfer student between classrooms with capacity verification
@@ -922,7 +1027,11 @@ class AdminRepository extends ChangeNotifier {
       classroomName: targetClass.name,
     );
 
-    _logAction('Transferred Student', 'Classroom', '${student.fullName}: $oldRoomName -> ${targetClass.name}');
+    _logAction(
+      'Transferred Student',
+      'Classroom',
+      '${student.fullName}: $oldRoomName -> ${targetClass.name}',
+    );
     notifyListeners();
     return null;
   }
@@ -944,7 +1053,11 @@ class AdminRepository extends ChangeNotifier {
       classroomName: 'Unassigned',
     );
 
-    _logAction('Unassigned Student from Room', 'Classroom', '${student.fullName} (was in $oldRoomName)');
+    _logAction(
+      'Unassigned Student from Room',
+      'Classroom',
+      '${student.fullName} (was in $oldRoomName)',
+    );
     notifyListeners();
     return null;
   }
@@ -958,7 +1071,11 @@ class AdminRepository extends ChangeNotifier {
         ? ClassroomStatus.archived
         : ClassroomStatus.active;
     _classrooms[index] = current.copyWith(status: newStatus);
-    _logAction('Changed Classroom Status to ${newStatus.label}', 'Classroom', current.name);
+    _logAction(
+      'Changed Classroom Status to ${newStatus.label}',
+      'Classroom',
+      current.name,
+    );
     notifyListeners();
   }
 
@@ -999,7 +1116,10 @@ class AdminRepository extends ChangeNotifier {
       }).toList();
     }
 
-    if (ageGroup != null && ageGroup.isNotEmpty && ageGroup != 'All Ages' && ageGroup != 'All') {
+    if (ageGroup != null &&
+        ageGroup.isNotEmpty &&
+        ageGroup != 'All Ages' &&
+        ageGroup != 'All') {
       result = result.where((c) => c.ageGroup == ageGroup).toList();
     }
 
@@ -1010,10 +1130,14 @@ class AdminRepository extends ChangeNotifier {
     if (categoryFilter != null) {
       switch (categoryFilter) {
         case 'active':
-          result = result.where((c) => c.status == ClassroomStatus.active).toList();
+          result = result
+              .where((c) => c.status == ClassroomStatus.active)
+              .toList();
           break;
         case 'inactive':
-          result = result.where((c) => c.status != ClassroomStatus.active).toList();
+          result = result
+              .where((c) => c.status != ClassroomStatus.active)
+              .toList();
           break;
         case 'nearCapacity':
           result = result.where((c) {
@@ -1023,7 +1147,9 @@ class AdminRepository extends ChangeNotifier {
           }).toList();
           break;
         case 'availablePlaces':
-          result = result.where((c) => getAvailableSpotsInClassroom(c.id) > 0).toList();
+          result = result
+              .where((c) => getAvailableSpotsInClassroom(c.id) > 0)
+              .toList();
           break;
         case 'all':
         default:
@@ -1038,7 +1164,11 @@ class AdminRepository extends ChangeNotifier {
     } else if (sortBy == 'Capacity (High-Low)') {
       result.sort((a, b) => b.capacity.compareTo(a.capacity));
     } else if (sortBy == 'Available Spots') {
-      result.sort((a, b) => getAvailableSpotsInClassroom(b.id).compareTo(getAvailableSpotsInClassroom(a.id)));
+      result.sort(
+        (a, b) =>
+            getAvailableSpotsInClassroom(b.id)
+                .compareTo(getAvailableSpotsInClassroom(a.id)),
+      );
     }
 
     return result;
@@ -1046,97 +1176,213 @@ class AdminRepository extends ChangeNotifier {
 
   // --- CRUD: FEES & PAYMENTS ---
 
-  /// Add fee invoice
-  String? addFee(AdminFeeModel fee) {
+  int _financialSequence = 0;
+  String nextFinancialId(String prefix) =>
+      '${prefix}_${DateTime.now().microsecondsSinceEpoch}_${++_financialSequence}';
+
+  AdminFeeModel? getFeeById(String id) {
+    for (final fee in _fees) {
+      if (fee.id == id) return fee;
+    }
+    return null;
+  }
+
+  String? _validateInvoice(AdminFeeModel fee, {AdminFeeModel? original}) {
     final student = getStudentById(fee.studentId);
     if (student == null) {
       return 'Invalid student ID. Student not found in directory.';
     }
-
-    if (fee.amount <= 0) {
-      return 'Fee amount must be greater than zero.';
+    if ((original == null || original.studentId != fee.studentId) &&
+        student.status != StudentEnrollmentStatus.active) {
+      return 'Only active students can receive new invoices.';
     }
+    if (fee.id.trim().isEmpty ||
+        fee.invoiceNumber.trim().isEmpty ||
+        fee.title.trim().isEmpty ||
+        fee.billingPeriod.trim().isEmpty) {
+      return 'Invoice reference, description and billing period are required.';
+    }
+    if (_fees.any(
+      (f) =>
+          f.id != original?.id &&
+          (f.id == fee.id ||
+              f.invoiceNumber.toLowerCase() == fee.invoiceNumber.toLowerCase()),
+    )) {
+      return 'Invoice ID or reference already exists.';
+    }
+    bool money(double value) =>
+        value.isFinite &&
+        value >= 0 &&
+        (value * 100 - (value * 100).round()).abs() < 0.00001;
+    if (!money(fee.amount) || fee.amount <= 0 || !money(fee.discount)) {
+      return 'Fee amount must be greater than zero, with at most two decimal places.';
+    }
+    if (fee.lineItems.any(
+      (item) =>
+          item.title.trim().isEmpty ||
+          !money(item.amount) ||
+          item.amount <= 0 ||
+          item.isDiscount,
+    )) {
+      return 'Line items need a description and positive amount.';
+    }
+    if (fee.discount >= fee.subtotal ||
+        ((fee.subtotal - fee.discount) * 100).round() !=
+            (fee.amount * 100).round()) {
+      return 'Invoice total must equal line items less the discount.';
+    }
+    if (!money(fee.paidAmount) || fee.paidAmount > fee.amount) {
+      return 'Total cannot be less than payments already recorded.';
+    }
+    if (original != null) {
+      if (original.isVoided) return 'Voided invoices cannot be edited.';
+      if (fee.invoiceNumber != original.invoiceNumber ||
+          fee.isVoided != original.isVoided ||
+          fee.paidAmount != original.paidAmount ||
+          fee.transactions.length != original.transactions.length ||
+          !List.generate(
+            fee.transactions.length,
+            (i) => identical(fee.transactions[i], original.transactions[i]),
+          ).every((same) => same)) {
+        return 'Payment history and invoice reference cannot be altered. Use Record Payment.';
+      }
+      if (original.paidAmount > 0 &&
+          (fee.studentId != original.studentId ||
+              fee.amount != original.amount ||
+              fee.discount != original.discount ||
+              fee.billingPeriod != original.billingPeriod ||
+              fee.feeType != original.feeType ||
+              fee.lineItems.length != original.lineItems.length ||
+              !List.generate(
+                fee.lineItems.length,
+                (i) =>
+                    fee.lineItems[i].title == original.lineItems[i].title &&
+                    fee.lineItems[i].amount == original.lineItems[i].amount,
+              ).every((same) => same))) {
+        return 'Invoices with payments allow only description, notes and due-date edits. Create a separate adjustment invoice.';
+      }
+    } else if (fee.paidAmount != 0 ||
+        fee.transactions.isNotEmpty ||
+        fee.isVoided) {
+      return 'Create an unpaid invoice, then use Record Payment.';
+    }
+    return null;
+  }
 
-    _fees.insert(0, fee);
-    _logAction('Created Fee Invoice', 'Finance', '${fee.invoiceNumber} (${student.fullName})');
+  AdminFeeModel _freezeFee(AdminFeeModel fee) => fee.copyWith(
+    transactions: List.unmodifiable(fee.transactions),
+    lineItems: List.unmodifiable(fee.lineItems),
+  );
+
+  String? addFee(AdminFeeModel fee) {
+    final error = _validateInvoice(fee);
+    if (error != null) return error;
+    _fees.insert(0, _freezeFee(fee));
+    _logAction('Created Fee Invoice', 'Finance', fee.invoiceNumber);
     notifyListeners();
     return null;
   }
 
-  /// Update fee invoice
   String? updateFee(AdminFeeModel updatedFee) {
     final index = _fees.indexWhere((f) => f.id == updatedFee.id);
     if (index == -1) return 'Fee invoice not found.';
-
-    _fees[index] = updatedFee;
+    final error = _validateInvoice(updatedFee, original: _fees[index]);
+    if (error != null) return error;
+    _fees[index] = _freezeFee(updatedFee);
     _logAction('Updated Invoice', 'Finance', updatedFee.invoiceNumber);
     notifyListeners();
     return null;
   }
 
-  /// Record payment against fee invoice
+  static const paymentMethods = [
+    'Cash',
+    'Bank Transfer',
+    'Card (Recorded Externally)',
+  ];
+
   String? recordPayment(
     String feeId,
     double paymentAmount,
     String paymentMethod, {
     String notes = '',
+    DateTime? paymentDate,
+    String referenceNumber = '',
   }) {
     final index = _fees.indexWhere((f) => f.id == feeId);
     if (index == -1) return 'Fee invoice not found.';
-
     final fee = _fees[index];
-    if (paymentAmount <= 0) {
-      return 'Payment amount must be greater than zero.';
+    if (fee.isVoided) return 'Cannot record payments on a voided invoice.';
+    if (!paymentAmount.isFinite ||
+        paymentAmount <= 0 ||
+        (paymentAmount * 100 - (paymentAmount * 100).round()).abs() > 0.00001) {
+      return 'Payment must be positive with at most two decimal places.';
     }
-
-    final newPaid = fee.paidAmount + paymentAmount;
-    if (newPaid > fee.amount) {
-      return 'Payment amount ($paymentAmount) exceeds outstanding balance (${fee.outstandingAmount}).';
+    if ((paymentAmount * 100).round() > (fee.outstandingAmount * 100).round()) {
+      return 'Payment exceeds outstanding balance (${fee.outstandingAmount}).';
     }
-
-    final isFullyPaid = newPaid >= fee.amount;
-    final newStatus = isFullyPaid ? PaymentStatus.paid : PaymentStatus.partiallyPaid;
-
-    final newTransaction = AdminFeeTransaction(
-      id: 'txn_${DateTime.now().millisecondsSinceEpoch}',
+    if (!paymentMethods.contains(paymentMethod)) {
+      return 'Select a supported payment method.';
+    }
+    final date = paymentDate ?? DateTime.now();
+    final now = DateTime.now();
+    if (DateTime(
+          date.year,
+          date.month,
+          date.day,
+        ).isAfter(DateTime(now.year, now.month, now.day)) ||
+        date.year < 2000) {
+      return 'Payment date must be between 2000 and today.';
+    }
+    final transaction = AdminFeeTransaction(
+      id: nextFinancialId('txn'),
       amount: paymentAmount,
-      date: DateTime.now(),
+      date: date,
       paymentMethod: paymentMethod,
-      referenceNumber: 'TXN-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+      referenceNumber: referenceNumber.trim(),
+      note: notes.trim(),
     );
-
-    final updatedTransactions = List<AdminFeeTransaction>.from(fee.transactions)..add(newTransaction);
-
-    _fees[index] = fee.copyWith(
-      paidAmount: newPaid,
-      status: newStatus,
-      paidDate: isFullyPaid ? DateTime.now() : fee.paidDate,
-      paymentMethod: paymentMethod,
-      notes: notes.isNotEmpty ? notes : fee.notes,
-      transactions: updatedTransactions,
+    final transactions = [...fee.transactions, transaction];
+    final paid =
+        transactions.fold<int>(0, (sum, t) => sum + (t.amount * 100).round()) /
+        100;
+    _fees[index] = _freezeFee(
+      fee.copyWith(
+        paidAmount: paid,
+        transactions: transactions,
+        paymentMethod: paymentMethod,
+        paidDate: paid == fee.amount ? date : null,
+      ),
     );
-
-    _logAction(
-      'Recorded Payment Rs. ${paymentAmount.toStringAsFixed(0)}',
-      'Finance',
-      '${fee.invoiceNumber} (${newStatus.name.toUpperCase()})',
-    );
+    _logAction('Recorded Mock Payment', 'Finance', fee.invoiceNumber);
     notifyListeners();
     return null;
   }
 
-  /// Delete or cancel fee invoice
+  /// Void cancels the remaining charge; received money stays in the ledger.
+  /// No refund is implied or processed by this demonstration workflow.
+  String? voidFee(String feeId, String reason) {
+    final index = _fees.indexWhere((f) => f.id == feeId);
+    if (index == -1) return 'Invoice not found.';
+    if (_fees[index].isVoided) return 'Invoice is already voided.';
+    if (reason.trim().isEmpty) return 'A reason for voiding is required.';
+    _fees[index] = _fees[index].copyWith(
+      isVoided: true,
+      voidReason: reason.trim(),
+    );
+    _logAction('Voided Invoice', 'Finance', _fees[index].invoiceNumber);
+    notifyListeners();
+    return null;
+  }
+
   String? deleteFee(String feeId) {
     final index = _fees.indexWhere((f) => f.id == feeId);
     if (index == -1) return 'Invoice not found.';
-
     final fee = _fees[index];
-    if (fee.paidAmount > 0) {
-      return 'Cannot delete invoice "${fee.invoiceNumber}" with existing recorded payments. Issue a refund or credit note instead.';
+    if (fee.paidAmount > 0 || fee.transactions.isNotEmpty) {
+      return 'Cannot delete invoice with recorded payments. Void it to preserve history.';
     }
-
     _fees.removeAt(index);
-    _logAction('Cancelled Invoice', 'Finance', fee.invoiceNumber);
+    _logAction('Deleted Unpaid Invoice', 'Finance', fee.invoiceNumber);
     notifyListeners();
     return null;
   }
@@ -1146,6 +1392,8 @@ class AdminRepository extends ChangeNotifier {
     PaymentStatus? status,
     String? classroomId,
     String? term,
+    DateTime? billingMonth,
+    bool? voided,
   }) {
     List<AdminFeeModel> result = List.from(_fees);
 
@@ -1158,8 +1406,20 @@ class AdminRepository extends ChangeNotifier {
       }).toList();
     }
 
+    if (voided != null) {
+      result = result.where((f) => f.isVoided == voided).toList();
+    }
+    if (billingMonth != null) {
+      result = result
+          .where(
+            (f) =>
+                f.effectiveBillingMonth.year == billingMonth.year &&
+                f.effectiveBillingMonth.month == billingMonth.month,
+          )
+          .toList();
+    }
     if (status != null) {
-      result = result.where((f) => f.status == status).toList();
+      result = result.where((f) => !f.isVoided && f.status == status).toList();
     }
 
     if (classroomId != null && classroomId.isNotEmpty && classroomId != 'all') {
@@ -1179,36 +1439,50 @@ class AdminRepository extends ChangeNotifier {
   int get totalStudentsCount => _students.length;
   int get activeStudentsCount =>
       _students.where((s) => s.status == StudentEnrollmentStatus.active).length;
-  int get pendingStudentsCount =>
-      _students.where((s) => s.status == StudentEnrollmentStatus.pending).length;
-  int get inactiveStudentsCount =>
-      _students.where((s) => s.status == StudentEnrollmentStatus.inactive).length;
+  int get pendingStudentsCount => _students
+      .where((s) => s.status == StudentEnrollmentStatus.pending)
+      .length;
+  int get inactiveStudentsCount => _students
+      .where((s) => s.status == StudentEnrollmentStatus.inactive)
+      .length;
   int get recentlyEnrolledCount {
     final now = DateTime.now();
     return _students.where((s) {
       return now.difference(s.enrollmentDate).inDays <= 60 ||
-          (s.enrollmentDate.year == now.year && s.enrollmentDate.month == now.month);
+          (s.enrollmentDate.year == now.year &&
+              s.enrollmentDate.month == now.month);
     }).length;
   }
 
   int get totalStaffCount => _staff.length;
-  int get activeStaffCount =>
-      _staff.where((s) => s.employmentStatus == StaffEmploymentStatus.active).length;
-  int get activeTeachersCount => _staff.where((s) =>
-      s.jobRole.isTeacherRole &&
-      s.employmentStatus == StaffEmploymentStatus.active).length;
+  int get activeStaffCount => _staff
+      .where((s) => s.employmentStatus == StaffEmploymentStatus.active)
+      .length;
+  int get activeTeachersCount => _staff
+      .where(
+        (s) =>
+            s.jobRole.isTeacherRole &&
+            s.employmentStatus == StaffEmploymentStatus.active,
+      )
+      .length;
   int get otherStaffCount =>
       _staff.where((s) => !s.jobRole.isTeacherRole).length;
-  int get unassignedTeachersCount => _staff.where((s) =>
-      s.jobRole.isTeacherRole &&
-      s.assignedClassroomIds.isEmpty &&
-      s.employmentStatus == StaffEmploymentStatus.active).length;
+  int get unassignedTeachersCount => _staff
+      .where(
+        (s) =>
+            s.jobRole.isTeacherRole &&
+            s.assignedClassroomIds.isEmpty &&
+            s.employmentStatus == StaffEmploymentStatus.active,
+      )
+      .length;
   int get leadTeachersCount =>
       _staff.where((s) => s.jobRole == StaffJobRole.leadTeacher).length;
 
   int get totalClassroomsCount => _classrooms.length;
-  int get totalCapacity =>
-      _classrooms.fold(0, (sum, c) => sum + (c.status == ClassroomStatus.active ? c.capacity : 0));
+  int get totalCapacity => _classrooms.fold(
+    0,
+    (sum, c) => sum + (c.status == ClassroomStatus.active ? c.capacity : 0),
+  );
   int get totalEnrolledInClassrooms =>
       _students.where((s) => s.status == StudentEnrollmentStatus.active).length;
 
@@ -1217,9 +1491,18 @@ class AdminRepository extends ChangeNotifier {
     return (totalEnrolledInClassrooms / totalCapacity) * 100.0;
   }
 
-  double get totalBilledAmount => _fees.fold(0.0, (sum, f) => sum + f.amount);
-  double get totalCollectedAmount => _fees.fold(0.0, (sum, f) => sum + f.paidAmount);
-  double get totalOutstandingAmount => _fees.fold(0.0, (sum, f) => sum + f.outstandingAmount);
+  double get totalBilledAmount =>
+      _fees.fold(0.0, (sum, f) => sum + (f.isVoided ? f.paidAmount : f.amount));
+  double get totalOverdueAmount => _fees
+      .where((f) => f.isOverdue)
+      .fold(0.0, (sum, f) => sum + f.outstandingAmount);
+  int get pendingInvoicesCount =>
+      _fees.where((f) => !f.isVoided && f.outstandingAmount > 0).length;
+
+  double get totalCollectedAmount =>
+      _fees.fold(0.0, (sum, f) => sum + f.paidAmount);
+  double get totalOutstandingAmount =>
+      _fees.fold(0.0, (sum, f) => sum + f.outstandingAmount);
   int get overdueInvoicesCount => _fees.where((f) => f.isOverdue).length;
 
   double get collectionRatePercentage {
@@ -1232,11 +1515,15 @@ class AdminRepository extends ChangeNotifier {
   int get activeClassroomsCount =>
       _classrooms.where((c) => c.status == ClassroomStatus.active).length;
 
-  int get unassignedClassroomsCount => _classrooms.where((c) =>
-      c.status == ClassroomStatus.active &&
-      (c.leadTeacherId.isEmpty ||
-          c.leadTeacherName.trim().isEmpty ||
-          c.leadTeacherName.toLowerCase() == 'unassigned')).length;
+  int get unassignedClassroomsCount => _classrooms
+      .where(
+        (c) =>
+            c.status == ClassroomStatus.active &&
+            (c.leadTeacherId.isEmpty ||
+                c.leadTeacherName.trim().isEmpty ||
+                c.leadTeacherName.toLowerCase() == 'unassigned'),
+      )
+      .length;
 
   int get availableClassroomPlaces {
     final diff = totalCapacity - totalEnrolledInClassrooms;
@@ -1248,12 +1535,17 @@ class AdminRepository extends ChangeNotifier {
   int get newEnrollmentsThisMonth {
     final now = DateTime.now();
     return _students.where((s) {
-      return s.enrollmentDate.year == now.year && s.enrollmentDate.month == now.month;
+      return s.enrollmentDate.year == now.year &&
+          s.enrollmentDate.month == now.month;
     }).length;
   }
 
   double get pendingFeesAmount => _fees
-      .where((f) => f.status == PaymentStatus.pending || f.status == PaymentStatus.partiallyPaid)
+      .where(
+        (f) =>
+            f.status == PaymentStatus.pending ||
+            f.status == PaymentStatus.partiallyPaid,
+      )
       .fold(0.0, (sum, f) => sum + f.outstandingAmount);
 
   String get staffToChildRatio {
@@ -1275,9 +1567,9 @@ class AdminRepository extends ChangeNotifier {
         AdminAiInsight(
           id: 'ai_1',
           category: 'Capacity Optimization',
-          title: 'High Capacity Utilization (${overallOccupancyPercentage.toStringAsFixed(1)}%)',
-          summary:
-              'Little Explorers and Tiny Sprouts are near capacity limits. Projection suggests waitlisting or opening an afternoon session for January 2027 intake.',
+          title:
+              'High Capacity Utilization (${overallOccupancyPercentage.toStringAsFixed(1)}%)',
+          summary: 'Little Explorers and Tiny Sprouts are near capacity limits. Projection suggests waitlisting or opening an afternoon session for January 2027 intake.',
           recommendedAction: 'Review Classroom Expansion Schedule',
           confidenceScore: 0.94,
           urgency: 'High',
@@ -1288,9 +1580,9 @@ class AdminRepository extends ChangeNotifier {
         AdminAiInsight(
           id: 'ai_1',
           category: 'Enrollment Growth',
-          title: 'Healthy Room Availability (${(100 - overallOccupancyPercentage).toStringAsFixed(0)}% Open)',
-          summary:
-              'Current enrollment sits at a comfortable level allowing 8 additional children across Preschool & Toddler groups.',
+          title:
+              'Healthy Room Availability (${(100 - overallOccupancyPercentage).toStringAsFixed(0)}% Open)',
+          summary: 'Current enrollment sits at a comfortable level allowing 8 additional children across Preschool & Toddler groups.',
           recommendedAction: 'Review Pending Registration Applications',
           confidenceScore: 0.91,
           urgency: 'Moderate',
@@ -1304,7 +1596,8 @@ class AdminRepository extends ChangeNotifier {
         AdminAiInsight(
           id: 'ai_2',
           category: 'Fee Collection Analysis',
-          title: '$overdueInvoicesCount Overdue Invoices Flagged (Rs. ${totalOutstandingAmount.toStringAsFixed(0)} Total Outstanding)',
+          title:
+              '$overdueInvoicesCount Overdue Invoices Flagged (Rs. ${totalOutstandingAmount.toStringAsFixed(0)} Total Outstanding)',
           summary:
               'Collection velocity is at ${collectionRatePercentage.toStringAsFixed(1)}%. Automated respectful payment reminders are prepared for guardian review.',
           recommendedAction: 'Review Fee Ledger & Dispatch Reminders',
@@ -1331,9 +1624,9 @@ class AdminRepository extends ChangeNotifier {
       AdminAiInsight(
         id: 'ai_3',
         category: 'Staff-Child Ratio Compliance',
-        title: 'Compliant Nursery Ratio ($staffToChildRatio across $totalClassroomsCount rooms)',
-        summary:
-            'Care ratios adhere to National Early Childhood Development regulatory standards (Target <= 1:8). All lead teachers possess active qualifications.',
+        title:
+            'Compliant Nursery Ratio ($staffToChildRatio across $totalClassroomsCount rooms)',
+        summary: 'Care ratios adhere to National Early Childhood Development regulatory standards (Target <= 1:8). All lead teachers possess active qualifications.',
         recommendedAction: 'Schedule Staff Professional Development Day',
         confidenceScore: 0.95,
         urgency: 'Informative',
@@ -1346,8 +1639,7 @@ class AdminRepository extends ChangeNotifier {
         id: 'ai_4',
         category: 'Administrative Planning',
         title: 'Montessori Art & Sensory Supplies Replenishment',
-        summary:
-            'Based on current term activity consumption, non-toxic finger paints, play dough, and morning snack inventories require restock by mid-month.',
+        summary: 'Based on current term activity consumption, non-toxic finger paints, play dough, and morning snack inventories require restock by mid-month.',
         recommendedAction: 'Approve Term Supplies Reorder',
         confidenceScore: 0.89,
         urgency: 'Moderate',
@@ -1371,7 +1663,8 @@ class AdminRepository extends ChangeNotifier {
           AdminAlertItem(
             id: 'alert_cap_${c.id}',
             title: '${c.name} Nearing Capacity',
-            message: '${(ratio * 100).toInt()}% seats occupied ($count / ${c.capacity} enrolled). Only ${c.capacity - count} spot(s) remaining.',
+            message:
+                '${(ratio * 100).toInt()}% seats occupied ($count / ${c.capacity} enrolled). Only ${c.capacity - count} spot(s) remaining.',
             urgency: ratio >= 0.95 ? 'High' : 'Moderate',
             category: 'Classroom Capacity',
           ),
@@ -1385,7 +1678,8 @@ class AdminRepository extends ChangeNotifier {
         AdminAlertItem(
           id: 'alert_fees_overdue',
           title: '$overdueInvoicesCount Overdue Fee Invoices',
-          message: 'Total overdue balance is Rs. ${totalOutstandingAmount.toStringAsFixed(0)}. Automated payment reminders prepared.',
+          message:
+              'Total overdue balance is Rs. ${totalOutstandingAmount.toStringAsFixed(0)}. Automated payment reminders prepared.',
           urgency: 'High',
           category: 'Outstanding Fees',
         ),

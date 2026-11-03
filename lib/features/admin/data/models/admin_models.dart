@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/classroom_model.dart';
 import '../../../../data/models/payment_model.dart';
@@ -312,8 +313,9 @@ class AdminStaffModel {
 
   String get primaryClassroomId =>
       assignedClassroomIds.isNotEmpty ? assignedClassroomIds.first : '';
-  String get primaryClassroomName =>
-      assignedClassroomNames.isNotEmpty ? assignedClassroomNames.first : 'Unassigned';
+  String get primaryClassroomName => assignedClassroomNames.isNotEmpty
+      ? assignedClassroomNames.first
+      : 'Unassigned';
 
   String get formattedJoiningDate =>
       DateFormat('MMM d, yyyy').format(joiningDate);
@@ -324,10 +326,12 @@ class AdminStaffModel {
       name: fullName,
       title: '$title $fullName',
       nurseryName: 'SmartNest Preschool',
-      primaryClassId:
-          assignedClassroomIds.isNotEmpty ? assignedClassroomIds.first : '',
-      primaryClassName:
-          assignedClassroomNames.isNotEmpty ? assignedClassroomNames.first : '',
+      primaryClassId: assignedClassroomIds.isNotEmpty
+          ? assignedClassroomIds.first
+          : '',
+      primaryClassName: assignedClassroomNames.isNotEmpty
+          ? assignedClassroomNames.first
+          : '',
       assignedClassIds: assignedClassroomIds,
       avatarEmoji: avatarEmoji,
       email: email,
@@ -510,6 +514,7 @@ class AdminFeeTransaction {
   final String paymentMethod;
   final String referenceNumber;
   final String recordedBy;
+  final String note;
 
   const AdminFeeTransaction({
     required this.id,
@@ -518,6 +523,7 @@ class AdminFeeTransaction {
     required this.paymentMethod,
     required this.referenceNumber,
     this.recordedBy = 'Admin Desk',
+    this.note = '',
   });
 
   String get formattedDate => DateFormat('MMM d, yyyy h:mm a').format(date);
@@ -537,7 +543,24 @@ class AdminFeeModel {
   final double paidAmount;
   final DateTime dueDate;
   final DateTime? paidDate;
-  final PaymentStatus status;
+  final List<FeeItem> lineItems;
+  final double discount;
+  final bool isVoided;
+  final String voidReason;
+  final DateTime? billingMonth;
+
+  PaymentStatus get status {
+    if (outstandingAmount == 0) return PaymentStatus.paid;
+    if (isOverdue) return PaymentStatus.overdue;
+    return paidAmount > 0 ? PaymentStatus.partiallyPaid : PaymentStatus.pending;
+  }
+
+  double get subtotal => lineItems.isEmpty
+      ? amount + discount
+      : lineItems.fold(0.0, (sum, item) => sum + item.amount);
+
+  DateTime get effectiveBillingMonth =>
+      billingMonth ?? DateTime(dueDate.year, dueDate.month);
   final String paymentMethod;
   final String notes;
   final List<AdminFeeTransaction> transactions;
@@ -556,18 +579,25 @@ class AdminFeeModel {
     this.paidAmount = 0.0,
     required this.dueDate,
     this.paidDate,
-    required this.status,
+    required PaymentStatus status,
+    this.lineItems = const [],
+    this.discount = 0,
+    this.isVoided = false,
+    this.voidReason = '',
+    this.billingMonth,
     this.paymentMethod = 'Bank Transfer',
     this.notes = '',
     this.transactions = const [],
   });
 
   double get outstandingAmount {
-    final diff = amount - paidAmount;
+    if (isVoided) return 0;
+    final diff = ((amount * 100).round() - (paidAmount * 100).round()) / 100;
     return diff > 0 ? diff : 0.0;
   }
 
   String get statusLabel {
+    if (isVoided) return 'Void';
     switch (status) {
       case PaymentStatus.paid:
         return 'Paid';
@@ -581,7 +611,7 @@ class AdminFeeModel {
   }
 
   bool get isOverdue {
-    if (status == PaymentStatus.paid) return false;
+    if (isVoided || paidAmount >= amount) return false;
     final now = DateTime.now();
     return dueDate.isBefore(DateTime(now.year, now.month, now.day));
   }
@@ -589,6 +619,30 @@ class AdminFeeModel {
   String get formattedDueDate => DateFormat('MMM d, yyyy').format(dueDate);
   String? get formattedPaidDate =>
       paidDate != null ? DateFormat('MMM d, yyyy').format(paidDate!) : null;
+
+  /// Parent-facing payment history projection; invoice and student IDs stay stable.
+  List<PaymentTransaction> toPaymentTransactions() => List.unmodifiable(
+    transactions.map((transaction) => PaymentTransaction(
+      id: transaction.id,
+      reference: transaction.referenceNumber,
+      invoiceId: id,
+      invoiceNumber: invoiceNumber,
+      childId: studentId,
+      title: title,
+      amount: transaction.amount,
+      date: transaction.date,
+      paymentMethod: transaction.paymentMethod,
+      methodType: transaction.paymentMethod == 'Cash'
+          ? PaymentMethodType.cash
+          : transaction.paymentMethod.contains('Card')
+              ? PaymentMethodType.creditDebitCard
+              : PaymentMethodType.bankTransfer,
+      status: PaymentStatus.paid,
+      receiptNumber: transaction.id,
+      items: lineItems,
+      notes: transaction.note,
+    )),
+  );
 
   FeeInvoice toFeeInvoice() {
     return FeeInvoice(
@@ -604,6 +658,16 @@ class AdminFeeModel {
       status: status,
       paymentMethod: paymentMethod,
       notes: notes,
+      items: [
+        ...lineItems,
+        if (discount > 0)
+          FeeItem(
+            title: 'Discount',
+            amount: discount,
+            category: 'Discount',
+            isDiscount: true,
+          ),
+      ],
     );
   }
 
@@ -625,6 +689,11 @@ class AdminFeeModel {
     String? paymentMethod,
     String? notes,
     List<AdminFeeTransaction>? transactions,
+    List<FeeItem>? lineItems,
+    double? discount,
+    bool? isVoided,
+    String? voidReason,
+    DateTime? billingMonth,
   }) {
     return AdminFeeModel(
       id: id ?? this.id,
@@ -644,6 +713,11 @@ class AdminFeeModel {
       paymentMethod: paymentMethod ?? this.paymentMethod,
       notes: notes ?? this.notes,
       transactions: transactions ?? this.transactions,
+      lineItems: lineItems ?? this.lineItems,
+      discount: discount ?? this.discount,
+      isVoided: isVoided ?? this.isVoided,
+      voidReason: voidReason ?? this.voidReason,
+      billingMonth: billingMonth ?? this.billingMonth,
     );
   }
 }

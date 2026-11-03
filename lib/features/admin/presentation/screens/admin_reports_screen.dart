@@ -463,14 +463,12 @@ class _AdminReportsScreenState extends State<AdminReportsScreen>
             ),
             child: Column(
               children: [
-                _buildMetricRow('Preschool Monthly Tuition', 'Rs. 185,000'),
-                _buildMetricRow('Nutrition & Hot Lunch Program', 'Rs. 24,000'),
-                _buildMetricRow('Botanical Garden Excursion & Kits', 'Rs. 4,500'),
-                _buildMetricRow('Annual Re-enrollment & Registration', 'Rs. 15,000'),
+                for (final type in AdminFeeType.values)
+                  _buildMetricRow(type.label, 'LKR ${repo.fees.where((f) => f.feeType == type).fold(0.0, (sum, f) => sum + f.paidAmount).toStringAsFixed(2)}'),
                 const Divider(color: AppColors.cardBorder),
                 _buildMetricRow('Total Collected to Date', 'Rs. ${repo.totalCollectedAmount.toStringAsFixed(0)}'),
                 _buildMetricRow('Total Outstanding Pending', 'Rs. ${repo.totalOutstandingAmount.toStringAsFixed(0)}'),
-                _buildMetricRow('Overdue Invoice Balance', 'Rs. 25,000 (${repo.overdueInvoicesCount} invoices)'),
+                _buildMetricRow('Overdue Invoice Balance', 'LKR ${repo.totalOverdueAmount.toStringAsFixed(2)} (${repo.overdueInvoicesCount} invoices)'),
               ],
             ),
           ),
@@ -492,13 +490,10 @@ class _AdminReportsScreenState extends State<AdminReportsScreen>
             ),
             child: Column(
               children: [
-                _buildProgressMetric('Direct Bank Transfer (Online)', 0.65, '65%'),
-                const SizedBox(height: 10),
-                _buildProgressMetric('Credit & Debit Card', 0.20, '20%'),
-                const SizedBox(height: 10),
-                _buildProgressMetric('Digital Wallets (Genie, FriMi)', 0.10, '10%'),
-                const SizedBox(height: 10),
-                _buildProgressMetric('Cash at Nursery Front Desk', 0.05, '5%'),
+                for (final method in {...AdminRepository.paymentMethods, ...repo.fees.expand((f) => f.transactions.map((t) => t.paymentMethod))})
+                  _buildProgressMetric(method,
+                    repo.totalCollectedAmount == 0 ? 0 : repo.fees.expand((f) => f.transactions).where((t) => t.paymentMethod == method).fold(0.0, (sum, t) => sum + t.amount) / repo.totalCollectedAmount,
+                    'LKR ${repo.fees.expand((f) => f.transactions).where((t) => t.paymentMethod == method).fold(0.0, (sum, t) => sum + t.amount).toStringAsFixed(2)}'),
               ],
             ),
           ),

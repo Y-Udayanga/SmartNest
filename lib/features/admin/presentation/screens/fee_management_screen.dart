@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/payment_model.dart';
@@ -6,1034 +8,692 @@ import '../../data/models/admin_models.dart';
 import '../../data/repositories/admin_repository.dart';
 import '../widgets/admin_app_bar.dart';
 import '../widgets/confirmation_dialog.dart';
-import '../widgets/dashboard_summary_card.dart';
 import '../widgets/empty_state_widget.dart';
 import '../widgets/fee_summary_card.dart';
-import '../widgets/form_text_field.dart';
-import '../widgets/form_validation_message.dart';
-import '../widgets/search_filter_bar.dart';
+import '../widgets/fee_forms.dart';
+
+String formatLkr(num value) => NumberFormat.currency(
+  locale: 'en_LK',
+  symbol: 'LKR ',
+  decimalDigits: 2,
+).format(value);
 
 class FeeManagementScreen extends StatefulWidget {
   final bool showBackButton;
   final String? initialStudentId;
-
   const FeeManagementScreen({
     super.key,
     this.showBackButton = false,
     this.initialStudentId,
   });
-
   @override
   State<FeeManagementScreen> createState() => _FeeManagementScreenState();
 }
 
 class _FeeManagementScreenState extends State<FeeManagementScreen> {
   final repo = AdminRepository.instance;
-  final TextEditingController _searchController = TextEditingController();
-  String _selectedFilterId = 'all';
+  final search = TextEditingController();
+  String? classroomId;
+  String? month;
+  String status = 'All';
 
   @override
   void initState() {
     super.initState();
-    repo.addListener(_onRepoChanged);
-    if (widget.initialStudentId != null) {
-      final s = repo.getStudentById(widget.initialStudentId!);
-      if (s != null) {
-        _searchController.text = s.fullName;
-      }
-    }
+    repo.addListener(_refresh);
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    repo.removeListener(_onRepoChanged);
-    _searchController.dispose();
+    repo.removeListener(_refresh);
+    search.dispose();
     super.dispose();
   }
 
-  void _onRepoChanged() {
-    if (mounted) setState(() {});
+  void _feedback(String? error, String success) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error ?? success)));
   }
 
-  PaymentStatus? get _currentStatusFilter {
-    if (_selectedFilterId == 'paid') return PaymentStatus.paid;
-    if (_selectedFilterId == 'pending') return PaymentStatus.pending;
-    if (_selectedFilterId == 'overdue') return PaymentStatus.overdue;
-    if (_selectedFilterId == 'partial') return PaymentStatus.partiallyPaid;
-    return null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final fees = repo.getFilteredFees(
-      query: _searchController.text,
-      status: _currentStatusFilter,
-    );
-
-    final filterOptions = [
-      FilterOption(id: 'all', label: 'All Invoices', count: repo.fees.length),
-      FilterOption(
-        id: 'paid',
-        label: 'Paid',
-        count: repo.fees.where((f) => f.status == PaymentStatus.paid).length,
-      ),
-      FilterOption(
-        id: 'pending',
-        label: 'Pending',
-        count: repo.fees.where((f) => f.status == PaymentStatus.pending).length,
-      ),
-      FilterOption(
-        id: 'overdue',
-        label: 'Overdue',
-        count: repo.fees.where((f) => f.isOverdue).length,
-      ),
-      FilterOption(
-        id: 'partial',
-        label: 'Partial',
-        count: repo.fees.where((f) => f.status == PaymentStatus.partiallyPaid).length,
-      ),
-    ];
-
-    return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
-      appBar: widget.showBackButton
-          ? const AdminAppBar(
-              title: 'Fee Management',
-              showBackButton: true,
-            )
-          : null,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Financial Summary Cards Grid
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.25,
-                children: [
-                  DashboardSummaryCard(
-                    title: 'Total Invoiced',
-                    value: 'Rs. ${(repo.totalBilledAmount / 1000).toStringAsFixed(0)}k',
-                    subtitle: '${repo.fees.length} Total Invoices',
-                    icon: Icons.receipt_long_rounded,
-                    iconColor: AppColors.skyBlueDark,
-                    accentBackground: AppColors.skyBlueLight,
-                  ),
-                  DashboardSummaryCard(
-                    title: 'Collected',
-                    value: 'Rs. ${(repo.totalCollectedAmount / 1000).toStringAsFixed(0)}k',
-                    subtitle: '${repo.collectionRatePercentage.toStringAsFixed(1)}% Recurrence',
-                    badgeText: 'Recv',
-                    badgeColor: AppColors.mintGreenDark,
-                    icon: Icons.check_circle_outline_rounded,
-                    iconColor: AppColors.mintGreenDark,
-                    accentBackground: AppColors.mintGreenLight,
-                  ),
-                  DashboardSummaryCard(
-                    title: 'Outstanding',
-                    value: 'Rs. ${(repo.totalOutstandingAmount / 1000).toStringAsFixed(0)}k',
-                    subtitle: 'Pending Reconciliation',
-                    badgeText: 'Pending',
-                    badgeColor: AppColors.yellowDark,
-                    icon: Icons.pending_actions_rounded,
-                    iconColor: AppColors.yellowDark,
-                    accentBackground: AppColors.yellowLight,
-                  ),
-                  DashboardSummaryCard(
-                    title: 'Overdue Invoices',
-                    value: '${repo.overdueInvoicesCount}',
-                    subtitle: 'Require Guardian Alert',
-                    badgeText: repo.overdueInvoicesCount > 0 ? 'Action Req' : 'Zero',
-                    badgeColor: repo.overdueInvoicesCount > 0 ? AppColors.error : AppColors.mintGreenDark,
-                    icon: Icons.warning_amber_rounded,
-                    iconColor: repo.overdueInvoicesCount > 0 ? AppColors.error : AppColors.mintGreenDark,
-                    accentBackground: repo.overdueInvoicesCount > 0 ? const Color(0xFFFFECEB) : AppColors.mintGreenLight,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Search & Filter Bar
-              SearchFilterBar(
-                searchHint: 'Search invoice #, student name...',
-                searchController: _searchController,
-                onSearchChanged: (_) => setState(() {}),
-                onClearSearch: () => setState(() {}),
-                filterOptions: filterOptions,
-                selectedFilterId: _selectedFilterId,
-                onFilterSelected: (id) => setState(() => _selectedFilterId = id),
-              ),
-
-              const SizedBox(height: 12),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Showing ${fees.length} invoice${fees.length == 1 ? '' : 's'}',
-                    style: AdminTextStyles.caption(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  if (_searchController.text.isNotEmpty)
-                    TextButton(
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {});
-                      },
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(
-                        'Clear filter',
-                        style: AdminTextStyles.caption(color: AppColors.skyBlueDark),
-                      ),
-                    ),
-                ],
-              ),
-
-              const SizedBox(height: 10),
-
-              // Invoices List
-              if (fees.isEmpty)
-                EmptyStateWidget(
-                  title: 'No Fee Invoices Found',
-                  description: _searchController.text.isNotEmpty
-                      ? 'No invoice records matching "${_searchController.text}".'
-                      : 'No invoices found under this payment status.',
-                  actionLabel: 'Create Fee Invoice',
-                  onAction: () => _openCreateInvoiceDialog(context),
-                )
-              else
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: fees.length,
-                  itemBuilder: (ctx, i) {
-                    final fee = fees[i];
-                    return FeeSummaryCard(
-                      fee: fee,
-                      onTap: () => _showInvoiceDetails(context, fee),
-                      onRecordPayment: () => _openRecordPaymentDialog(context, fee),
-                      onEdit: () => _openCreateInvoiceDialog(context, fee: fee),
-                      onDelete: () => _confirmDeleteFee(context, fee),
-                    );
-                  },
-                ),
-
-              const SizedBox(height: 80),
-            ],
-          ),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'create_invoice_fab',
-        backgroundColor: AppColors.primarySkyBlue,
-        foregroundColor: AppColors.primaryText,
-        elevation: 3,
-        onPressed: () => _openCreateInvoiceDialog(context),
-        icon: const Icon(Icons.post_add_rounded),
-        label: Text(
-          'Create Invoice',
-          style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 14),
-        ),
-      ),
-    );
-  }
-
-  // --- RECORD PAYMENT DIALOG ---
-  void _openRecordPaymentDialog(BuildContext context, AdminFeeModel fee) {
-    final formKey = GlobalKey<FormState>();
-    final amountController = TextEditingController(
-      text: fee.outstandingAmount.toStringAsFixed(0),
-    );
-    final notesController = TextEditingController();
-    String selectedMethod = 'Bank Transfer';
-    String? formError;
-
-    showModalBottomSheet(
+  Future<void> _invoice([AdminFeeModel? fee]) async {
+    final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (bottomSheetCtx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.75,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 10, bottom: 6),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Record Fee Payment',
-                          style: AdminTextStyles.welcomeHeading(fontSize: 19),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => Navigator.pop(ctx),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1, color: AppColors.cardBorder),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.only(
-                        left: 20,
-                        right: 20,
-                        top: 16,
-                        bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-                      ),
-                      child: Form(
-                        key: formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (formError != null)
-                              FormValidationMessage(
-                                message: formError!,
-                                onDismiss: () => setModalState(() => formError = null),
-                              ),
+      useSafeArea: true,
+      builder: (_) =>
+          InvoiceForm(fee: fee, initialStudentId: widget.initialStudentId),
+    );
+    if (saved == true) {
+      _feedback(null, fee == null ? 'Invoice created.' : 'Invoice updated.');
+    }
+  }
 
-                            // Invoice Brief Card
-                            Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: AppColors.skyBlueLight,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        fee.invoiceNumber,
-                                        style: AdminTextStyles.caption(
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.skyBlueDark,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Outstanding: Rs. ${fee.outstandingAmount.toStringAsFixed(0)}',
-                                        style: AdminTextStyles.financialAmount(
-                                          fontSize: 14,
-                                          color: AppColors.yellowDark,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Student: ${fee.studentName} (${fee.classroomName})',
-                                    style: AdminTextStyles.cardTitle(fontSize: 14),
-                                  ),
-                                  Text(
-                                    '${fee.title} • ${fee.billingPeriod}',
-                                    style: AdminTextStyles.caption(fontSize: 12),
-                                  ),
-                                ],
-                              ),
-                            ),
+  Future<void> _payment(AdminFeeModel fee) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => MockPaymentForm(invoiceId: fee.id),
+    );
+    if (saved == true) _feedback(null, 'Mock payment recorded.');
+  }
 
-                            const SizedBox(height: 16),
-
-                            FormTextField(
-                              label: 'Payment Amount (Rs.)',
-                              hint: 'e.g. 25000',
-                              controller: amountController,
-                              isRequired: true,
-                              keyboardType: TextInputType.number,
-                              prefixIcon: Icons.payments_outlined,
-                              validator: (val) {
-                                if (val == null || val.trim().isEmpty) {
-                                  return 'Payment amount is required.';
-                                }
-                                final amt = double.tryParse(val.trim());
-                                if (amt == null || amt <= 0) {
-                                  return 'Must be greater than 0.';
-                                }
-                                if (amt > fee.outstandingAmount) {
-                                  return 'Cannot exceed outstanding balance (Rs. ${fee.outstandingAmount.toStringAsFixed(0)}).';
-                                }
-                                return null;
-                              },
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            Text(
-                              'Payment Method *',
-                              style: AdminTextStyles.formLabel(fontSize: 13.5),
-                            ),
-                            const SizedBox(height: 6),
-                            DropdownButtonFormField<String>(
-                              initialValue: selectedMethod,
-                              style: AdminTextStyles.formText(),
-                              decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.cardBorder),
-                                ),
-                              ),
-                              items: const [
-                                DropdownMenuItem(value: 'Bank Transfer', child: Text('Bank Transfer (Direct Deposit)')),
-                                DropdownMenuItem(value: 'Credit Card', child: Text('Credit / Debit Card')),
-                                DropdownMenuItem(value: 'Digital Wallet', child: Text('Digital Wallet (e.g. Genie, FriMi)')),
-                                DropdownMenuItem(value: 'Cash', child: Text('Cash at Nursery Front Desk')),
-                              ],
-                              onChanged: (val) {
-                                if (val != null) setModalState(() => selectedMethod = val);
-                              },
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            FormTextField(
-                              label: 'Transaction Reference / Notes',
-                              hint: 'Bank slip #, teller receipt, memo...',
-                              controller: notesController,
-                              prefixIcon: Icons.description_outlined,
-                            ),
-
-                            const SizedBox(height: 24),
-
-                            SizedBox(
-                              width: double.infinity,
-                              height: 50,
-                              child: ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.mintGreenDark,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  elevation: 0,
-                                ),
-                                onPressed: () {
-                                  if (!formKey.currentState!.validate()) return;
-                                  final amt = double.tryParse(amountController.text.trim()) ?? 0.0;
-
-                                  final err = repo.recordPayment(
-                                    fee.id,
-                                    amt,
-                                    selectedMethod,
-                                    notes: notesController.text.trim(),
-                                  );
-
-                                  if (err != null) {
-                                    setModalState(() => formError = err);
-                                    return;
-                                  }
-
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Payment of Rs. ${amt.toStringAsFixed(0)} recorded successfully.'),
-                                      backgroundColor: AppColors.success,
-                                    ),
-                                  );
-                                },
-                                child: Text(
-                                  'Confirm & Record Payment',
-                                  style: AdminTextStyles.button(color: Colors.white, fontSize: 15),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
+  Future<void> _remove(AdminFeeModel fee) async {
+    final hasPayments = fee.transactions.isNotEmpty || fee.paidAmount > 0;
+    if (hasPayments) {
+      final reason = await showDialog<String>(
+        context: context,
+        builder: (_) => const VoidInvoiceDialog(),
+      );
+      if (reason != null) {
+        _feedback(
+          repo.voidFee(fee.id, reason),
+          'Invoice voided; payments retained.',
         );
-      },
-    );
+      }
+    } else {
+      final confirmed = await ConfirmationDialog.show(
+        context,
+        title: 'Delete unpaid invoice?',
+        message:
+            'Delete ${fee.invoiceNumber}? This unpaid demonstration invoice will be removed. Student records are retained.',
+        confirmLabel: 'Delete Invoice',
+      );
+      if (confirmed == true) {
+        _feedback(repo.deleteFee(fee.id), 'Unpaid invoice deleted.');
+      }
+    }
   }
 
-  // --- CREATE / EDIT INVOICE DIALOG ---
-  void _openCreateInvoiceDialog(BuildContext context, {AdminFeeModel? fee}) {
-    final isEditing = fee != null;
-    final formKey = GlobalKey<FormState>();
-
-    final titleController = TextEditingController(
-      text: fee?.title ?? 'Preschool Monthly Tuition & Care Fee',
-    );
-    final periodController = TextEditingController(
-      text: fee?.billingPeriod ?? 'November 2026',
-    );
-    final amountController = TextEditingController(
-      text: (fee?.amount ?? 25000.0).toStringAsFixed(0),
-    );
-    final notesController = TextEditingController(
-      text: fee?.notes ?? 'Fee payable on or before the 5th of the month.',
-    );
-
-    String selectedStudentId = fee?.studentId ??
-        (repo.students.isNotEmpty ? repo.students.first.id : '');
-    AdminFeeType selectedType = fee?.feeType ?? AdminFeeType.tuition;
-    DateTime selectedDueDate = fee?.dueDate ?? DateTime(2026, 11, 10);
-    String? formError;
-
-    showModalBottomSheet(
+  void _details(AdminFeeModel initial) {
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (bottomSheetCtx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final student = repo.getStudentById(selectedStudentId);
-
-            return Container(
-              height: MediaQuery.of(context).size.height * 0.88,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 10, bottom: 6),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          isEditing ? 'Edit Fee Invoice' : 'Create Fee Invoice',
-                          style: AdminTextStyles.welcomeHeading(fontSize: 19),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => Navigator.pop(ctx),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1, color: AppColors.cardBorder),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.only(
-                        left: 20,
-                        right: 20,
-                        top: 16,
-                        bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-                      ),
-                      child: Form(
-                        key: formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (formError != null)
-                              FormValidationMessage(
-                                message: formError!,
-                                onDismiss: () => setModalState(() => formError = null),
-                              ),
-
-                            // Student Selector
-                            Text('Select Student *', style: AdminTextStyles.formLabel(fontSize: 13.5)),
-                            const SizedBox(height: 6),
-                            DropdownButtonFormField<String>(
-                              initialValue: selectedStudentId.isNotEmpty ? selectedStudentId : null,
-                              style: AdminTextStyles.formText(),
-                              decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.cardBorder),
-                                ),
-                              ),
-                              items: repo.students.map((s) {
-                                return DropdownMenuItem(
-                                  value: s.id,
-                                  child: Text('${s.fullName} (${s.classroomName})'),
-                                );
-                              }).toList(),
-                              onChanged: isEditing
-                                  ? null
-                                  : (val) {
-                                      if (val != null) setModalState(() => selectedStudentId = val);
-                                    },
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            // Fee Type
-                            Text('Fee Category *', style: AdminTextStyles.formLabel(fontSize: 13.5)),
-                            const SizedBox(height: 6),
-                            DropdownButtonFormField<AdminFeeType>(
-                              initialValue: selectedType,
-                              style: AdminTextStyles.formText(),
-                              decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.cardBorder),
-                                ),
-                              ),
-                              items: AdminFeeType.values.map((t) {
-                                return DropdownMenuItem(value: t, child: Text(t.label));
-                              }).toList(),
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setModalState(() {
-                                    selectedType = val;
-                                    if (!isEditing) {
-                                      if (val == AdminFeeType.meals) {
-                                        titleController.text = 'Nutritious Meals Program Fee';
-                                        amountController.text = '12000';
-                                      } else if (val == AdminFeeType.activity) {
-                                        titleController.text = 'Excursion & Science Activity Fee';
-                                        amountController.text = '4500';
-                                      } else if (val == AdminFeeType.transport) {
-                                        titleController.text = 'Nursery Shuttle Service Fee';
-                                        amountController.text = '8500';
-                                      } else if (val == AdminFeeType.enrollment) {
-                                        titleController.text = 'Annual Re-Enrollment & Insurance';
-                                        amountController.text = '15000';
-                                      }
-                                    }
-                                  });
-                                }
-                              },
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            FormTextField(
-                              label: 'Invoice Title / Description',
-                              hint: 'e.g. November 2026 Preschool Term Fee',
-                              controller: titleController,
-                              isRequired: true,
-                              validator: (val) {
-                                if (val == null || val.trim().isEmpty) return 'Title is required.';
-                                return null;
-                              },
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: FormTextField(
-                                    label: 'Billing Period / Term',
-                                    hint: 'e.g. November 2026',
-                                    controller: periodController,
-                                    isRequired: true,
-                                    validator: (val) {
-                                      if (val == null || val.trim().isEmpty) return 'Period is required.';
-                                      return null;
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: FormTextField(
-                                    label: 'Fee Amount (Rs.)',
-                                    hint: 'e.g. 25000',
-                                    controller: amountController,
-                                    isRequired: true,
-                                    keyboardType: TextInputType.number,
-                                    prefixIcon: Icons.attach_money_rounded,
-                                    validator: (val) {
-                                      if (val == null || val.trim().isEmpty) return 'Amount required.';
-                                      final num = double.tryParse(val.trim());
-                                      if (num == null || num <= 0) return 'Must be > 0.';
-                                      return null;
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            // Due Date Picker
-                            Text('Due Date *', style: AdminTextStyles.formLabel(fontSize: 13.5)),
-                            const SizedBox(height: 6),
-                            InkWell(
-                              onTap: () async {
-                                final picked = await showDatePicker(
-                                  context: context,
-                                  initialDate: selectedDueDate,
-                                  firstDate: DateTime(2025),
-                                  lastDate: DateTime(2030),
-                                );
-                                if (picked != null) {
-                                  setModalState(() => selectedDueDate = picked);
-                                }
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: AppColors.cardBorder),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      '${selectedDueDate.year}-${selectedDueDate.month.toString().padLeft(2, '0')}-${selectedDueDate.day.toString().padLeft(2, '0')}',
-                                      style: AdminTextStyles.formText(),
-                                    ),
-                                    const Icon(Icons.event_outlined, size: 18, color: AppColors.textSecondary),
-                                  ],
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            FormTextField(
-                              label: 'Payment Instructions / Notes',
-                              hint: 'e.g. Bank details, late fee policy...',
-                              controller: notesController,
-                              maxLines: 2,
-                            ),
-
-                            const SizedBox(height: 24),
-
-                            SizedBox(
-                              width: double.infinity,
-                              height: 50,
-                              child: ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primarySkyBlue,
-                                  foregroundColor: AppColors.primaryText,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  elevation: 0,
-                                ),
-                                onPressed: () {
-                                  if (!formKey.currentState!.validate()) return;
-                                  if (student == null) {
-                                    setModalState(() => formError = 'Please select a student.');
-                                    return;
-                                  }
-
-                                  final amt = double.tryParse(amountController.text.trim()) ?? 25000.0;
-
-                                  if (isEditing) {
-                                    final updated = fee.copyWith(
-                                      title: titleController.text.trim(),
-                                      billingPeriod: periodController.text.trim(),
-                                      amount: amt,
-                                      feeType: selectedType,
-                                      dueDate: selectedDueDate,
-                                      notes: notesController.text.trim(),
-                                    );
-                                    final err = repo.updateFee(updated);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  } else {
-                                    final newId = 'inv_${DateTime.now().millisecondsSinceEpoch}';
-                                    final invNum = 'SN-2026-INV-${(repo.fees.length + 1100)}';
-                                    final newFee = AdminFeeModel(
-                                      id: newId,
-                                      invoiceNumber: invNum,
-                                      studentId: student.id,
-                                      studentName: student.fullName,
-                                      classroomId: student.classroomId,
-                                      classroomName: student.classroomName,
-                                      feeType: selectedType,
-                                      title: titleController.text.trim(),
-                                      billingPeriod: periodController.text.trim(),
-                                      amount: amt,
-                                      paidAmount: 0.0,
-                                      dueDate: selectedDueDate,
-                                      status: PaymentStatus.pending,
-                                      notes: notesController.text.trim(),
-                                    );
-
-                                    final err = repo.addFee(newFee);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  }
-
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        isEditing
-                                            ? 'Updated invoice.'
-                                            : 'Generated invoice for ${student.fullName}.',
-                                      ),
-                                      backgroundColor: AppColors.success,
-                                    ),
-                                  );
-                                },
-                                child: Text(
-                                  isEditing ? 'Save Changes' : 'Generate Invoice',
-                                  style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 15),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+      useSafeArea: true,
+      builder: (sheetContext) => ListenableBuilder(
+        listenable: repo,
+        builder: (_, _) {
+          final fee = repo.getFeeById(initial.id);
+          if (fee == null) {
+            return const Padding(
+              padding: EdgeInsets.all(32),
+              child: Text('Invoice removed.'),
             );
-          },
-        );
-      },
-    );
-  }
-
-  // --- INVOICE DETAILS & LEDGER MODAL ---
-  void _showInvoiceDetails(BuildContext context, AdminFeeModel fee) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          height: MediaQuery.of(context).size.height * 0.8,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            children: [
-              Container(
-                margin: const EdgeInsets.only(top: 10, bottom: 6),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Invoice Receipt & History',
-                      style: AdminTextStyles.welcomeHeading(fontSize: 18),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1, color: AppColors.cardBorder),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          }
+          return FractionallySizedBox(
+            heightFactor: .9,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Center(
-                        child: Column(
-                          children: [
-                            Text(
-                              fee.invoiceNumber,
-                              style: AdminTextStyles.welcomeHeading(fontSize: 20),
-                            ),
-                            Text(
-                              'Rs. ${fee.amount.toStringAsFixed(0)} • ${fee.statusLabel}',
-                              style: AdminTextStyles.kpiValue(
-                                fontSize: 24,
-                                color: fee.status == PaymentStatus.paid
-                                    ? AppColors.mintGreenDark
-                                    : fee.isOverdue
-                                        ? AppColors.error
-                                        : AppColors.yellowDark,
-                              ),
-                            ),
-                          ],
+                      Expanded(
+                        child: Text(
+                          repo.nursery.name,
+                          style: AdminTextStyles.sectionHeading(),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      const Divider(color: AppColors.cardBorder),
-                      _buildDetailRow('Student Name', fee.studentName),
-                      _buildDetailRow('Classroom', fee.classroomName),
-                      _buildDetailRow('Fee Category', fee.feeType.label),
-                      _buildDetailRow('Billing Term', fee.billingPeriod),
-                      _buildDetailRow('Due Date', fee.formattedDueDate),
-                      _buildDetailRow('Total Paid', 'Rs. ${fee.paidAmount.toStringAsFixed(0)}'),
-                      _buildDetailRow('Outstanding', 'Rs. ${fee.outstandingAmount.toStringAsFixed(0)}'),
-                      if (fee.notes.isNotEmpty) _buildDetailRow('Notes', fee.notes),
-                      const SizedBox(height: 18),
-                      Text(
-                        'Payment Transaction Log',
-                        style: AdminTextStyles.cardTitle(fontSize: 15),
+                      IconButton(
+                        tooltip: 'Close receipt',
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close),
                       ),
-                      const SizedBox(height: 8),
-                      if (fee.transactions.isEmpty)
-                        Text(
-                          'No payment transactions recorded yet.',
-                          style: AdminTextStyles.caption(),
-                        )
-                      else
-                        ...fee.transactions.map((txn) {
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8F9FA),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.cardBorder),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Rs. ${txn.amount.toStringAsFixed(0)} via ${txn.paymentMethod}',
-                                      style: AdminTextStyles.bodyMedium(fontSize: 13),
-                                    ),
-                                    Text(
-                                      '${txn.formattedDate} • ${txn.referenceNumber}',
-                                      style: AdminTextStyles.caption(fontSize: 11.5),
-                                    ),
-                                  ],
-                                ),
-                                const Icon(
-                                  Icons.check_circle_rounded,
-                                  color: AppColors.mintGreenDark,
-                                  size: 18,
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                      const SizedBox(height: 24),
-                      if (fee.status != PaymentStatus.paid)
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.mintGreenDark,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () {
-                              Navigator.pop(ctx);
-                              _openRecordPaymentDialog(context, fee);
-                            },
-                            icon: const Icon(Icons.payment_rounded),
-                            label: const Text('Record Payment Now'),
+                    ],
+                  ),
+                  Text(repo.nursery.address, style: AdminTextStyles.caption()),
+                  const SizedBox(height: 20),
+                  Text('Invoice Details', style: AdminTextStyles.screenTitle()),
+                  Text(fee.invoiceNumber, style: AdminTextStyles.dataLabel()),
+                  const Divider(height: 32),
+                  _row('Student', fee.studentName),
+                  _row('Student ID', fee.studentId),
+                  _row('Classroom', fee.classroomName),
+                  _row('Billing period', fee.billingPeriod),
+                  Text(fee.title, style: AdminTextStyles.body()),
+                  const SizedBox(height: 16),
+                  for (final item in fee.lineItems)
+                    _row(item.title, formatLkr(item.amount)),
+                  if (fee.lineItems.isEmpty)
+                    _row(fee.feeType.label, formatLkr(fee.subtotal)),
+                  _row('Discount', formatLkr(fee.discount)),
+                  _row('Total amount', formatLkr(fee.amount)),
+                  _row('Payments received', formatLkr(fee.paidAmount)),
+                  if (fee.isVoided)
+                    _row(
+                      'Cancelled charge',
+                      formatLkr(fee.amount - fee.paidAmount),
+                    ),
+                  _row('Outstanding balance', formatLkr(fee.outstandingAmount)),
+                  _row('Due date', fee.formattedDueDate),
+                  _row('Status', fee.statusLabel),
+                  if (fee.isVoided)
+                    Text(
+                      'Void reason: ${fee.voidReason}. Payments retained; no refund processed.',
+                      style: AdminTextStyles.body(),
+                    ),
+                  if (fee.notes.isNotEmpty)
+                    Text(fee.notes, style: AdminTextStyles.body()),
+                  const Divider(height: 32),
+                  Text(
+                    'Mock transaction history',
+                    style: AdminTextStyles.sectionHeading(),
+                  ),
+                  if (fee.transactions.isEmpty)
+                    const Text('No payments recorded.'),
+                  for (final txn in fee.transactions)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _row(formatLkr(txn.amount), txn.paymentMethod),
+                          Text(
+                            '${txn.formattedDate} • ${txn.id}',
+                            style: AdminTextStyles.caption(),
+                          ),
+                          if (txn.referenceNumber.isNotEmpty)
+                            Text('Reference: ${txn.referenceNumber}'),
+                          if (txn.note.isNotEmpty) Text(txn.note),
+                        ],
+                      ),
+                    ),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      if (!fee.isVoided && fee.outstandingAmount > 0)
+                        FilledButton.icon(
+                          onPressed: () => _payment(fee),
+                          icon: const Icon(Icons.payments_outlined),
+                          label: const Text('Record Payment'),
+                        ),
+                      if (!fee.isVoided)
+                        OutlinedButton(
+                          onPressed: () => _invoice(fee),
+                          child: const Text('Edit Invoice'),
+                        ),
+                      if (!fee.isVoided)
+                        TextButton(
+                          onPressed: () => _remove(fee),
+                          child: Text(
+                            fee.paidAmount > 0
+                                ? 'Void Invoice'
+                                : 'Delete Invoice',
                           ),
                         ),
                     ],
                   ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 130,
-            child: Text(
-              label,
-              style: AdminTextStyles.caption(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
+                ],
               ),
             ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: AdminTextStyles.bodyMedium(fontSize: 13.5),
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 
-  // --- DELETE CONFIRMATION ---
-  void _confirmDeleteFee(BuildContext context, AdminFeeModel fee) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final result = await ConfirmationDialog.show(
-      context,
-      title: 'Cancel Fee Invoice?',
-      message: 'Are you sure you want to cancel invoice "${fee.invoiceNumber}" for ${fee.studentName}?',
-      confirmLabel: 'Cancel Invoice',
-      confirmColor: AppColors.error,
-    );
-
-    if (result == true && mounted) {
-      final err = repo.deleteFee(fee.id);
-      if (err != null) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(err), backgroundColor: AppColors.error),
-        );
-      } else {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('Cancelled invoice ${fee.invoiceNumber}.'),
-            backgroundColor: AppColors.success,
+  Widget _row(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Text(label, style: AdminTextStyles.dataLabel())),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: AdminTextStyles.tableText(),
           ),
-        );
-      }
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final months = <String, DateTime>{};
+    for (final fee in repo.fees) {
+      final date = fee.effectiveBillingMonth;
+      months[DateFormat('yyyy-MM').format(date)] = date;
     }
+    final keys = months.keys.toList()..sort((a, b) => b.compareTo(a));
+    final selectedStatus = PaymentStatus.values
+        .where((s) => s.name == status)
+        .firstOrNull;
+    final fees = repo
+        .getFilteredFees(
+          query: search.text,
+          status: selectedStatus,
+          classroomId: classroomId,
+          billingMonth: months[month],
+          voided: status == 'Void' ? true : null,
+        )
+        .where(
+          (f) =>
+              widget.initialStudentId == null ||
+              f.studentId == widget.initialStudentId,
+        )
+        .toList();
+    final metrics = <(String, String, Color)>[
+      (
+        'Total Invoiced',
+        formatLkr(repo.totalBilledAmount),
+        AppColors.skyBlueLight,
+      ),
+      (
+        'Total Collected',
+        formatLkr(repo.totalCollectedAmount),
+        AppColors.mintGreenLight,
+      ),
+      (
+        'Outstanding Balance',
+        formatLkr(repo.totalOutstandingAmount),
+        AppColors.yellowLight,
+      ),
+      (
+        'Overdue Balance',
+        formatLkr(repo.totalOverdueAmount),
+        AppColors.peachLight,
+      ),
+      (
+        'Pending Invoices',
+        '${repo.pendingInvoicesCount}',
+        AppColors.lavenderLight,
+      ),
+    ];
+    return Scaffold(
+      backgroundColor: AppColors.backgroundCream,
+      appBar: widget.showBackButton
+          ? const AdminAppBar(title: 'Fee Management', showBackButton: true)
+          : null,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Card(
+                  color: AppColors.skyBlueLight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Fee Management',
+                                style: AdminTextStyles.screenTitle(),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.request_quote_outlined,
+                              size: 48,
+                              color: AppColors.skyBlueDark,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Simple and organized nursery payments.',
+                          style: AdminTextStyles.body(),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 12,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              DateFormat('MMMM yyyy').format(DateTime.now()),
+                              style: AdminTextStyles.dataLabel(),
+                            ),
+                            FilledButton.icon(
+                              onPressed: () => _invoice(),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Add Invoice'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Demonstration ledger • All payments are simulated.',
+                          style: AdminTextStyles.caption(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 1000
+                        ? 5
+                        : constraints.maxWidth >= 600
+                        ? 3
+                        : 1;
+                    final width =
+                        (constraints.maxWidth - (columns - 1) * 12) / columns;
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: metrics
+                          .map(
+                            (m) => SizedBox(
+                              width: width,
+                              child: Card(
+                                color: m.$3,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(18),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        m.$1,
+                                        style: AdminTextStyles.dataLabel(),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      AnimatedSwitcher(
+                                        duration: const Duration(
+                                          milliseconds: 250,
+                                        ),
+                                        child: Text(
+                                          m.$2,
+                                          key: ValueKey(m.$2),
+                                          style:
+                                              AdminTextStyles.financialAmount(
+                                                fontSize: 24,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    );
+                  },
+                ),
+                const SizedBox(height: 20),
+                _chart(),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: 'Search student name or invoice ID',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () {
+                        search.clear();
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    SizedBox(
+                      width: 250,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: classroomId ?? 'all',
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Classroom',
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: 'all',
+                            child: Text('All classrooms'),
+                          ),
+                          ...repo.classrooms.map(
+                            (c) => DropdownMenuItem(
+                              value: c.id,
+                              child: Text(c.name),
+                            ),
+                          ),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => classroomId = v == 'all' ? null : v),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 250,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: month ?? 'all',
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Billing month',
+                        ),
+                        items: [
+                          const DropdownMenuItem(
+                            value: 'all',
+                            child: Text('All months'),
+                          ),
+                          ...keys.map(
+                            (k) => DropdownMenuItem(
+                              value: k,
+                              child: Text(
+                                DateFormat('MMMM yyyy').format(months[k]!),
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => month = v == 'all' ? null : v),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children:
+                      [
+                            'All',
+                            ...PaymentStatus.values.map((s) => s.name),
+                            'Void',
+                          ]
+                          .map(
+                            (s) => ChoiceChip(
+                              label: Text(
+                                s == 'partiallyPaid'
+                                    ? 'Partially Paid'
+                                    : s[0].toUpperCase() + s.substring(1),
+                              ),
+                              selected: status == s,
+                              onSelected: (_) => setState(() => status = s),
+                            ),
+                          )
+                          .toList(),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  '${fees.length} invoice(s)',
+                  style: AdminTextStyles.sectionHeading(),
+                ),
+                const SizedBox(height: 12),
+                if (fees.isEmpty)
+                  EmptyStateWidget(
+                    title: 'No Fee Invoices Found',
+                    description:
+                        'Adjust your search or filters, or add an invoice.',
+                    actionLabel: 'Add Invoice',
+                    onAction: () => _invoice(),
+                  ),
+                for (final fee in fees)
+                  TweenAnimationBuilder<double>(
+                    key: ValueKey(fee.id),
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 250),
+                    builder: (_, value, child) =>
+                        Opacity(opacity: value, child: child),
+                    child: FeeSummaryCard(
+                      fee: fee,
+                      onTap: () => _details(fee),
+                      onRecordPayment: () => _payment(fee),
+                      onEdit: fee.isVoided ? null : () => _invoice(fee),
+                      onDelete: fee.isVoided ? null : () => _remove(fee),
+                    ),
+                  ),
+                const SizedBox(height: 24),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
+
+  Widget _chart() {
+    final now = DateTime.now();
+    final periods = List.generate(
+      6,
+      (i) => DateTime(now.year, now.month - 5 + i),
+    );
+    final values = periods.map((date) {
+      final invoices = repo.getFilteredFees(billingMonth: date);
+      final billed = invoices.fold(
+        0.0,
+        (sum, f) => sum + (f.isVoided ? f.paidAmount : f.amount),
+      );
+      final collected = invoices.fold(0.0, (sum, f) => sum + f.paidAmount);
+      return (date, billed, collected, billed - collected);
+    }).toList();
+    final maxAmount = values.fold(1.0, (max, v) => v.$2 > max ? v.$2 : max);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Monthly fee overview',
+              style: AdminTextStyles.sectionHeading(),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Invoiced / collected / outstanding by billing month. Voided charges are excluded; retained payments remain included.',
+              style: AdminTextStyles.caption(),
+            ),
+            const SizedBox(height: 16),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: values
+                    .map(
+                      (v) => SizedBox(
+                        width: 130,
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                _bar(
+                                  'Invoiced',
+                                  v.$2,
+                                  maxAmount,
+                                  AppColors.skyBlueDark,
+                                ),
+                                _bar(
+                                  'Collected',
+                                  v.$3,
+                                  maxAmount,
+                                  AppColors.mintGreenDark,
+                                ),
+                                _bar(
+                                  'Outstanding',
+                                  v.$4,
+                                  maxAmount,
+                                  AppColors.yellowDark,
+                                ),
+                              ],
+                            ),
+                            Text(
+                              DateFormat('MMM yy').format(v.$1),
+                              style: AdminTextStyles.caption(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              children: [
+                Text(
+                  '● Invoiced',
+                  style: AdminTextStyles.caption(color: AppColors.skyBlueDark),
+                ),
+                Text(
+                  '● Collected',
+                  style: AdminTextStyles.caption(
+                    color: AppColors.mintGreenDark,
+                  ),
+                ),
+                Text(
+                  '● Outstanding',
+                  style: AdminTextStyles.caption(color: AppColors.yellowDark),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Text(
+              'Simulated insight: ${repo.overdueInvoicesCount} overdue invoices; ${formatLkr(repo.totalOverdueAmount)} needs review.',
+              style: AdminTextStyles.body(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bar(String label, double value, double maximum, Color color) =>
+      Tooltip(
+        message: '$label: ${formatLkr(value)}',
+        child: Semantics(
+          label: '$label: ${formatLkr(value)}',
+          child: SizedBox(
+            height: 120,
+            width: 30,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 400),
+                height: value == 0 ? 2 : 110 * value / maximum,
+                width: 20,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
