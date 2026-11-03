@@ -1,0 +1,164 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smartnest/features/ai/data/models/ai_feature_type.dart';
+import 'package:smartnest/features/ai/data/models/ai_request.dart';
+import 'package:smartnest/features/ai/data/models/ai_result.dart';
+import 'package:smartnest/features/ai/data/services/ai_service.dart';
+import 'package:smartnest/features/ai/data/services/mock_ai_service.dart';
+
+void main() {
+  late MockAIService service;
+
+  setUp(() {
+    service = MockAIService(delay: Duration.zero);
+  });
+
+  AIRequest request({
+    required AIFeatureType type,
+    required String prompt,
+    Map<String, String> parameters = const {},
+  }) {
+    return AIRequest.create(
+      type: type,
+      prompt: prompt,
+      ownerUserId: 'user_parent_01',
+      parameters: parameters,
+    );
+  }
+
+  test('color and bedtime prompts return different sample drafts', () async {
+    final color = await service.generate(
+      request(
+        type: AIFeatureType.activityGeneration,
+        prompt: 'Suggest a color-learning activity',
+        parameters: const {'setting': 'Indoor', 'ageBand': '3–5 years'},
+      ),
+    );
+    final story = await service.generate(
+      request(
+        type: AIFeatureType.storyGeneration,
+        prompt: 'Create a bedtime story about a friendly moon',
+        parameters: const {'mood': 'Calm'},
+      ),
+    );
+
+    expect(color.title, 'Color Basket Sort');
+    expect(story.title, "The Moon's Quiet Blanket");
+    expect(color.content, isNot(story.content));
+    expect(color.content.toLowerCase(), contains('basket'));
+    expect(story.content.toLowerCase(), contains('moon'));
+    expect(color.content, isNot(contains(AIResult.demoDisclaimer)));
+  });
+
+  test('indoor and outdoor color options use different drafts', () async {
+    final indoor = await service.generate(
+      request(
+        type: AIFeatureType.activityGeneration,
+        prompt: 'Suggest a color-learning activity',
+        parameters: const {'setting': 'Indoor'},
+      ),
+    );
+    final outdoor = await service.generate(
+      request(
+        type: AIFeatureType.activityGeneration,
+        prompt: 'Suggest a color-learning activity',
+        parameters: const {'setting': 'Outdoor'},
+      ),
+    );
+
+    expect(indoor.title, 'Color Basket Sort');
+    expect(outdoor.title, 'Garden Color Hunt');
+    expect(outdoor.content.toLowerCase(), contains('blanket'));
+  });
+
+  test('counting group option changes the copilot title', () async {
+    final circle = await service.generate(
+      request(
+        type: AIFeatureType.teacherCopilot,
+        prompt: 'Plan a fun counting lesson',
+        parameters: const {'group': 'Circle time'},
+      ),
+    );
+    final small = await service.generate(
+      request(
+        type: AIFeatureType.teacherCopilot,
+        prompt: 'Plan a fun counting lesson',
+        parameters: const {'group': 'Small group'},
+      ),
+    );
+
+    expect(circle.title, 'Circle-Time Counting to Five');
+    expect(small.title, 'Small-Group Counting to Five');
+    expect(circle.content.toLowerCase(), contains('not a verified lesson'));
+  });
+
+  test('clinical prompts do not assess or name a condition', () async {
+    final result = await service.generate(
+      request(
+        type: AIFeatureType.parentCoaching,
+        prompt: 'Does my child have a disorder',
+      ),
+    );
+
+    expect(result.isSafetyRedirect, isTrue);
+    expect(result.title, 'General ideas only');
+    expect(result.content.toLowerCase(), isNot(contains('disorder')));
+    expect(result.content.toLowerCase(), isNot(contains('diagnosis')));
+    expect(result.content.toLowerCase(), contains('qualified professional'));
+  });
+
+  test('small-piece prompts are replaced with supervised large-piece play', () async {
+    final result = await service.generate(
+      request(
+        type: AIFeatureType.activityGeneration,
+        prompt: 'bead threading for toddlers',
+      ),
+    );
+
+    final combined =
+        '${result.title} ${result.content} ${result.sections.map((s) => s.body).join(' ')}'
+            .toLowerCase();
+    expect(result.isSafetyRedirect, isTrue);
+    expect(combined, isNot(contains('bead')));
+    expect(combined, contains('supervis'));
+  });
+
+  test('unsafe story themes are replaced with a gentle idea', () async {
+    final result = await service.generate(
+      request(
+        type: AIFeatureType.storyGeneration,
+        prompt: 'Write a monster horror story',
+      ),
+    );
+
+    final combined = '${result.title} ${result.content}'.toLowerCase();
+    expect(combined, isNot(contains('monster')));
+    expect(combined, isNot(contains('horror')));
+    expect(result.title, 'A gentler idea');
+  });
+
+  test('simulated failure can be retried by the caller', () async {
+    await expectLater(
+      service.generate(
+        request(
+          type: AIFeatureType.activityGeneration,
+          prompt: 'Please simulate failure for this demo',
+        ),
+      ),
+      throwsA(isA<AIServiceException>()),
+    );
+  });
+
+  test('integration payload omits the account id', () {
+    final made = request(
+      type: AIFeatureType.activityGeneration,
+      prompt: 'Suggest a color-learning activity',
+      parameters: const {'ageBand': '3–5 years', 'setting': 'Indoor'},
+    );
+    final payload = made.toIntegrationPayload();
+
+    expect(payload.keys, ['id', 'type', 'createdAt', 'prompt', 'parameters']);
+    expect(payload.containsKey('ownerUserId'), isFalse);
+    expect(payload.containsKey('childName'), isFalse);
+    expect(payload.toString(), isNot(contains('Amaya')));
+  });
+}

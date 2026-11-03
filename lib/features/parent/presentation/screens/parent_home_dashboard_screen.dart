@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -20,17 +21,16 @@ import 'parent_events_calendar_screen.dart';
 import 'parent_fees_payment_screen.dart';
 import 'parent_child_summary_screen.dart';
 import 'parent_profile_screen.dart';
+import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
 
 class ParentHomeDashboardScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
 
-  const ParentHomeDashboardScreen({
-    super.key,
-    this.onNavigateTab,
-  });
+  const ParentHomeDashboardScreen({super.key, this.onNavigateTab});
 
   @override
-  State<ParentHomeDashboardScreen> createState() => _ParentHomeDashboardScreenState();
+  State<ParentHomeDashboardScreen> createState() =>
+      _ParentHomeDashboardScreenState();
 }
 
 class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
@@ -78,7 +78,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const ChildAttendanceHistoryScreen(showAppBarBackButton: true),
+              builder: (_) => const ChildAttendanceHistoryScreen(
+                showAppBarBackButton: true,
+              ),
             ),
           );
         },
@@ -95,7 +97,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const MealsNutritionOverviewScreen(showAppBarBackButton: true),
+              builder: (_) => const MealsNutritionOverviewScreen(
+                showAppBarBackButton: true,
+              ),
             ),
           );
         },
@@ -115,7 +119,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const ChildDailyActivityScreen(showAppBarBackButton: true),
+                builder: (_) =>
+                    const ChildDailyActivityScreen(showAppBarBackButton: true),
               ),
             );
           }
@@ -136,7 +141,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const ParentEventsCalendarScreen(showAppBarBackButton: true),
+                builder: (_) => const ParentEventsCalendarScreen(
+                  showAppBarBackButton: true,
+                ),
               ),
             );
           }
@@ -161,7 +168,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const ChildDailyActivityScreen(showAppBarBackButton: true),
+                builder: (_) =>
+                    const ChildDailyActivityScreen(showAppBarBackButton: true),
               ),
             );
           }
@@ -179,7 +187,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const ChildAttendanceHistoryScreen(showAppBarBackButton: true),
+              builder: (_) => const ChildAttendanceHistoryScreen(
+                showAppBarBackButton: true,
+              ),
             ),
           );
         },
@@ -196,7 +206,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const MealsNutritionOverviewScreen(showAppBarBackButton: true),
+              builder: (_) => const MealsNutritionOverviewScreen(
+                showAppBarBackButton: true,
+              ),
             ),
           );
         },
@@ -213,7 +225,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const ParentHomeActivitySuggestionsScreen(showAppBarBackButton: true),
+              builder: (_) => const ParentHomeActivitySuggestionsScreen(
+                showAppBarBackButton: true,
+              ),
             ),
           );
         },
@@ -233,7 +247,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const ParentEventsCalendarScreen(showAppBarBackButton: true),
+                builder: (_) => const ParentEventsCalendarScreen(
+                  showAppBarBackButton: true,
+                ),
               ),
             );
           }
@@ -251,7 +267,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const ParentFeesPaymentScreen(showAppBarBackButton: true),
+              builder: (_) =>
+                  const ParentFeesPaymentScreen(showAppBarBackButton: true),
             ),
           );
         },
@@ -271,11 +288,22 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const ParentChildSummaryScreen(showAppBarBackButton: true),
+                builder: (_) =>
+                    const ParentChildSummaryScreen(showAppBarBackButton: true),
               ),
             );
           }
         },
+      ),
+      QuickAccessItem(
+        title: 'AI Buddy',
+        badgeText: 'Demo',
+        badgeColor: AppColors.lavenderDark,
+        badgeTextColor: Colors.white,
+        icon: Icons.auto_awesome_outlined,
+        iconColor: AppColors.lavenderDark,
+        iconBgColor: AppColors.lavenderLight,
+        onTap: () => openAIHome(context),
       ),
     ];
 
@@ -297,8 +325,10 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                 // A. Welcome Header with animated preschool illustration background
                 WelcomeHeader(
                   childName: currentChild.name,
-                  guardianName: MockAuthRepository.instance.currentUser?.fullName,
-                  avatarEmoji: MockAuthRepository.instance.currentUser?.avatarEmoji,
+                  guardianName:
+                      MockAuthRepository.instance.currentUser?.fullName,
+                  avatarEmoji:
+                      MockAuthRepository.instance.currentUser?.avatarEmoji,
                   unreadCount: _unreadNotifications,
                   onNotificationTap: _showNotificationsSheet,
                   onProfileTap: () {
@@ -307,7 +337,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                     } else {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const ParentProfileScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const ParentProfileScreen(),
+                        ),
                       );
                     }
                   },
@@ -326,7 +358,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                 // C. Today's Overview (Attendance, Meals, Activities, Events)
                 SectionHeader(
                   title: 'Today’s Overview',
-                  subtitle: 'Real-time summary of ${currentChild.name}’s preschool day',
+                  subtitle:
+                      'Real-time summary of ${currentChild.name}’s preschool day',
                   icon: Icons.dashboard_customize_rounded,
                   iconColor: AppColors.skyBlueDark,
                 ),
@@ -369,7 +402,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                 // F. Teacher Updates
                 SectionHeader(
                   title: 'Teacher Update',
-                  subtitle: 'Daily communication from ${currentChild.className}',
+                  subtitle:
+                      'Daily communication from ${currentChild.className}',
                   icon: Icons.chat_bubble_outline_rounded,
                   iconColor: AppColors.peachDark,
                 ),
@@ -385,7 +419,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                 // D. Today's Activity Preview Timeline
                 SectionHeader(
                   title: 'Today’s Activity Timeline',
-                  subtitle: '${activities.length} planned preschool sessions today',
+                  subtitle:
+                      '${activities.length} planned preschool sessions today',
                   actionText: 'View All Activities',
                   icon: Icons.timeline_rounded,
                   onActionTap: () {
@@ -395,7 +430,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const ChildDailyActivityScreen(showAppBarBackButton: true),
+                          builder: (_) => const ChildDailyActivityScreen(
+                            showAppBarBackButton: true,
+                          ),
                         ),
                       );
                     }
@@ -426,7 +463,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const ParentEventsCalendarScreen(showAppBarBackButton: true),
+                          builder: (_) => const ParentEventsCalendarScreen(
+                            showAppBarBackButton: true,
+                          ),
                         ),
                       );
                     }
@@ -484,14 +523,23 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Preschool Notifications', style: AppTextStyles.cardTitle().copyWith(fontSize: 18)),
+                Text(
+                  'Preschool Notifications',
+                  style: AppTextStyles.cardTitle().copyWith(fontSize: 18),
+                ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.mintGreenLight,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text('Live Feed', style: AppTextStyles.badge(color: AppColors.mintGreenDark)),
+                  child: Text(
+                    'Live Feed',
+                    style: AppTextStyles.badge(color: AppColors.mintGreenDark),
+                  ),
                 ),
               ],
             ),
@@ -567,12 +615,18 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(title, style: AppTextStyles.dashboardLabel(fontSize: 13)),
+                    Text(
+                      title,
+                      style: AppTextStyles.dashboardLabel(fontSize: 13),
+                    ),
                     Text(time, style: AppTextStyles.caption(fontSize: 11)),
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(message, style: AppTextStyles.caption(color: AppColors.primaryText)),
+                Text(
+                  message,
+                  style: AppTextStyles.caption(color: AppColors.primaryText),
+                ),
               ],
             ),
           ),
@@ -607,9 +661,15 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Text('All AI Learning Insights (Simulated)', style: AppTextStyles.cardTitle().copyWith(fontSize: 18)),
+            Text(
+              'All AI Learning Insights (Simulated)',
+              style: AppTextStyles.cardTitle().copyWith(fontSize: 18),
+            ),
             const SizedBox(height: 4),
-            Text('Simulated observations from SmartNest nursery assistant', style: AppTextStyles.caption()),
+            Text(
+              'Simulated observations from SmartNest nursery assistant',
+              style: AppTextStyles.caption(),
+            ),
             const SizedBox(height: 16),
             ...repo.aiInsights.map((insight) {
               return Padding(
@@ -626,15 +686,31 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                     children: [
                       Row(
                         children: [
-                          Text(insight.iconEmoji, style: const TextStyle(fontSize: 20)),
+                          Text(
+                            insight.iconEmoji,
+                            style: const TextStyle(fontSize: 20),
+                          ),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(insight.title, style: AppTextStyles.cardTitle(fontSize: 15))),
+                          Expanded(
+                            child: Text(
+                              insight.title,
+                              style: AppTextStyles.cardTitle(fontSize: 15),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Text(insight.observation, style: AppTextStyles.body(fontSize: 13)),
+                      Text(
+                        insight.observation,
+                        style: AppTextStyles.body(fontSize: 13),
+                      ),
                       const SizedBox(height: 6),
-                      Text('💡 Home tip: ${insight.recommendation}', style: AppTextStyles.caption(color: AppColors.lavenderDark)),
+                      Text(
+                        '💡 Home tip: ${insight.recommendation}',
+                        style: AppTextStyles.caption(
+                          color: AppColors.lavenderDark,
+                        ),
+                      ),
                     ],
                   ),
                 ),

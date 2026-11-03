@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -22,14 +23,12 @@ import 'teacher_add_daily_activity_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
 import 'teacher_reports_screen.dart';
+import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
 
 class TeacherHomeDashboardScreen extends StatefulWidget {
   final Function(int index)? onNavigateTab;
 
-  const TeacherHomeDashboardScreen({
-    super.key,
-    this.onNavigateTab,
-  });
+  const TeacherHomeDashboardScreen({super.key, this.onNavigateTab});
 
   @override
   State<TeacherHomeDashboardScreen> createState() =>
@@ -61,9 +60,7 @@ class _TeacherHomeDashboardScreenState
   void _openAttendanceMarking() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const TeacherAttendanceMarkingScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const TeacherAttendanceMarkingScreen()),
     );
   }
 
@@ -74,7 +71,8 @@ class _TeacherHomeDashboardScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const TeacherStudentListScreen(showAppBarBackButton: true),
+          builder: (_) =>
+              const TeacherStudentListScreen(showAppBarBackButton: true),
         ),
       );
     }
@@ -87,7 +85,8 @@ class _TeacherHomeDashboardScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const TeacherDailyActivitiesScreen(showAppBarBackButton: true),
+          builder: (_) =>
+              const TeacherDailyActivitiesScreen(showAppBarBackButton: true),
         ),
       );
     }
@@ -97,7 +96,8 @@ class _TeacherHomeDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const TeacherAddDailyActivityScreen(showAppBarBackButton: true),
+        builder: (_) =>
+            const TeacherAddDailyActivityScreen(showAppBarBackButton: true),
       ),
     );
   }
@@ -109,7 +109,8 @@ class _TeacherHomeDashboardScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const TeacherLessonPlansScreen(showAppBarBackButton: true),
+          builder: (_) =>
+              const TeacherLessonPlansScreen(showAppBarBackButton: true),
         ),
       );
     }
@@ -122,7 +123,8 @@ class _TeacherHomeDashboardScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const TeacherReportsScreen(showAppBarBackButton: true),
+          builder: (_) =>
+              const TeacherReportsScreen(showAppBarBackButton: true),
         ),
       );
     }
@@ -131,9 +133,7 @@ class _TeacherHomeDashboardScreenState
   void _openObservations() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const TeacherObservationsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const TeacherObservationsScreen()),
     );
   }
 
@@ -179,15 +179,21 @@ class _TeacherHomeDashboardScreenState
                 // 1. Welcome Header
                 () {
                   final authUser = MockAuthRepository.instance.currentUser;
-                  final isTeacherAuth = authUser != null && authUser.role == UserRole.teacher;
-                  final teacherDisplayName = isTeacherAuth ? authUser.fullName : repo.teacher.name;
-                  final teacherAvatar = isTeacherAuth ? authUser.avatarEmoji : null;
+                  final isTeacherAuth =
+                      authUser != null && authUser.role == UserRole.teacher;
+                  final teacherDisplayName = isTeacherAuth
+                      ? authUser.fullName
+                      : repo.teacher.name;
+                  final teacherAvatar = isTeacherAuth
+                      ? authUser.avatarEmoji
+                      : null;
 
                   return TeacherWelcomeHeader(
                     teacherName: teacherDisplayName,
                     avatarEmoji: teacherAvatar,
                     unreadCount: repo.unreadNotificationCount,
-                    onNotificationTap: () => TeacherNotificationSheet.show(context),
+                    onNotificationTap: () =>
+                        TeacherNotificationSheet.show(context),
                     onProfileTap: () => TeacherProfileDialog.show(context),
                   );
                 }(),
@@ -251,9 +257,7 @@ class _TeacherHomeDashboardScreenState
                   onActionTap: _openAttendanceMarking,
                 ),
                 const SizedBox(height: 10),
-                AttendancePreviewCard(
-                  onOpenAttendance: _openAttendanceMarking,
-                ),
+                AttendancePreviewCard(onOpenAttendance: _openAttendanceMarking),
 
                 const SizedBox(height: 22),
 
@@ -269,7 +273,9 @@ class _TeacherHomeDashboardScreenState
                         ),
                         backgroundColor: AppColors.lavenderDark,
                         behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     );
                     _openLessonPlans();
@@ -277,6 +283,16 @@ class _TeacherHomeDashboardScreenState
                   onSuggestionRotated: (newInsight) {
                     repo.updateTeachingInsight(newInsight);
                   },
+                ),
+
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => openAIHome(context),
+                    icon: const Icon(Icons.auto_awesome_rounded),
+                    label: const Text('Open AI Assistant'),
+                  ),
                 ),
 
                 const SizedBox(height: 22),
@@ -293,9 +309,13 @@ class _TeacherHomeDashboardScreenState
                   onItemTap: (item) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('${item.title} (${item.statusLabel}) • ${item.timeRange}'),
+                        content: Text(
+                          '${item.title} (${item.statusLabel}) • ${item.timeRange}',
+                        ),
                         behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     );
                   },
