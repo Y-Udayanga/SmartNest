@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
@@ -8,10 +9,12 @@ import '../../../../data/models/lesson_plan_model.dart';
 
 class TeacherLessonPlansScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final LessonPlanDraftPrefill? draftPrefill;
 
   const TeacherLessonPlansScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.draftPrefill,
   });
 
   @override
@@ -45,11 +48,47 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     repo.addListener(_onRepoUpdated);
 
     final assigned = repo.assignedClassrooms;
-    _selectedClassroom = assigned.isNotEmpty ? assigned.first : repo.classrooms.first;
+    _selectedClassroom = assigned.isNotEmpty
+        ? assigned.first
+        : repo.classrooms.first;
 
     final now = DateTime.now();
-    _currentWeekMonday = now.subtract(Duration(days: now.weekday - DateTime.monday));
+    _currentWeekMonday = now.subtract(
+      Duration(days: now.weekday - DateTime.monday),
+    );
     _selectedDay = DateTime(now.year, now.month, now.day);
+
+    final draft = widget.draftPrefill;
+    if (draft != null) {
+      final match = repo.classrooms.where(
+        (room) => room.name == draft.classroomName,
+      );
+      if (match.isNotEmpty) {
+        _selectedClassroom = match.first;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Review this demo idea. Nothing is saved until you choose Save.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        _openLessonPlanFormSheet(
+          aiSuggestedTitle: draft.title,
+          aiSuggestedTheme: draft.theme,
+          aiSuggestedObjective: draft.objective,
+          aiSuggestedCategory: draft.category,
+          aiSuggestedMaterials: draft.materials,
+          aiSuggestedActivities: draft.activities,
+          aiSuggestedNotes: draft.notes,
+          aiSuggestedDuration: draft.durationMinutes,
+          aiSuggestedStatus: LessonPlanStatus.draft,
+        );
+      });
+    }
   }
 
   @override
@@ -66,7 +105,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
   void _changeWeek(int deltaWeeks) {
     setState(() {
-      _currentWeekMonday = _currentWeekMonday.add(Duration(days: deltaWeeks * 7));
+      _currentWeekMonday = _currentWeekMonday.add(
+        Duration(days: deltaWeeks * 7),
+      );
       _selectedDay = _currentWeekMonday;
     });
   }
@@ -74,13 +115,18 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   void _resetToCurrentWeek() {
     final now = DateTime.now();
     setState(() {
-      _currentWeekMonday = now.subtract(Duration(days: now.weekday - DateTime.monday));
+      _currentWeekMonday = now.subtract(
+        Duration(days: now.weekday - DateTime.monday),
+      );
       _selectedDay = DateTime(now.year, now.month, now.day);
     });
   }
 
   List<DateTime> get _weekDays {
-    return List.generate(5, (index) => _currentWeekMonday.add(Duration(days: index)));
+    return List.generate(
+      5,
+      (index) => _currentWeekMonday.add(Duration(days: index)),
+    );
   }
 
   // -------------------------------------------------------------
@@ -93,44 +139,75 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     String? aiSuggestedTheme,
     String? aiSuggestedObjective,
     String? aiSuggestedCategory,
+    String? aiSuggestedMaterials,
+    String? aiSuggestedActivities,
+    String? aiSuggestedNotes,
+    int? aiSuggestedDuration,
+    LessonPlanStatus? aiSuggestedStatus,
   }) {
     final isEditing = existingPlan != null;
     final titleController = TextEditingController(
       text: existingPlan?.title ?? template?.title ?? aiSuggestedTitle ?? '',
     );
     final themeController = TextEditingController(
-      text: existingPlan?.theme ?? template?.theme ?? aiSuggestedTheme ?? 'Preschool Play & Discovery',
+      text:
+          existingPlan?.theme ??
+          template?.theme ??
+          aiSuggestedTheme ??
+          'Preschool Play & Discovery',
     );
     final objectiveController = TextEditingController(
       text: existingPlan != null
           ? existingPlan.objectives.join('\n')
           : template != null
-              ? template.objective
-              : aiSuggestedObjective ?? 'Recognize common shapes and colors through interactive exploration.',
+          ? template.objective
+          : aiSuggestedObjective ?? 'Recognize common shapes and colors through interactive exploration.',
     );
     final materialsController = TextEditingController(
-      text: existingPlan?.materials.join(', ') ?? template?.materials.join(', ') ?? 'Felt cutouts, sorting baskets',
+      text:
+          existingPlan?.materials.join(', ') ??
+          template?.materials.join(', ') ??
+          aiSuggestedMaterials ??
+          'Felt cutouts, sorting baskets',
     );
     final methodController = TextEditingController(
-      text: existingPlan?.teachingMethod ?? template?.teachingMethod ?? 'Interactive Circle & Guided Play',
+      text:
+          existingPlan?.teachingMethod ??
+          template?.teachingMethod ??
+          'Interactive Circle & Guided Play',
     );
     final activitiesController = TextEditingController(
       text: existingPlan != null && existingPlan.stepActivities.isNotEmpty
           ? existingPlan.stepActivities.join('\n')
           : template != null
-              ? template.stepActivities.join('\n')
-              : '1. Introduce concepts in circle\n2. Hands-on exploration\n3. Small group participation\n4. Closing recap',
+          ? template.stepActivities.join('\n')
+          : aiSuggestedActivities ?? '1. Introduce concepts in circle\n2. Hands-on exploration\n3. Small group participation\n4. Closing recap',
     );
     final notesController = TextEditingController(
-      text: existingPlan?.teacherNotes ?? template?.teacherNotes ?? '',
+      text:
+          existingPlan?.teacherNotes ??
+          template?.teacherNotes ??
+          aiSuggestedNotes ??
+          '',
     );
 
-    String selectedCategory = existingPlan?.category ?? template?.category ?? aiSuggestedCategory ?? 'Language';
+    String selectedCategory =
+        existingPlan?.category ??
+        template?.category ??
+        aiSuggestedCategory ??
+        'Language';
     DateTime selectedDate = existingPlan?.date ?? _selectedDay;
     String startTime = existingPlan?.startTime ?? '09:00 AM';
     String endTime = existingPlan?.endTime ?? '09:45 AM';
-    int durationMinutes = existingPlan?.estimatedDurationMinutes ?? template?.durationMinutes ?? 45;
-    LessonPlanStatus planStatus = existingPlan?.planStatus ?? LessonPlanStatus.planned;
+    int durationMinutes =
+        existingPlan?.estimatedDurationMinutes ??
+        aiSuggestedDuration ??
+        template?.durationMinutes ??
+        45;
+    LessonPlanStatus planStatus =
+        existingPlan?.planStatus ??
+        aiSuggestedStatus ??
+        LessonPlanStatus.planned;
     ClassroomModel formClassroom = _selectedClassroom;
 
     showModalBottomSheet(
@@ -184,15 +261,22 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       children: [
                         Expanded(
                           child: Text(
-                            isEditing ? 'Edit Lesson Plan' : 'Create Lesson Plan',
-                            style: TeacherTextStyles.sectionHeading(fontSize: 18),
+                            isEditing
+                                ? 'Edit Lesson Plan'
+                                : 'Create Lesson Plan',
+                            style: TeacherTextStyles.sectionHeading(
+                              fontSize: 18,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (template != null) ...[
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.skyBlueLight,
                               borderRadius: BorderRadius.circular(6),
@@ -227,7 +311,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.peachDark),
+                            const Icon(
+                              Icons.warning_amber_rounded,
+                              size: 18,
+                              color: AppColors.peachDark,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -246,7 +334,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     ],
 
                     // Lesson Title
-                    Text('Lesson Title *', style: TeacherTextStyles.formLabel()),
+                    Text(
+                      'Lesson Title *',
+                      style: TeacherTextStyles.formLabel(),
+                    ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: titleController,
@@ -256,7 +347,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         fillColor: AppColors.backgroundCream,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.cardBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -271,14 +364,21 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Classroom *', style: TeacherTextStyles.formLabel()),
+                              Text(
+                                'Classroom *',
+                                style: TeacherTextStyles.formLabel(),
+                              ),
                               const SizedBox(height: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.backgroundCream,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.cardBorder),
+                                  border: Border.all(
+                                    color: AppColors.cardBorder,
+                                  ),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<ClassroomModel>(
@@ -287,11 +387,19 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                     items: repo.assignedClassrooms.map((c) {
                                       return DropdownMenuItem<ClassroomModel>(
                                         value: c,
-                                        child: Text(c.name, style: TeacherTextStyles.bodyText(fontSize: 13)),
+                                        child: Text(
+                                          c.name,
+                                          style: TeacherTextStyles.bodyText(
+                                            fontSize: 13,
+                                          ),
+                                        ),
                                       );
                                     }).toList(),
                                     onChanged: (val) {
-                                      if (val != null) setModalState(() => formClassroom = val);
+                                      if (val != null)
+                                        setModalState(
+                                          () => formClassroom = val,
+                                        );
                                     },
                                   ),
                                 ),
@@ -306,7 +414,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Date *', style: TeacherTextStyles.formLabel()),
+                              Text(
+                                'Date *',
+                                style: TeacherTextStyles.formLabel(),
+                              ),
                               const SizedBox(height: 6),
                               InkWell(
                                 onTap: () async {
@@ -322,20 +433,33 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                 },
                                 borderRadius: BorderRadius.circular(12),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 12,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: AppColors.backgroundCream,
                                     borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: AppColors.cardBorder),
+                                    border: Border.all(
+                                      color: AppColors.cardBorder,
+                                    ),
                                   ),
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
-                                        DateFormat('MMM d, y').format(selectedDate),
-                                        style: TeacherTextStyles.bodyText(fontSize: 13),
+                                        DateFormat('MMM d, y')
+                                            .format(selectedDate),
+                                        style: TeacherTextStyles.bodyText(
+                                          fontSize: 13,
+                                        ),
                                       ),
-                                      const Icon(Icons.calendar_today_rounded, size: 15, color: AppColors.skyBlueDark),
+                                      const Icon(
+                                        Icons.calendar_today_rounded,
+                                        size: 15,
+                                        color: AppColors.skyBlueDark,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -355,32 +479,54 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Start Time *', style: TeacherTextStyles.formLabel()),
+                              Text(
+                                'Start Time *',
+                                style: TeacherTextStyles.formLabel(),
+                              ),
                               const SizedBox(height: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.backgroundCream,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.cardBorder),
+                                  border: Border.all(
+                                    color: AppColors.cardBorder,
+                                  ),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
                                     value: startTime,
                                     isExpanded: true,
-                                    items: [
-                                      '08:30 AM',
-                                      '09:00 AM',
-                                      '09:30 AM',
-                                      '10:00 AM',
-                                      '10:30 AM',
-                                      '11:00 AM',
-                                      '01:30 PM',
-                                      '02:00 PM',
-                                      '02:30 PM',
-                                    ].map((t) => DropdownMenuItem(value: t, child: Text(t, style: TeacherTextStyles.bodyText(fontSize: 12.5)))).toList(),
+                                    items:
+                                        [
+                                              '08:30 AM',
+                                              '09:00 AM',
+                                              '09:30 AM',
+                                              '10:00 AM',
+                                              '10:30 AM',
+                                              '11:00 AM',
+                                              '01:30 PM',
+                                              '02:00 PM',
+                                              '02:30 PM',
+                                            ]
+                                            .map(
+                                              (t) => DropdownMenuItem(
+                                                value: t,
+                                                child: Text(
+                                                  t,
+                                                  style:
+                                                      TeacherTextStyles.bodyText(
+                                                        fontSize: 12.5,
+                                                      ),
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
                                     onChanged: (val) {
-                                      if (val != null) setModalState(() => startTime = val);
+                                      if (val != null)
+                                        setModalState(() => startTime = val);
                                     },
                                   ),
                                 ),
@@ -393,32 +539,54 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('End Time *', style: TeacherTextStyles.formLabel()),
+                              Text(
+                                'End Time *',
+                                style: TeacherTextStyles.formLabel(),
+                              ),
                               const SizedBox(height: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.backgroundCream,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.cardBorder),
+                                  border: Border.all(
+                                    color: AppColors.cardBorder,
+                                  ),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
                                     value: endTime,
                                     isExpanded: true,
-                                    items: [
-                                      '09:15 AM',
-                                      '09:45 AM',
-                                      '10:15 AM',
-                                      '10:45 AM',
-                                      '11:15 AM',
-                                      '11:45 AM',
-                                      '02:15 PM',
-                                      '02:45 PM',
-                                      '03:15 PM',
-                                    ].map((t) => DropdownMenuItem(value: t, child: Text(t, style: TeacherTextStyles.bodyText(fontSize: 12.5)))).toList(),
+                                    items:
+                                        [
+                                              '09:15 AM',
+                                              '09:45 AM',
+                                              '10:15 AM',
+                                              '10:45 AM',
+                                              '11:15 AM',
+                                              '11:45 AM',
+                                              '02:15 PM',
+                                              '02:45 PM',
+                                              '03:15 PM',
+                                            ]
+                                            .map(
+                                              (t) => DropdownMenuItem(
+                                                value: t,
+                                                child: Text(
+                                                  t,
+                                                  style:
+                                                      TeacherTextStyles.bodyText(
+                                                        fontSize: 12.5,
+                                                      ),
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
                                     onChanged: (val) {
-                                      if (val != null) setModalState(() => endTime = val);
+                                      if (val != null)
+                                        setModalState(() => endTime = val);
                                     },
                                   ),
                                 ),
@@ -431,24 +599,42 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Duration', style: TeacherTextStyles.formLabel()),
+                              Text(
+                                'Duration',
+                                style: TeacherTextStyles.formLabel(),
+                              ),
                               const SizedBox(height: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.backgroundCream,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.cardBorder),
+                                  border: Border.all(
+                                    color: AppColors.cardBorder,
+                                  ),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<int>(
                                     value: durationMinutes,
                                     isExpanded: true,
-                                    items: [30, 35, 40, 45, 60].map((d) {
-                                      return DropdownMenuItem(value: d, child: Text('$d mins', style: TeacherTextStyles.bodyText(fontSize: 12.5)));
+                                    items: ({30, 35, 40, 45, 60, durationMinutes}.toList()..sort()).map((d) {
+                                      return DropdownMenuItem(
+                                        value: d,
+                                        child: Text(
+                                          '$d mins',
+                                          style: TeacherTextStyles.bodyText(
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                      );
                                     }).toList(),
                                     onChanged: (val) {
-                                      if (val != null) setModalState(() => durationMinutes = val);
+                                      if (val != null)
+                                        setModalState(
+                                          () => durationMinutes = val,
+                                        );
                                     },
                                   ),
                                 ),
@@ -462,7 +648,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     const SizedBox(height: 14),
 
                     // Learning Category Selector (8 Categories)
-                    Text('Learning Category *', style: TeacherTextStyles.formLabel()),
+                    Text(
+                      'Learning Category *',
+                      style: TeacherTextStyles.formLabel(),
+                    ),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
@@ -470,19 +659,28 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       children: LessonPlanCategoryInfo.allCategories.map((cat) {
                         final isSel = selectedCategory == cat.name;
                         return ChoiceChip(
-                          avatar: Icon(cat.icon, size: 14, color: isSel ? cat.color : AppColors.textSecondary),
+                          avatar: Icon(
+                            cat.icon,
+                            size: 14,
+                            color: isSel ? cat.color : AppColors.textSecondary,
+                          ),
                           label: Text(cat.name),
                           selected: isSel,
-                          onSelected: (_) => setModalState(() => selectedCategory = cat.name),
+                          onSelected: (_) =>
+                              setModalState(() => selectedCategory = cat.name),
                           selectedColor: cat.backgroundColor,
                           labelStyle: TeacherTextStyles.caption(
                             color: isSel ? cat.color : AppColors.primaryText,
-                            fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: isSel
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                           ),
                           side: BorderSide(
                             color: isSel ? cat.color : AppColors.cardBorder,
                           ),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         );
                       }).toList(),
                     ),
@@ -490,7 +688,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     const SizedBox(height: 14),
 
                     // Curriculum Theme
-                    Text('Curriculum Theme', style: TeacherTextStyles.formLabel()),
+                    Text(
+                      'Curriculum Theme',
+                      style: TeacherTextStyles.formLabel(),
+                    ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: themeController,
@@ -500,7 +701,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         fillColor: AppColors.backgroundCream,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.cardBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -508,7 +711,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     const SizedBox(height: 14),
 
                     // Learning Objectives
-                    Text('Learning Objectives *', style: TeacherTextStyles.formLabel()),
+                    Text(
+                      'Learning Objectives *',
+                      style: TeacherTextStyles.formLabel(),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       'What will children discover, practice, or explore during this session?',
@@ -524,7 +730,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         fillColor: AppColors.backgroundCream,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.cardBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -532,7 +740,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     const SizedBox(height: 14),
 
                     // Required Materials
-                    Text('Required Materials', style: TeacherTextStyles.formLabel()),
+                    Text(
+                      'Required Materials',
+                      style: TeacherTextStyles.formLabel(),
+                    ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: materialsController,
@@ -542,7 +753,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         fillColor: AppColors.backgroundCream,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.cardBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -550,17 +763,23 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     const SizedBox(height: 14),
 
                     // Teaching Method
-                    Text('Teaching Method', style: TeacherTextStyles.formLabel()),
+                    Text(
+                      'Teaching Method',
+                      style: TeacherTextStyles.formLabel(),
+                    ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: methodController,
                       decoration: InputDecoration(
-                        hintText: 'e.g. Tactile Creative Art & Guided Color Mixing',
+                        hintText:
+                            'e.g. Tactile Creative Art & Guided Color Mixing',
                         filled: true,
                         fillColor: AppColors.backgroundCream,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.cardBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -568,7 +787,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     const SizedBox(height: 14),
 
                     // Step-by-Step Activities
-                    Text('Step-by-Step Activities (one per line)', style: TeacherTextStyles.formLabel()),
+                    Text(
+                      'Step-by-Step Activities (one per line)',
+                      style: TeacherTextStyles.formLabel(),
+                    ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: activitiesController,
@@ -579,7 +801,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         fillColor: AppColors.backgroundCream,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.cardBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -598,7 +822,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         fillColor: AppColors.backgroundCream,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.cardBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -615,16 +841,21 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         return ChoiceChip(
                           label: Text(st.label),
                           selected: isSel,
-                          onSelected: (_) => setModalState(() => planStatus = st),
+                          onSelected: (_) =>
+                              setModalState(() => planStatus = st),
                           selectedColor: st.backgroundColor,
                           labelStyle: TeacherTextStyles.caption(
                             color: isSel ? st.color : AppColors.primaryText,
-                            fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: isSel
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                           ),
                           side: BorderSide(
                             color: isSel ? st.color : AppColors.cardBorder,
                           ),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         );
                       }).toList(),
                     ),
@@ -640,7 +871,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                             onPressed: () {
                               if (titleController.text.trim().isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Please enter a lesson title.')),
+                                  const SnackBar(
+                                    content: Text(
+                                      'Please enter a lesson title.',
+                                    ),
+                                  ),
                                 );
                                 return;
                               }
@@ -656,7 +891,8 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                 objectiveText: objectiveController.text.trim(),
                                 materialsText: materialsController.text.trim(),
                                 method: methodController.text.trim(),
-                                activitiesText: activitiesController.text.trim(),
+                                activitiesText: activitiesController.text
+                                    .trim(),
                                 duration: durationMinutes,
                                 notes: notesController.text.trim(),
                                 status: LessonPlanStatus.draft,
@@ -665,9 +901,13 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                             },
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.textSecondary,
-                              side: const BorderSide(color: AppColors.cardBorder),
+                              side: const BorderSide(
+                                color: AppColors.cardBorder,
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                             ),
                             child: const Text('Save Draft'),
                           ),
@@ -679,13 +919,21 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                             onPressed: () {
                               if (titleController.text.trim().isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Please enter a lesson title.')),
+                                  const SnackBar(
+                                    content: Text(
+                                      'Please enter a lesson title.',
+                                    ),
+                                  ),
                                 );
                                 return;
                               }
                               if (objectiveController.text.trim().isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Please enter at least one learning objective.')),
+                                  const SnackBar(
+                                    content: Text(
+                                      'Please enter at least one learning objective.',
+                                    ),
+                                  ),
                                 );
                                 return;
                               }
@@ -701,7 +949,8 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                 objectiveText: objectiveController.text.trim(),
                                 materialsText: materialsController.text.trim(),
                                 method: methodController.text.trim(),
-                                activitiesText: activitiesController.text.trim(),
+                                activitiesText: activitiesController.text
+                                    .trim(),
                                 duration: durationMinutes,
                                 notes: notesController.text.trim(),
                                 status: planStatus,
@@ -712,9 +961,14 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                               backgroundColor: AppColors.skyBlueDark,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                             ),
-                            child: Text(isEditing ? 'Update Lesson' : 'Save Lesson Plan', style: TeacherTextStyles.button()),
+                            child: Text(
+                              isEditing ? 'Update Lesson' : 'Save Lesson Plan',
+                              style: TeacherTextStyles.button(),
+                            ),
                           ),
                         ),
                       ],
@@ -746,9 +1000,19 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     required String notes,
     required LessonPlanStatus status,
   }) {
-    final objectives = objectiveText.split('\n').where((s) => s.trim().isNotEmpty).toList();
-    final materials = materialsText.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
-    final stepActivities = activitiesText.split('\n').where((s) => s.trim().isNotEmpty).toList();
+    final objectives = objectiveText
+        .split('\n')
+        .where((s) => s.trim().isNotEmpty)
+        .toList();
+    final materials = materialsText
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final stepActivities = activitiesText
+        .split('\n')
+        .where((s) => s.trim().isNotEmpty)
+        .toList();
     final catInfo = LessonPlanCategoryInfo.getCategoryInfo(category);
 
     final plan = LessonPlanModel(
@@ -761,9 +1025,15 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
       endTime: endTime,
       category: category,
       theme: theme.isNotEmpty ? theme : 'Preschool Playful Learning',
-      objectives: objectives.isNotEmpty ? objectives : ['Age-appropriate preschool milestone exploration'],
-      materials: materials.isNotEmpty ? materials : ['Classroom discovery materials'],
-      teachingMethod: method.isNotEmpty ? method : 'Interactive Circle & Guided Play',
+      objectives: objectives.isNotEmpty
+          ? objectives
+          : ['Age-appropriate preschool milestone exploration'],
+      materials: materials.isNotEmpty
+          ? materials
+          : ['Classroom discovery materials'],
+      teachingMethod: method.isNotEmpty
+          ? method
+          : 'Interactive Circle & Guided Play',
       stepActivities: stepActivities,
       estimatedDurationMinutes: duration,
       teacherNotes: notes,
@@ -776,7 +1046,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(id != null ? 'Lesson plan updated successfully.' : 'Lesson plan created successfully.'),
+        content: Text(
+          id != null
+              ? 'Lesson plan updated successfully.'
+              : 'Lesson plan created successfully.',
+        ),
         backgroundColor: AppColors.mintGreenDark,
         behavior: SnackBarBehavior.floating,
       ),
@@ -796,11 +1070,17 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           children: [
             Text(
               'Lesson Planner',
-              style: TeacherTextStyles.cardTitle(fontSize: 18, fontWeight: FontWeight.w700),
+              style: TeacherTextStyles.cardTitle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             Text(
               'Lesson Plan Management',
-              style: TeacherTextStyles.caption(fontSize: 10, color: AppColors.textSecondary),
+              style: TeacherTextStyles.caption(
+                fontSize: 10,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),
@@ -808,7 +1088,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         automaticallyImplyLeading: widget.showAppBarBackButton,
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.skyBlueDark),
+            icon: const Icon(
+              Icons.add_circle_outline_rounded,
+              color: AppColors.skyBlueDark,
+            ),
             tooltip: 'Create Lesson Plan',
             onPressed: () => _openLessonPlanFormSheet(),
           ),
@@ -837,7 +1120,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               ),
               labelColor: AppColors.skyBlueDark,
               unselectedLabelColor: AppColors.textSecondary,
-              labelStyle: TeacherTextStyles.caption(fontWeight: FontWeight.w700, fontSize: 13),
+              labelStyle: TeacherTextStyles.caption(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
               tabs: const [
                 Tab(
                   child: Row(
@@ -866,10 +1152,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          _buildWeeklyPlannerTab(),
-          _buildAllLessonsTab(),
-        ],
+        children: [_buildWeeklyPlannerTab(), _buildAllLessonsTab()],
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'teacher_new_lesson_plan_fab',
@@ -877,7 +1160,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         backgroundColor: AppColors.skyBlueDark,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
-        label: Text('New Lesson Plan', style: TeacherTextStyles.button(fontSize: 14)),
+        label: Text(
+          'New Lesson Plan',
+          style: TeacherTextStyles.button(fontSize: 14),
+        ),
       ),
     );
   }
@@ -891,9 +1177,15 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
     // Summary counters
     final totalLessons = plans.length;
-    final plannedCount = plans.where((p) => p.planStatus == LessonPlanStatus.planned).length;
-    final completedCount = plans.where((p) => p.planStatus == LessonPlanStatus.completed).length;
-    final draftCount = plans.where((p) => p.planStatus == LessonPlanStatus.draft).length;
+    final plannedCount = plans
+        .where((p) => p.planStatus == LessonPlanStatus.planned)
+        .length;
+    final completedCount = plans
+        .where((p) => p.planStatus == LessonPlanStatus.completed)
+        .length;
+    final draftCount = plans
+        .where((p) => p.planStatus == LessonPlanStatus.draft)
+        .length;
 
     // Plans for selected day
     final dayPlans = plans.where((p) {
@@ -1017,9 +1309,15 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Lesson Planner', style: TeacherTextStyles.sectionHeading(fontSize: 17)),
+                    Text(
+                      'Lesson Planner',
+                      style: TeacherTextStyles.sectionHeading(fontSize: 17),
+                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.backgroundCream,
                         borderRadius: BorderRadius.circular(6),
@@ -1027,17 +1325,27 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<ClassroomModel>(
-                          value: assignedClasses.any((c) => c.id == _selectedClassroom.id)
+                          value:
+                              assignedClasses.any(
+                                (c) => c.id == _selectedClassroom.id,
+                              )
                               ? _selectedClassroom
                               : assignedClasses.first,
                           items: assignedClasses.map((c) {
                             return DropdownMenuItem<ClassroomModel>(
                               value: c,
-                              child: Text(c.name, style: TeacherTextStyles.caption(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                              child: Text(
+                                c.name,
+                                style: TeacherTextStyles.caption(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             );
                           }).toList(),
                           onChanged: (val) {
-                            if (val != null) setState(() => _selectedClassroom = val);
+                            if (val != null)
+                              setState(() => _selectedClassroom = val);
                           },
                         ),
                       ),
@@ -1064,7 +1372,8 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   // Week Navigator Bar (Previous Week, Current Week, Next Week)
   Widget _buildWeekNavigator() {
     final friday = _currentWeekMonday.add(const Duration(days: 4));
-    final weekStr = '${DateFormat('MMM d').format(_currentWeekMonday)} – ${DateFormat('MMM d, y').format(friday)}';
+    final weekStr =
+        '${DateFormat('MMM d').format(_currentWeekMonday)} – ${DateFormat('MMM d, y').format(friday)}';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -1077,7 +1386,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
-            icon: const Icon(Icons.chevron_left_rounded, color: AppColors.skyBlueDark),
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              color: AppColors.skyBlueDark,
+            ),
             tooltip: 'Previous Week',
             onPressed: () => _changeWeek(-1),
           ),
@@ -1085,11 +1397,17 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
             children: [
               Text(
                 'Weekly Schedule',
-                style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textSecondary),
+                style: TeacherTextStyles.caption(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
               ),
               Text(
                 weekStr,
-                style: TeacherTextStyles.cardTitle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                style: TeacherTextStyles.cardTitle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -1098,7 +1416,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               TextButton(
                 onPressed: _resetToCurrentWeek,
                 style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -1112,7 +1433,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right_rounded, color: AppColors.skyBlueDark),
+                icon: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.skyBlueDark,
+                ),
                 tooltip: 'Next Week',
                 onPressed: () => _changeWeek(1),
               ),
@@ -1130,10 +1454,12 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
     return Row(
       children: _weekDays.map((day) {
-        final isSelected = day.year == _selectedDay.year &&
+        final isSelected =
+            day.year == _selectedDay.year &&
             day.month == _selectedDay.month &&
             day.day == _selectedDay.day;
-        final isToday = day.year == today.year &&
+        final isToday =
+            day.year == today.year &&
             day.month == today.month &&
             day.day == today.day;
 
@@ -1157,15 +1483,15 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 color: isSelected
                     ? AppColors.skyBlueDark
                     : isToday
-                        ? AppColors.skyBlueLight.withValues(alpha: 0.6)
-                        : Colors.white,
+                    ? AppColors.skyBlueLight.withValues(alpha: 0.6)
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isSelected
                       ? AppColors.skyBlueDark
                       : isToday
-                          ? AppColors.skyBlueDark.withValues(alpha: 0.5)
-                          : AppColors.cardBorder,
+                      ? AppColors.skyBlueDark.withValues(alpha: 0.5)
+                      : AppColors.cardBorder,
                   width: isToday ? 1.5 : 1.0,
                 ),
                 boxShadow: isSelected
@@ -1184,8 +1510,12 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     dayName,
                     style: TeacherTextStyles.caption(
                       fontSize: 11,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                      color: isSelected ? Colors.white : AppColors.textSecondary,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: isSelected
+                          ? Colors.white
+                          : AppColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -1213,7 +1543,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: isSelected ? Colors.white : AppColors.skyBlueDark,
+                          color: isSelected
+                              ? Colors.white
+                              : AppColors.skyBlueDark,
                         ),
                       ),
                     ),
@@ -1236,18 +1568,48 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   }) {
     return Row(
       children: [
-        _buildSummaryCard('Total', '$total', Icons.menu_book_rounded, AppColors.skyBlueDark, AppColors.skyBlueLight),
+        _buildSummaryCard(
+          'Total',
+          '$total',
+          Icons.menu_book_rounded,
+          AppColors.skyBlueDark,
+          AppColors.skyBlueLight,
+        ),
         const SizedBox(width: 8),
-        _buildSummaryCard('Planned', '$planned', Icons.calendar_today_rounded, AppColors.skyBlueDark, AppColors.skyBlueLight),
+        _buildSummaryCard(
+          'Planned',
+          '$planned',
+          Icons.calendar_today_rounded,
+          AppColors.skyBlueDark,
+          AppColors.skyBlueLight,
+        ),
         const SizedBox(width: 8),
-        _buildSummaryCard('Completed', '$completed', Icons.check_circle_rounded, AppColors.mintGreenDark, AppColors.mintGreenLight),
+        _buildSummaryCard(
+          'Completed',
+          '$completed',
+          Icons.check_circle_rounded,
+          AppColors.mintGreenDark,
+          AppColors.mintGreenLight,
+        ),
         const SizedBox(width: 8),
-        _buildSummaryCard('Drafts', '$draft', Icons.edit_note_rounded, AppColors.textSecondary, const Color(0xFFF1F5F9)),
+        _buildSummaryCard(
+          'Drafts',
+          '$draft',
+          Icons.edit_note_rounded,
+          AppColors.textSecondary,
+          const Color(0xFFF1F5F9),
+        ),
       ],
     );
   }
 
-  Widget _buildSummaryCard(String label, String value, IconData icon, Color color, Color bgColor) {
+  Widget _buildSummaryCard(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+    Color bgColor,
+  ) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
@@ -1262,11 +1624,17 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
             const SizedBox(height: 4),
             Text(
               value,
-              style: TeacherTextStyles.sectionHeading(fontSize: 16, color: color),
+              style: TeacherTextStyles.sectionHeading(
+                fontSize: 16,
+                color: color,
+              ),
             ),
             Text(
               label,
-              style: TeacherTextStyles.caption(fontSize: 10.5, color: AppColors.textSecondary),
+              style: TeacherTextStyles.caption(
+                fontSize: 10.5,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),
@@ -1291,7 +1659,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
             children: [
               Row(
                 children: [
-                  const Icon(Icons.auto_awesome, size: 17, color: AppColors.lavenderDark),
+                  const Icon(
+                    Icons.auto_awesome,
+                    size: 17,
+                    color: AppColors.lavenderDark,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'SmartNest AI Lesson Ideas',
@@ -1342,8 +1714,13 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.lavenderDark,
                 side: const BorderSide(color: AppColors.lavenderDark),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
               ),
             ),
           ),
@@ -1360,10 +1737,16 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Quick Lesson Templates', style: TeacherTextStyles.sectionHeading(fontSize: 14)),
+            Text(
+              'Quick Lesson Templates',
+              style: TeacherTextStyles.sectionHeading(fontSize: 14),
+            ),
             Text(
               '6 Available',
-              style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.skyBlueDark),
+              style: TeacherTextStyles.caption(
+                fontSize: 11,
+                color: AppColors.skyBlueDark,
+              ),
             ),
           ],
         ),
@@ -1375,7 +1758,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
             itemCount: LessonPlanTemplate.allTemplates.length,
             itemBuilder: (ctx, index) {
               final tmpl = LessonPlanTemplate.allTemplates[index];
-              final catInfo = LessonPlanCategoryInfo.getCategoryInfo(tmpl.category);
+              final catInfo = LessonPlanCategoryInfo.getCategoryInfo(
+                tmpl.category,
+              );
 
               return InkWell(
                 onTap: () => _openLessonPlanFormSheet(template: tmpl),
@@ -1396,11 +1781,17 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(tmpl.emoji, style: const TextStyle(fontSize: 18)),
+                          Text(
+                            tmpl.emoji,
+                            style: const TextStyle(fontSize: 18),
+                          ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1.5,
+                              ),
                               decoration: BoxDecoration(
                                 color: catInfo.backgroundColor,
                                 borderRadius: BorderRadius.circular(4),
@@ -1423,11 +1814,17 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         tmpl.templateName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TeacherTextStyles.cardTitle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                        style: TeacherTextStyles.cardTitle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       Text(
                         '${tmpl.durationMinutes} mins',
-                        style: TeacherTextStyles.caption(fontSize: 10, color: AppColors.textSecondary),
+                        style: TeacherTextStyles.caption(
+                          fontSize: 10,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -1475,7 +1872,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
-                  child: Text(plan.iconEmoji, style: const TextStyle(fontSize: 20)),
+                  child: Text(
+                    plan.iconEmoji,
+                    style: const TextStyle(fontSize: 20),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1485,17 +1885,29 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   children: [
                     Text(
                       plan.title,
-                      style: TeacherTextStyles.cardTitle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                      style: TeacherTextStyles.cardTitle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Row(
                       children: [
                         Text(
                           '${plan.startTime} - ${plan.endTime}',
-                          style: TeacherTextStyles.caption(fontSize: 11, fontWeight: FontWeight.w600),
+                          style: TeacherTextStyles.caption(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         const SizedBox(width: 6),
-                        Text('•', style: TextStyle(color: AppColors.textMuted, fontSize: 10)),
+                        Text(
+                          '•',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 10,
+                          ),
+                        ),
                         const SizedBox(width: 6),
                         Text(
                           '${plan.estimatedDurationMinutes} mins',
@@ -1508,7 +1920,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               ),
               const SizedBox(width: 6),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3.5,
+                ),
                 decoration: BoxDecoration(
                   color: plan.planStatus.backgroundColor,
                   borderRadius: BorderRadius.circular(8),
@@ -1558,7 +1973,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   'Theme: ${plan.theme}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TeacherTextStyles.caption(fontSize: 11.5, color: AppColors.textSecondary),
+                  style: TeacherTextStyles.caption(
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -1568,7 +1986,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
           // Objective Summary
           Text(
-            plan.objectives.isNotEmpty ? plan.objectives.first : 'Early childhood learning experience',
+            plan.objectives.isNotEmpty
+                ? plan.objectives.first
+                : 'Early childhood learning experience',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TeacherTextStyles.bodyText(fontSize: 12.5, height: 1.35),
@@ -1583,7 +2003,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               runSpacing: 4,
               children: plan.materials.take(3).map((m) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.backgroundCream,
                     borderRadius: BorderRadius.circular(6),
@@ -1591,7 +2014,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   ),
                   child: Text(
                     m,
-                    style: TeacherTextStyles.caption(fontSize: 10.5, color: AppColors.textSecondary),
+                    style: TeacherTextStyles.caption(
+                      fontSize: 10.5,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 );
               }).toList(),
@@ -1603,20 +2029,40 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           if (isExpanded) ...[
             const Divider(height: 14, color: AppColors.cardBorder),
             if (plan.stepActivities.isNotEmpty) ...[
-              Text('Step-by-Step Activities:', style: TeacherTextStyles.formLabel(fontSize: 12)),
+              Text(
+                'Step-by-Step Activities:',
+                style: TeacherTextStyles.formLabel(fontSize: 12),
+              ),
               const SizedBox(height: 4),
-              ...plan.stepActivities.map((act) => Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: Text('• $act', style: TeacherTextStyles.caption(fontSize: 11.5)),
-                  )),
+              ...plan.stepActivities.map(
+                (act) => Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    '• $act',
+                    style: TeacherTextStyles.caption(fontSize: 11.5),
+                  ),
+                ),
+              ),
               const SizedBox(height: 8),
             ],
             if (plan.teachingMethod.isNotEmpty) ...[
-              Text('Teaching Method: ${plan.teachingMethod}', style: TeacherTextStyles.caption(fontSize: 11.5, fontWeight: FontWeight.w600)),
+              Text(
+                'Teaching Method: ${plan.teachingMethod}',
+                style: TeacherTextStyles.caption(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 6),
             ],
             if (plan.teacherNotes.isNotEmpty) ...[
-              Text('Teacher Notes: ${plan.teacherNotes}', style: TeacherTextStyles.caption(fontSize: 11.5, color: AppColors.textSecondary)),
+              Text(
+                'Teacher Notes: ${plan.teacherNotes}',
+                style: TeacherTextStyles.caption(
+                  fontSize: 11.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
               const SizedBox(height: 6),
             ],
           ],
@@ -1635,7 +2081,12 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     }
                   });
                 },
-                icon: Icon(isExpanded ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 16),
+                icon: Icon(
+                  isExpanded
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 16,
+                ),
                 label: Text(isExpanded ? 'Less Details' : 'More Details'),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.skyBlueDark,
@@ -1662,13 +2113,16 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         ? 'Mark Planned'
                         : 'Mark Completed',
                     onPressed: () {
-                      final newStatus = plan.planStatus == LessonPlanStatus.completed
+                      final newStatus =
+                          plan.planStatus == LessonPlanStatus.completed
                           ? LessonPlanStatus.planned
                           : LessonPlanStatus.completed;
                       repo.setLessonPlanStatus(plan.id, newStatus);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Lesson status updated to ${newStatus.label}.'),
+                          content: Text(
+                            'Lesson status updated to ${newStatus.label}.',
+                          ),
                           backgroundColor: AppColors.mintGreenDark,
                           behavior: SnackBarBehavior.floating,
                           duration: const Duration(seconds: 1),
@@ -1679,7 +2133,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
                   // Duplicate Lesson
                   IconButton(
-                    icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.skyBlueDark),
+                    icon: const Icon(
+                      Icons.copy_rounded,
+                      size: 18,
+                      color: AppColors.skyBlueDark,
+                    ),
                     tooltip: 'Duplicate Lesson',
                     onPressed: () {
                       repo.duplicateLessonPlan(plan.id);
@@ -1695,14 +2153,23 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
                   // Edit Lesson
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.skyBlueDark),
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: AppColors.skyBlueDark,
+                    ),
                     tooltip: 'Edit Lesson',
-                    onPressed: () => _openLessonPlanFormSheet(existingPlan: plan),
+                    onPressed: () =>
+                        _openLessonPlanFormSheet(existingPlan: plan),
                   ),
 
                   // Delete Lesson (Draft / Confirmation)
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: AppColors.error,
+                    ),
                     tooltip: 'Delete Lesson',
                     onPressed: () => _confirmDeleteLesson(plan),
                   ),
@@ -1759,9 +2226,16 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
       child: Center(
         child: Column(
           children: [
-            const Icon(Icons.calendar_today_outlined, size: 36, color: AppColors.textMuted),
+            const Icon(
+              Icons.calendar_today_outlined,
+              size: 36,
+              color: AppColors.textMuted,
+            ),
             const SizedBox(height: 8),
-            Text('No Lessons Scheduled', style: TeacherTextStyles.sectionHeading(fontSize: 15)),
+            Text(
+              'No Lessons Scheduled',
+              style: TeacherTextStyles.sectionHeading(fontSize: 15),
+            ),
             const SizedBox(height: 4),
             Text(
               'No lesson plans for ${DateFormat('EEEE, MMM d').format(_selectedDay)}.\nTap below to plan an activity or use a template!',
@@ -1776,7 +2250,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.skyBlueDark,
                 side: const BorderSide(color: AppColors.skyBlueDark),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
           ],
@@ -1798,7 +2274,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
     // Filter by Status
     if (_selectedStatusFilter != 'All') {
-      list = list.where((p) => p.planStatus.label == _selectedStatusFilter).toList();
+      list = list
+          .where((p) => p.planStatus.label == _selectedStatusFilter)
+          .toList();
     }
 
     // Filter by Search Query
@@ -1825,8 +2303,13 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   controller: _searchController,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'Search lesson plans by title, theme, or objective...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.skyBlueDark),
+                    hintText:
+                        'Search lesson plans by title, theme, or objective...',
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: AppColors.skyBlueDark,
+                    ),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear_rounded, size: 18),
@@ -1838,7 +2321,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         : null,
                     filled: true,
                     fillColor: AppColors.backgroundCream,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: AppColors.cardBorder),
@@ -1866,14 +2352,26 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           child: DropdownButton<String>(
                             value: _selectedCategoryFilter,
                             isExpanded: true,
-                            items: ['All', ...LessonPlanCategoryInfo.allCategories.map((c) => c.name)].map((cat) {
-                              return DropdownMenuItem<String>(
-                                value: cat,
-                                child: Text('Category: $cat', style: TeacherTextStyles.caption(fontSize: 11.5)),
-                              );
-                            }).toList(),
+                            items:
+                                [
+                                  'All',
+                                  ...LessonPlanCategoryInfo.allCategories.map(
+                                    (c) => c.name,
+                                  ),
+                                ].map((cat) {
+                                  return DropdownMenuItem<String>(
+                                    value: cat,
+                                    child: Text(
+                                      'Category: $cat',
+                                      style: TeacherTextStyles.caption(
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
                             onChanged: (val) {
-                              if (val != null) setState(() => _selectedCategoryFilter = val);
+                              if (val != null)
+                                setState(() => _selectedCategoryFilter = val);
                             },
                           ),
                         ),
@@ -1892,14 +2390,27 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           child: DropdownButton<String>(
                             value: _selectedStatusFilter,
                             isExpanded: true,
-                            items: ['All', 'Planned', 'Completed', 'Draft', 'Cancelled'].map((st) {
-                              return DropdownMenuItem<String>(
-                                value: st,
-                                child: Text('Status: $st', style: TeacherTextStyles.caption(fontSize: 11.5)),
-                              );
-                            }).toList(),
+                            items:
+                                [
+                                  'All',
+                                  'Planned',
+                                  'Completed',
+                                  'Draft',
+                                  'Cancelled',
+                                ].map((st) {
+                                  return DropdownMenuItem<String>(
+                                    value: st,
+                                    child: Text(
+                                      'Status: $st',
+                                      style: TeacherTextStyles.caption(
+                                        fontSize: 11.5,
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
                             onChanged: (val) {
-                              if (val != null) setState(() => _selectedStatusFilter = val);
+                              if (val != null)
+                                setState(() => _selectedStatusFilter = val);
                             },
                           ),
                         ),
@@ -1922,9 +2433,18 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.menu_book_rounded, size: 48, color: AppColors.textMuted),
+                          const Icon(
+                            Icons.menu_book_rounded,
+                            size: 48,
+                            color: AppColors.textMuted,
+                          ),
                           const SizedBox(height: 12),
-                          Text('No lesson plans found', style: TeacherTextStyles.sectionHeading(fontSize: 16)),
+                          Text(
+                            'No lesson plans found',
+                            style: TeacherTextStyles.sectionHeading(
+                              fontSize: 16,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             'Try adjusting your search query or filters, or tap below to create a new plan.',
@@ -1939,7 +2459,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.skyBlueDark,
                               foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                           ),
                         ],

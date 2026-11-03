@@ -86,9 +86,42 @@ void main() {
       ),
     );
 
-    expect(circle.title, 'Circle-Time Counting to Five');
-    expect(small.title, 'Small-Group Counting to Five');
+    expect(circle.title, 'Counting with Colorful Blocks');
+    expect(small.title, 'Small-Group Counting with Colorful Blocks');
     expect(circle.content.toLowerCase(), contains('not a verified lesson'));
+    expect(circle.content, isNot(small.content));
+  });
+
+  test('counting refinements do not repeat the same plan', () async {
+    Future<String> title(String refinement) async {
+      final result = await service.generate(
+        request(
+          type: AIFeatureType.teacherCopilot,
+          prompt: 'Suggest a fun counting activity for four-year-olds.',
+          parameters: {
+            'ageBand': '4–5 years',
+            'duration': '15 minutes',
+            if (refinement.isNotEmpty) 'refinement': refinement,
+          },
+        ),
+      );
+      return result.title;
+    }
+
+    final base = await title('');
+    final simpler = await title('simpler');
+    final creative = await title('creative');
+    final fewer = await title('fewer');
+    final younger = await title('younger');
+    final another = await title('another');
+
+    expect(base, 'Counting with Colorful Blocks');
+    expect({simpler, creative, fewer, younger, another}.length, 5);
+    expect(
+      {base, simpler, creative, fewer, younger, another}.contains(base),
+      isTrue,
+    );
+    expect(simpler, isNot(base));
   });
 
   test('clinical prompts do not assess or name a condition', () async {

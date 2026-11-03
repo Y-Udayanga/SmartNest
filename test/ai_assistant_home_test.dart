@@ -4,6 +4,7 @@ import 'package:smartnest/features/ai/data/models/ai_feature_type.dart';
 import 'package:smartnest/features/ai/data/repositories/ai_result_repository.dart';
 import 'package:smartnest/features/ai/data/services/mock_ai_service.dart';
 import 'package:smartnest/features/ai/presentation/controllers/ai_controller.dart';
+import 'package:smartnest/features/ai/presentation/session/ai_copilot_session.dart';
 import 'package:smartnest/features/ai/presentation/screens/ai_assistant_home_screen.dart';
 import 'package:smartnest/features/ai/presentation/screens/ai_story_generator_screen.dart';
 import 'package:smartnest/features/ai/presentation/screens/ai_teacher_copilot_screen.dart';
@@ -13,6 +14,7 @@ import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.d
 void main() {
   setUp(() async {
     AIResultRepository.instance.resetSession();
+    AICopilotSession.instance.reset();
     AIController.instance.reset();
     MockAIService.instance.delay = Duration.zero;
     await MockAuthRepository.instance.logout();

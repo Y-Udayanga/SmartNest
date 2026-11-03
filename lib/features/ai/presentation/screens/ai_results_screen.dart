@@ -52,7 +52,9 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
         .resultsFor(userId)
         .where((result) {
           if (_filter == 'saved' && !result.isSaved) return false;
-          if (_filter != 'all' && _filter != 'saved' && result.type.name != _filter) {
+          if (_filter != 'all' &&
+              _filter != 'saved' &&
+              result.type.name != _filter) {
             return false;
           }
           if (query.isEmpty) return true;

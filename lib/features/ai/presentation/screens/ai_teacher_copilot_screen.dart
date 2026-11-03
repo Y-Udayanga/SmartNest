@@ -1,30 +1,75 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/ai_badge.dart';
+import '../../../../data/mock/mock_teacher_data.dart';
+import '../../../../data/models/classroom_model.dart';
+import '../../../../data/models/lesson_plan_model.dart';
+import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../teacher/presentation/screens/teacher_lesson_plans_screen.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_refine_request.dart';
+import '../../data/models/ai_result.dart';
+import '../../data/repositories/ai_result_repository.dart';
 import '../../domain/ai_audience_context.dart';
+import '../../domain/ai_feature_access.dart';
 import '../controllers/ai_controller.dart';
+import '../session/ai_copilot_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
 import '../widgets/ai_chat_bubble.dart';
+import '../widgets/ai_empty_state.dart';
 import '../widgets/ai_error_state.dart';
 import '../widgets/ai_loading_indicator.dart';
 import '../widgets/ai_message_composer.dart';
+import '../widgets/ai_teaching_answer_card.dart';
+import '../widgets/smartnest_ai_mascot.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_result_detail_screen.dart';
+import 'ai_results_screen.dart';
 
-class _CopilotMessage {
-  final bool fromUser;
-  final String text;
-  final String? resultId;
+class _CopilotPrompt {
+  final String label;
+  final String prompt;
 
-  const _CopilotMessage({
-    required this.fromUser,
-    required this.text,
-    this.resultId,
-  });
+  const _CopilotPrompt(this.label, this.prompt);
 }
+
+const List<_CopilotPrompt> _quickPrompts = [
+  _CopilotPrompt(
+    'Create a counting lesson',
+    'Suggest a fun counting activity for four-year-olds.',
+  ),
+  _CopilotPrompt(
+    'Suggest indoor activities',
+    'Suggest indoor activities for a rainy classroom morning.',
+  ),
+  _CopilotPrompt(
+    'Plan a storytelling session',
+    'Plan a storytelling session for circle time.',
+  ),
+  _CopilotPrompt(
+    'Encourage group participation',
+    'Suggest ways to encourage group participation.',
+  ),
+  _CopilotPrompt(
+    'Prepare a weekly learning theme',
+    'Prepare a weekly learning theme for the class.',
+  ),
+  _CopilotPrompt(
+    'Suggest art activities',
+    'Suggest art activities using large, safe materials.',
+  ),
+];
+
+const Map<String, String> _refinementLabels = {
+  'simpler': 'Make it simpler',
+  'creative': 'Make it more creative',
+  'fewer': 'Use fewer materials',
+  'younger': 'Adapt for younger children',
+  'another': 'Suggest another idea',
+};
 
 class AITeacherCopilotScreen extends StatefulWidget {
   final String? initialPrompt;
@@ -41,29 +86,34 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   final _controller = AIController.instance;
-  late Map<String, String> _parameters;
+  final _session = AICopilotSession.instance;
+  final _repository = AIResultRepository.instance;
+  final _teacherRepo = MockTeacherRepository.instance;
   String? _validation;
-  final List<_CopilotMessage> _messages = const [
-    _CopilotMessage(
-      fromUser: false,
-      text: 'Hi! I can draft circle-time ideas from SmartNest sample content. Tell me what you would like to plan, then review it before you teach.',
-    ),
-  ].toList();
+
+  bool get _allowed {
+    final role = MockAuthRepository.instance.currentUser?.role;
+    return AIFeatureAccess.allows(role, AIFeatureType.teacherCopilot);
+  }
 
   @override
   void initState() {
     super.initState();
     _composer.text = widget.initialPrompt ?? '';
-    _parameters = AIAudienceContext.defaultParameters(
-      AIFeatureType.teacherCopilot,
-    );
+    _session.ensureReady();
     _controller.prepareForScreen();
     _controller.addListener(_refresh);
+    _session.addListener(_refresh);
+    _repository.addListener(_refresh);
+    _teacherRepo.addListener(_refresh);
   }
 
   @override
   void dispose() {
     _controller.removeListener(_refresh);
+    _session.removeListener(_refresh);
+    _repository.removeListener(_refresh);
+    _teacherRepo.removeListener(_refresh);
     _composer.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -81,8 +131,15 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     });
   }
 
-  Future<void> _send() async {
-    final text = _composer.text.trim();
+  Future<void> _send({String? prompt, String refinement = ''}) async {
+    if (!_allowed) {
+      setState(
+        () => _validation =
+            'This demo tool is not available for the current account.',
+      );
+      return;
+    }
+    final text = (prompt ?? _composer.text).trim();
     if (text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length < 3) {
       setState(
         () => _validation =
@@ -90,45 +147,46 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
       );
       return;
     }
-    setState(() {
-      _validation = null;
-      _messages.add(_CopilotMessage(fromUser: true, text: text));
-      _composer.clear();
-    });
+    if (refinement.isNotEmpty) {
+      _session.applyRefinement(refinement);
+    }
+    final visible = refinement.isEmpty
+        ? text
+        : _refinementLabels[refinement] ?? text;
+    _session.addMessage(fromUser: true, text: visible);
+    if (prompt == null) _composer.clear();
+    setState(() => _validation = null);
     _scrollToEnd();
     final result = await _controller.submit(
       type: AIFeatureType.teacherCopilot,
       prompt: text,
-      parameters: _parameters,
+      parameters: _session.parameters(refinement: refinement),
     );
-    if (!mounted) return;
-    if (result != null) {
-      setState(() {
-        _messages.add(
-          _CopilotMessage(
-            fromUser: false,
-            text: result.content,
-            resultId: result.id,
-          ),
-        );
-      });
+    if (!mounted || result == null) {
+      _scrollToEnd();
+      return;
     }
+    _session.addMessage(
+      fromUser: false,
+      text: result.content,
+      resultId: result.id,
+    );
     _scrollToEnd();
   }
 
   Future<void> _retry() async {
     final result = await _controller.retry();
     if (!mounted || result == null) return;
-    setState(() {
-      _messages.add(
-        _CopilotMessage(
-          fromUser: false,
-          text: result.content,
-          resultId: result.id,
-        ),
-      );
-    });
+    _session.addMessage(
+      fromUser: false,
+      text: result.content,
+      resultId: result.id,
+    );
     _scrollToEnd();
+  }
+
+  Future<void> _refine(AIResult result, String refinement) {
+    return _send(prompt: result.promptSnapshot, refinement: refinement);
   }
 
   Future<void> _openResult(String id) async {
@@ -144,75 +202,173 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     widget.onRefine?.call(refine);
   }
 
+  void _useInPlanner(AIResult result) {
+    final materials = _bullets(result, 'Materials').join(', ');
+    final steps = _bullets(result, 'Steps').join('\n');
+    final objectives = _bullets(result, 'Learning objectives').join('\n');
+    final tips = _bullets(result, 'Teacher tips').join(' ');
+    final age =
+        _body(result, 'Age group') ??
+        result.parameters['ageBand'] ??
+        _session.ageBand;
+    final durationLabel =
+        _body(result, 'Duration') ??
+        result.parameters['duration'] ??
+        _session.duration;
+    final minutes =
+        int.tryParse(
+          RegExp(r'\d+').firstMatch(durationLabel)?.group(0) ?? '',
+        ) ??
+        15;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TeacherLessonPlansScreen(
+          showAppBarBackButton: true,
+          draftPrefill: LessonPlanDraftPrefill(
+            title: result.title,
+            theme: result.parameters['category'] ?? _session.category,
+            objective: objectives.isEmpty ? result.content : objectives,
+            category: result.parameters['category'] ?? _session.category,
+            materials: materials.isEmpty
+                ? 'Large classroom materials'
+                : materials,
+            activities: steps.isEmpty ? result.content : steps,
+            notes:
+                'Age group: $age. $tips ${AIResult.demoDisclaimer} Review and edit before saving. This draft is not published.',
+            durationMinutes: minutes,
+            classroomName:
+                result.parameters['classroom'] ?? _session.classroom.name,
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<String> _bullets(AIResult result, String heading) {
+    for (final section in result.sections) {
+      if (section.heading == heading) return section.bullets;
+    }
+    return const [];
+  }
+
+  String? _body(AIResult result, String heading) {
+    for (final section in result.sections) {
+      if (section.heading == heading && section.body.isNotEmpty) {
+        return section.body;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final feature = AIFeatureType.teacherCopilot;
+    if (!_allowed) {
+      return const AIAssistantScaffold(
+        title: 'AI Teacher Copilot',
+        body: AIEmptyState(
+          title: 'Teacher account needed',
+          message:
+              'The classroom copilot follows the signed-in teacher account.',
+        ),
+      );
+    }
+
+    final reduce = MediaQuery.disableAnimationsOf(context);
     return AIAssistantScaffold(
-      title: feature.title,
+      title: 'AI Teacher Copilot',
+      actions: [
+        IconButton(
+          tooltip: 'Saved ideas',
+          onPressed: () => openAIResultsPage(context, savedOnly: true),
+          icon: const Icon(Icons.bookmarks_rounded),
+        ),
+      ],
       body: Column(
         children: [
           Expanded(
             child: ListView(
               controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               children: [
-                Text(
-                  'Demonstration chat. Replies are sample teaching ideas, not a live analysis of your class.',
-                  style: AppTextStyles.caption(),
-                ),
+                const _CopilotHeader(),
                 const SizedBox(height: 12),
-                Text('Group', style: AppTextStyles.bodyMedium(fontSize: 14)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final choice in feature.parameterGroups.first.choices)
-                      SuggestionChip(
-                        label: choice,
-                        accent: feature.accent,
-                        selected: _parameters['group'] == choice,
-                        onTap: () =>
-                            setState(() => _parameters['group'] = choice),
-                      ),
-                  ],
+                _contextPanel(_teacherRepo.classrooms),
+                const SizedBox(height: 12),
+                Text(
+                  'Quick ideas',
+                  style: AppTextStyles.bodyMedium(fontSize: 14),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final starter in feature.starterPrompts)
-                      SuggestionChip(
-                        label: starter,
-                        accent: feature.accent,
-                        onTap: () => setState(() => _composer.text = starter),
+                    for (var i = 0; i < _quickPrompts.length; i++)
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: reduce ? 1 : 0, end: 1),
+                        duration: reduce
+                            ? Duration.zero
+                            : Duration(milliseconds: 220 + i * 40),
+                        builder: (context, value, child) =>
+                            Opacity(opacity: value, child: child),
+                        child: SuggestionChip(
+                          key: ValueKey(
+                            'copilot-chip-${_quickPrompts[i].label}',
+                          ),
+                          label: _quickPrompts[i].label,
+                          accent: AppColors.mintGreenDark,
+                          onTap: () {
+                            _composer.text = _quickPrompts[i].prompt;
+                            _controller.clearValidationError();
+                            setState(() => _validation = null);
+                            _focus.requestFocus();
+                          },
+                        ),
                       ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                for (final message in _messages) ...[
-                  Align(
-                    alignment: message.fromUser
-                        ? Alignment.centerRight
-                        : Alignment.centerLeft,
-                    child: AIChatBubble(
-                      text: message.text,
-                      fromUser: message.fromUser,
-                    ),
+                for (final message in _session.messages) ...[
+                  AIChatBubble(
+                    text: message.text,
+                    fromUser: message.fromUser,
+                    senderLabel: message.fromUser ? 'You' : 'SmartNest AI',
+                    timestamp: DateFormat('h:mm a').format(message.sentAt),
+                    avatarEmoji: message.fromUser
+                        ? AIAudienceContext.avatarEmoji
+                        : null,
+                    showMascot: !message.fromUser,
                   ),
-                  if (message.resultId != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => _openResult(message.resultId!),
-                        child: const Text('Open result'),
+                  if (message.resultId != null &&
+                      _repository.find(message.resultId!) != null)
+                    AITeachingAnswerCard(
+                      result: _repository.find(message.resultId!)!,
+                      onRefine: (refinement) => _refine(
+                        _repository.find(message.resultId!)!,
+                        refinement,
                       ),
+                      onSaveToggle: () {
+                        final result = _repository.find(message.resultId!)!;
+                        final next = !result.isSaved;
+                        _repository.setSaved(result.id, next);
+                        showAISnackBar(
+                          context,
+                          next
+                              ? 'Saved on this device for this session.'
+                              : 'Removed from saved ideas.',
+                        );
+                      },
+                      onOpen: () => _openResult(message.resultId!),
+                      onViewSaved: () =>
+                          openAIResultsPage(context, savedOnly: true),
+                      onUseInPlanner: () =>
+                          _useInPlanner(_repository.find(message.resultId!)!),
                     ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                 ],
                 if (_controller.isBusy)
-                  const AILoadingIndicator(label: 'Drafting a demo plan…'),
+                  const AILoadingIndicator(label: 'Typing a demo reply…'),
                 if (_controller.canRetry)
                   AIErrorState(
                     message: _controller.errorMessage ?? 'Please try again.',
@@ -223,8 +379,9 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
           ),
           Material(
             color: AppColors.backgroundCream,
+            elevation: 8,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: AIMessageComposer(
                 controller: _composer,
                 focusNode: _focus,
@@ -233,8 +390,166 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
                 onChanged: (_) {
                   if (_validation != null) setState(() => _validation = null);
                 },
-                onSend: _send,
+                onSend: () => _send(),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _contextPanel(List<ClassroomModel> rooms) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Teaching context',
+            style: AppTextStyles.cardTitle(fontSize: 16),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'These choices shape the sample plan. They are not a record about a named child.',
+            style: AppTextStyles.caption(),
+          ),
+          const SizedBox(height: 8),
+          Text('Classroom', style: AppTextStyles.bodyMedium(fontSize: 13.5)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final room in rooms)
+                SuggestionChip(
+                  key: ValueKey('copilot-classroom-${room.name}'),
+                  label: room.name,
+                  selected: _session.classroomId == room.id,
+                  accent: AppColors.mintGreenDark,
+                  onTap: () => _session.selectClassroom(room),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text('Age range', style: AppTextStyles.bodyMedium(fontSize: 13.5)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final age in AICopilotSession.ageBands)
+                SuggestionChip(
+                  label: age,
+                  selected: _session.ageBand == age,
+                  accent: AppColors.skyBlueDark,
+                  onTap: () => _session.selectAge(age),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Learning category',
+            style: AppTextStyles.bodyMedium(fontSize: 13.5),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final category in AICopilotSession.categories)
+                SuggestionChip(
+                  label: category,
+                  selected: _session.category == category,
+                  accent: AppColors.lavenderDark,
+                  onTap: () => _session.selectCategory(category),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Available materials',
+            style: AppTextStyles.bodyMedium(fontSize: 13.5),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final material in AICopilotSession.materialChoices)
+                SuggestionChip(
+                  label: material,
+                  selected: _session.materials.contains(material),
+                  accent: AppColors.peachDark,
+                  onTap: () => _session.toggleMaterial(material),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Activity duration',
+            style: AppTextStyles.bodyMedium(fontSize: 13.5),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final duration in AICopilotSession.durations)
+                SuggestionChip(
+                  label: duration,
+                  selected: _session.duration == duration,
+                  accent: AppColors.yellowDark,
+                  onTap: () => _session.selectDuration(duration),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CopilotHeader extends StatelessWidget {
+  const _CopilotHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFDCC7FF), Color(0xFFBDECCB), Color(0xFFFFF9F2)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          const SmartNestAIMascot(size: 72),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AiBadge(label: 'Demonstration'),
+                const SizedBox(height: 6),
+                Text(
+                  'AI Teacher Copilot',
+                  style: AppTextStyles.cardTitle(fontSize: 18),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Your creative classroom companion!',
+                  style: AppTextStyles.body(fontSize: 13.5),
+                ),
+              ],
             ),
           ),
         ],

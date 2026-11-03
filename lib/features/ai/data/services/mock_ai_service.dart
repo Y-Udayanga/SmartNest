@@ -32,7 +32,7 @@ class MockAIService implements AIService {
       );
     }
 
-    final guard = _guard(prompt);
+    final guard = _guard('$prompt ${request.parameters.values.join(' ')}');
     final draft = switch (guard) {
       _Guard.clinical => _clinicalDraft(),
       _Guard.unsafeTheme => _gentleDraft(),
@@ -395,92 +395,888 @@ class MockAIService implements AIService {
   }
 
   _Draft _copilot(AIRequest request) {
-    final prompt = request.prompt;
+    final topic = _copilotTopic(request.prompt);
+    final refinement = request.parameters['refinement'] ?? '';
     final group = request.parameters['group'] ?? 'Circle time';
-    if (_has(prompt, ['count', 'counting', 'number', 'numbers'])) {
-      final small = group == 'Small group';
-      return _Draft(
-        title: small
-            ? 'Small-Group Counting to Five'
-            : 'Circle-Time Counting to Five',
-        body: 'Open with a hello song, then count five large picture cards together. Children can tap their knees once for each number. Close by asking who wants a turn to point, and accept a pass. Review this plan before you use it. It is a demo suggestion, not a verified lesson or a check on any child.',
-        sections: [
-          AIResultSection(
-            heading: 'Flow for $group',
-            bullets: const [
-              '2 minutes: hello song',
-              '5 minutes: count five large cards',
-              '3 minutes: choice of a pointing turn or a pass',
-            ],
-          ),
-          const AIResultSection(
-            heading: 'What you need',
-            bullets: ['Five large picture cards', 'Space to sit safely'],
-          ),
-          const AIResultSection(
-            heading: 'Before you teach',
-            body: 'Adjust the pace for your group. Stay with the children the whole time.',
-          ),
-        ],
-      );
-    }
-    if (_has(prompt, ['color', 'colour', 'art'])) {
-      return _Draft(
-        title: '$group Color Scarves',
-        body: 'Offer large scarves in four colors at the art table or circle. Name a color, find it, and wave it slowly. Collect scarves before anyone stands to move. Review this plan before you use it. It is a demo suggestion, not a verified lesson.',
-        sections: [
-          AIResultSection(
-            heading: 'Flow for $group',
-            bullets: const [
-              'Show one scarf and name the color.',
-              'Invite children to find the match.',
-              'Wave, then rest the scarf in a basket.',
-            ],
-          ),
-          const AIResultSection(
-            heading: 'Supervision',
-            body:
-                'An adult keeps the group seated until materials are put away.',
-          ),
-        ],
-      );
-    }
-    if (_has(prompt, ['rain', 'rainy'])) {
-      return _Draft(
-        title: '$group Rainy-Day Welcome',
-        body: 'Stay inside. Sing a rain song, tap knees, then choose a dry movement such as stretching tall like a tree. Wipe the doorway and keep coats on hooks. Review this plan before you use it. It is a demo suggestion for teachers to adapt.',
-        sections: const [
-          AIResultSection(
-            heading: 'Flow',
-            bullets: [
-              'Welcome song about rain',
-              'Knee taps: drip, drop, stop',
-              'Stretch and sit back down',
-            ],
-          ),
-          AIResultSection(
-            heading: 'Watch the room',
-            body: 'Keep children away from wet floors. This is not an assessment of the class.',
-          ),
-        ],
-      );
-    }
+    final age = request.parameters['ageBand']?.trim().isNotEmpty == true
+        ? request.parameters['ageBand']!
+        : _ageFromPrompt(request.prompt);
+    final duration = request.parameters['duration']?.trim().isNotEmpty == true
+        ? request.parameters['duration']!
+        : '15 minutes';
+    final classroom = request.parameters['classroom']?.trim() ?? '';
+    final classroomLine = classroom.isEmpty
+        ? 'For your class.'
+        : 'For $classroom.';
+    final plan = _copilotPlan(topic, refinement, group);
     return _Draft(
-      title: '$group Welcome and Choice',
-      body: 'Start with each child’s wave or a pass, sing one familiar song, then offer two large-motor choices such as scarf waving or block stacking. Tell the group when choice time will end. Review this plan before you use it. It is a demo suggestion, not a verified lesson.',
+      title: plan.title,
+      body:
+          '${plan.body} Set up for $group. $classroomLine Review this plan before you use it. It is a demo suggestion, not a verified lesson or a check on any child.',
       sections: [
-        AIResultSection(
-          heading: 'Flow for $group',
-          bullets: const [
-            'Greeting with a wave or a pass',
-            'One familiar song',
-            'Two clear choices with large materials',
+        AIResultSection(heading: 'Age group', body: age),
+        AIResultSection(heading: 'Duration', body: duration),
+        ...plan.sections,
+      ],
+    );
+  }
+
+  String _copilotTopic(String prompt) {
+    if (_has(prompt, ['count', 'counting', 'number', 'numbers'])) {
+      return 'counting';
+    }
+    if (_has(prompt, ['story', 'storytelling', 'tale'])) return 'story';
+    if (_has(prompt, ['art', 'paint', 'draw', 'colour', 'color'])) return 'art';
+    if (_has(prompt, ['weekly', 'theme'])) return 'theme';
+    if (_has(prompt, ['participation', 'participate', 'together'])) {
+      return 'participation';
+    }
+    if (_has(prompt, ['indoor', 'rain', 'rainy', 'inside'])) return 'indoor';
+    return 'welcome';
+  }
+
+  String _ageFromPrompt(String prompt) {
+    if (_has(prompt, ['two', 'toddler'])) return '2–3 years';
+    if (_has(prompt, ['three'])) return '3–4 years';
+    if (_has(prompt, ['four', 'five'])) return '4–5 years';
+    return '4–5 years';
+  }
+
+  _Draft _copilotPlan(String topic, String refinement, String group) {
+    final small = group == 'Small group';
+    switch (topic) {
+      case 'counting':
+        return _countingPlan(refinement, small);
+      case 'indoor':
+        return _indoorPlan(refinement);
+      case 'story':
+        return _storyPlan(refinement);
+      case 'art':
+        return _artPlan(refinement);
+      case 'theme':
+        return _themePlan(refinement);
+      case 'participation':
+        return _participationPlan(refinement);
+      default:
+        return _welcomePlan(refinement);
+    }
+  }
+
+  _Draft _countingPlan(String refinement, bool small) {
+    switch (refinement) {
+      case 'simpler':
+        return _plan(
+          title: 'Counting to Three Together',
+          body: 'Count only to three. You show the blocks first, then the children echo the number.',
+          materials: const ['Colorful building blocks'],
+          steps: const [
+            'Sit together and show one block.',
+            'Add a second block and count “one, two”.',
+            'Add one more and stop at three.',
+            'Clap once and put the blocks away.',
           ],
-        ),
-        const AIResultSection(
-          heading: 'Before you teach',
-          body: 'Pick choices that match your space and the adults available. Stay with the children.',
-        ),
+          objectives: const [
+            'Hearing numbers one to three',
+            'Copying a short count',
+            'Holding a large block',
+          ],
+          tips: const [
+            'Use encouragement.',
+            'Stop while the count is still easy.',
+            'A child may watch instead of counting aloud.',
+          ],
+        );
+      case 'creative':
+        return _plan(
+          title: 'Rainbow Block Parade',
+          body: 'Turn counting into a slow color parade. Each block gets a color name and a number.',
+          materials: const [
+            'Colorful building blocks',
+            'Large colored scarves',
+          ],
+          steps: const [
+            'Sing a slow counting song.',
+            'Give each color a turn in the parade line.',
+            'Match one block to one scarf.',
+            'Count the line together, then sit down.',
+          ],
+          objectives: const [
+            'Number order',
+            'Color names',
+            'Moving together safely',
+          ],
+          tips: const [
+            'Keep the song slow.',
+            'Offer a seated job to children who do not want to parade.',
+            'Collect scarves before anyone stands to leave.',
+          ],
+        );
+      case 'fewer':
+        return _plan(
+          title: 'Count the Blocks You Hold',
+          body: 'Use only building blocks. No cards or containers are needed.',
+          materials: const ['Colorful building blocks'],
+          steps: const [
+            'Each pair holds one block.',
+            'Add one block at a time.',
+            'Count the blocks in your hands.',
+            'Return every block to the teacher.',
+          ],
+          objectives: const [
+            'One-to-one counting',
+            'Taking turns',
+            'Hand strength with large blocks',
+          ],
+          tips: const [
+            'Use encouragement.',
+            'Count only as far as the group is enjoying.',
+            'Keep every block large enough to hold in two hands.',
+          ],
+        );
+      case 'younger':
+        return _plan(
+          title: 'Two Friendly Blocks',
+          body: 'For younger children, stop at two. An adult holds the blocks and the children point.',
+          materials: const ['Colorful building blocks'],
+          steps: const [
+            'Show one block and say “one”.',
+            'Show two blocks and say “two”.',
+            'Invite a point or a clap.',
+            'Put both blocks away together.',
+          ],
+          objectives: const [
+            'Noticing one and two',
+            'Joining a short game',
+            'Staying with an adult',
+          ],
+          tips: const [
+            'Stay beside them the whole time.',
+            'Accept watching as participation.',
+            'Do not ask toddlers to count further than two.',
+          ],
+        );
+      case 'another':
+        return _plan(
+          title: 'Five Frog Hops',
+          body: 'Leave the blocks aside. Count five large frog pictures, then take that many tiny hops.',
+          materials: const ['Five large frog pictures'],
+          steps: const [
+            'Line the frog pictures where everyone can see them.',
+            'Count from one to five together.',
+            'Hop once for each frog, then sit.',
+            'Let a child point to a frog or pass.',
+          ],
+          objectives: const [
+            'Counting to five',
+            'Listening for a stop',
+            'Large-body movement',
+          ],
+          tips: const [
+            'Keep hops small.',
+            'Clear the floor first.',
+            'This is play, not a test of any child.',
+          ],
+        );
+      default:
+        return _plan(
+          title: small
+              ? 'Small-Group Counting with Colorful Blocks'
+              : 'Counting with Colorful Blocks',
+          body: 'Introduce numbers from one to five with large colorful blocks, then match each pile to a number card.',
+          materials: const [
+            'Colorful building blocks',
+            'Number cards',
+            'Wide sorting tubs',
+          ],
+          steps: const [
+            'Introduce numbers from one to five.',
+            'Ask children to count blocks.',
+            'Match the blocks to number cards.',
+            'Encourage group participation, and accept a pass.',
+          ],
+          objectives: const [
+            'Early number recognition',
+            'Counting practice',
+            'Fine motor coordination',
+          ],
+          tips: const [
+            'Use encouragement.',
+            'Allow children to learn at their own pace.',
+            'Adapt the activity for different abilities. Keep pieces large.',
+          ],
+        );
+    }
+  }
+
+  _Draft _indoorPlan(String refinement) {
+    switch (refinement) {
+      case 'simpler':
+        return _plan(
+          title: 'One-Song Indoor Stretch',
+          body: 'Stay inside for one familiar song and a stretch. Then sit back down.',
+          materials: const ['A dry rug'],
+          steps: const [
+            'Sing one rain song.',
+            'Stretch tall, then small.',
+            'Sit and take a breath.',
+            'Wave to end.',
+          ],
+          objectives: const [
+            'Following a short routine',
+            'Moving in a safe space',
+          ],
+          tips: const [
+            'Keep children away from a wet doorway.',
+            'Offer a seated stretch.',
+          ],
+        );
+      case 'creative':
+        return _plan(
+          title: 'Indoor Story Parade',
+          body: 'Walk a slow indoor parade while you tell a two-line story about rain boots.',
+          materials: const ['A dry rug', 'Large picture of boots'],
+          steps: const [
+            'Show the boot picture.',
+            'March in place.',
+            'Stop when the song stops.',
+            'Sit and name one indoor color.',
+          ],
+          objectives: const [
+            'Listening for stop and go',
+            'Staying with the group',
+          ],
+          tips: const ['No running.', 'An adult leads the line.'],
+        );
+      case 'fewer':
+        return _plan(
+          title: 'Knee-Tap Rain Band',
+          body:
+              'Use no extra materials. Tap knees for a rain rhythm, then rest.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'Tap slowly.',
+            'Tap and stop.',
+            'Whisper “drip”.',
+            'Hands in laps.',
+          ],
+          objectives: const ['Rhythm', 'Self-control in a group'],
+          tips: const ['Stay seated.', 'Praise the stop more than the speed.'],
+        );
+      case 'younger':
+        return _plan(
+          title: 'Tiny Indoor Stretch',
+          body:
+              'A very short indoor hello: one stretch, one sit, one song line.',
+          materials: const ['A dry rug'],
+          steps: const [
+            'Adult stretches first.',
+            'Children copy or watch.',
+            'Sit down.',
+            'Sing one line.',
+          ],
+          objectives: const ['Copying one action', 'Feeling settled indoors'],
+          tips: const ['Stay beside younger children.', 'End quickly.'],
+        );
+      case 'another':
+        return _plan(
+          title: 'Basket Delivery Game',
+          body: 'Carry one large scarf to a basket across the rug. Count the trips only to three.',
+          materials: const ['Large scarves', 'One wide basket'],
+          steps: const [
+            'Show the basket.',
+            'Carry one scarf.',
+            'Count the trip.',
+            'Sit when three scarves arrive.',
+          ],
+          objectives: const ['Taking a turn', 'Moving carefully indoors'],
+          tips: const ['One child walking at a time.', 'Keep the path clear.'],
+        );
+      default:
+        return _plan(
+          title: 'Indoor Movement Stations',
+          body: 'On a rainy day, stay inside. Use a dry rug for stretching, scarf waving, and a quiet finish.',
+          materials: const ['A dry rug', 'Large scarves'],
+          steps: const [
+            'Check the floor is dry.',
+            'Stretch like a tree.',
+            'Wave a scarf slowly, then put it down.',
+            'Sit together and name one thing you see inside.',
+          ],
+          objectives: const [
+            'Gross motor play indoors',
+            'Following stop signals',
+            'Group calm',
+          ],
+          tips: const [
+            'Keep children away from wet floors.',
+            'Offer a seated choice.',
+            'An adult stays with the group.',
+          ],
+        );
+    }
+  }
+
+  _Draft _storyPlan(String refinement) {
+    switch (refinement) {
+      case 'simpler':
+        return _plan(
+          title: 'One-Page Story Sit',
+          body: 'Read one picture and ask one question. Then close the book.',
+          materials: const ['One picture book'],
+          steps: const [
+            'Show the cover.',
+            'Name one character.',
+            'Ask who wants a turn to point.',
+            'Close the book together.',
+          ],
+          objectives: const ['Listening', 'Taking a short turn'],
+          tips: const ['Accept a pass.', 'Keep your voice calm.'],
+        );
+      case 'creative':
+        return _plan(
+          title: 'Scarf Story Theater',
+          body: 'Use large scarves as a gentle theater for a sharing story. No scary moments.',
+          materials: const ['One picture book', 'Large scarves'],
+          steps: const [
+            'Open the book.',
+            'Lift a scarf for each kind character.',
+            'Children choose a color or pass.',
+            'End with the book closed and scarves folded.',
+          ],
+          objectives: const [
+            'Story language',
+            'Imaginative play',
+            'Turn taking',
+          ],
+          tips: const [
+            'Keep the tale kind.',
+            'Collect scarves before standing.',
+          ],
+        );
+      case 'fewer':
+        return _plan(
+          title: 'Told-Aloud Bunny Tale',
+          body: 'Tell a four-line story with no props about a bunny who shares a blanket.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'Sit in a circle.',
+            'Tell four short lines.',
+            'Ask what the bunny shared.',
+            'Wave good story.',
+          ],
+          objectives: const ['Listening', 'Recalling one idea'],
+          tips: const [
+            'Use names of story characters, not children.',
+            'Invite every child to listen or pass.',
+          ],
+        );
+      case 'younger':
+        return _plan(
+          title: 'Board-Book Point and Name',
+          body: 'With younger children, point to one picture and name it. Repeat once.',
+          materials: const ['One sturdy picture book'],
+          steps: const [
+            'Sit close.',
+            'Point to one picture.',
+            'Say the word.',
+            'Let them pat the page or watch.',
+          ],
+          objectives: const [
+            'Naming one picture',
+            'Sharing a book with an adult',
+          ],
+          tips: const ['Stay beside them.', 'Stop before they tire.'],
+        );
+      case 'another':
+        return _plan(
+          title: 'Song Instead of a Story',
+          body: 'Swap the story for a known hello song with a clap pattern.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'Sing one verse.',
+            'Clap a slow pattern.',
+            'Offer a solo clap or a pass.',
+            'Sing the last line together.',
+          ],
+          objectives: const ['Joining a group song', 'Rhythm'],
+          tips: const [
+            'Keep the volume comfortable.',
+            'Do not single out a child who passes.',
+          ],
+        );
+      default:
+        return _plan(
+          title: 'Circle-Time Story Basket',
+          body: 'Plan a storytelling session with one gentle picture book and a turn to point at the picture.',
+          materials: const ['One picture book', 'A floor cushion'],
+          steps: const [
+            'Gather on the cushion.',
+            'Show the cover and name the story.',
+            'Read a few pages slowly.',
+            'Invite a point, a word, or a pass.',
+          ],
+          objectives: const [
+            'Listening to a story',
+            'New words',
+            'Group participation',
+          ],
+          tips: const [
+            'Choose a kind, calm story.',
+            'Accept watching as joining in.',
+            'An adult holds the book.',
+          ],
+        );
+    }
+  }
+
+  _Draft _artPlan(String refinement) {
+    switch (refinement) {
+      case 'simpler':
+        return _plan(
+          title: 'One-Color Scarf Sort',
+          body:
+              'Sort only two scarf colors. Name them and put them in a basket.',
+          materials: const ['Red scarves', 'Blue scarves', 'One wide basket'],
+          steps: const [
+            'Show red.',
+            'Show blue.',
+            'Sort into the basket.',
+            'Count no further than three.',
+          ],
+          objectives: const ['Color names', 'Sorting'],
+          tips: const ['No scissors.', 'An adult keeps the basket.'],
+        );
+      case 'creative':
+        return _plan(
+          title: 'Scarf Rainbow Shapes',
+          body: 'Lay scarves into a rainbow arc and name the colors. Children add one scarf or pass.',
+          materials: const ['Large colored scarves'],
+          steps: const [
+            'Lay one scarf.',
+            'Invite the next color.',
+            'Step back and look.',
+            'Fold the scarves together.',
+          ],
+          objectives: const ['Color order', 'Cooperation'],
+          tips: const [
+            'Keep scarves on the floor, not over faces.',
+            'Praise trying.',
+          ],
+        );
+      case 'fewer':
+        return _plan(
+          title: 'Air Drawing Together',
+          body: 'Draw big shapes in the air. No paper or paint is needed.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'Draw a circle in the air.',
+            'Children copy or watch.',
+            'Draw a line.',
+            'Hands down.',
+          ],
+          objectives: const ['Large motor drawing', 'Copying a shape'],
+          tips: const [
+            'Leave space between children.',
+            'Skip markers and paint.',
+          ],
+        );
+      case 'younger':
+        return _plan(
+          title: 'Feel One Scarf',
+          body: 'Pass one large scarf. Say soft. Then fold it.',
+          materials: const ['One large scarf'],
+          steps: const [
+            'Adult holds the scarf.',
+            'Child touches or watches.',
+            'Say “soft”.',
+            'Fold it away.',
+          ],
+          objectives: const ['Sensory noticing', 'A short shared moment'],
+          tips: const ['Stay beside younger children.', 'Do not cover faces.'],
+        );
+      case 'another':
+        return _plan(
+          title: 'Paper Square Collage',
+          body: 'Tear large paper squares with an adult and stick them on one shared sheet.',
+          materials: const [
+            'Large paper squares',
+            'One glue stick',
+            'One shared sheet',
+          ],
+          steps: const [
+            'Adult tears or offers a torn square.',
+            'Child places it.',
+            'Adult uses the glue stick.',
+            'Look at the page together.',
+          ],
+          objectives: const ['Placing and pressing', 'Color talk'],
+          tips: const [
+            'Adult keeps the glue stick.',
+            'Pieces stay larger than a hand.',
+          ],
+        );
+      default:
+        return _plan(
+          title: 'Large Scarf Color Studio',
+          body: 'Suggest an art time that uses large scarves instead of small pieces. Name colors, wave, and put materials away.',
+          materials: const ['Large colored scarves', 'One wide basket'],
+          steps: const [
+            'Name a color and find that scarf.',
+            'Wave it slowly while seated.',
+            'Trade with a partner or pass.',
+            'Rest every scarf in the basket before moving.',
+          ],
+          objectives: const [
+            'Color names',
+            'Gentle movement',
+            'Packing away together',
+          ],
+          tips: const [
+            'Skip beads, buttons, and small collage pieces.',
+            'An adult stays at the table.',
+            'Offer a watching role.',
+          ],
+        );
+    }
+  }
+
+  _Draft _themePlan(String refinement) {
+    switch (refinement) {
+      case 'simpler':
+        return _plan(
+          title: 'One-Color Week Hello',
+          body: 'A weekly theme can be one color. Greet the week by finding that color in the room.',
+          materials: const ['One colored scarf'],
+          steps: const [
+            'Show the color on Monday.',
+            'Find one match.',
+            'Sing the color.',
+            'Use the same color again midweek.',
+          ],
+          objectives: const ['Repeating a familiar idea', 'Looking closely'],
+          tips: const [
+            'Repeat rather than adding new tasks.',
+            'Keep each day short.',
+          ],
+        );
+      case 'creative':
+        return _plan(
+          title: 'Color Story Week',
+          body: 'Pair a color with a gentle story and a song across the week. Add one new verse only if the group is ready.',
+          materials: const ['Large scarves', 'One picture book'],
+          steps: const [
+            'Day one: name the color.',
+            'Day two: a short story.',
+            'Day three: a song.',
+            'Day four: children choose the game or a rest.',
+          ],
+          objectives: const ['Building on a theme', 'Language and color'],
+          tips: const [
+            'Do not fill every minute.',
+            'Leave room for free play.',
+          ],
+        );
+      case 'fewer':
+        return _plan(
+          title: 'Window-Light Color Week',
+          body: 'Use the room itself. Look for one color near the window. No extra kit.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'Choose one color.',
+            'Point to it in the room.',
+            'Say the name.',
+            'Stop and play.',
+          ],
+          objectives: const ['Noticing', 'Vocabulary'],
+          tips: const [
+            'Stay inside the classroom.',
+            'Avoid a scavenger hunt that spreads out.',
+          ],
+        );
+      case 'younger':
+        return _plan(
+          title: 'Soft Color Week',
+          body: 'For younger children, repeat one soft scarf and one song all week.',
+          materials: const ['One large scarf'],
+          steps: const [
+            'Show the scarf.',
+            'Sing two lines.',
+            'Offer a touch or a watch.',
+            'Put the scarf away.',
+          ],
+          objectives: const ['A familiar hello', 'Sensory comfort'],
+          tips: const ['Same song each day.', 'Stay beside them.'],
+        );
+      case 'another':
+        return _plan(
+          title: 'Kind Hands Week',
+          body: 'A different weekly theme: gentle hands, passing a scarf, and saying hello.',
+          materials: const ['One large scarf'],
+          steps: const [
+            'Practice a wave.',
+            'Pass the scarf.',
+            'Say hello or pass.',
+            'End with hands in laps.',
+          ],
+          objectives: const ['Social greeting', 'Gentle touch'],
+          tips: const [
+            'No child has to pass the scarf.',
+            'Model kind words yourself.',
+          ],
+        );
+      default:
+        return _plan(
+          title: 'Week of Colors and Counting',
+          body: 'Prepare a weekly theme that repeats colors and counting to five in short circle times.',
+          materials: const ['Colorful building blocks', 'Large scarves'],
+          steps: const [
+            'Monday: name two colors.',
+            'Midweek: count blocks to five.',
+            'Later: match a scarf to a block color.',
+            'Friday: children choose the color song or a rest.',
+          ],
+          objectives: const [
+            'Returning to a theme',
+            'Numbers and colors',
+            'Predictable routines',
+          ],
+          tips: const [
+            'Keep each circle short.',
+            'Repeat the same words.',
+            'Adapt for children who need a quieter role.',
+          ],
+        );
+    }
+  }
+
+  _Draft _participationPlan(String refinement) {
+    switch (refinement) {
+      case 'simpler':
+        return _plan(
+          title: 'Wave or Watch',
+          body: 'The only choice is a wave or watching. Both count as joining.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'You wave.',
+            'Offer a turn.',
+            'A wave or a watch is enough.',
+            'Thank the group.',
+          ],
+          objectives: const ['Feeling included', 'A low-pressure turn'],
+          tips: const [
+            'Never require a speaking turn.',
+            'Smile at children who watch.',
+          ],
+        );
+      case 'creative':
+        return _plan(
+          title: 'Scarf Hello Choices',
+          body: 'Offer three hello choices: wave, scarf wiggle, or pass. Celebrate each one.',
+          materials: const ['One large scarf'],
+          steps: const [
+            'Show the choices.',
+            'One child at a time.',
+            'The group copies if they want.',
+            'Fold the scarf to close.',
+          ],
+          objectives: const ['Choosing how to join', 'Waiting for a turn'],
+          tips: const [
+            'Keep the wait short.',
+            'Do not correct a quiet choice.',
+          ],
+        );
+      case 'fewer':
+        return _plan(
+          title: 'Name Clap Pass',
+          body: 'Clap a name rhythm or pass. No materials.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'Clap your own name.',
+            'Offer the next turn.',
+            'A clap or a pass.',
+            'End with one group clap.',
+          ],
+          objectives: const ['Hearing a turn', 'Group rhythm'],
+          tips: const [
+            'Skip a child who passes without comment.',
+            'Use encouragement.',
+          ],
+        );
+      case 'younger':
+        return _plan(
+          title: 'Adult-Led Hello Pat',
+          body: 'Younger children can pat a cushion or watch while you say hello.',
+          materials: const ['One floor cushion'],
+          steps: const [
+            'Pat the cushion.',
+            'Say hello.',
+            'Invite a pat or a watch.',
+            'Big smile and stop.',
+          ],
+          objectives: const ['A shared hello', 'Staying near the group'],
+          tips: const ['Stay beside them.', 'Keep it under a few minutes.'],
+        );
+      case 'another':
+        return _plan(
+          title: 'Job Choice Board',
+          body: 'Another participation idea: two picture jobs, such as scarf helper or song helper.',
+          materials: const ['Two large picture cards'],
+          steps: const [
+            'Show both jobs.',
+            'A child points or you choose for them if they prefer.',
+            'Do the job together.',
+            'Thank both helpers and watchers.',
+          ],
+          objectives: const ['Making a simple choice', 'Helping the group'],
+          tips: const [
+            'Both jobs are real and easy.',
+            'Watching is still welcome.',
+          ],
+        );
+      default:
+        return _plan(
+          title: 'Pass or Play Welcome',
+          body: 'Encourage group participation by offering a real choice to play, point, or pass.',
+          materials: const ['One large picture card'],
+          steps: const [
+            'Show the card.',
+            'Ask who would like a turn.',
+            'Accept a point, a word, or a pass.',
+            'Thank the whole circle, including children who watched.',
+          ],
+          objectives: const [
+            'Inclusive participation',
+            'Turn taking',
+            'Confidence to pass',
+          ],
+          tips: const [
+            'Do not make a child perform.',
+            'Use encouragement.',
+            'Adapt the turn for different abilities.',
+          ],
+        );
+    }
+  }
+
+  _Draft _welcomePlan(String refinement) {
+    switch (refinement) {
+      case 'simpler':
+        return _plan(
+          title: 'Hello and Sit',
+          body: 'A shorter welcome: one song line and then sit.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'Sing one line.',
+            'Wave or pass.',
+            'Sit.',
+            'Start play.',
+          ],
+          objectives: const ['A calm start'],
+          tips: const ['Keep it brief.', 'Stay with the children.'],
+        );
+      case 'creative':
+        return _plan(
+          title: 'Hello Scarf Spark',
+          body: 'Add one scarf sparkle to the welcome song, then put it away.',
+          materials: const ['One large scarf'],
+          steps: const [
+            'Sing.',
+            'Lift the scarf.',
+            'Children say a color or pass.',
+            'Fold it.',
+          ],
+          objectives: const ['Welcome routine', 'Color word'],
+          tips: const ['One prop only.', 'Collect it before choice time.'],
+        );
+      case 'fewer':
+        return _plan(
+          title: 'Song-Only Welcome',
+          body: 'Use the familiar song and nothing else.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'Sing.',
+            'Clap once.',
+            'Offer a pass.',
+            'Move to play.',
+          ],
+          objectives: const ['Predictable start'],
+          tips: const ['Same song each time.', 'No new materials.'],
+        );
+      case 'younger':
+        return _plan(
+          title: 'Lap-Side Hello',
+          body: 'Younger children can hear the hello from beside an adult.',
+          materials: const ['No extra materials'],
+          steps: const [
+            'Sit nearby.',
+            'Sing softly.',
+            'Offer a wave.',
+            'Cuddle or a smile to close.',
+          ],
+          objectives: const ['Feeling welcome', 'Hearing their group'],
+          tips: const [
+            'Stay beside them.',
+            'Do not pass them around the circle.',
+          ],
+        );
+      case 'another':
+        return _plan(
+          title: 'Choice of Two Games',
+          body: 'After hello, offer exactly two large-motor choices.',
+          materials: const ['Large scarves', 'Colorful building blocks'],
+          steps: const [
+            'Hello song.',
+            'Show the two choices.',
+            'Children point.',
+            'Play briefly and pack away.',
+          ],
+          objectives: const ['Choosing', 'A clear ending'],
+          tips: const [
+            'Two choices only.',
+            'An adult at each choice if the group splits.',
+          ],
+        );
+      default:
+        return _plan(
+          title: 'Welcome Song and Choice',
+          body: 'Start with a hello song, a wave or a pass, then two clear play choices.',
+          materials: const ['Large scarves', 'Colorful building blocks'],
+          steps: const [
+            'Sing the hello song.',
+            'Offer a wave or a pass.',
+            'Show scarf waving and block stacking.',
+            'Tell the group when choice time will end.',
+          ],
+          objectives: const [
+            'Settling into the group',
+            'Making a choice',
+            'Hearing a routine',
+          ],
+          tips: const [
+            'Use encouragement.',
+            'Stay with the children.',
+            'Review this idea before you teach it.',
+          ],
+        );
+    }
+  }
+
+  _Draft _plan({
+    required String title,
+    required String body,
+    required List<String> materials,
+    required List<String> steps,
+    required List<String> objectives,
+    required List<String> tips,
+  }) {
+    return _Draft(
+      title: title,
+      body: body,
+      sections: [
+        AIResultSection(heading: 'Materials', bullets: materials),
+        AIResultSection(heading: 'Steps', bullets: steps),
+        AIResultSection(heading: 'Learning objectives', bullets: objectives),
+        AIResultSection(heading: 'Teacher tips', bullets: tips),
       ],
     );
   }
