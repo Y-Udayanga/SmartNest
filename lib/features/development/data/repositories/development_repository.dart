@@ -78,7 +78,7 @@ class DevelopmentRepository extends ChangeNotifier {
         studentId: 'child_1',
         studentName: 'Amaya Perera',
         studentAvatar: '👧',
-        date: now.subtract(const Duration(hours: 4)),
+        date: DateTime(now.year, now.month, now.day, 10, 30),
         domain: 'Creativity & Imagination',
         title: 'Spontaneous Finger Painting & Color Blending',
         description: 'Experimented with yellow and blue tempera paints to create vibrant greens, explaining her "forest trees" scene.',
@@ -968,7 +968,7 @@ class DevelopmentRepository extends ChangeNotifier {
         teacherAvatar: '👩‍🏫',
         parentVisibleSummary: 'Amaya brings vibrant imagination to our art studio! She loves blending paint colors, sculpting with clay, and narrating stories behind every creation.',
         educatorReflection: 'Aesthetic Engagement: Outstanding color mixing intuition and narrative integration into 2D art projects. Excellent open-ended exploration.',
-        date: now.subtract(const Duration(hours: 4)),
+        date: DateTime(now.year, now.month, now.day, 10, 30),
       ),
       DevelopmentCategoryType.independence: CategoryTeacherFeedback(
         teacherName: 'Ms. Elena Rostova',
