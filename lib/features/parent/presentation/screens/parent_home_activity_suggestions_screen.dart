@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
@@ -13,9 +14,15 @@ import '../widgets/child_switcher_sheet.dart';
 class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
 
+  /// Optional demo title from the activity generator.
+  ///
+  /// Showing it does not add, complete, or assign an activity.
+  final String? demoIdeaTitle;
+
   const ParentHomeActivitySuggestionsScreen({
     super.key,
     this.showAppBarBackButton = true,
+    this.demoIdeaTitle,
   });
 
   @override
@@ -27,7 +34,9 @@ class _ParentHomeActivitySuggestionsScreenState
     extends State<ParentHomeActivitySuggestionsScreen>
     with SingleTickerProviderStateMixin {
   String _selectedCategory = 'All';
-  final Set<String> _completedIds = {'ha_1'}; // Default 1 completed for immediate visual progress
+  final Set<String> _completedIds = {
+    'ha_1',
+  }; // Default 1 completed for immediate visual progress
   final Set<String> _favoriteIds = {'ha_1', 'ha_5'};
 
   late AnimationController _animController;
@@ -87,7 +96,9 @@ class _ParentHomeActivitySuggestionsScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isDone ? const Color(0xFF2E7D32) : AppColors.primaryText,
+        backgroundColor: isDone
+            ? const Color(0xFF2E7D32)
+            : AppColors.primaryText,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Row(
           children: [
@@ -102,9 +113,8 @@ class _ParentHomeActivitySuggestionsScreenState
                 isDone
                     ? 'Great job! "$title" logged as completed 🎉'
                     : 'Marked "$title" as uncompleted',
-                style: AppTextStyles.caption(color: Colors.white).copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTextStyles.caption(color: Colors.white)
+                    .copyWith(fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -136,7 +146,10 @@ class _ParentHomeActivitySuggestionsScreenState
     );
   }
 
-  void _openActivityDetailsModal(BuildContext context, HomeActivitySuggestion activity) {
+  void _openActivityDetailsModal(
+    BuildContext context,
+    HomeActivitySuggestion activity,
+  ) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -170,7 +183,10 @@ class _ParentHomeActivitySuggestionsScreenState
                   // Modal content scrollable
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 12,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -199,7 +215,9 @@ class _ParentHomeActivitySuggestionsScreenState
                                   children: [
                                     Text(
                                       activity.title,
-                                      style: AppTextStyles.cardTitle(fontSize: 18),
+                                      style: AppTextStyles.cardTitle(
+                                        fontSize: 18,
+                                      ),
                                     ),
                                     const SizedBox(height: 4),
                                     Row(
@@ -221,8 +239,12 @@ class _ParentHomeActivitySuggestionsScreenState
                               ),
                               IconButton(
                                 icon: Icon(
-                                  modalIsFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                  color: modalIsFav ? const Color(0xFFE55353) : AppColors.textMuted,
+                                  modalIsFav
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                  color: modalIsFav
+                                      ? const Color(0xFFE55353)
+                                      : AppColors.textMuted,
                                   size: 24,
                                 ),
                                 onPressed: () {
@@ -234,14 +256,22 @@ class _ParentHomeActivitySuggestionsScreenState
                           ),
 
                           const SizedBox(height: 16),
-                          Text(activity.description, style: AppTextStyles.body(color: AppColors.primaryText)),
+                          Text(
+                            activity.description,
+                            style: AppTextStyles.body(
+                              color: AppColors.primaryText,
+                            ),
+                          ),
 
                           const SizedBox(height: 16),
                           const Divider(height: 1, color: AppColors.cardBorder),
                           const SizedBox(height: 16),
 
                           // Learning Objectives
-                          Text('Learning Outcomes', style: AppTextStyles.cardTitle(fontSize: 15)),
+                          Text(
+                            'Learning Outcomes',
+                            style: AppTextStyles.cardTitle(fontSize: 15),
+                          ),
                           const SizedBox(height: 8),
                           ...activity.learningObjectives.map((obj) {
                             return Padding(
@@ -249,11 +279,19 @@ class _ParentHomeActivitySuggestionsScreenState
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(Icons.check_circle_outline_rounded,
-                                      size: 16, color: AppColors.mintGreenDark),
+                                  const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: 16,
+                                    color: AppColors.mintGreenDark,
+                                  ),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: Text(obj, style: AppTextStyles.caption(color: AppColors.primaryText)),
+                                    child: Text(
+                                      obj,
+                                      style: AppTextStyles.caption(
+                                        color: AppColors.primaryText,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -263,23 +301,36 @@ class _ParentHomeActivitySuggestionsScreenState
                           const SizedBox(height: 16),
 
                           // Required Materials
-                          Text('Materials Needed', style: AppTextStyles.cardTitle(fontSize: 15)),
+                          Text(
+                            'Materials Needed',
+                            style: AppTextStyles.cardTitle(fontSize: 15),
+                          ),
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             children: activity.materials.map((mat) {
                               return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.yellowLight,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppColors.softYellow),
+                                  border: Border.all(
+                                    color: AppColors.softYellow,
+                                  ),
                                 ),
                                 child: Text(
                                   '📦 $mat',
-                                  style: AppTextStyles.caption(color: AppColors.yellowDark)
-                                      .copyWith(fontWeight: FontWeight.w700, fontSize: 11.5),
+                                  style:
+                                      AppTextStyles.caption(
+                                        color: AppColors.yellowDark,
+                                      ).copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                      ),
                                 ),
                               );
                             }).toList(),
@@ -288,7 +339,10 @@ class _ParentHomeActivitySuggestionsScreenState
                           const SizedBox(height: 18),
 
                           // Step-by-Step Instructions
-                          Text('Step-by-Step Instructions', style: AppTextStyles.cardTitle(fontSize: 15)),
+                          Text(
+                            'Step-by-Step Instructions',
+                            style: AppTextStyles.cardTitle(fontSize: 15),
+                          ),
                           const SizedBox(height: 10),
                           ...List.generate(activity.instructions.length, (idx) {
                             final step = activity.instructions[idx];
@@ -313,7 +367,9 @@ class _ParentHomeActivitySuggestionsScreenState
                                     child: Center(
                                       child: Text(
                                         '${idx + 1}',
-                                        style: AppTextStyles.badge(color: AppColors.skyBlueDark),
+                                        style: AppTextStyles.badge(
+                                          color: AppColors.skyBlueDark,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -321,10 +377,9 @@ class _ParentHomeActivitySuggestionsScreenState
                                   Expanded(
                                     child: Text(
                                       step,
-                                      style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-                                        fontSize: 12.5,
-                                        height: 1.35,
-                                      ),
+                                      style: AppTextStyles.caption(
+                                        color: AppColors.primaryText,
+                                      ).copyWith(fontSize: 12.5, height: 1.35),
                                     ),
                                   ),
                                 ],
@@ -340,15 +395,20 @@ class _ParentHomeActivitySuggestionsScreenState
                             decoration: BoxDecoration(
                               color: AppColors.mintGreenLight,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.secondaryMintGreen),
+                              border: Border.all(
+                                color: AppColors.secondaryMintGreen,
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(Icons.tips_and_updates_rounded,
-                                        size: 16, color: AppColors.mintGreenDark),
+                                    const Icon(
+                                      Icons.tips_and_updates_rounded,
+                                      size: 16,
+                                      color: AppColors.mintGreenDark,
+                                    ),
                                     const SizedBox(width: 6),
                                     Text(
                                       'Parent Guidance',
@@ -362,18 +422,20 @@ class _ParentHomeActivitySuggestionsScreenState
                                 const SizedBox(height: 4),
                                 Text(
                                   activity.parentGuidance,
-                                  style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-                                    fontSize: 11.5,
-                                    height: 1.3,
-                                  ),
+                                  style: AppTextStyles.caption(
+                                    color: AppColors.primaryText,
+                                  ).copyWith(fontSize: 11.5, height: 1.3),
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
                                   '🛡️ Safety Precaution: ${activity.safetyNotes}',
-                                  style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(
-                                    fontSize: 11,
-                                    fontStyle: FontStyle.italic,
-                                  ),
+                                  style:
+                                      AppTextStyles.caption(
+                                        color: AppColors.textSecondary,
+                                      ).copyWith(
+                                        fontSize: 11,
+                                        fontStyle: FontStyle.italic,
+                                      ),
                                 ),
                               ],
                             ),
@@ -387,10 +449,15 @@ class _ParentHomeActivitySuggestionsScreenState
 
                   // Bottom Action Bar
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 14,
+                    ),
                     decoration: const BoxDecoration(
                       color: Colors.white,
-                      border: Border(top: BorderSide(color: AppColors.cardBorder)),
+                      border: Border(
+                        top: BorderSide(color: AppColors.cardBorder),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -401,12 +468,16 @@ class _ParentHomeActivitySuggestionsScreenState
                               setModalState(() {});
                             },
                             icon: Icon(
-                              modalIsDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                              modalIsDone
+                                  ? Icons.check_circle_rounded
+                                  : Icons.radio_button_unchecked_rounded,
                               size: 18,
                               color: Colors.white,
                             ),
                             label: Text(
-                              modalIsDone ? 'Completed (Tap to undo)' : 'Mark as Completed',
+                              modalIsDone
+                                  ? 'Completed (Tap to undo)'
+                                  : 'Mark as Completed',
                               style: const TextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 13,
@@ -415,15 +486,22 @@ class _ParentHomeActivitySuggestionsScreenState
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: modalIsDone ? const Color(0xFF2E7D32) : AppColors.skyBlueDark,
+                              backgroundColor: modalIsDone
+                                  ? const Color(0xFF2E7D32)
+                                  : AppColors.skyBlueDark,
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 10),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.textSecondary,
+                          ),
                           onPressed: () => Navigator.pop(modalCtx),
                         ),
                       ],
@@ -450,7 +528,9 @@ class _ParentHomeActivitySuggestionsScreenState
         ? allActivities
         : allActivities.where((a) => a.category == _selectedCategory).toList();
 
-    final completedCount = allActivities.where((a) => _completedIds.contains(a.id)).length;
+    final completedCount = allActivities
+        .where((a) => _completedIds.contains(a.id))
+        .length;
     final totalCount = allActivities.length;
     final progressFraction = totalCount > 0 ? completedCount / totalCount : 0.0;
 
@@ -466,15 +546,40 @@ class _ParentHomeActivitySuggestionsScreenState
               // 1. Illustrated Header
               _buildIllustratedHeader(context, child),
 
+              if (widget.demoIdeaTitle != null) ...[
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3E6),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.accentPeach),
+                  ),
+                  child: Text(
+                    'Demo idea to try: ${widget.demoIdeaTitle}. Nothing is added to this list until you choose an activity yourself.',
+                    style: AppTextStyles.body(fontSize: 14),
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 18),
 
               // 2. Personalized AI Recommendations Section ("Recommended for Amaya")
-              _buildPersonalizedRecommendationCard(context, child, featuredActivity),
+              _buildPersonalizedRecommendationCard(
+                context,
+                child,
+                featuredActivity,
+              ),
 
               const SizedBox(height: 18),
 
               // 6. Activity Progress & Stats Banner
-              _buildActivityProgressBanner(completedCount, totalCount, progressFraction),
+              _buildActivityProgressBanner(
+                completedCount,
+                totalCount,
+                progressFraction,
+              ),
 
               const SizedBox(height: 18),
 
@@ -487,10 +592,15 @@ class _ParentHomeActivitySuggestionsScreenState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Activity Suggestions', style: AppTextStyles.sectionHeading()),
+                  Text(
+                    'Activity Suggestions',
+                    style: AppTextStyles.sectionHeading(),
+                  ),
                   Text(
                     '${filteredActivities.length} available',
-                    style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+                    style: AppTextStyles.caption().copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -554,9 +664,7 @@ class _ParentHomeActivitySuggestionsScreenState
           children: [
             // Playful learning doodles CustomPainter (books, toys, stars, puzzles)
             Positioned.fill(
-              child: CustomPaint(
-                painter: _LearningPlayHeaderDoodlePainter(),
-              ),
+              child: CustomPaint(painter: _LearningPlayHeaderDoodlePainter()),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -565,7 +673,8 @@ class _ParentHomeActivitySuggestionsScreenState
                 children: [
                   Row(
                     children: [
-                      if (widget.showAppBarBackButton || Navigator.canPop(context)) ...[
+                      if (widget.showAppBarBackButton ||
+                          Navigator.canPop(context)) ...[
                         InkWell(
                           onTap: () => Navigator.pop(context),
                           borderRadius: BorderRadius.circular(12),
@@ -634,7 +743,10 @@ class _ParentHomeActivitySuggestionsScreenState
                     onTap: () => _openChildSwitcher(context),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(14),
@@ -717,7 +829,8 @@ class _ParentHomeActivitySuggestionsScreenState
                 ),
                 child: Text(
                   'Preschool Aligned',
-                  style: AppTextStyles.badge(color: AppColors.peachDark).copyWith(fontSize: 10),
+                  style: AppTextStyles.badge(color: AppColors.peachDark)
+                      .copyWith(fontSize: 10),
                 ),
               ),
             ],
@@ -730,10 +843,8 @@ class _ParentHomeActivitySuggestionsScreenState
           const SizedBox(height: 4),
           Text(
             featured.recommendationReason,
-            style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-              height: 1.35,
-              fontSize: 12.5,
-            ),
+            style: AppTextStyles.caption(color: AppColors.primaryText)
+                .copyWith(height: 1.35, fontSize: 12.5),
           ),
           const SizedBox(height: 12),
           // Featured activity mini card
@@ -782,7 +893,9 @@ class _ParentHomeActivitySuggestionsScreenState
                         const SizedBox(height: 2),
                         Text(
                           '${featured.duration} • ${featured.category}',
-                          style: AppTextStyles.caption(color: AppColors.textSecondary),
+                          style: AppTextStyles.caption(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -824,7 +937,11 @@ class _ParentHomeActivitySuggestionsScreenState
             children: [
               Row(
                 children: [
-                  const Icon(Icons.track_changes_rounded, size: 16, color: AppColors.mintGreenDark),
+                  const Icon(
+                    Icons.track_changes_rounded,
+                    size: 16,
+                    color: AppColors.mintGreenDark,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Home Play Progress',
@@ -853,7 +970,9 @@ class _ParentHomeActivitySuggestionsScreenState
                   value: val,
                   minHeight: 8,
                   backgroundColor: const Color(0xFFF0F0F0),
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.mintGreenDark),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.mintGreenDark,
+                  ),
                 );
               },
             ),
@@ -868,7 +987,8 @@ class _ParentHomeActivitySuggestionsScreenState
               ),
               Text(
                 'Sessions tracked locally',
-                style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 10.5),
+                style: AppTextStyles.caption(color: AppColors.textMuted)
+                    .copyWith(fontSize: 10.5),
               ),
             ],
           ),
@@ -894,17 +1014,24 @@ class _ParentHomeActivitySuggestionsScreenState
               borderRadius: BorderRadius.circular(16),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected ? AppColors.lavenderDark : Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isSelected ? AppColors.lavenderDark : AppColors.cardBorder,
+                    color: isSelected
+                        ? AppColors.lavenderDark
+                        : AppColors.cardBorder,
                   ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: AppColors.lavenderDark.withValues(alpha: 0.25),
+                            color: AppColors.lavenderDark.withValues(
+                              alpha: 0.25,
+                            ),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
@@ -931,7 +1058,10 @@ class _ParentHomeActivitySuggestionsScreenState
   // ===========================================================================
   // 4. ACTIVITY RECOMMENDATION CARDS
   // ===========================================================================
-  Widget _buildActivityCard(BuildContext context, HomeActivitySuggestion activity) {
+  Widget _buildActivityCard(
+    BuildContext context,
+    HomeActivitySuggestion activity,
+  ) {
     final isDone = _completedIds.contains(activity.id);
     final isFav = _favoriteIds.contains(activity.id);
 
@@ -953,7 +1083,9 @@ class _ParentHomeActivitySuggestionsScreenState
                   decoration: BoxDecoration(
                     color: AppColors.lavenderLight,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.lavender.withValues(alpha: 0.6)),
+                    border: Border.all(
+                      color: AppColors.lavender.withValues(alpha: 0.6),
+                    ),
                   ),
                   child: Center(
                     child: Text(
@@ -984,8 +1116,12 @@ class _ParentHomeActivitySuggestionsScreenState
                             child: Padding(
                               padding: const EdgeInsets.all(4),
                               child: Icon(
-                                isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                color: isFav ? const Color(0xFFE55353) : AppColors.textMuted,
+                                isFav
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                color: isFav
+                                    ? const Color(0xFFE55353)
+                                    : AppColors.textMuted,
                                 size: 20,
                               ),
                             ),
@@ -1024,10 +1160,8 @@ class _ParentHomeActivitySuggestionsScreenState
             const SizedBox(height: 10),
             Text(
               activity.description,
-              style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-                height: 1.35,
-                fontSize: 12,
-              ),
+              style: AppTextStyles.caption(color: AppColors.primaryText)
+                  .copyWith(height: 1.35, fontSize: 12),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1037,12 +1171,17 @@ class _ParentHomeActivitySuggestionsScreenState
             // Materials snippet
             Row(
               children: [
-                const Icon(Icons.inventory_2_outlined, size: 13, color: AppColors.textMuted),
+                const Icon(
+                  Icons.inventory_2_outlined,
+                  size: 13,
+                  color: AppColors.textMuted,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Materials: ${activity.materials.take(2).join(', ')}...',
-                    style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(fontSize: 11),
+                    style: AppTextStyles.caption(color: AppColors.textSecondary)
+                        .copyWith(fontSize: 11),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1062,20 +1201,31 @@ class _ParentHomeActivitySuggestionsScreenState
                   onTap: () => _toggleCompleted(activity.id, activity.title),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                      color: isDone ? const Color(0xFFE8F5E9) : const Color(0xFFF5F5F5),
+                      color: isDone
+                          ? const Color(0xFFE8F5E9)
+                          : const Color(0xFFF5F5F5),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isDone ? const Color(0xFFA5D6A7) : AppColors.cardBorder,
+                        color: isDone
+                            ? const Color(0xFFA5D6A7)
+                            : AppColors.cardBorder,
                       ),
                     ),
                     child: Row(
                       children: [
                         Icon(
-                          isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                          isDone
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
                           size: 15,
-                          color: isDone ? const Color(0xFF2E7D32) : AppColors.textSecondary,
+                          color: isDone
+                              ? const Color(0xFF2E7D32)
+                              : AppColors.textSecondary,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -1084,7 +1234,9 @@ class _ParentHomeActivitySuggestionsScreenState
                             fontFamily: 'Poppins',
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: isDone ? const Color(0xFF2E7D32) : AppColors.primaryText,
+                            color: isDone
+                                ? const Color(0xFF2E7D32)
+                                : AppColors.primaryText,
                           ),
                         ),
                       ],
@@ -1093,7 +1245,11 @@ class _ParentHomeActivitySuggestionsScreenState
                 ),
                 TextButton.icon(
                   onPressed: () => _openActivityDetailsModal(context, activity),
-                  icon: const Icon(Icons.menu_book_rounded, size: 14, color: AppColors.skyBlueDark),
+                  icon: const Icon(
+                    Icons.menu_book_rounded,
+                    size: 14,
+                    color: AppColors.skyBlueDark,
+                  ),
                   label: Text(
                     'View Steps',
                     style: AppTextStyles.badge(color: AppColors.skyBlueDark),
@@ -1153,10 +1309,7 @@ class _ParentHomeActivitySuggestionsScreenState
     return CustomCard(
       padding: const EdgeInsets.all(18),
       gradient: const LinearGradient(
-        colors: [
-          Color(0xFFEDE7F6),
-          Color(0xFFE8F4FD),
-        ],
+        colors: [Color(0xFFEDE7F6), Color(0xFFE8F4FD)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -1182,7 +1335,10 @@ class _ParentHomeActivitySuggestionsScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('How Recommendations Work', style: AppTextStyles.cardTitle(fontSize: 15)),
+                    Text(
+                      'How Recommendations Work',
+                      style: AppTextStyles.cardTitle(fontSize: 15),
+                    ),
                     Text(
                       'AI-inspired classroom skill continuity',
                       style: AppTextStyles.caption().copyWith(fontSize: 11),
@@ -1195,10 +1351,8 @@ class _ParentHomeActivitySuggestionsScreenState
           const SizedBox(height: 12),
           Text(
             'Activities adapt to ${child.name}’s age (${child.age} yrs) and mirror daily nursery themes—such as story predicting, color discovery, and nature walks. Suggestions are designed for easy household setups without specialized kits.',
-            style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-              height: 1.4,
-              fontSize: 12,
-            ),
+            style: AppTextStyles.caption(color: AppColors.primaryText)
+                .copyWith(height: 1.4, fontSize: 12),
           ),
           const SizedBox(height: 10),
           Container(
@@ -1209,14 +1363,17 @@ class _ParentHomeActivitySuggestionsScreenState
             ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline_rounded, size: 14, color: AppColors.textSecondary),
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 14,
+                  color: AppColors.textSecondary,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Demonstration simulated suggestions based on curriculum mock records.',
-                    style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(
-                      fontSize: 10.5,
-                    ),
+                    style: AppTextStyles.caption(color: AppColors.textSecondary)
+                        .copyWith(fontSize: 10.5),
                   ),
                 ),
               ],

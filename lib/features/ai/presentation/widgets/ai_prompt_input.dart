@@ -6,6 +6,7 @@ class AIPromptInput extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode? focusNode;
   final String hint;
+  final String label;
   final ValueChanged<String>? onChanged;
   final String? errorText;
 
@@ -14,6 +15,7 @@ class AIPromptInput extends StatelessWidget {
     required this.controller,
     this.focusNode,
     this.hint = 'Describe an idea for little learners',
+    this.label = 'Your idea',
     this.onChanged,
     this.errorText,
   });
@@ -31,7 +33,7 @@ class AIPromptInput extends StatelessWidget {
       onChanged: onChanged,
       style: AppTextStyles.body(),
       decoration: InputDecoration(
-        labelText: 'Your idea',
+        labelText: label,
         hintText: hint,
         alignLabelWithHint: true,
         errorText: errorText,

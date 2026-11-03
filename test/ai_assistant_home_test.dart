@@ -4,6 +4,7 @@ import 'package:smartnest/features/ai/data/models/ai_feature_type.dart';
 import 'package:smartnest/features/ai/data/repositories/ai_result_repository.dart';
 import 'package:smartnest/features/ai/data/services/mock_ai_service.dart';
 import 'package:smartnest/features/ai/presentation/controllers/ai_controller.dart';
+import 'package:smartnest/features/ai/presentation/session/ai_activity_session.dart';
 import 'package:smartnest/features/ai/presentation/session/ai_copilot_session.dart';
 import 'package:smartnest/features/ai/presentation/screens/ai_assistant_home_screen.dart';
 import 'package:smartnest/features/ai/presentation/screens/ai_story_generator_screen.dart';
@@ -15,6 +16,7 @@ void main() {
   setUp(() async {
     AIResultRepository.instance.resetSession();
     AICopilotSession.instance.reset();
+    AIActivitySession.instance.reset();
     AIController.instance.reset();
     MockAIService.instance.delay = Duration.zero;
     await MockAuthRepository.instance.logout();
@@ -165,14 +167,18 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('ai-generate-button')));
     await tester.tap(find.byKey(const Key('ai-generate-button')));
     await tester.pump();
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Color Basket Sort'), findsWidgets);
+    expect(find.text('AI Results'), findsWidgets);
     expect(
       AIResultRepository.instance.resultsFor('user_parent_01'),
       hasLength(1),
     );
 
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pageBack();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

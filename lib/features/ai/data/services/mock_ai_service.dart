@@ -78,9 +78,12 @@ class MockAIService implements AIService {
   _Draft _activity(AIRequest request) {
     final prompt = request.prompt;
     final outdoor =
-        request.parameters['setting'] == 'Outdoor' &&
+        _activityLocation(request) == 'Outdoors' &&
         !_has(prompt, ['rain', 'rainy']);
-    if (_has(prompt, ['color', 'colour', 'colors', 'colours'])) {
+    final refinement = request.parameters['refinement'] ?? '';
+    final category = request.parameters['category'] ?? '';
+    if (refinement.isEmpty &&
+        _has(prompt, ['color', 'colour', 'colors', 'colours'])) {
       if (outdoor) {
         return _Draft(
           title: 'Garden Color Hunt',
@@ -136,7 +139,7 @@ class MockAIService implements AIService {
         ],
       );
     }
-    if (_has(prompt, ['rain', 'rainy'])) {
+    if (refinement.isEmpty && _has(prompt, ['rain', 'rainy'])) {
       return _Draft(
         title: 'Window-Drum Rain Band',
         body: 'Stay indoors. Give each child a plastic bowl and a wooden spoon to tap a slow rain rhythm. Look at the window, name what you see, then march in place on a dry rug.',
@@ -164,7 +167,8 @@ class MockAIService implements AIService {
         ],
       );
     }
-    if (_has(prompt, ['count', 'counting', 'number', 'numbers'])) {
+    if (refinement.isEmpty &&
+        _has(prompt, ['count', 'counting', 'number', 'numbers'])) {
       return _Draft(
         title: 'Five Friendly Frogs',
         body: 'Count to five with large frog pictures or big soft toys. Lift one at a time, clap the number, and hop that many gentle hops. Stop at five.',
@@ -190,6 +194,9 @@ class MockAIService implements AIService {
           ),
         ],
       );
+    }
+    if (category.isNotEmpty || refinement.isNotEmpty) {
+      return _plannedActivity(request);
     }
     if (outdoor) {
       return _Draft(
@@ -238,6 +245,229 @@ class MockAIService implements AIService {
         ),
       ],
     );
+  }
+
+  String _activityLocation(AIRequest request) {
+    final location = request.parameters['location'];
+    if (location == 'Home' ||
+        location == 'Classroom' ||
+        location == 'Outdoors') {
+      return location!;
+    }
+    if (request.parameters['setting'] == 'Outdoor') return 'Outdoors';
+    return 'Home';
+  }
+
+  _Draft _plannedActivity(AIRequest request) {
+    final age = _activityValue(request, 'ageBand', '3–4 years');
+    final duration = _activityValue(request, 'duration', '10–15 minutes');
+    final category = _activityValue(request, 'category', 'Creativity');
+    final location = _activityLocation(request);
+    final children = _activityValue(request, 'children', '1');
+    final audience = _activityValue(request, 'audience', 'parent');
+    final refinement = request.parameters['refinement'] ?? '';
+    final young = age.startsWith('2');
+    final title = _activityTitle(category, location, age, refinement);
+    final materials = _activityMaterials(
+      request.parameters['materials'] ?? '',
+      young,
+      refinement,
+    );
+    final steps = _activitySteps(location, young);
+    final objective = _activityObjective(category);
+    final homeIdea = young
+        ? 'At home, repeat one step on the floor for a few minutes. Stay beside your child and use only large pieces.'
+        : 'At home, repeat one step with materials you already have. Keep the same color or count and stop while it is still fun.';
+    final sections = <AIResultSection>[
+      AIResultSection(heading: 'Age group', body: age),
+      AIResultSection(heading: 'Duration', body: duration),
+      AIResultSection(heading: 'Category', body: category),
+      AIResultSection(heading: 'Location', body: location),
+      AIResultSection(heading: 'Materials', bullets: materials),
+      AIResultSection(heading: 'Learning objective', body: objective),
+      AIResultSection(heading: 'Steps', bullets: steps),
+      const AIResultSection(
+        heading: 'Safety guidance',
+        body: 'An adult supervises the whole activity. Use large pieces only. Do not use bleach, slime, candles, or anything a child could swallow.',
+      ),
+      AIResultSection(
+        heading: 'Adaptation suggestions',
+        body: young
+            ? 'Invite a point or a clap instead of walking. Watching counts as joining in. Stop after one or two turns.'
+            : 'Offer a seated job. Accept a pass. Repeat a step for a child who wants another turn.',
+      ),
+      AIResultSection(heading: 'Related home-learning idea', body: homeIdea),
+      if (audience == 'teacher')
+        AIResultSection(
+          heading: 'Classroom preparation',
+          body:
+              'Lay the materials out before children arrive and plan turns for $children. Pack everything away before the next routine. This draft is not a published lesson.',
+        ),
+      if (audience != 'teacher')
+        const AIResultSection(
+          heading: 'Parent participation',
+          body: 'Sit with your child and name what you see. Use paper, books, or toys you already have. Praise the try, not a perfect result.',
+        ),
+    ];
+    return _Draft(
+      title: title,
+      body:
+          '$title is a demo $category idea for $location. Set aside $duration for $children. Review it before you use it. It is a sample activity, not a check on any child.',
+      sections: sections,
+    );
+  }
+
+  String _activityValue(AIRequest request, String key, String fallback) {
+    final value = request.parameters[key]?.trim() ?? '';
+    if (value.isEmpty) return fallback;
+    return value;
+  }
+
+  String _activityTitle(
+    String category,
+    String location,
+    String age,
+    String refinement,
+  ) {
+    if (refinement == 'simpler') return 'Simpler $category Play';
+    if (refinement == 'creative') return 'Creative $category Adventure';
+    if (refinement == 'fewer') return 'Fewer-Materials $category Play';
+    if (refinement == 'younger') return 'Younger $category Play';
+    if (refinement == 'another') return 'Another $category Idea';
+    if (category == 'Creativity' && location == 'Home') {
+      if (age.startsWith('2')) return 'Two-Color Scarf Hunt';
+      return 'Rainbow Treasure Hunt';
+    }
+    return switch (category) {
+      'Language' =>
+        location == 'Outdoors' ? 'Path Word Walk' : 'Picture Book Echo',
+      'Early Mathematics' =>
+        location == 'Outdoors' ? 'Nature Number Hunt' : 'Basket Counting',
+      'Motor Skills' =>
+        location == 'Outdoors' ? 'Outdoor Balance Walk' : 'Slow Movement Path',
+      'Nature' =>
+        location == 'Outdoors'
+            ? 'Garden Look and Listen'
+            : 'Windowsill Nature Look',
+      'Music' =>
+        location == 'Classroom' ? 'Circle Spoon Band' : 'Gentle Spoon Band',
+      'Social Skills' =>
+        location == 'Outdoors' ? 'Partner Garden Walk' : 'Pass the Basket',
+      'Sensory Exploration' =>
+        location == 'Outdoors'
+            ? 'Outdoor Texture Walk'
+            : 'Scarf Texture Baskets',
+      _ =>
+        location == 'Outdoors'
+            ? 'Outdoor Color Walk'
+            : location == 'Classroom'
+            ? 'Classroom Rainbow Studio'
+            : 'Rainbow Treasure Hunt',
+    };
+  }
+
+  List<String> _activityMaterials(String raw, bool young, String refinement) {
+    if (refinement == 'fewer' ||
+        raw.trim().isEmpty ||
+        raw.contains('No Special Materials')) {
+      return const [
+        'No extra materials',
+        'A clear floor',
+        'An adult to lead the play',
+      ];
+    }
+    final names = raw
+        .split(',')
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty);
+    final safe = <String>[];
+    for (final name in names) {
+      switch (name) {
+        case 'Paper':
+          safe.add('Large sheets of colored paper');
+        case 'Crayons':
+          safe.add(
+            young ? 'One chunky crayon held by an adult' : 'Chunky crayons',
+          );
+        case 'Blocks':
+          safe.add('Large building blocks');
+        case 'Books':
+          safe.add('Picture books with thick pages');
+        case 'Balls':
+          safe.add('Soft balls');
+        case 'Recycled Materials':
+          safe.add(young ? 'One large cardboard box' : 'Large cardboard boxes');
+        case 'Natural Objects':
+          safe.add('Large leaves or pinecones an adult has checked');
+        default:
+          safe.add(name);
+      }
+    }
+    if (safe.isEmpty) {
+      return const [
+        'Large sheets of colored paper',
+        'Large soft toys',
+        'A basket',
+      ];
+    }
+    if (!young &&
+        safe.every(
+          (item) => item.contains('paper') || item.contains('Paper'),
+        )) {
+      safe.add('A basket');
+    }
+    return safe;
+  }
+
+  List<String> _activitySteps(String location, bool young) {
+    if (young) {
+      return const [
+        'Sit together and show one large colorful piece.',
+        'Ask the child to point to one matching color.',
+        'Place two pieces in a basket together.',
+        'Celebrate the try and put the pieces away.',
+      ];
+    }
+    if (location == 'Outdoors') {
+      return const [
+        'Choose one color before you leave the path.',
+        'Point to that color on flowers, clothing, or a scarf.',
+        'Sort the finds into a basket together.',
+        'Celebrate looking, then bring the basket back inside.',
+      ];
+    }
+    if (location == 'Classroom') {
+      return const [
+        'Place colorful objects where the group can reach them.',
+        'Ask the children to find one color at a time.',
+        'Sort objects into matching groups.',
+        'Celebrate effort and participation, and accept a pass.',
+      ];
+    }
+    return const [
+      'Place colorful objects around the room.',
+      'Ask the child to find one color at a time.',
+      'Sort objects into matching groups.',
+      'Celebrate effort and participation.',
+    ];
+  }
+
+  String _activityObjective(String category) {
+    return switch (category) {
+      'Language' =>
+        'New words, listening, and sharing a book or a short phrase.',
+      'Early Mathematics' =>
+        'Early number recognition, counting practice, and sorting.',
+      'Motor Skills' =>
+        'Balance, large-body movement, and stopping when asked.',
+      'Nature' =>
+        'Noticing outdoor or natural details and caring for living things.',
+      'Music' => 'Steady beat, listening, and starting and stopping together.',
+      'Social Skills' =>
+        'Turn taking, inviting a friend, and accepting a pass.',
+      'Sensory Exploration' => 'Naming textures and choosing how to join in.',
+      _ => 'Color noticing, sorting, and joyful participation.',
+    };
   }
 
   _Draft _story(AIRequest request) {
@@ -1439,6 +1669,16 @@ _Guard _guard(String prompt) {
     'popcorn',
   ])) {
     return _Guard.smallParts;
+  }
+  if (_has(prompt, [
+    'bleach',
+    'chemical',
+    'chemicals',
+    'slime',
+    'candle',
+    'candles',
+  ])) {
+    return _Guard.unsafeTheme;
   }
   return _Guard.ok;
 }

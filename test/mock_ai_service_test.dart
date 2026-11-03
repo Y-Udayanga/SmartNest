@@ -70,6 +70,62 @@ void main() {
     expect(outdoor.content.toLowerCase(), contains('blanket'));
   });
 
+  test('activity form options choose different sample plans', () async {
+    Future<AIResult> plan({
+      required String category,
+      required String location,
+      String ageBand = '4–5 years',
+      String refinement = '',
+      String materials = 'Paper, Crayons',
+    }) {
+      return service.generate(
+        request(
+          type: AIFeatureType.activityGeneration,
+          prompt: 'Suggest a $category activity for $ageBand at $location.',
+          parameters: {
+            'ageBand': ageBand,
+            'category': category,
+            'location': location,
+            'duration': '15–30 minutes',
+            'materials': materials,
+            'children': '1',
+            'audience': 'parent',
+            if (refinement.isNotEmpty) 'refinement': refinement,
+          },
+        ),
+      );
+    }
+
+    final rainbow = await plan(category: 'Creativity', location: 'Home');
+    final younger = await plan(
+      category: 'Creativity',
+      location: 'Home',
+      ageBand: '2–3 years',
+    );
+    final garden = await plan(category: 'Nature', location: 'Outdoors');
+    final simpler = await plan(
+      category: 'Creativity',
+      location: 'Home',
+      refinement: 'simpler',
+    );
+
+    expect(rainbow.title, 'Rainbow Treasure Hunt');
+    expect(
+      rainbow.sections.map((section) => section.heading),
+      contains('Steps'),
+    );
+    expect(
+      rainbow.sections
+          .firstWhere((section) => section.heading == 'Steps')
+          .bullets,
+      contains('Place colorful objects around the room.'),
+    );
+    expect(younger.title, 'Two-Color Scarf Hunt');
+    expect(garden.title, 'Garden Look and Listen');
+    expect(simpler.title, isNot(rainbow.title));
+    expect(rainbow.content.toLowerCase(), contains('not a check on any child'));
+  });
+
   test('counting group option changes the copilot title', () async {
     final circle = await service.generate(
       request(

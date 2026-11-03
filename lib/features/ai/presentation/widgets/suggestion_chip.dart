@@ -8,6 +8,7 @@ class SuggestionChip extends StatelessWidget {
   final VoidCallback onTap;
   final bool selected;
   final Color accent;
+  final IconData? icon;
 
   const SuggestionChip({
     super.key,
@@ -15,6 +16,7 @@ class SuggestionChip extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.accent = AppColors.lavenderDark,
+    this.icon,
   });
 
   @override
@@ -36,14 +38,36 @@ class SuggestionChip extends StatelessWidget {
                   : AppColors.lavender.withValues(alpha: 0.9),
             ),
           ),
-          child: Text(
-            label,
-            style: AppTextStyles.dashboardLabel(
-              color: selected ? accent : AppColors.primaryText,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
+          child: icon == null
+              ? Text(
+                  label,
+                  style: AppTextStyles.dashboardLabel(
+                    color: selected ? accent : AppColors.primaryText,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 18,
+                      color: selected ? accent : AppColors.primaryText,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: AppTextStyles.dashboardLabel(
+                          color: selected ? accent : AppColors.primaryText,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
