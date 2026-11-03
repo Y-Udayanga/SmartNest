@@ -429,31 +429,7 @@ class AdminRepository extends ChangeNotifier {
       );
     }
     _auditLogs.clear();
-    _auditLogs.addAll([
-      AdminAuditLog(
-        id: 'log_1',
-        action: 'System Initialized',
-        targetType: 'Nursery',
-        targetName: nursery.name,
-        timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      ),
-      AdminAuditLog(
-        id: 'log_2',
-        action: 'Term Fees Generated',
-        targetType: 'Finance',
-        targetName: 'Term 4 Billing Cycle',
-        timestamp: DateTime.now().subtract(
-          const Duration(hours: 1, minutes: 15),
-        ),
-      ),
-      AdminAuditLog(
-        id: 'log_3',
-        action: 'Capacity Verification',
-        targetType: 'Classrooms',
-        targetName: 'Little Explorers (21 / 25)',
-        timestamp: DateTime.now().subtract(const Duration(minutes: 45)),
-      ),
-    ]);
+    _logAction('Demonstration session initialized', 'Nursery', nursery.name);
   }
 
   // --- REFERENTIAL INTEGRITY HELPER CHECKS ---
@@ -491,7 +467,7 @@ class AdminRepository extends ChangeNotifier {
         .where(
           (s) =>
               s.classroomId == classroomId &&
-              s.status != StudentEnrollmentStatus.inactive,
+              s.status == StudentEnrollmentStatus.active,
         )
         .length;
   }
@@ -514,8 +490,56 @@ class AdminRepository extends ChangeNotifier {
 
   // --- CRUD: STUDENTS ---
 
+  String? _validateStudentRecord(
+    AdminStudentModel student, {
+    bool editing = false,
+  }) {
+    if (student.id.trim().isEmpty ||
+        student.studentDisplayId.trim().isEmpty ||
+        student.fullName.trim().isEmpty ||
+        student.parentGuardianId.trim().isEmpty) {
+      return 'Student ID, name and guardian ID are required.';
+    }
+    if (_students.any(
+      (s) =>
+          (!editing || s.id != student.id) &&
+          (s.id == student.id ||
+              s.studentDisplayId.toLowerCase() ==
+                  student.studentDisplayId.toLowerCase()),
+    )) {
+      return 'Student ID already exists.';
+    }
+    final classroom = getClassroomById(student.classroomId);
+    if (classroom == null) {
+      if (editing &&
+          student.classroomId.isEmpty &&
+          student.status != StudentEnrollmentStatus.active)
+        return null;
+      return 'Select a valid classroom.';
+    }
+    if (student.status == StudentEnrollmentStatus.active &&
+        classroom.status != ClassroomStatus.active) {
+      return 'Active students need an active classroom.';
+    }
+    if (student.status == StudentEnrollmentStatus.active &&
+        _students
+                .where(
+                  (s) =>
+                      s.id != student.id &&
+                      s.classroomId == student.classroomId &&
+                      s.status == StudentEnrollmentStatus.active,
+                )
+                .length >=
+            classroom.capacity) {
+      return 'Classroom is already at full capacity.';
+    }
+    return null;
+  }
+
   /// Add a new student with referential integrity checks
   String? addStudent(AdminStudentModel student) {
+    final validation = _validateStudentRecord(student);
+    if (validation != null) return validation;
     final classroom = getClassroomById(student.classroomId);
     if (classroom == null) {
       return 'Invalid classroom selected. Classroom does not exist.';
@@ -534,6 +558,8 @@ class AdminRepository extends ChangeNotifier {
 
   /// Update student details
   String? updateStudent(AdminStudentModel student) {
+    final validation = _validateStudentRecord(student, editing: true);
+    if (validation != null) return validation;
     final index = _students.indexWhere((s) => s.id == student.id);
     if (index == -1) return 'Student not found.';
 
@@ -589,13 +615,18 @@ class AdminRepository extends ChangeNotifier {
   }
 
   /// Toggle archive/active status
-  void toggleStudentStatus(String studentId) {
+  String? toggleStudentStatus(String studentId) {
     final index = _students.indexWhere((s) => s.id == studentId);
-    if (index == -1) return;
+    if (index == -1) return 'Student not found.';
     final current = _students[index];
     final newStatus = current.status == StudentEnrollmentStatus.active
         ? StudentEnrollmentStatus.inactive
         : StudentEnrollmentStatus.active;
+    final validation = _validateStudentRecord(
+      current.copyWith(status: newStatus),
+      editing: true,
+    );
+    if (validation != null) return validation;
     _students[index] = current.copyWith(status: newStatus);
     _logAction(
       'Changed Status to ${newStatus.label}',
@@ -603,6 +634,7 @@ class AdminRepository extends ChangeNotifier {
       current.fullName,
     );
     notifyListeners();
+    return null;
   }
 
   List<AdminStudentModel> getFilteredStudents({
@@ -658,6 +690,15 @@ class AdminRepository extends ChangeNotifier {
 
   /// Add staff member
   String? addStaff(AdminStaffModel newStaff) {
+    if (_staff.any(
+      (s) =>
+          s.id == newStaff.id ||
+          s.staffDisplayId.toLowerCase() ==
+              newStaff.staffDisplayId.toLowerCase(),
+    ))
+      return 'Staff ID already exists.';
+    if (newStaff.assignedClassroomIds.any((id) => getClassroomById(id) == null))
+      return 'Select valid classrooms.';
     final duplicate = _staff.any(
       (s) => s.email.toLowerCase() == newStaff.email.toLowerCase(),
     );
@@ -677,6 +718,17 @@ class AdminRepository extends ChangeNotifier {
 
   /// Update staff member
   String? updateStaff(AdminStaffModel updatedStaff) {
+    if (_staff.any(
+      (s) =>
+          s.id != updatedStaff.id &&
+          s.staffDisplayId.toLowerCase() ==
+              updatedStaff.staffDisplayId.toLowerCase(),
+    ))
+      return 'Staff ID already exists.';
+    if (updatedStaff.assignedClassroomIds.any(
+      (id) => getClassroomById(id) == null,
+    ))
+      return 'Select valid classrooms.';
     final index = _staff.indexWhere((s) => s.id == updatedStaff.id);
     if (index == -1) return 'Staff member not found.';
 
@@ -713,7 +765,12 @@ class AdminRepository extends ChangeNotifier {
 
     final stf = _staff[index];
     final activeLedClassrooms = _classrooms
-        .where((c) => c.leadTeacherId == staffId)
+        .where(
+          (c) =>
+              c.leadTeacherId == staffId ||
+              c.assignedTeacherIds.contains(staffId) ||
+              stf.assignedClassroomIds.contains(c.id),
+        )
         .toList();
 
     if (activeLedClassrooms.isNotEmpty) {
@@ -880,6 +937,13 @@ class AdminRepository extends ChangeNotifier {
 
   /// Add a new classroom
   String? addClassroom(AdminClassroomModel newClass) {
+    if (_classrooms.any((c) => c.id == newClass.id))
+      return 'Classroom ID already exists.';
+    if ([
+      ...newClass.assignedTeacherIds,
+      if (newClass.leadTeacherId.isNotEmpty) newClass.leadTeacherId,
+    ].any((id) => getStaffById(id) == null))
+      return 'Assigned teachers must exist.';
     final duplicate = _classrooms.any(
       (c) =>
           c.name.toLowerCase() == newClass.name.toLowerCase() ||
@@ -901,6 +965,21 @@ class AdminRepository extends ChangeNotifier {
 
   /// Update classroom with referential integrity checks
   String? updateClassroom(AdminClassroomModel updatedClass) {
+    if (updatedClass.capacity <= 0)
+      return 'Classroom capacity must be greater than zero.';
+    if (_classrooms.any(
+      (c) =>
+          c.id != updatedClass.id &&
+          (c.name.toLowerCase() == updatedClass.name.toLowerCase() ||
+              c.roomNumber.toLowerCase() ==
+                  updatedClass.roomNumber.toLowerCase()),
+    ))
+      return 'Classroom name or room number already exists.';
+    if ([
+      ...updatedClass.assignedTeacherIds,
+      if (updatedClass.leadTeacherId.isNotEmpty) updatedClass.leadTeacherId,
+    ].any((id) => getStaffById(id) == null))
+      return 'Assigned teachers must exist.';
     final index = _classrooms.indexWhere((c) => c.id == updatedClass.id);
     if (index == -1) return 'Classroom not found.';
 
@@ -1087,7 +1166,10 @@ class AdminRepository extends ChangeNotifier {
     final cls = _classrooms[index];
     final enrolled = getStudentCountInClassroom(classroomId);
 
-    if (enrolled > 0) {
+    if (_students.any((s) => s.classroomId == classroomId) ||
+        _staff.any((s) => s.assignedClassroomIds.contains(classroomId)) ||
+        cls.assignedTeacherIds.isNotEmpty ||
+        cls.leadTeacherId.isNotEmpty) {
       return 'Cannot delete classroom "${cls.name}": $enrolled student(s) currently assigned. Please reassign students to another classroom first.';
     }
 
@@ -1481,10 +1563,20 @@ class AdminRepository extends ChangeNotifier {
   int get totalClassroomsCount => _classrooms.length;
   int get totalCapacity => _classrooms.fold(
     0,
-    (sum, c) => sum + (c.status == ClassroomStatus.active ? c.capacity : 0),
+    (sum, c) =>
+        sum +
+        (c.status == ClassroomStatus.active && c.capacity > 0 ? c.capacity : 0),
   );
-  int get totalEnrolledInClassrooms =>
-      _students.where((s) => s.status == StudentEnrollmentStatus.active).length;
+  int get totalEnrolledInClassrooms => _students
+      .where(
+        (s) =>
+            s.status == StudentEnrollmentStatus.active &&
+            _classrooms.any(
+              (c) =>
+                  c.id == s.classroomId && c.status == ClassroomStatus.active,
+            ),
+      )
+      .length;
 
   double get overallOccupancyPercentage {
     if (totalCapacity == 0) return 0.0;
@@ -1558,96 +1650,39 @@ class AdminRepository extends ChangeNotifier {
 
   // --- DETERMINISTIC SIMULATED AI INSIGHTS ---
 
-  List<AdminAiInsight> getAiInsights() {
-    final List<AdminAiInsight> insights = [];
-
-    // 1. Capacity Insight
-    if (overallOccupancyPercentage >= 85.0) {
-      insights.add(
-        AdminAiInsight(
-          id: 'ai_1',
-          category: 'Capacity Optimization',
-          title:
-              'High Capacity Utilization (${overallOccupancyPercentage.toStringAsFixed(1)}%)',
-          summary: 'Little Explorers and Tiny Sprouts are near capacity limits. Projection suggests waitlisting or opening an afternoon session for January 2027 intake.',
-          recommendedAction: 'Review Classroom Expansion Schedule',
-          confidenceScore: 0.94,
-          urgency: 'High',
-        ),
-      );
-    } else {
-      insights.add(
-        AdminAiInsight(
-          id: 'ai_1',
-          category: 'Enrollment Growth',
-          title:
-              'Healthy Room Availability (${(100 - overallOccupancyPercentage).toStringAsFixed(0)}% Open)',
-          summary: 'Current enrollment sits at a comfortable level allowing 8 additional children across Preschool & Toddler groups.',
-          recommendedAction: 'Review Pending Registration Applications',
-          confidenceScore: 0.91,
-          urgency: 'Moderate',
-        ),
-      );
-    }
-
-    // 2. Fee Collection Insight
-    if (overdueInvoicesCount > 0) {
-      insights.add(
-        AdminAiInsight(
-          id: 'ai_2',
-          category: 'Fee Collection Analysis',
-          title:
-              '$overdueInvoicesCount Overdue Invoices Flagged (Rs. ${totalOutstandingAmount.toStringAsFixed(0)} Total Outstanding)',
-          summary:
-              'Collection velocity is at ${collectionRatePercentage.toStringAsFixed(1)}%. Automated respectful payment reminders are prepared for guardian review.',
-          recommendedAction: 'Review Fee Ledger & Dispatch Reminders',
-          confidenceScore: 0.96,
-          urgency: 'High',
-        ),
-      );
-    } else {
-      insights.add(
-        AdminAiInsight(
-          id: 'ai_2',
-          category: 'Financial Health',
-          title: 'All Invoices Up-to-Date (100% Collection Rate)',
-          summary: 'Term 4 fee collections are fully reconciled with 0 overdue accounts recorded.',
-          recommendedAction: 'Generate Monthly Revenue Statement',
-          confidenceScore: 0.98,
-          urgency: 'Informative',
-        ),
-      );
-    }
-
-    // 3. Staffing & Compliance
-    insights.add(
-      AdminAiInsight(
-        id: 'ai_3',
-        category: 'Staff-Child Ratio Compliance',
-        title:
-            'Compliant Nursery Ratio ($staffToChildRatio across $totalClassroomsCount rooms)',
-        summary: 'Care ratios adhere to National Early Childhood Development regulatory standards (Target <= 1:8). All lead teachers possess active qualifications.',
-        recommendedAction: 'Schedule Staff Professional Development Day',
-        confidenceScore: 0.95,
-        urgency: 'Informative',
-      ),
-    );
-
-    // 4. Planning & Resource Prediction
-    insights.add(
-      AdminAiInsight(
-        id: 'ai_4',
-        category: 'Administrative Planning',
-        title: 'Montessori Art & Sensory Supplies Replenishment',
-        summary: 'Based on current term activity consumption, non-toxic finger paints, play dough, and morning snack inventories require restock by mid-month.',
-        recommendedAction: 'Approve Term Supplies Reorder',
-        confidenceScore: 0.89,
-        urgency: 'Moderate',
-      ),
-    );
-
-    return insights;
-  }
+  List<AdminAiInsight> getAiInsights() => [
+    AdminAiInsight(
+      id: 'ai_1',
+      category: 'Simulated capacity insight',
+      title:
+          '${overallOccupancyPercentage.toStringAsFixed(1)}% classroom occupancy',
+      summary:
+          '$availableClassroomPlaces places remain across active classrooms. Review room-level capacity before enrollment.',
+      recommendedAction: 'Review classroom records',
+      confidenceScore: 1,
+      urgency: 'Informative',
+    ),
+    AdminAiInsight(
+      id: 'ai_2',
+      category: 'Simulated fee insight',
+      title: '$overdueInvoicesCount overdue invoices',
+      summary:
+          'LKR ${totalOverdueAmount.toStringAsFixed(2)} is overdue. Current recorded collection rate is ${collectionRatePercentage.toStringAsFixed(1)}%.',
+      recommendedAction: 'Review Fee Management',
+      confidenceScore: 1,
+      urgency: overdueInvoicesCount > 0 ? 'High' : 'Informative',
+    ),
+    AdminAiInsight(
+      id: 'ai_3',
+      category: 'Simulated staff insight',
+      title: '$unassignedTeachersCount active teachers without classrooms',
+      summary:
+          'Current staff-to-child ratio is $staffToChildRatio. This descriptive figure does not certify regulatory compliance.',
+      recommendedAction: 'Review staff assignments',
+      confidenceScore: 1,
+      urgency: 'Informative',
+    ),
+  ];
 
   // --- DYNAMIC IMPORTANT ADMINISTRATIVE ALERTS ---
 
@@ -1679,7 +1714,7 @@ class AdminRepository extends ChangeNotifier {
           id: 'alert_fees_overdue',
           title: '$overdueInvoicesCount Overdue Fee Invoices',
           message:
-              'Total overdue balance is Rs. ${totalOutstandingAmount.toStringAsFixed(0)}. Automated payment reminders prepared.',
+              'Total overdue balance is LKR ${totalOverdueAmount.toStringAsFixed(2)}. Review the fee ledger.',
           urgency: 'High',
           category: 'Outstanding Fees',
         ),
@@ -1713,9 +1748,6 @@ class AdminRepository extends ChangeNotifier {
         timestamp: DateTime.now(),
       ),
     );
-    if (_auditLogs.length > 30) {
-      _auditLogs.removeLast();
-    }
   }
 
   /// Reset to clean initial seed data (useful for test runs)

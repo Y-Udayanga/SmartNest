@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../widgets/admin_app_bar.dart';
 import '../widgets/admin_bottom_navigation.dart';
@@ -12,10 +13,7 @@ import 'student_management_screen.dart';
 class AdminMainScaffold extends StatefulWidget {
   final int initialIndex;
 
-  const AdminMainScaffold({
-    super.key,
-    this.initialIndex = 0,
-  });
+  const AdminMainScaffold({super.key, this.initialIndex = 0});
 
   @override
   State<AdminMainScaffold> createState() => _AdminMainScaffoldState();
@@ -60,7 +58,10 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
       const StudentManagementScreen(showAppBarBackButton: false),
       const StaffManagementScreen(showAppBarBackButton: false),
       const ClassroomManagementScreen(showAppBarBackButton: false),
-      const AdminReportsScreen(showAppBarBackButton: false),
+      AdminReportsScreen(
+        showAppBarBackButton: false,
+        onNavigateTab: _onTabTapped,
+      ),
     ];
 
     return Scaffold(
@@ -77,17 +78,15 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => const FeeManagementScreen(showBackButton: true),
+                  builder: (_) =>
+                      const FeeManagementScreen(showBackButton: true),
                 ),
               );
             },
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: screens,
-      ),
+      body: IndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: AdminBottomNavigation(
         currentIndex: _currentIndex,
         onTap: _onTabTapped,

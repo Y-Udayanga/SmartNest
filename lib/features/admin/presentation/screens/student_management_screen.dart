@@ -154,7 +154,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                           ),
                         );
                       },
-                      onToggleStatus: () => repo.toggleStudentStatus(student.id),
+                      onToggleStatus: () {
+                        final error = repo.toggleStudentStatus(student.id);
+                        if (error != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+                      },
                       onDelete: () => _confirmDeleteStudent(context, student),
                     );
                   },
