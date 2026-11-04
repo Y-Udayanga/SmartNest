@@ -22,6 +22,7 @@ import 'teacher_add_daily_activity_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
 import 'teacher_reports_screen.dart';
+import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
 
 class TeacherHomeDashboardScreen extends StatefulWidget {
   final Function(int index)? onNavigateTab;
@@ -126,6 +127,17 @@ class _TeacherHomeDashboardScreenState
         ),
       );
     }
+  }
+
+  void _openMessages() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ConversationInboxScreen(
+          initialRole: UserRole.teacher,
+        ),
+      ),
+    );
   }
 
   void _openObservations() {
@@ -240,6 +252,7 @@ class _TeacherHomeDashboardScreenState
                   onManageLessonPlans: _openLessonPlans,
                   onClassroomActivities: _openActivities,
                   onViewMonthlyReport: _openReports,
+                  onMessages: _openMessages,
                 ),
 
                 const SizedBox(height: 22),
