@@ -109,7 +109,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Benny the Bunny and the Rainbow Garden'), findsWidgets);
-      expect(find.text('AI Results'), findsWidgets);
+      expect(find.text('AI Results & Recommendations'), findsWidgets);
       expect(AIResultRepository.instance.results, hasLength(1));
       final story = AIResultRepository.instance.results.single;
       expect(

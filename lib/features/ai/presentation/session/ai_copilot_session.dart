@@ -135,6 +135,42 @@ class AICopilotSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  void applyStored(Map<String, String> parameters) {
+    final age = parameters['ageBand'];
+    if (age != null && ageBands.contains(age)) ageBand = age;
+    final nextCategory = parameters['category'];
+    if (nextCategory != null && categories.contains(nextCategory)) {
+      category = nextCategory;
+    }
+    final nextDuration = parameters['duration'];
+    if (nextDuration != null && durations.contains(nextDuration)) {
+      duration = nextDuration;
+    }
+    final storedMaterials = parameters['materials'];
+    if (storedMaterials != null &&
+        storedMaterials.isNotEmpty &&
+        storedMaterials != 'No extra materials') {
+      final chosen = storedMaterials
+          .split(',')
+          .map((item) => item.trim())
+          .where(materialChoices.contains)
+          .toList();
+      if (chosen.isNotEmpty) {
+        materials
+          ..clear()
+          ..addAll(chosen);
+      }
+    }
+    final roomName = parameters['classroom'];
+    if (roomName != null && roomName.isNotEmpty) {
+      final rooms = MockTeacherRepository.instance.classrooms.where(
+        (room) => room.name == roomName,
+      );
+      if (rooms.isNotEmpty) classroomId = rooms.first.id;
+    }
+    notifyListeners();
+  }
+
   void applyRefinement(String refinement) {
     switch (refinement) {
       case 'simpler':

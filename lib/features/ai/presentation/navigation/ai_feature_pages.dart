@@ -15,6 +15,7 @@ void openAIFeaturePage(
   BuildContext context,
   AIFeatureType type, {
   String? initialPrompt,
+  Map<String, String> parameters = const {},
 }) {
   final role = MockAuthRepository.instance.currentUser?.role;
   if (!AIFeatureAccess.allows(role, type)) {
@@ -33,6 +34,7 @@ void openAIFeaturePage(
             routeContext,
             request.type,
             initialPrompt: request.prompt,
+            parameters: request.parameters,
           );
         }
 
@@ -40,21 +42,25 @@ void openAIFeaturePage(
           case AIFeatureType.teacherCopilot:
             return AITeacherCopilotScreen(
               initialPrompt: initialPrompt,
+              initialParameters: parameters,
               onRefine: refine,
             );
           case AIFeatureType.activityGeneration:
             return AIActivityGeneratorScreen(
               initialPrompt: initialPrompt,
+              initialParameters: parameters,
               onRefine: refine,
             );
           case AIFeatureType.storyGeneration:
             return AIStoryGeneratorScreen(
               initialPrompt: initialPrompt,
+              initialParameters: parameters,
               onRefine: refine,
             );
           case AIFeatureType.parentCoaching:
             return AIParentCoachScreen(
               initialPrompt: initialPrompt,
+              initialParameters: parameters,
               onRefine: refine,
             );
         }
@@ -68,6 +74,11 @@ Future<void> openAIResultDetail(BuildContext context, String resultId) async {
     MaterialPageRoute(builder: (_) => AIResultDetailScreen(resultId: resultId)),
   );
   if (refine != null && context.mounted) {
-    openAIFeaturePage(context, refine.type, initialPrompt: refine.prompt);
+    openAIFeaturePage(
+      context,
+      refine.type,
+      initialPrompt: refine.prompt,
+      parameters: refine.parameters,
+    );
   }
 }

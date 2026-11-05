@@ -73,9 +73,15 @@ const Map<String, String> _refinementLabels = {
 
 class AITeacherCopilotScreen extends StatefulWidget {
   final String? initialPrompt;
+  final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
 
-  const AITeacherCopilotScreen({super.key, this.initialPrompt, this.onRefine});
+  const AITeacherCopilotScreen({
+    super.key,
+    this.initialPrompt,
+    this.initialParameters = const {},
+    this.onRefine,
+  });
 
   @override
   State<AITeacherCopilotScreen> createState() => _AITeacherCopilotScreenState();
@@ -101,6 +107,9 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     super.initState();
     _composer.text = widget.initialPrompt ?? '';
     _session.ensureReady();
+    if (widget.initialParameters.isNotEmpty) {
+      _session.applyStored(widget.initialParameters);
+    }
     _controller.prepareForScreen();
     _controller.addListener(_refresh);
     _session.addListener(_refresh);
@@ -195,6 +204,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     );
     if (!mounted || refine == null) return;
     if (refine.type == AIFeatureType.teacherCopilot) {
+      _session.applyStored(refine.parameters);
       _composer.text = refine.prompt;
       _focus.requestFocus();
       return;

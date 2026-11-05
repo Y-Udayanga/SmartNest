@@ -30,9 +30,15 @@ import 'ai_results_screen.dart';
 
 class AIParentCoachScreen extends StatefulWidget {
   final String? initialPrompt;
+  final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
 
-  const AIParentCoachScreen({super.key, this.initialPrompt, this.onRefine});
+  const AIParentCoachScreen({
+    super.key,
+    this.initialPrompt,
+    this.initialParameters = const {},
+    this.onRefine,
+  });
 
   @override
   State<AIParentCoachScreen> createState() => _AIParentCoachScreenState();
@@ -178,6 +184,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
         ageBand: '3–5 years',
         interest: 'Play',
       );
+      if (widget.initialParameters.isNotEmpty) {
+        _session.applyStored(widget.initialParameters);
+      }
       return;
     }
     final current = children.firstWhere(
@@ -189,6 +198,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
       ageBand: _ageFor(current),
       interest: current.interests.isEmpty ? 'Play' : current.interests.first,
     );
+    if (widget.initialParameters.isNotEmpty) {
+      _session.applyStored(widget.initialParameters);
+    }
   }
 
   String _ageFor(ChildModel child) {

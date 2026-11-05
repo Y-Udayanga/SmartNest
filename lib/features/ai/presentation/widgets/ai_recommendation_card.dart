@@ -10,12 +10,14 @@ class AIRecommendationCard extends StatelessWidget {
   final AIResult result;
   final VoidCallback onOpen;
   final VoidCallback onSaveToggle;
+  final VoidCallback? onFavorite;
 
   const AIRecommendationCard({
     super.key,
     required this.result,
     required this.onOpen,
     required this.onSaveToggle,
+    this.onFavorite,
   });
 
   @override
@@ -57,6 +59,16 @@ class AIRecommendationCard extends StatelessWidget {
                   style: AppTextStyles.caption(fontSize: 12),
                 ),
                 const SizedBox(height: 4),
+                if (result.isSaved)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      'Saved',
+                      style: AppTextStyles.caption(
+                        color: AppColors.lavenderDark,
+                      ),
+                    ),
+                  ),
                 Text(
                   result.preview,
                   maxLines: 2,
@@ -70,29 +82,56 @@ class AIRecommendationCard extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
+                    key: Key('results-open-${result.id}'),
                     onPressed: onOpen,
                     style: TextButton.styleFrom(
                       minimumSize: const Size(44, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    child: const Text('Open result'),
+                    child: const Text('Open'),
                   ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            key: Key('ai-save-${result.id}'),
-            tooltip: result.isSaved ? 'Remove saved result' : 'Save result',
-            onPressed: onSaveToggle,
-            icon: Icon(
-              result.isSaved
-                  ? Icons.bookmark_rounded
-                  : Icons.bookmark_border_rounded,
-              color: result.isSaved
-                  ? AppColors.lavenderDark
-                  : AppColors.textMuted,
-            ),
+          Column(
+            children: [
+              IconButton(
+                key: Key('ai-save-${result.id}'),
+                tooltip: result.isSaved ? 'Remove from Saved' : 'Save',
+                onPressed: onSaveToggle,
+                icon: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  child: Icon(
+                    result.isSaved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    key: ValueKey(result.isSaved),
+                    color: result.isSaved
+                        ? AppColors.lavenderDark
+                        : AppColors.textMuted,
+                  ),
+                ),
+              ),
+              if (onFavorite != null)
+                IconButton(
+                  key: Key('ai-favorite-${result.id}'),
+                  tooltip: result.isFavorite
+                      ? 'Remove favorite'
+                      : 'Mark favorite',
+                  onPressed: onFavorite,
+                  icon: Icon(
+                    result.isFavorite
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    color: result.isFavorite
+                        ? AppColors.yellowDark
+                        : AppColors.textMuted,
+                  ),
+                ),
+            ],
           ),
         ],
       ),

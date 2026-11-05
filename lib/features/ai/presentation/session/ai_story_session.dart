@@ -123,6 +123,32 @@ class AIStorySession extends ChangeNotifier {
     notifyListeners();
   }
 
+  void applyStored(Map<String, String> parameters) {
+    final nextTheme = parameters['theme'];
+    if (nextTheme != null && themes.contains(nextTheme)) theme = nextTheme;
+    final nextCharacter = parameters['character'];
+    if (nextCharacter != null && characters.contains(nextCharacter)) {
+      character = nextCharacter;
+    }
+    final nextAge = parameters['ageBand'];
+    if (nextAge != null && ageBands.contains(nextAge)) ageBand = nextAge;
+    final nextLength = parameters['length'];
+    if (nextLength != null && lengths.contains(nextLength)) length = nextLength;
+    final nextLearning = parameters['learning'];
+    if (nextLearning != null && learningThemes.contains(nextLearning)) {
+      learning = nextLearning;
+    }
+    final nextSetting = parameters['storySetting'];
+    if (nextSetting != null && settings.contains(nextSetting)) {
+      setting = nextSetting;
+    }
+    final custom = parameters['customCharacter'];
+    if (custom != null && custom.trim().isNotEmpty) {
+      customCharacter = custom.trim();
+    }
+    notifyListeners();
+  }
+
   static String _ageForRole(UserRole? role) {
     if (role == UserRole.teacher) {
       final label = MockTeacherRepository.instance.currentClassroom.ageGroup

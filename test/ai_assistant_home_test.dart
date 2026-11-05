@@ -174,7 +174,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Color Basket Sort'), findsWidgets);
-    expect(find.text('AI Results'), findsWidgets);
+    expect(find.text('AI Results & Recommendations'), findsWidgets);
     expect(
       AIResultRepository.instance.resultsFor('user_parent_01'),
       hasLength(1),

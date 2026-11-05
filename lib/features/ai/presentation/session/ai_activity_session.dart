@@ -107,6 +107,41 @@ class AIActivitySession extends ChangeNotifier {
     notifyListeners();
   }
 
+  void applyStored(Map<String, String> parameters) {
+    final age = parameters['ageBand'];
+    if (age != null && ageBands.contains(age)) ageBand = age;
+    final nextCategory = parameters['category'];
+    if (nextCategory != null && categories.contains(nextCategory)) {
+      category = nextCategory;
+    }
+    final nextLocation = parameters['location'];
+    if (nextLocation != null && locations.contains(nextLocation)) {
+      location = nextLocation;
+    }
+    final nextDuration = parameters['duration'];
+    if (nextDuration != null && durations.contains(nextDuration)) {
+      duration = nextDuration;
+    }
+    final nextChildren = parameters['children'];
+    if (nextChildren != null && groupSizes.contains(nextChildren)) {
+      children = nextChildren;
+    }
+    final storedMaterials = parameters['materials'];
+    if (storedMaterials != null && storedMaterials.isNotEmpty) {
+      final chosen = storedMaterials
+          .split(',')
+          .map((item) => item.trim())
+          .where(materialChoices.contains)
+          .toList();
+      if (chosen.isNotEmpty) {
+        materials
+          ..clear()
+          ..addAll(chosen);
+      }
+    }
+    notifyListeners();
+  }
+
   void toggleMaterial(String value) {
     if (value == 'No Special Materials') {
       materials

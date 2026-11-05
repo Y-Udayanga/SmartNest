@@ -69,7 +69,31 @@ class AIResultRepository extends ChangeNotifier {
   void setSaved(String id, bool saved) {
     final current = find(id);
     if (current == null || current.isSaved == saved) return;
-    update(current.copyWith(isSaved: saved));
+    update(
+      current.copyWith(
+        isSaved: saved,
+        savedAt: saved ? DateTime.now() : null,
+        clearSavedAt: !saved,
+      ),
+    );
+  }
+
+  void setFavorite(String id, bool favorite) {
+    final current = find(id);
+    if (current == null || current.isFavorite == favorite) return;
+    update(current.copyWith(isFavorite: favorite));
+  }
+
+  void setReviewed(String id, bool reviewed) {
+    final current = find(id);
+    if (current == null || current.isReviewed == reviewed) return;
+    update(current.copyWith(isReviewed: reviewed));
+  }
+
+  void linkRefinement(String id, String sourceResultId) {
+    final current = find(id);
+    if (current == null || sourceResultId.isEmpty) return;
+    update(current.copyWith(refinedFromId: sourceResultId));
   }
 
   void setFeedback(String id, AIFeedbackChoice feedback) {

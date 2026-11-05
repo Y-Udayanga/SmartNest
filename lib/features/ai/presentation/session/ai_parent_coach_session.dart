@@ -87,6 +87,18 @@ class AIParentCoachSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  void applyStored(Map<String, String> parameters) {
+    final nextTopic = parameters['topic'];
+    if (nextTopic != null && nextTopic.isNotEmpty) topic = nextTopic;
+    final age = parameters['ageBand'];
+    if (age != null && age.isNotEmpty) ageBand = age;
+    final nextInterest = parameters['interest'];
+    if (nextInterest != null && nextInterest.isNotEmpty) {
+      interest = nextInterest;
+    }
+    notifyListeners();
+  }
+
   void addParentMessage(String text) {
     messages.add(
       ParentCoachMessage(

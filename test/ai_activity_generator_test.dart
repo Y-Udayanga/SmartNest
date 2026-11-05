@@ -87,7 +87,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Two-Color Scarf Hunt'), findsWidgets);
-    expect(find.text('AI Results'), findsWidgets);
+    expect(find.text('AI Results & Recommendations'), findsWidgets);
     expect(AIResultRepository.instance.results, hasLength(1));
 
     await tester.pageBack();

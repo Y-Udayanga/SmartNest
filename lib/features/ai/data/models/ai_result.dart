@@ -40,6 +40,10 @@ class AIResult {
   final Map<String, String> parameters;
   final AIFeedbackChoice feedback;
   final bool isSafetyRedirect;
+  final bool isFavorite;
+  final bool isReviewed;
+  final DateTime? savedAt;
+  final String? refinedFromId;
 
   const AIResult({
     required this.id,
@@ -56,6 +60,10 @@ class AIResult {
     this.parameters = const {},
     this.feedback = AIFeedbackChoice.none,
     this.isSafetyRedirect = false,
+    this.isFavorite = false,
+    this.isReviewed = false,
+    this.savedAt,
+    this.refinedFromId,
   });
 
   String get saveStatus => isSaved ? 'saved' : 'unsaved';
@@ -102,12 +110,23 @@ class AIResult {
     };
   }
 
+  bool get hasDisplayContent {
+    if (title.trim().isNotEmpty) return true;
+    if (content.trim().isNotEmpty) return true;
+    return sections.isNotEmpty;
+  }
+
   AIResult copyWith({
     String? title,
     String? content,
     bool? isSaved,
     AIFeedbackChoice? feedback,
     AIMockStatus? mockStatus,
+    bool? isFavorite,
+    bool? isReviewed,
+    DateTime? savedAt,
+    bool clearSavedAt = false,
+    String? refinedFromId,
   }) {
     return AIResult(
       id: id,
@@ -124,6 +143,10 @@ class AIResult {
       parameters: parameters,
       feedback: feedback ?? this.feedback,
       isSafetyRedirect: isSafetyRedirect,
+      isFavorite: isFavorite ?? this.isFavorite,
+      isReviewed: isReviewed ?? this.isReviewed,
+      savedAt: clearSavedAt ? null : (savedAt ?? this.savedAt),
+      refinedFromId: refinedFromId ?? this.refinedFromId,
     );
   }
 }

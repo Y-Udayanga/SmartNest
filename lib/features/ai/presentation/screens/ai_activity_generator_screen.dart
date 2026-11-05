@@ -29,11 +29,13 @@ import 'ai_results_screen.dart';
 
 class AIActivityGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
+  final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
 
   const AIActivityGeneratorScreen({
     super.key,
     this.initialPrompt,
+    this.initialParameters = const {},
     this.onRefine,
   });
 
@@ -65,6 +67,9 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
   void initState() {
     super.initState();
     _session.ensureReady();
+    if (widget.initialParameters.isNotEmpty) {
+      _session.applyStored(widget.initialParameters);
+    }
     if (widget.initialPrompt != null &&
         widget.initialPrompt!.trim().isNotEmpty) {
       _session.setPreferences(widget.initialPrompt!.trim());
@@ -151,6 +156,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
     );
     if (!mounted || refine == null) return;
     if (refine.type == AIFeatureType.activityGeneration) {
+      _session.applyStored(refine.parameters);
       _preferences.text = refine.prompt;
       _session.setPreferences(refine.prompt);
       _focus.requestFocus();

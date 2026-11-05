@@ -29,9 +29,15 @@ import 'ai_results_screen.dart';
 
 class AIStoryGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
+  final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
 
-  const AIStoryGeneratorScreen({super.key, this.initialPrompt, this.onRefine});
+  const AIStoryGeneratorScreen({
+    super.key,
+    this.initialPrompt,
+    this.initialParameters = const {},
+    this.onRefine,
+  });
 
   @override
   State<AIStoryGeneratorScreen> createState() => _AIStoryGeneratorScreenState();
@@ -61,6 +67,9 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
   void initState() {
     super.initState();
     _session.ensureReady();
+    if (widget.initialParameters.isNotEmpty) {
+      _session.applyStored(widget.initialParameters);
+    }
     if (widget.initialPrompt != null &&
         widget.initialPrompt!.trim().isNotEmpty) {
       _session.setIdea(widget.initialPrompt!.trim());
