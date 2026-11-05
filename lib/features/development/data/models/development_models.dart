@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/child_observation_model.dart';
 
@@ -164,21 +165,43 @@ enum DevelopmentCategoryType {
   /// Maps string category names (from existing models) to this enum.
   static DevelopmentCategoryType fromString(String categoryName) {
     final lower = categoryName.toLowerCase();
-    if (lower.contains('comm') || lower.contains('lang') || lower.contains('speech')) {
+    if (lower.contains('comm') ||
+        lower.contains('lang') ||
+        lower.contains('speech')) {
       return DevelopmentCategoryType.communicationAndLanguage;
-    } else if (lower.contains('soci') || lower.contains('peer') || lower.contains('sharing')) {
+    } else if (lower.contains('soci') ||
+        lower.contains('peer') ||
+        lower.contains('sharing')) {
       return DevelopmentCategoryType.socialInteraction;
-    } else if (lower.contains('emot') || lower.contains('feeling') || lower.contains('self-reg')) {
+    } else if (lower.contains('emot') ||
+        lower.contains('feeling') ||
+        lower.contains('self-reg')) {
       return DevelopmentCategoryType.emotionalExpression;
-    } else if (lower.contains('motor') || lower.contains('phys') || lower.contains('gross') || lower.contains('fine motor')) {
+    } else if (lower.contains('motor') ||
+        lower.contains('phys') ||
+        lower.contains('gross') ||
+        lower.contains('fine motor')) {
       return DevelopmentCategoryType.physicalAndMotor;
-    } else if (lower.contains('cognit') || lower.contains('problem') || lower.contains('curios') || lower.contains('explor')) {
+    } else if (lower.contains('cognit') ||
+        lower.contains('problem') ||
+        lower.contains('curios') ||
+        lower.contains('explor')) {
       return DevelopmentCategoryType.cognitiveExploration;
-    } else if (lower.contains('creat') || lower.contains('art') || lower.contains('music') || lower.contains('imagin')) {
+    } else if (lower.contains('creat') ||
+        lower.contains('art') ||
+        lower.contains('music') ||
+        lower.contains('imagin')) {
       return DevelopmentCategoryType.creativityAndImagination;
-    } else if (lower.contains('indep') || lower.contains('self-help') || lower.contains('routin')) {
+    } else if (lower.contains('indep') ||
+        lower.contains('self-help') ||
+        lower.contains('routin')) {
       return DevelopmentCategoryType.independence;
-    } else if (lower.contains('liter') || lower.contains('numer') || lower.contains('count') || lower.contains('phonic') || lower.contains('math') || lower.contains('read')) {
+    } else if (lower.contains('liter') ||
+        lower.contains('numer') ||
+        lower.contains('count') ||
+        lower.contains('phonic') ||
+        lower.contains('math') ||
+        lower.contains('read')) {
       return DevelopmentCategoryType.earlyLiteracyAndNumeracy;
     }
     return DevelopmentCategoryType.cognitiveExploration;
@@ -222,6 +245,13 @@ class GrowthPassportEntry {
   final String stampEmoji;
   final Color badgeColor;
   final String reflectionNote;
+  final String description;
+  final String? linkedObservationId;
+  final String? relatedActivityId;
+  final String illustrationEmoji;
+  final String teacherNotes;
+  final bool isParentVisible;
+  final bool isDraft;
 
   const GrowthPassportEntry({
     required this.id,
@@ -235,7 +265,47 @@ class GrowthPassportEntry {
     this.stampEmoji = '🌟',
     this.badgeColor = AppColors.skyBlueDark,
     this.reflectionNote = '',
+    this.description = '',
+    this.linkedObservationId,
+    this.relatedActivityId,
+    this.illustrationEmoji = '',
+    this.teacherNotes = '',
+    this.isParentVisible = true,
+    this.isDraft = false,
   });
+
+  GrowthPassportEntry copyWith({
+    String? title,
+    DateTime? date,
+    String? quoteOrMilestone,
+    DevelopmentCategoryType? category,
+    String? description,
+    String? linkedObservationId,
+    String? relatedActivityId,
+    String? illustrationEmoji,
+    String? teacherNotes,
+    bool? isParentVisible,
+    bool? isDraft,
+  }) => GrowthPassportEntry(
+    id: id,
+    childId: childId,
+    date: date ?? this.date,
+    title: title ?? this.title,
+    quoteOrMilestone: quoteOrMilestone ?? this.quoteOrMilestone,
+    category: category ?? this.category,
+    teacherName: teacherName,
+    classroom: classroom,
+    stampEmoji: stampEmoji,
+    badgeColor: badgeColor,
+    reflectionNote: reflectionNote,
+    description: description ?? this.description,
+    linkedObservationId: linkedObservationId ?? this.linkedObservationId,
+    relatedActivityId: relatedActivityId ?? this.relatedActivityId,
+    illustrationEmoji: illustrationEmoji ?? this.illustrationEmoji,
+    teacherNotes: teacherNotes ?? this.teacherNotes,
+    isParentVisible: isParentVisible ?? this.isParentVisible,
+    isDraft: isDraft ?? this.isDraft,
+  );
 }
 
 /// Highlight carousel item.
@@ -435,5 +505,3 @@ class CategoryTeacherFeedback {
     required this.date,
   });
 }
-
-

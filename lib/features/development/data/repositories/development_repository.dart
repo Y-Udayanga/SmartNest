@@ -1345,8 +1345,72 @@ class DevelopmentRepository extends ChangeNotifier {
   /// Growth Passport entries for the child.
   List<GrowthPassportEntry> getPassportEntries(String childId) {
     final list = _passportEntries.where((p) => p.childId == childId).toList();
+    if (!_isEducatorView) {
+      list.removeWhere((entry) => !entry.isParentVisible || entry.isDraft);
+    }
     list.sort((a, b) => b.date.compareTo(a.date));
     return list;
+  }
+
+  GrowthPassportEntry? getPassportEntry(String id) {
+    for (final entry in _passportEntries) {
+      if (entry.id == id && (_isEducatorView || (entry.isParentVisible && !entry.isDraft))) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  bool _isValidPassportLink(String? observationId, String childId) {
+    if (observationId == null || observationId.isEmpty) return true;
+    return _observations.any((observation) =>
+        observation.id == observationId && observation.studentId == childId);
+  }
+
+  bool addPassportEntry(GrowthPassportEntry entry) {
+    if (!_isEducatorView ||
+        _passportEntries.any((existing) => existing.id == entry.id) ||
+        !_children.any((child) => child.id == entry.childId) ||
+        !_isValidPassportLink(entry.linkedObservationId, entry.childId)) {
+      return false;
+    }
+    _passportEntries.add(entry.copyWith(isParentVisible: false));
+    notifyListeners();
+    return true;
+  }
+
+  bool updatePassportEntry(GrowthPassportEntry entry) {
+    if (!_isEducatorView ||
+        !_children.any((child) => child.id == entry.childId) ||
+        !_isValidPassportLink(entry.linkedObservationId, entry.childId)) {
+      return false;
+    }
+    final index = _passportEntries.indexWhere((existing) => existing.id == entry.id);
+    if (index < 0) return false;
+    _passportEntries[index] = entry;
+    notifyListeners();
+    return true;
+  }
+
+  bool removeDraftPassportEntry(String id) {
+    if (!_isEducatorView) return false;
+    final index = _passportEntries.indexWhere((entry) => entry.id == id);
+    if (index < 0 || !_passportEntries[index].isDraft) return false;
+    _passportEntries.removeAt(index);
+    notifyListeners();
+    return true;
+  }
+
+  bool setPassportVisibility(String id, bool visible) {
+    if (!_isEducatorView) return false;
+    final index = _passportEntries.indexWhere((entry) => entry.id == id);
+    if (index < 0) return false;
+    _passportEntries[index] = _passportEntries[index].copyWith(
+      isParentVisible: visible,
+      isDraft: false,
+    );
+    notifyListeners();
+    return true;
   }
 
   /// Latest single Growth Passport entry for dashboard preview.
