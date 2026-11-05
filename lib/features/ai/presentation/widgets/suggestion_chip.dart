@@ -61,7 +61,9 @@ class SuggestionChip extends StatelessWidget {
                         label,
                         style: AppTextStyles.dashboardLabel(
                           color: selected ? accent : AppColors.primaryText,
-                          fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
                           fontSize: 13,
                         ),
                       ),

@@ -49,6 +49,76 @@ void main() {
     expect(color.content, isNot(contains(AIResult.demoDisclaimer)));
   });
 
+  test('story form choices change length, plot, and refinements', () async {
+    Future<AIResult> story({
+      String length = 'Medium: 4–5 minutes',
+      String refinement = '',
+      String theme = 'Friendship',
+      String character = 'Bunny',
+      String setting = 'Garden',
+    }) {
+      return service.generate(
+        request(
+          type: AIFeatureType.storyGeneration,
+          prompt:
+              'Tell a friendship story starring a rabbit in the flower patch.',
+          parameters: {
+            'theme': theme,
+            'character': character,
+            'storySetting': setting,
+            'ageBand': '4–5 years',
+            'length': length,
+            'learning': 'Sharing',
+            'audience': 'parent',
+            if (refinement.isNotEmpty) 'refinement': refinement,
+          },
+        ),
+      );
+    }
+
+    final medium = await story();
+    final short = await story(length: 'Short: 2–3 minutes');
+    final long = await story(length: 'Long: 6–8 minutes');
+    final funnier = await story(refinement: 'funnier');
+    final seaside = await story(
+      theme: 'Animals',
+      character: 'Little Elephant',
+      setting: 'Seaside',
+    );
+
+    expect(medium.title, 'Benny the Bunny and the Rainbow Garden');
+    expect(medium.content, contains('seven colorful petals'));
+    expect(
+      medium.sections.firstWhere((section) => section.heading == 'Moral').body,
+      'Sharing happiness makes friendship grow.',
+    );
+    expect(
+      medium.sections
+          .firstWhere((section) => section.heading == 'Reading time')
+          .body,
+      '4–5 minutes',
+    );
+    expect(
+      short.sections
+          .firstWhere((section) => section.heading == 'Reading time')
+          .body,
+      '2–3 minutes',
+    );
+    expect(short.content.toLowerCase(), isNot(contains('eight')));
+    expect(short.content, isNot(contains('6–8')));
+    expect(
+      long.sections
+          .firstWhere((section) => section.heading == 'Reading time')
+          .body,
+      '6–8 minutes',
+    );
+    expect(long.content.length, greaterThan(short.content.length));
+    expect(funnier.title, isNot(medium.title));
+    expect(funnier.content, isNot(medium.content));
+    expect(seaside.title, contains('Elia'));
+    expect(seaside.title, isNot(medium.title));
+  });
+
   test('indoor and outdoor color options use different drafts', () async {
     final indoor = await service.generate(
       request(

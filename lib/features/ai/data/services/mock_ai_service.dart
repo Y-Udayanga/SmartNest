@@ -473,7 +473,10 @@ class MockAIService implements AIService {
   _Draft _story(AIRequest request) {
     final prompt = request.prompt;
     final playful = request.parameters['mood'] == 'Playful';
-    if (_has(prompt, ['bedtime', 'sleep', 'moon', 'night', 'goodnight'])) {
+    final refinement = request.parameters['refinement'] ?? '';
+    final theme = request.parameters['theme'] ?? '';
+    if (refinement.isEmpty &&
+        _has(prompt, ['bedtime', 'sleep', 'moon', 'night', 'goodnight'])) {
       if (playful) {
         return _Draft(
           title: 'The Moon Who Learned to Giggle',
@@ -504,6 +507,9 @@ class MockAIService implements AIService {
           ),
         ],
       );
+    }
+    if (theme.isNotEmpty || refinement.isNotEmpty) {
+      return _plannedStory(request);
     }
     if (_has(prompt, ['animal', 'animals', 'garden', 'bunny', 'bird'])) {
       return _Draft(
@@ -539,6 +545,217 @@ class MockAIService implements AIService {
         ),
       ],
     );
+  }
+
+  _Draft _plannedStory(AIRequest request) {
+    final theme = _storyValue(request, 'theme', 'Friendship');
+    final character = _storyValue(request, 'character', 'Bunny');
+    final setting = _storyValue(request, 'storySetting', 'Garden');
+    final age = _storyValue(request, 'ageBand', '4–5 years');
+    final learning = _storyValue(request, 'learning', 'Sharing');
+    final lengthLabel = _storyValue(request, 'length', 'Medium: 4–5 minutes');
+    final refinement = request.parameters['refinement'] ?? '';
+    final custom = request.parameters['customCharacter'] ?? '';
+    final name = _storyName(character, custom);
+    final minutes = _readingMinutes(lengthLabel, refinement);
+    final tale = _storyTale(
+      theme: theme,
+      character: character,
+      name: name,
+      setting: setting,
+      learning: learning,
+      minutes: minutes,
+      refinement: refinement,
+    );
+    final story = tale.paragraphs.join('\n\n');
+    return _Draft(
+      title: tale.title,
+      body:
+          '$story\n\nMoral: "${tale.moral}" This is a demo story for nursery reading. Read it yourself before you share it.',
+      sections: [
+        AIResultSection(heading: 'Age group', body: age),
+        AIResultSection(heading: 'Reading time', body: minutes),
+        AIResultSection(heading: 'Theme', body: theme),
+        AIResultSection(heading: 'Character', body: name),
+        AIResultSection(heading: 'Setting', body: setting),
+        AIResultSection(heading: 'Learning theme', body: learning),
+        AIResultSection(heading: 'Story', body: story),
+        AIResultSection(heading: 'Moral', body: tale.moral),
+      ],
+    );
+  }
+
+  String _storyValue(AIRequest request, String key, String fallback) {
+    final value = request.parameters[key]?.trim() ?? '';
+    if (value.isEmpty) return fallback;
+    return value;
+  }
+
+  String _storyName(String character, String custom) {
+    switch (character) {
+      case 'Teddy Bear':
+        return 'Tilly';
+      case 'Little Elephant':
+        return 'Elia';
+      case 'Friendly Robot':
+        return 'Beep';
+      case 'Butterfly':
+        return 'Lila';
+      case 'Little Explorer':
+        return 'Nova';
+      case 'Custom Character':
+        final trimmed = custom.trim();
+        if (trimmed.isEmpty) return 'Sam';
+        return trimmed;
+      default:
+        return 'Benny';
+    }
+  }
+
+  String _readingMinutes(String lengthLabel, String refinement) {
+    if (refinement == 'shorter') return '2–3 minutes';
+    if (refinement == 'longer') return '6–8 minutes';
+    if (lengthLabel.startsWith('Short')) return '2–3 minutes';
+    if (lengthLabel.startsWith('Long')) return '6–8 minutes';
+    return '4–5 minutes';
+  }
+
+  _Tale _storyTale({
+    required String theme,
+    required String character,
+    required String name,
+    required String setting,
+    required String learning,
+    required String minutes,
+    required String refinement,
+  }) {
+    final benny =
+        theme == 'Friendship' &&
+        character == 'Bunny' &&
+        setting == 'Garden' &&
+        learning == 'Sharing';
+    if (refinement.isEmpty && benny) {
+      return _bennyTale(minutes);
+    }
+    final title = switch (refinement) {
+      'shorter' => 'A Shorter Story for $name',
+      'longer' => 'A Longer Story for $name',
+      'dialogue' => '$name Speaks Up',
+      'simpler' => 'Simple Words for $name',
+      'ending' => 'A New Ending for $name',
+      'funnier' => '$name and the Giggling Moment',
+      'another' => 'A Different $theme Story',
+      _ => '$name Visits the $setting',
+    };
+    final moral = switch (refinement) {
+      'ending' => 'A kind new ending can be shared too.',
+      'funnier' => 'Laughing together is a gentle kind of joy.',
+      'simpler' => 'Friends can share.',
+      _ => _moralFor(theme, learning),
+    };
+    final paragraphs = _storyParagraphs(
+      name: name,
+      setting: setting,
+      theme: theme,
+      learning: learning,
+      minutes: minutes,
+      refinement: refinement,
+    );
+    return _Tale(title, paragraphs, moral);
+  }
+
+  _Tale _bennyTale(String minutes) {
+    const opening =
+        'Benny was a little bunny who loved exploring his garden. One morning, he discovered a beautiful flower with seven colorful petals.';
+    const middle =
+        'When his friends arrived, Benny wanted to keep the flower all to himself. But after seeing how happy everyone became when they admired it together, he learned that sharing joyful moments makes them even more special.';
+    const close =
+        'Soon, Benny and his friends planted more colorful flowers, creating a garden everyone could enjoy.';
+    const extra =
+        'They hummed a soft song, took turns watering the new flowers, and waved goodbye when the visit was done. Benny kept none of the petals. He kept the happy feeling instead.';
+    final paragraphs = switch (minutes) {
+      '2–3 minutes' => [
+        opening,
+        'He showed the flower to his friends and they smiled together.',
+      ],
+      '6–8 minutes' => [opening, middle, close, extra],
+      _ => [opening, middle, close],
+    };
+    return _Tale(
+      'Benny the Bunny and the Rainbow Garden',
+      paragraphs,
+      'Sharing happiness makes friendship grow.',
+    );
+  }
+
+  String _moralFor(String theme, String learning) {
+    return switch (theme) {
+      'Kindness' => 'A small kind act can brighten a whole day.',
+      'Sharing' => 'Sharing happiness makes friendship grow.',
+      'Nature' => 'Caring for living things is a way to be kind.',
+      'Animals' => 'Every friend, big or small, likes a gentle hello.',
+      'Adventure' => 'A small adventure is enough when friends stay together.',
+      'Imagination' => 'Pretend play is a safe place to try new ideas.',
+      'Teamwork' => 'Working together makes a big job feel friendly.',
+      'Bedtime' => 'A quiet ending helps the day feel finished.',
+      _ => 'Learning about $learning helps friendship grow.',
+    };
+  }
+
+  List<String> _storyParagraphs({
+    required String name,
+    required String setting,
+    required String theme,
+    required String learning,
+    required String minutes,
+    required String refinement,
+  }) {
+    if (refinement == 'simpler') {
+      return [
+        '$name went to the $setting.',
+        '$name saw a friend.',
+        'They shared a smile. They felt glad.',
+      ];
+    }
+    if (refinement == 'dialogue') {
+      return [
+        '$name arrived in the $setting and waved.',
+        '$name said, “Would you like to look with me?” A friend said, “Yes. We can take turns.”',
+        'They talked about $learning, then sat down together. Nobody was left out.',
+      ];
+    }
+    if (refinement == 'ending') {
+      return [
+        '$name began a $theme story in the $setting.',
+        'The friends tried one plan, then tried a kinder one.',
+        'At the end, $name drew a picture for each friend and they hung the pictures where everyone could see them.',
+      ];
+    }
+    if (refinement == 'funnier') {
+      return [
+        '$name wiggled and giggled in the $setting.',
+        'A flower tickled $name on the nose. The friends wiggled too, then sat down before anyone bumped.',
+        'They laughed once more, shared a wave, and the giggle stayed gentle.',
+      ];
+    }
+    if (refinement == 'another') {
+      return [
+        'This is a different $theme story for $name.',
+        'In the $setting, $name found a smooth stone and passed it around the circle.',
+        'Each friend held the stone, named one good thing, and passed it on. The story ended with the stone back in $name’s pocket.',
+      ];
+    }
+    final opening = '$name went to the $setting to practice $theme.';
+    final middle =
+        'A friend wanted a turn. $name remembered $learning and made room.';
+    final close = 'They finished together and felt proud of the kind choice.';
+    final extra =
+        'On the way back, $name retold the day in a calm voice. The friends added one sentence each, then rested.';
+    return switch (minutes) {
+      '2–3 minutes' => [opening, close],
+      '6–8 minutes' => [opening, middle, close, extra],
+      _ => [opening, middle, close],
+    };
   }
 
   _Draft _parent(AIRequest request) {
@@ -1621,6 +1838,14 @@ class _Draft {
     required this.body,
     required this.sections,
   });
+}
+
+class _Tale {
+  final String title;
+  final List<String> paragraphs;
+  final String moral;
+
+  const _Tale(this.title, this.paragraphs, this.moral);
 }
 
 enum _Guard { ok, clinical, smallParts, unsafeTheme }
