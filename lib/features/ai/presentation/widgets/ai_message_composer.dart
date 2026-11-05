@@ -9,6 +9,8 @@ class AIMessageComposer extends StatelessWidget {
   final bool busy;
   final String? errorText;
   final ValueChanged<String>? onChanged;
+  final String hintText;
+  final String labelText;
 
   const AIMessageComposer({
     super.key,
@@ -18,6 +20,8 @@ class AIMessageComposer extends StatelessWidget {
     this.busy = false,
     this.errorText,
     this.onChanged,
+    this.hintText = 'Ask for a classroom idea',
+    this.labelText = 'Message',
   });
 
   @override
@@ -37,9 +41,9 @@ class AIMessageComposer extends StatelessWidget {
                 maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: onChanged,
-                decoration: const InputDecoration(
-                  hintText: 'Ask for a classroom idea',
-                  labelText: 'Message',
+                decoration: InputDecoration(
+                  hintText: hintText,
+                  labelText: labelText,
                 ),
               ),
             ),

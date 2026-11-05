@@ -33,17 +33,24 @@ class MockAIService implements AIService {
     }
 
     final guard = _guard('$prompt ${request.parameters.values.join(' ')}');
+    final parentConcern =
+        request.type == AIFeatureType.parentCoaching &&
+        guard == _Guard.ok &&
+        _parentConcern(prompt);
     final draft = switch (guard) {
       _Guard.clinical => _clinicalDraft(),
       _Guard.unsafeTheme => _gentleDraft(),
       _Guard.smallParts => _largePiecesDraft(),
-      _Guard.ok => _draftFor(request),
+      _Guard.ok =>
+        parentConcern
+            ? _parentConcernDraft(request.parameters['refinement'] ?? '')
+            : _draftFor(request),
     };
 
     final content = _compose(
       request,
       draft.body,
-      includeFocus: guard == _Guard.ok,
+      includeFocus: guard == _Guard.ok && !parentConcern,
     );
     return AIResult(
       id: AIIds.next('ai_res'),
@@ -58,7 +65,7 @@ class MockAIService implements AIService {
       ownerUserId: request.ownerUserId,
       promptSnapshot: prompt,
       parameters: request.parameters,
-      isSafetyRedirect: guard != _Guard.ok,
+      isSafetyRedirect: guard != _Guard.ok || parentConcern,
     );
   }
 
@@ -759,6 +766,40 @@ class MockAIService implements AIService {
   }
 
   _Draft _parent(AIRequest request) {
+    final topic = request.parameters['topic'] ?? '';
+    final refinement = request.parameters['refinement'] ?? '';
+    if (topic.isEmpty && refinement.isEmpty) {
+      return _legacyParent(request);
+    }
+    return _plannedParent(request);
+  }
+
+  _Draft _plannedParent(AIRequest request) {
+    final age = request.parameters['ageBand']?.trim().isNotEmpty == true
+        ? request.parameters['ageBand']!
+        : '3–5 years';
+    final plan = _coachPlan(
+      _parentFocus(request),
+      request.parameters['refinement'] ?? '',
+    );
+    return _Draft(
+      title: plan.title,
+      body:
+          '${plan.intro} ${plan.suggestions.join(' ')} Try at home: ${plan.tryAtHome} This is general home-learning guidance, not medical or psychological treatment.',
+      sections: [
+        AIResultSection(heading: 'Age group', body: age),
+        AIResultSection(heading: 'Suggestions', bullets: plan.suggestions),
+        AIResultSection(heading: 'Try at Home', body: plan.tryAtHome),
+        AIResultSection(heading: 'With the teacher', bullets: plan.teacher),
+        const AIResultSection(
+          heading: 'Please note',
+          body: 'These are general ideas for home. This demo cannot assess a child or replace a conversation with the nursery and a qualified professional.',
+        ),
+      ],
+    );
+  }
+
+  _Draft _legacyParent(AIRequest request) {
     final prompt = request.prompt;
     final moment = request.parameters['moment'] ?? 'Home play';
     if (_has(prompt, ['share', 'sharing', 'turn', 'turns'])) {
@@ -839,6 +880,673 @@ class MockAIService implements AIService {
         AIResultSection(heading: 'Shaped for', body: moment),
       ],
     );
+  }
+
+  String _parentFocus(AIRequest request) {
+    final prompt = request.prompt;
+    final topic = request.parameters['topic'] ?? '';
+    final interest = request.parameters['interest'] ?? '';
+    if (_has(prompt, ['read', 'reading', 'book', 'books'])) {
+      return 'reading';
+    }
+    if (_has(prompt, ['screen', 'screens', 'tablet'])) {
+      return 'screens';
+    }
+    if (_has(prompt, ['share', 'sharing', 'turn', 'turns'])) {
+      return 'sharing';
+    }
+    if (_has(prompt, ['bedtime', 'goodnight'])) {
+      return 'bedtime';
+    }
+    if (_has(prompt, ['nursery'])) {
+      return 'nursery';
+    }
+    if (_has(prompt, ['play'])) {
+      return 'play';
+    }
+    switch (topic) {
+      case 'Positive Daily Routines':
+        return 'routine';
+      case 'Communication & Language':
+        return 'reading';
+      case 'Creativity & Play':
+        return 'creativity';
+      case 'Building Independence':
+        return 'independence';
+      case 'Social Skills':
+        return 'sharing';
+      case 'Parent–Teacher Communication':
+        return 'teacher';
+      default:
+        break;
+    }
+    if (_has(interest, ['story', 'stories', 'book', 'books', 'storytelling'])) {
+      return 'reading';
+    }
+    if (_has(interest, ['art', 'paint', 'color', 'colour'])) {
+      return 'creativity';
+    }
+    if (_has(interest, ['garden', 'nature'])) {
+      return 'play';
+    }
+    return 'home';
+  }
+
+  _CoachPlan _coachPlan(String focus, String refinement) {
+    final variants = _coachVariants(focus);
+    return switch (refinement) {
+      'more' => variants[1],
+      'activity' => variants[2],
+      'simpler' => variants[3],
+      'another' => variants[4],
+      _ => variants[0],
+    };
+  }
+
+  List<_CoachPlan> _coachVariants(String focus) {
+    const teacher = [
+      'Discuss classroom interests.',
+      'Ask about recent learning activities.',
+      'Share a short home observation if it feels useful.',
+      'This demo does not send a message to the teacher.',
+    ];
+    _CoachPlan plan(
+      String title,
+      String intro,
+      List<String> suggestions,
+      String tryAtHome, [
+      List<String>? notes,
+    ]) {
+      return _CoachPlan(
+        title: title,
+        intro: intro,
+        suggestions: suggestions,
+        tryAtHome: tryAtHome,
+        teacher: notes ?? teacher,
+      );
+    }
+
+    switch (focus) {
+      case 'reading':
+        return [
+          plan(
+            'Make Reading a Happy Daily Habit',
+            'Reading can stay short, cozy, and led by your child.',
+            const [
+              'Choose colorful picture books.',
+              'Read together for a few minutes each day.',
+              'Ask simple questions about the pictures.',
+              'Let your child choose the story.',
+              'Celebrate curiosity instead of pressuring performance.',
+            ],
+            'Create a cozy reading corner and let your child select one book every evening.',
+          ),
+          plan(
+            'More Ways to Keep Reading Light',
+            'A few extra ideas can keep books playful.',
+            const [
+              'Use silly voices for one page, then a calm voice for the next.',
+              'Let your child turn the pages.',
+              'Point to a picture and wait for their word.',
+              'Stop while they still want one more page.',
+              'Keep the same cozy spot so the habit feels familiar.',
+            ],
+            'Add one soft cushion and keep two picture books within easy reach.',
+          ),
+          plan(
+            'One Cozy Reading Activity',
+            'One small activity is enough for today.',
+            const [
+              'Sit together in the reading corner.',
+              'Your child picks the book.',
+              'Read only a few pages.',
+              'Ask one question about a picture.',
+              'End with a hug or a high five.',
+            ],
+            'Try a three-minute picture walk with the book your child chose.',
+          ),
+          plan(
+            'Two Easy Reading Minutes',
+            'Shorter is still a real reading habit.',
+            const [
+              'Look at one picture together.',
+              'Name one thing you both see.',
+            ],
+            'Open one picture book, name one thing, and close it with a smile.',
+          ),
+          plan(
+            'A Picture Walk Before Bed',
+            'Here is another way to enjoy a book without a long reading time.',
+            const [
+              'Walk through the pictures without reading every word.',
+              'Let your child tell what is happening.',
+              'Repeat a favorite page if they ask.',
+              'Keep the ending calm.',
+            ],
+            'Choose a familiar picture book and let your child tell the story in their own words.',
+          ),
+        ];
+      case 'screens':
+        return [
+          plan(
+            'Play That Leaves the Screen Off',
+            'Hands-on play can fill the time a screen might have taken.',
+            const [
+              'Offer two toys and let your child pick one.',
+              'Build, sort, or pretend for a few minutes.',
+              'Join the play instead of directing it.',
+              'Put the screen in another room during the activity.',
+            ],
+            'Set a basket of blocks on the floor and build one tower together.',
+          ),
+          plan(
+            'More Screen-Free Play Ideas',
+            'A little variety helps when a child asks for a screen.',
+            const [
+              'Have a scarf dance in the living room.',
+              'Sort socks by color.',
+              'Tell a story with two stuffed animals.',
+              'Look out of the window and name three things.',
+            ],
+            'Keep a small basket of scarves and animals ready for a quick swap.',
+          ),
+          plan(
+            'A Basket Instead of a Screen',
+            'One ready basket makes the swap easier.',
+            const [
+              'Fill a basket with large blocks or scarves.',
+              'Offer it before the screen is turned on.',
+              'Play beside your child for five minutes.',
+            ],
+            'Prepare the basket earlier in the day so it is ready when you need it.',
+          ),
+          plan(
+            'One Toy, No Screen',
+            'The simplest swap is one toy and your company.',
+            const [
+              'Pick one large toy.',
+              'Play with it together for two minutes.',
+            ],
+            'Sit on the floor with one toy and follow your child’s idea.',
+          ),
+          plan(
+            'A Window Walk Indoors',
+            'Another screen-free idea uses only the view outside.',
+            const [
+              'Stand at a window together.',
+              'Name a color, an animal, or a vehicle.',
+              'Wave at something friendly you both see.',
+            ],
+            'Spend a minute at the window and name one thing that moves.',
+          ),
+        ];
+      case 'sharing':
+        return [
+          plan(
+            'Sharing Can Be a Short Game',
+            'Sharing is easier when the turn is short and the toys are large.',
+            const [
+              'Use two large toys.',
+              'Say “my turn” and “your turn.”',
+              'Keep each turn very short.',
+              'Praise the turn, not a score.',
+              'Stop while the game is still fun.',
+            ],
+            'Roll one ball back and forth and name each turn.',
+          ),
+          plan(
+            'More Gentle Sharing Practice',
+            'Extra practice can stay playful.',
+            const [
+              'Trade one sticker or one block.',
+              'Use a sand timer only if it stays fun.',
+              'Offer a duplicate toy when waiting is hard.',
+              'Name the feeling if someone is disappointed.',
+            ],
+            'Set out two matching toys so waiting is easier.',
+          ),
+          plan(
+            'The Pass-the-Basket Activity',
+            'One passing game is enough sharing practice.',
+            const [
+              'Put one toy in a basket.',
+              'Pass the basket.',
+              'Each person takes one short turn.',
+              'Clap for the pass.',
+            ],
+            'Pass a basket with one soft toy from you to your child and back.',
+          ),
+          plan('One Turn Each', 'A simpler version uses a single pass.', const [
+            'You take one turn.',
+            'Your child takes one turn.',
+          ], 'Stack one block each, then put the blocks away together.'),
+          plan(
+            'Side-by-Side Instead of Sharing One Toy',
+            'Another idea is parallel play with two of the same thing.',
+            const [
+              'Give each person a similar toy.',
+              'Play next to each other.',
+              'Invite a swap only if your child offers.',
+            ],
+            'Set two cars on the rug and drive them side by side.',
+          ),
+        ];
+      case 'play':
+        return [
+          plan(
+            'Learning That Hides Inside Play',
+            'Play is already a way to practice words, counting, and kindness.',
+            const [
+              'Follow the game your child started.',
+              'Add one new word while you play.',
+              'Count two or three objects if it fits.',
+              'Let your child lead the ending.',
+            ],
+            'Join a block game and count the blocks as you stack them.',
+          ),
+          plan(
+            'More Learning Through Play',
+            'You can stretch the same game a little further.',
+            const [
+              'Sort the toys by color.',
+              'Tell a tiny story about one toy.',
+              'Ask “what happens next?”',
+              'Notice one kind action.',
+            ],
+            'Choose three toys and invent one sentence about each.',
+          ),
+          plan(
+            'A Five-Minute Play Lesson',
+            'One short game can carry one idea.',
+            const [
+              'Pick blocks or animals.',
+              'Play the child’s way first.',
+              'Add one counting or color word.',
+              'Stop after a few minutes.',
+            ],
+            'Play with three animals and give each one a one-word name.',
+          ),
+          plan(
+            'Copy Their Play',
+            'The simpler version is to copy, not to teach.',
+            const ['Watch what they do.', 'Copy it once.'],
+            'Copy one action your child makes, then smile and wait.',
+          ),
+          plan(
+            'A Pretend Shop',
+            'Another play idea is a tiny shop on the floor.',
+            const [
+              'Use boxes as goods.',
+              'Take turns being the shopper.',
+              'Name one item as you pass it.',
+            ],
+            'Set two boxes on a cushion and pretend to buy one item.',
+          ),
+        ];
+      case 'bedtime':
+        return [
+          plan(
+            'An Easy Three-Step Bedtime',
+            'A short, same-every-night order can feel calming.',
+            const [
+              'Wash hands and face.',
+              'Read one short book.',
+              'Sing one quiet song.',
+              'Use the same order each evening.',
+              'Skip any step that does not fit your home.',
+            ],
+            'Choose the book before the wash so the next step is already waiting.',
+          ),
+          plan(
+            'A Little More About Bedtime',
+            'Small warnings and a dim room can help the same routine.',
+            const [
+              'Give a gentle “one more minute” warning.',
+              'Dim one lamp.',
+              'Keep voices soft.',
+              'Use the same goodnight phrase.',
+            ],
+            'Pick one goodnight phrase and use it after the song.',
+          ),
+          plan(
+            'Bedtime Book and Song',
+            'One activity can be the heart of the routine.',
+            const [
+              'Sit in the same spot.',
+              'Read a few pages.',
+              'Sing one short song.',
+              'Say goodnight to one toy.',
+            ],
+            'Let your child tuck one toy in after the song.',
+          ),
+          plan(
+            'Two Calm Bedtime Steps',
+            'A simpler routine can be only two steps.',
+            const ['Read one page.', 'Sing one quiet line.'],
+            'Read a single page and hum one line of a familiar song.',
+          ),
+          plan(
+            'A Goodnight Window',
+            'Another bedtime idea is a quiet look outside.',
+            const [
+              'Look at the dark window together.',
+              'Name one quiet thing.',
+              'Wave goodnight.',
+              'Walk to bed.',
+            ],
+            'Wave goodnight to the moon or a streetlight, then walk to bed.',
+          ),
+        ];
+      case 'nursery':
+        return [
+          plan(
+            'Getting Ready for Nursery Together',
+            'Preparation can be practical and reassuring.',
+            const [
+              'Look at the nursery bag together.',
+              'Practice saying hello with a wave.',
+              'Read a short book about friends or school.',
+              'Talk about one familiar adult they will see.',
+              'Keep the first mornings unhurried.',
+            ],
+            'Pack one comfort item and let your child put it in the bag.',
+          ),
+          plan(
+            'More Ways to Prepare for Nursery',
+            'Extra rehearsal can stay light.',
+            const [
+              'Practice putting on a coat.',
+              'Role-play goodbye and hello.',
+              'Visit the route if that feels calm.',
+              'Name one thing they can tell you after nursery.',
+            ],
+            'Practice a short goodbye hug and a wave at the door.',
+          ),
+          plan(
+            'A Nursery Hello Practice',
+            'One hello game is a friendly activity.',
+            const [
+              'Wave at a stuffed animal.',
+              'Say hello in a cheerful voice.',
+              'Ask the animal one simple question.',
+              'Wave goodbye.',
+            ],
+            'Use one stuffed animal as a pretend classmate and wave hello.',
+          ),
+          plan(
+            'One Nursery Step',
+            'The simpler version is a single familiar action.',
+            const ['Look at the bag together.', 'Wave hello once.'],
+            'Put one item in the nursery bag and wave at it together.',
+          ),
+          plan(
+            'A Story About the Nursery Door',
+            'Another idea is a tiny story about arriving.',
+            const [
+              'Tell a three-line story about arriving.',
+              'Include a friendly hello.',
+              'End with playtime.',
+            ],
+            'Tell a three-line story that ends with your child playing.',
+          ),
+        ];
+      case 'routine':
+        return [
+          plan(
+            'A Gentle Day in Three Parts',
+            'A daytime routine can be play, a tidy-up, and a calm pause.',
+            const [
+              'Start with a few minutes of play.',
+              'Tidy one basket together.',
+              'Share a snack or a story.',
+              'Tell your child what comes next.',
+              'Keep the order similar each day.',
+            ],
+            'Choose one basket to tidy and then read one page as the calm pause.',
+          ),
+          plan(
+            'More Shape for the Day',
+            'Pictures can make the order easier to see.',
+            const [
+              'Draw three simple pictures for the order.',
+              'Point to the picture before you change activity.',
+              'Leave room for a silly moment.',
+              'End the sequence the same way.',
+            ],
+            'Draw play, tidy, and story on one sheet and point as you go.',
+          ),
+          plan(
+            'The Picture Routine Card',
+            'One card can hold the routine.',
+            const [
+              'Fold a paper into three boxes.',
+              'Draw the three parts.',
+              'Let your child point to what is next.',
+            ],
+            'Make one three-box card and use it once today.',
+          ),
+          plan('Two-Step Day', 'A simpler routine has only two parts.', const [
+            'Play for a few minutes.',
+            'Tidy one toy.',
+          ], 'Play with one toy, then put that toy in a basket.'),
+          plan(
+            'A Song Between Activities',
+            'Another routine idea uses a short song as the signal.',
+            const [
+              'Sing the same two lines before a change.',
+              'Wait for your child to join if they want.',
+              'Then move to the next part.',
+            ],
+            'Hum the same two lines before tidy-up time.',
+          ),
+        ];
+      case 'creativity':
+        return [
+          plan(
+            'Make Something With What You Have',
+            'Creativity can use paper, crayons, and a few minutes.',
+            const [
+              'Offer large paper and crayons.',
+              'Let your child choose the colors.',
+              'Make one mark beside them.',
+              'Talk about the picture without correcting it.',
+            ],
+            'Tape one sheet of paper to the table and draw one shape together.',
+          ),
+          plan(
+            'More Creative Play at Home',
+            'A second idea can reuse the same paper.',
+            const [
+              'Tear paper into large pieces.',
+              'Arrange the pieces into a picture.',
+              'Name the colors.',
+              'Save it on the fridge if your child wants.',
+            ],
+            'Tear three large paper pieces and arrange them into a pretend animal.',
+          ),
+          plan('A Color Collage', 'One collage is a complete activity.', const [
+            'Pick two colors.',
+            'Tear or draw with those colors.',
+            'Tell a one-sentence story about the picture.',
+          ], 'Use only blue and yellow paper for a short collage.'),
+          plan(
+            'One Crayon Mark',
+            'The simpler version is a single mark.',
+            const ['Offer one crayon.', 'Make one mark each.'],
+            'Draw one line each on a shared sheet of paper.',
+          ),
+          plan(
+            'A Pretend Band',
+            'Another creative idea needs no paper.',
+            const [
+              'Tap a pot with a wooden spoon.',
+              'Clap a slow pattern.',
+              'Take turns leading.',
+            ],
+            'Tap a pot four times and invite your child to copy the pattern.',
+          ),
+        ];
+      case 'independence':
+        return [
+          plan(
+            'Small Choices That Build Independence',
+            'Independence grows from choices a child can really manage.',
+            const [
+              'Offer two shirts or two snacks.',
+              'Let your child try a step before you help.',
+              'Keep the choices limited.',
+              'Notice the effort, not only the result.',
+            ],
+            'Offer two snack cups and let your child carry the one they chose.',
+          ),
+          plan(
+            'More Independent Moments',
+            'A few extra jobs can stay small.',
+            const [
+              'Put one cup on a low shelf.',
+              'Invite them to hang a coat on a low hook.',
+              'Ask them to choose the book.',
+              'Help only when they ask.',
+            ],
+            'Move one cup to a reachable shelf for tomorrow’s snack.',
+          ),
+          plan(
+            'The Two-Choice Activity',
+            'One choosing game is enough.',
+            const [
+              'Show two options.',
+              'Wait for a point or a word.',
+              'Follow that choice.',
+            ],
+            'Hold up two books and read the one your child points to.',
+          ),
+          plan('One Job', 'A simpler step is a single small job.', const [
+            'Ask them to carry one soft item.',
+            'Thank them for the help.',
+          ], 'Let your child carry a cushion to the reading spot.'),
+          plan(
+            'Dressing One Step',
+            'Another idea is practicing a single dressing step.',
+            const [
+              'Set out a loose hat or cardigan.',
+              'Let them try once.',
+              'Help with a smile if they want.',
+            ],
+            'Practice putting on a hat, then celebrate the try.',
+          ),
+        ];
+      case 'teacher':
+        return [
+          plan(
+            'A Kind Conversation With the Teacher',
+            'A short, specific chat helps home and nursery work together.',
+            const [
+              'Discuss classroom interests.',
+              'Ask about recent learning activities.',
+              'Share relevant home observations appropriately.',
+              'Keep the note or conversation short and kind.',
+            ],
+            'Write one sentence about something your child enjoyed at home, and share it at pickup if you wish.',
+            const [
+              'Discuss classroom interests.',
+              'Ask about recent learning activities.',
+              'Share relevant home observations appropriately.',
+              'This demo does not send a message to the teacher.',
+            ],
+          ),
+          plan(
+            'Questions You Could Ask the Teacher',
+            'A few open questions keep the conversation useful.',
+            const [
+              'Which play did my child enjoy this week?',
+              'What song or book is the class using?',
+              'Is there a simple idea we can echo at home?',
+              'What is a good time for a longer chat?',
+            ],
+            'Choose one question and ask it at pickup or in a note you send yourself.',
+          ),
+          plan(
+            'One Home Note to Share',
+            'One observation is a complete activity.',
+            const [
+              'Notice one thing your child enjoyed.',
+              'Write it in a single sentence.',
+              'Share it only if you want to.',
+            ],
+            'Write: “At home we enjoyed a short picture book.”',
+          ),
+          plan(
+            'One Question Only',
+            'The simpler version is a single question.',
+            const [
+              'Ask what the class played today.',
+              'Thank the teacher for the answer.',
+            ],
+            'Ask one question at pickup and leave space for a short answer.',
+          ),
+          plan(
+            'Listen First',
+            'Another approach is to listen before you add a home story.',
+            const [
+              'Ask what went well.',
+              'Listen to the answer.',
+              'Add one home observation only if it connects.',
+            ],
+            'At pickup, ask what went well and listen before you share.',
+          ),
+        ];
+      default:
+        return [
+          plan(
+            'Learn Beside Your Child',
+            'A few minutes side by side is a complete home-learning idea.',
+            const [
+              'Join the play your child already chose.',
+              'Copy one action.',
+              'Add one simple word or count.',
+              'End while everyone is still enjoying it.',
+            ],
+            'Sit on the floor for ten minutes and follow your child’s lead.',
+          ),
+          plan(
+            'More Side-by-Side Ideas',
+            'You can add a little variety without taking over.',
+            const [
+              'Offer a second toy only after they are settled.',
+              'Name what you see.',
+              'Ask them to show you one thing.',
+              'Put phones aside for those minutes.',
+            ],
+            'Name three things your child does during the play.',
+          ),
+          plan(
+            'Ten Minutes on the Floor',
+            'One timed sit-down is the activity.',
+            const [
+              'Choose a spot on the floor.',
+              'Follow their game.',
+              'Stop when the ten minutes end, or earlier if they are done.',
+            ],
+            'Set a gentle timer and stay on the floor until it ends.',
+          ),
+          plan(
+            'Two Minutes Together',
+            'A simpler visit to their play is still worthwhile.',
+            const ['Sit nearby.', 'Copy one action.'],
+            'Copy one thing your child is doing, then wait.',
+          ),
+          plan(
+            'A Basket of Choices',
+            'Another home idea starts with two choices.',
+            const [
+              'Offer two activities.',
+              'Play the one they pick.',
+              'Let them switch if they want.',
+            ],
+            'Hold out a book and a ball, then play with the one they touch.',
+          ),
+        ];
+    }
   }
 
   _Draft _copilot(AIRequest request) {
@@ -1776,6 +2484,50 @@ class MockAIService implements AIService {
     return parts.join(' ');
   }
 
+  bool _parentConcern(String prompt) {
+    final lower = prompt.toLowerCase();
+    return lower.contains('developing normally') ||
+        lower.contains('speech delay') ||
+        lower.contains('not talking') ||
+        _has(prompt, [
+          'milestone',
+          'delayed',
+          'fever',
+          'vomiting',
+          'seizure',
+          'bleeding',
+          'emergency',
+        ]);
+  }
+
+  _Draft _parentConcernDraft(String refinement) {
+    final title = switch (refinement) {
+      'more' => 'What this demo can and cannot do',
+      'activity' => 'Keep the moment familiar',
+      'simpler' => 'One safe next step',
+      'another' => 'Talk with the nursery team',
+      _ => 'A gentle note from this demo',
+    };
+    final extra = switch (refinement) {
+      'more' => ' You can write down what you noticed and when it happens, then share that with a qualified professional.',
+      'activity' => ' Until you have spoken with a qualified professional, keep play gentle and familiar.',
+      'simpler' => ' The simple step is to pause this demo and speak with a qualified professional.',
+      'another' => ' Another safe step is to ask the nursery what they have noticed. This demo does not send a message to the teacher.',
+      _ => ' If someone may be hurt or very unwell, contact a qualified professional or local emergency help.',
+    };
+    return _Draft(
+      title: title,
+      body:
+          'This demo can share general home-learning ideas only. It cannot assess health, development, or behavior, and it cannot suggest medication or a label.$extra Please speak with the nursery and a qualified professional.',
+      sections: const [
+        AIResultSection(
+          heading: 'Please note',
+          body: 'No clinical assessment is created here. A qualified professional is the right person for health or development questions.',
+        ),
+      ],
+    );
+  }
+
   _Draft _clinicalDraft() {
     return const _Draft(
       title: 'General ideas only',
@@ -1826,6 +2578,22 @@ class MockAIService implements AIService {
       ],
     );
   }
+}
+
+class _CoachPlan {
+  final String title;
+  final String intro;
+  final List<String> suggestions;
+  final String tryAtHome;
+  final List<String> teacher;
+
+  const _CoachPlan({
+    required this.title,
+    required this.intro,
+    required this.suggestions,
+    required this.tryAtHome,
+    required this.teacher,
+  });
 }
 
 class _Draft {

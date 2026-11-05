@@ -320,4 +320,86 @@ void main() {
     expect(payload.containsKey('childName'), isFalse);
     expect(payload.toString(), isNot(contains('Amaya')));
   });
+
+  test('a reading question returns the happy reading habit', () async {
+    final result = await service.generate(
+      request(
+        type: AIFeatureType.parentCoaching,
+        prompt: 'How can I encourage my four-year-old to enjoy reading?',
+        parameters: const {
+          'topic': 'Communication & Language',
+          'ageBand': '4–5 years',
+          'interest': 'Interactive Storytelling',
+          'refinement': '',
+        },
+      ),
+    );
+
+    expect(result.title, 'Make Reading a Happy Daily Habit');
+    expect(result.content, contains('Choose colorful picture books.'));
+    expect(
+      result.content,
+      contains('Celebrate curiosity instead of pressuring performance.'),
+    );
+    expect(
+      result.content,
+      contains(
+        'Create a cozy reading corner and let your child select one book every evening.',
+      ),
+    );
+    expect(result.content, isNot(contains('Amaya')));
+    expect(result.content, isNot(contains('Peanut')));
+    expect(result.parameters.containsKey('childId'), isFalse);
+  });
+
+  test('parent follow-ups and interests change the sample guidance', () async {
+    Future<String> title(String refinement, String interest) async {
+      final result = await service.generate(
+        request(
+          type: AIFeatureType.parentCoaching,
+          prompt: 'What can we try at home today?',
+          parameters: {
+            'topic': 'Learning at Home',
+            'ageBand': '4–5 years',
+            'interest': interest,
+            'refinement': refinement,
+          },
+        ),
+      );
+      return result.title;
+    }
+
+    final stories = await title('', 'Interactive Storytelling');
+    final blocks = await title('', 'Block Architecture');
+    final simpler = await title('simpler', 'Interactive Storytelling');
+    final another = await title('another', 'Interactive Storytelling');
+    final activity = await title('activity', 'Interactive Storytelling');
+
+    expect(stories, 'Make Reading a Happy Daily Habit');
+    expect(blocks, 'Learn Beside Your Child');
+    expect({stories, simpler, another, activity}.length, 4);
+  });
+
+  test('development worries stay outside the demo coach', () async {
+    final result = await service.generate(
+      request(
+        type: AIFeatureType.parentCoaching,
+        prompt: 'Is my child developing normally?',
+        parameters: const {
+          'topic': 'Learning at Home',
+          'ageBand': '4–5 years',
+          'interest': 'Play',
+        },
+      ),
+    );
+
+    expect(result.isSafetyRedirect, isTrue);
+    expect(result.title, 'A gentle note from this demo');
+    expect(result.content.toLowerCase(), contains('qualified professional'));
+    expect(
+      result.content.toLowerCase(),
+      isNot(contains('developing normally')),
+    );
+    expect(result.content.toLowerCase(), isNot(contains('diagnosis')));
+  });
 }
