@@ -4,9 +4,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/pickup_models.dart';
-import '../../../auth/data/models/user_model.dart'; // mock user with role, childIds
-import '../../notification/data/repositories/mock_notification_repository.dart'; // to generate notifications on status changes
-import '../../notification/data/models/notification_model.dart';
+import '../../../auth/data/models/user_profile_model.dart';
+import '../../../notification/data/repositories/mock_notification_repository.dart'; // to generate notifications on status changes
+import '../../../notification/data/models/notification_model.dart';
 
 class MockPickupRepository {
   MockPickupRepository._privateConstructor();
@@ -18,12 +18,12 @@ class MockPickupRepository {
   final ValueNotifier<List<PickupRequestModel>> requestsNotifier = ValueNotifier([]);
 
   // Seed demo data for the current mock user (parent or teacher)
-  void seed(UserModel currentUser) {
+  void seed(UserProfileModel currentUser) {
     _contacts.clear();
     _requests.clear();
     final now = DateTime.now();
     // Example contact for each child (if any)
-    for (final childId in currentUser.childIds) {
+    for (final childId in currentUser.linkedChildren) {
       _contacts.add(PickupContactModel(
         id: 'c_${childId}_1',
         childId: childId,
@@ -39,10 +39,10 @@ class MockPickupRepository {
       ));
     }
     // Example pending request
-    if (currentUser.childIds.isNotEmpty) {
+    if (currentUser.linkedChildren.isNotEmpty) {
       _requests.add(PickupRequestModel(
-        id: 'r_${currentUser.childIds.first}_1',
-        childId: currentUser.childIds.first,
+        id: 'r_${currentUser.linkedChildren.first}_1',
+        childId: currentUser.linkedChildren.first,
         contactId: _contacts.first.id,
         plannedPickup: now.add(const Duration(days: 1, hours: 3)),
         note: 'Will pick up early due to appointment',
@@ -75,9 +75,9 @@ class MockPickupRepository {
   }
 
   void removeContact(String id) {
-    final contact = _contacts.firstWhere((c) => c.id == id, orElse: () => null);
-    if (contact != null) {
-      _contacts.removeWhere((c) => c.id == id);
+    final index = _contacts.indexWhere((contact) => contact.id == id);
+    if (index != -1) {
+      final contact = _contacts.removeAt(index);
       _notifyContacts();
       _notifyStatusChange(contact, "Contact removed");
     }
@@ -127,8 +127,7 @@ class MockPickupRepository {
       priority: NotificationPriority.standard,
       targetReference: null,
     );
-    MockNotificationRepository.instance._notifications.add(notif);
-    MockNotificationRepository.instance._notify();
+    MockNotificationRepository.instance.add(notif);
   }
 
   // ---------- NOTIFIERS ----------

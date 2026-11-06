@@ -4,7 +4,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/settings_model.dart';
-import '../../../auth/data/models/user_model.dart'; // mock user model
+import '../../../auth/data/models/user_profile_model.dart';
 
 class MockSettingsRepository {
   MockSettingsRepository._privateConstructor();
@@ -14,7 +14,7 @@ class MockSettingsRepository {
   final ValueNotifier<SettingsModel?> notifier = ValueNotifier(null);
 
   // Initialize settings for a given user (in‑memory demo)
-  void init(UserModel user) {
+  void init(UserProfileModel user) {
     // If already initialized for this user, keep existing state
     if (_settings != null && _settings!.userId == user.id) return;
     _settings = SettingsModel(userId: user.id);

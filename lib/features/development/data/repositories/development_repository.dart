@@ -891,7 +891,7 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🧹',
           duration: '10 mins',
           materials: 'Two storage bins or cloth bags',
-          instructions: 'Put on a 2-minute clean-up tune and challenge: "Let's see if all the red blocks can get back to their box before the music stops!"',
+          instructions: 'Put on a 2-minute clean-up tune and challenge: "Let\'s see if all the red blocks can get back to their box before the music stops!"',
           category: DevelopmentCategoryType.independence,
         ),
       ],
@@ -902,7 +902,7 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🌾',
           duration: '15 mins',
           materials: 'Shallow baking tray, thin dusting of flour',
-          instructions: 'Gently trace straight lines, wavy ocean waves, and letter curves like 'S' and 'O' with pointer fingers, then shake the tray gently to reset.',
+          instructions: 'Gently trace straight lines, wavy ocean waves, and letter curves like \'S\' and \'O\' with pointer fingers, then shake the tray gently to reset.',
           category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
         ),
         CategoryHomeSuggestion(

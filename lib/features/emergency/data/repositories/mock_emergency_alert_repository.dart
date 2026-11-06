@@ -4,9 +4,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/emergency_alert_model.dart';
-import '../../../auth/data/models/user_model.dart'; // mock user model with role and classroomIds
-import '../../notification/data/repositories/mock_notification_repository.dart'; // to generate notifications
-import '../../notification/data/models/notification_model.dart'; // for type reference
+import '../../../auth/data/models/user_profile_model.dart';
+import '../../../auth/data/models/user_role.dart';
+import '../../../../data/mock/mock_teacher_data.dart';
+import '../../../notification/data/repositories/mock_notification_repository.dart'; // to generate notifications
+import '../../../notification/data/models/notification_model.dart'; // for type reference
 
 class MockEmergencyAlertRepository {
   MockEmergencyAlertRepository._privateConstructor();
@@ -16,7 +18,7 @@ class MockEmergencyAlertRepository {
   final ValueNotifier<List<EmergencyAlertModel>> notifier = ValueNotifier([]);
 
   // Seed with demo alerts (all draft initially)
-  void seed(UserModel currentUser) {
+  void seed(UserProfileModel currentUser) {
     _alerts.clear();
     final now = DateTime.now();
     _alerts.addAll([
@@ -26,7 +28,7 @@ class MockEmergencyAlertRepository {
         description: 'Simulated fire drill for classroom B. Follow evacuation route.',
         category: EmergencyCategory.fireEvacuation,
         audience: EmergencyAudience.classroomParents,
-        classroomId: 'classB',
+        classroomId: 'class_2',
         status: EmergencyStatus.draft,
         importance: EmergencyImportance.important,
         createdAt: now.subtract(const Duration(days: 1)),
@@ -55,7 +57,8 @@ class MockEmergencyAlertRepository {
   List<EmergencyAlertModel> getAll() => List.unmodifiable(_alerts);
 
   // Role‑aware view of alerts (only those the user is allowed to see and that are not drafts unless admin/teacher)
-  List<EmergencyAlertModel> getVisibleForUser(UserModel user) {
+  List<EmergencyAlertModel> getVisibleForUser(UserProfileModel user) {
+    final classroomIds = MockTeacherRepository.instance.classroomIdsFor(user);
     return _alerts.where((a) {
       // Drafts are only visible to admins/teachers who created them
       if (a.status == EmergencyStatus.draft) {
@@ -68,9 +71,9 @@ class MockEmergencyAlertRepository {
         case EmergencyAudience.allTeachers:
           return user.role == UserRole.teacher;
         case EmergencyAudience.classroomParents:
-          return user.role == UserRole.parent && a.classroomId != null && user.classroomIds.contains(a.classroomId);
+          return user.role == UserRole.parent && classroomIds.contains(a.classroomId);
         case EmergencyAudience.classroomTeachers:
-          return user.role == UserRole.teacher && a.classroomId != null && user.classroomIds.contains(a.classroomId);
+          return user.role == UserRole.teacher && classroomIds.contains(a.classroomId);
         case EmergencyAudience.everyone:
           return true;
       }
@@ -136,8 +139,7 @@ class MockEmergencyAlertRepository {
       priority: alert.importance == EmergencyImportance.important ? NotificationPriority.important : NotificationPriority.standard,
       targetReference: alert.id,
     );
-    MockNotificationRepository.instance._notifications.add(notif);
-    MockNotificationRepository.instance._notify();
+    MockNotificationRepository.instance.add(notif);
   }
 
   void _notify() {

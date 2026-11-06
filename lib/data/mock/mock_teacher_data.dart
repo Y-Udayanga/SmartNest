@@ -11,6 +11,8 @@ import '../models/teacher_monthly_report_model.dart';
 import '../models/activity_model.dart';
 import '../models/classroom_activity_model.dart';
 import '../../core/theme/app_colors.dart';
+import '../../features/auth/data/models/user_profile_model.dart';
+import '../../features/auth/data/models/user_role.dart';
 
 class TeacherNotificationItem {
   final String id;
@@ -108,6 +110,23 @@ class MockTeacherRepository extends ChangeNotifier {
 
   List<ClassroomModel> get assignedClassrooms =>
       classrooms.where((c) => teacher.assignedClassIds.contains(c.id)).toList();
+
+  Set<String> classroomIdsFor(UserProfileModel user) {
+    final names = switch (user.role) {
+      UserRole.parent => {
+        for (final child in allStudents)
+          if (user.linkedChildren.contains(child.id) ||
+              user.linkedChildren.contains(child.name))
+            child.className,
+      },
+      UserRole.teacher => {user.assignedClassroom},
+      UserRole.admin => <String?>{},
+    };
+    return {
+      for (final classroom in classrooms)
+        if (names.contains(classroom.name)) classroom.id,
+    };
+  }
 
   void selectClassroom(String classId) {
     if (selectedClassId != classId) {

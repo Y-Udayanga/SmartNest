@@ -322,7 +322,21 @@ class DevelopmentHeader extends StatelessWidget {
                                        ),
                                      ),
                                    ],
-                                 )
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildPlayfulDecor(String symbol, double size, double rotation) {

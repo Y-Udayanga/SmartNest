@@ -1,36 +1,33 @@
 // SPDX-License-Identifier: MIT
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../../data/repositories/mock_pickup_repository.dart';
 import '../../data/models/pickup_models.dart';
-import '../../../auth/data/models/user_model.dart'; // Assuming a mock Auth repository provides currentUser
-import '../../../auth/data/repositories/mock_auth_repository.dart'; // placeholder for obtaining current user
-import '../widgets/contact_card.dart';
-import '../widgets/add_contact_form.dart';
+import '../../../auth/data/models/user_profile_model.dart';
+import '../../../auth/data/models/user_role.dart';
+import '../../../auth/data/repositories/mock_auth_repository.dart';
 
 class PickupCenterScreen extends StatefulWidget {
-  const PickupCenterScreen({Key? key}) : super(key: key);
+  const PickupCenterScreen({super.key});
 
   @override
   State<PickupCenterScreen> createState() => _PickupCenterScreenState();
 }
 
 class _PickupCenterScreenState extends State<PickupCenterScreen> {
-  late UserModel _currentUser;
+  UserProfileModel? _currentUser;
   String? _selectedChildId;
 
   @override
   void initState() {
     super.initState();
     // In this mock demo we fetch the current user from a mock auth repo
-    _currentUser = MockAuthRepository.instance.currentUser!;
-    // Seed the pickup repo with demo data for this user
-    MockPickupRepository.instance.seed(_currentUser);
-    // Default to first child if any
-    if (_currentUser.childIds.isNotEmpty) {
-      _selectedChildId = _currentUser.childIds.first;
+    final user = MockAuthRepository.instance.currentUser;
+    _currentUser = user;
+    if (user != null) {
+      MockPickupRepository.instance.seed(user);
+      _selectedChildId = user.linkedChildren.firstOrNull;
     }
   }
 
@@ -38,7 +35,7 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
   Widget build(BuildContext context) {
     final repo = MockPickupRepository.instance;
     final contacts = _selectedChildId == null
-        ? []
+        ? <PickupContactModel>[]
         : repo.getContactsForChild(_selectedChildId!);
 
     return Scaffold(
@@ -58,24 +55,28 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
                 ? Center(child: Text('No authorized contacts for this child.'))
                 : ListView.builder(
                     itemCount: contacts.length,
-                    itemBuilder: (context, index) => ContactCard(contact: contacts[index]),
+                    itemBuilder: (context, index) {
+                      final contact = contacts[index];
+                      return ListTile(
+                        title: Text(contact.fullName),
+                        subtitle: Text(contact.phoneNumber),
+                        trailing: Text(contact.relationship.name),
+                      );
+                    },
                   ),
           ),
         ],
       ),
-      floatingActionButton: _currentUser.role == UserRole.parent
+      floatingActionButton:
+          _currentUser?.role == UserRole.parent && _selectedChildId != null
           ? FloatingActionButton.extended(
               onPressed: () async {
-                final newContact = await showModalBottomSheet<PickupContactModel>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => AddContactForm(
-                    childId: _selectedChildId!,
-                    createdByUserId: _currentUser.id,
-                  ),
+                final contact = await _addContact(
+                  _selectedChildId!,
+                  _currentUser!.id,
                 );
-                if (newContact != null) {
-                  repo.addContact(newContact);
+                if (contact != null && mounted) {
+                  setState(() => repo.addContact(contact));
                 }
               },
               icon: const Icon(Icons.add),
@@ -98,8 +99,11 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
               isExpanded: true,
               value: _selectedChildId,
               hint: const Text('Select child'),
-              items: _currentUser.childIds
-                  .map((id) => DropdownMenuItem(value: id, child: Text('Child $id')))
+              items: (_currentUser?.linkedChildren ?? const <String>[])
+                  .map(
+                    (id) =>
+                        DropdownMenuItem(value: id, child: Text('Child $id')),
+                  )
                   .toList(),
               onChanged: (val) {
                 setState(() {
@@ -112,5 +116,81 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
       ),
     );
   }
-}
 
+  Future<PickupContactModel?> _addContact(String childId, String userId) {
+    final formKey = GlobalKey<FormState>();
+    var name = '';
+    var phone = '';
+    var relationship = PickupRelationship.otherApprovedAdult;
+
+    return showDialog<PickupContactModel>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add Pickup Contact'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Full name'),
+                  onSaved: (value) => name = value!.trim(),
+                  validator: (value) =>
+                      value!.trim().isEmpty ? 'Enter a name' : null,
+                ),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Phone number'),
+                  keyboardType: TextInputType.phone,
+                  onSaved: (value) => phone = value!.trim(),
+                  validator: (value) =>
+                      value!.trim().isEmpty ? 'Enter a phone number' : null,
+                ),
+                DropdownButtonFormField<PickupRelationship>(
+                  initialValue: relationship,
+                  decoration: const InputDecoration(labelText: 'Relationship'),
+                  items: PickupRelationship.values
+                      .map(
+                        (value) => DropdownMenuItem(
+                          value: value,
+                          child: Text(value.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) => relationship = value!,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final form = formKey.currentState!;
+              if (!form.validate()) return;
+              form.save();
+              final now = DateTime.now();
+              Navigator.pop(
+                dialogContext,
+                PickupContactModel(
+                  id: 'contact_${now.microsecondsSinceEpoch}',
+                  childId: childId,
+                  fullName: name,
+                  relationship: relationship,
+                  phoneNumber: phone,
+                  startDate: now,
+                  createdByUserId: userId,
+                ),
+              );
+            },
+            child: const Text('Add Contact'),
+          ),
+        ],
+      ),
+    );
+  }
+}

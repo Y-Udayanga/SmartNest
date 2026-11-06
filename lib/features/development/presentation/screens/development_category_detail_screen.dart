@@ -365,8 +365,7 @@ class _DevelopmentCategoryDetailScreenState
                         children: [
                           ChildAvatar(
                             emoji: child.avatarEmoji,
-                            size: 18,
-                            backgroundColor: AppColors.peachLight,
+                            radius: 18,
                           ),
                           const SizedBox(width: 6),
                           Flexible(
@@ -768,12 +767,11 @@ class _DevelopmentCategoryDetailScreenState
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'SmartNest observations celebrate each child's individual path. Indicators represent observational moments and are not tests, formal stages, or standardized ratings.',
+                      'SmartNest observations celebrate each child\'s individual path. Indicators represent observational moments and are not tests, formal stages, or standardized ratings.',
                       style: AppTextStyles.caption(
                         color: AppColors.textSecondary,
                         fontSize: 11,
-                        fontStyle: FontStyle.italic,
-                      ),
+                      ).copyWith(fontStyle: FontStyle.italic),
                     ),
                   ),
                 ],

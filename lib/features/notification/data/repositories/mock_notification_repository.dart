@@ -5,7 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/notification_model.dart';
-import '../../../auth/data/models/user_model.dart'; // Assuming a UserModel exists with role & child info
+import '../../../auth/data/models/user_profile_model.dart';
 
 class MockNotificationRepository {
   MockNotificationRepository._privateConstructor();
@@ -15,7 +15,7 @@ class MockNotificationRepository {
   final ValueNotifier<List<NotificationModel>> notifier = ValueNotifier([]);
 
   // Seed mock data based on current mock user role
-  void seed(UserModel currentUser) {
+  void seed(UserProfileModel currentUser) {
     _notifications.clear();
     // Example notifications – adjust timestamps for grouping
     final now = DateTime.now();
@@ -81,6 +81,11 @@ class MockNotificationRepository {
   }
 
   List<NotificationModel> getAll() => List.unmodifiable(_notifications);
+
+  void add(NotificationModel notification) {
+    _notifications.add(notification);
+    _notify();
+  }
 
   List<NotificationModel> getByCategory(NotificationCategory category) {
     if (category == NotificationCategory.all) return getAll();

@@ -272,8 +272,7 @@ class _DevelopmentProgressChartsScreenState
         children: [
           ChildAvatar(
             emoji: child.avatarEmoji,
-            size: 26,
-            backgroundColor: AppColors.peachLight,
+            radius: 26,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -314,8 +313,7 @@ class _DevelopmentProgressChartsScreenState
                   style: AppTextStyles.caption(
                     color: AppColors.textSecondary,
                     fontSize: 11,
-                    fontStyle: FontStyle.italic,
-                  ),
+                  ).copyWith(fontStyle: FontStyle.italic),
                 ),
               ],
             ),
@@ -643,8 +641,7 @@ class _DevelopmentProgressChartsScreenState
             style: AppTextStyles.caption(
               color: AppColors.textSecondary,
               fontSize: 11,
-              fontStyle: FontStyle.italic,
-            ),
+            ).copyWith(fontStyle: FontStyle.italic),
           ),
         ],
       ),
@@ -974,8 +971,7 @@ class _DevelopmentProgressChartsScreenState
             style: AppTextStyles.caption(
               color: AppColors.textSecondary,
               fontSize: 11,
-              fontStyle: FontStyle.italic,
-            ),
+            ).copyWith(fontStyle: FontStyle.italic),
           ),
         ],
       ),

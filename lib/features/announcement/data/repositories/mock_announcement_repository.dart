@@ -4,8 +4,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/announcement_model.dart';
-import '../../../auth/data/models/user_model.dart'; // Assuming UserModel with role and classroom info
-import '../../notification/data/repositories/mock_notification_repository.dart'; // To generate notifications on publish
+import '../../../notification/data/models/notification_model.dart';
+import '../../../auth/data/models/user_profile_model.dart';
+import '../../../auth/data/models/user_role.dart';
+import '../../../../data/mock/mock_teacher_data.dart';
+import '../../../notification/data/repositories/mock_notification_repository.dart'; // To generate notifications on publish
 
 class MockAnnouncementRepository {
   MockAnnouncementRepository._privateConstructor();
@@ -15,7 +18,7 @@ class MockAnnouncementRepository {
   final ValueNotifier<List<AnnouncementModel>> notifier = ValueNotifier([]);
 
   // Seed with some demo announcements for the current mock user
-  void seed(UserModel currentUser) {
+  void seed(UserProfileModel currentUser) {
     _announcements.clear();
     final now = DateTime.now();
     // Example announcements
@@ -59,7 +62,8 @@ class MockAnnouncementRepository {
 
   List<AnnouncementModel> getAll() => List.unmodifiable(_announcements);
 
-  List<AnnouncementModel> getPublishedForUser(UserModel user) {
+  List<AnnouncementModel> getPublishedForUser(UserProfileModel user) {
+    final classroomIds = MockTeacherRepository.instance.classroomIdsFor(user);
     return _announcements.where((a) {
       if (a.state != AnnouncementState.published) return false;
       // Audience filtering based on role and classroom
@@ -69,9 +73,9 @@ class MockAnnouncementRepository {
         case AnnouncementAudience.allTeachers:
           return user.role == UserRole.teacher;
         case AnnouncementAudience.classroomParents:
-          return user.role == UserRole.parent && a.classroomId != null && user.classroomIds.contains(a.classroomId);
+          return user.role == UserRole.parent && classroomIds.contains(a.classroomId);
         case AnnouncementAudience.classroomTeachers:
-          return user.role == UserRole.teacher && a.classroomId != null && user.classroomIds.contains(a.classroomId);
+          return user.role == UserRole.teacher && classroomIds.contains(a.classroomId);
         case AnnouncementAudience.everyone:
           return true;
       }
@@ -131,8 +135,7 @@ class MockAnnouncementRepository {
           : NotificationPriority.standard,
       targetReference: announcement.id,
     );
-    MockNotificationRepository.instance._notifications.add(notif);
-    MockNotificationRepository.instance._notify();
+    MockNotificationRepository.instance.add(notif);
   }
 
   void _notify() {
