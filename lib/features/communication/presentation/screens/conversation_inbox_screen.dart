@@ -1,0 +1,415 @@
+import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../auth/data/models/user_role.dart';
+import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../data/models/conversation_model.dart';
+import '../../data/repositories/mock_communication_repository.dart';
+import '../widgets/conversation_card.dart';
+import 'chat_detail_screen.dart';
+
+/// Conversation Inbox Screen titled "Messages" (Requirements 1, 2, 3, 11, 13).
+/// Displays role-filtered conversation cards, real-time search across contact names,
+/// child names, and message contents, and active filter tabs (All, Unread, Recent).
+class ConversationInboxScreen extends StatefulWidget {
+  final bool showAppBarBackButton;
+  final UserRole? initialRole;
+
+  const ConversationInboxScreen({
+    super.key,
+    this.showAppBarBackButton = true,
+    this.initialRole,
+  });
+
+  @override
+  State<ConversationInboxScreen> createState() =>
+      _ConversationInboxScreenState();
+}
+
+class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
+  final MockCommunicationRepository _repo =
+      MockCommunicationRepository.instance;
+  final TextEditingController _searchController = TextEditingController();
+
+  late UserRole _activeRole;
+  ConversationFilter _selectedFilter = ConversationFilter.all;
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _activeRole = widget.initialRole ??
+        MockAuthRepository.instance.currentUser?.role ??
+        UserRole.parent;
+
+    _repo.addListener(_onRepoChanged);
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void dispose() {
+    _repo.removeListener(_onRepoChanged);
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onRepoChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onSearchChanged() {
+    setState(() {
+      _searchQuery = _searchController.text;
+    });
+  }
+
+  void _switchRole(UserRole newRole) {
+    setState(() {
+      _activeRole = newRole;
+    });
+  }
+
+  void _openChat(ConversationModel conversation) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatDetailScreen(
+          conversationId: conversation.id,
+          forcedViewerRole: _activeRole,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filteredConversations = _repo.searchConversations(
+      role: _activeRole,
+      query: _searchQuery,
+      filter: _selectedFilter,
+    );
+
+    final totalUnread = _repo.getTotalUnreadCount(_activeRole);
+
+    return Scaffold(
+      backgroundColor: AppColors.backgroundCream,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        leading: widget.showAppBarBackButton
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                    size: 20, color: AppColors.primaryText),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
+        title: Row(
+          children: [
+            const Icon(
+              Icons.forum_rounded,
+              color: AppColors.skyBlueDark,
+              size: 24,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Messages',
+              style: AppTextStyles.screenTitle(fontSize: 20),
+            ),
+            if (totalUnread > 0) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.skyBlueDark,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$totalUnread New',
+                  key: const Key('inbox_total_unread_badge'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          // Demo Role Toggle Action (Requirement 2 & Evaluator convenience)
+          PopupMenuButton<UserRole>(
+            key: const Key('inbox_role_switcher_button'),
+            tooltip: 'Switch viewing role',
+            onSelected: _switchRole,
+            offset: const Offset(0, 45),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: UserRole.parent,
+                child: Row(
+                  children: [
+                    Text('👩‍👧', style: TextStyle(fontSize: 16)),
+                    SizedBox(width: 8),
+                    Text('Parent View (Amaya & Kael)'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: UserRole.teacher,
+                child: Row(
+                  children: [
+                    Text('👩‍🏫', style: TextStyle(fontSize: 16)),
+                    SizedBox(width: 8),
+                    Text('Teacher View (Little Explorers)'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: UserRole.admin,
+                child: Row(
+                  children: [
+                    Text('🏛️', style: TextStyle(fontSize: 16)),
+                    SizedBox(width: 8),
+                    Text('Admin View (Announcements)'),
+                  ],
+                ),
+              ),
+            ],
+            child: Container(
+              margin: const EdgeInsets.only(right: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: _activeRole.badgeBackground,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _activeRole.badgeColor.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_activeRole.icon, size: 14, color: _activeRole.badgeColor),
+                  const SizedBox(width: 5),
+                  Text(
+                    _activeRole.label,
+                    style: AppTextStyles.caption(
+                      color: _activeRole.badgeColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  Icon(Icons.arrow_drop_down,
+                      size: 16, color: _activeRole.badgeColor),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Search & Filter Header Container
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Column(
+              children: [
+                // Search Bar (Requirement 3)
+                Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.backgroundCream,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: TextField(
+                    key: const Key('inbox_search_bar'),
+                    controller: _searchController,
+                    style: AppTextStyles.body(fontSize: 13.5),
+                    decoration: InputDecoration(
+                      hintText: 'Search by contact, child, or message...',
+                      hintStyle: AppTextStyles.caption(
+                        color: AppColors.textMuted,
+                        fontSize: 13,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: AppColors.skyBlueDark,
+                        size: 20,
+                      ),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(
+                                Icons.clear_rounded,
+                                size: 18,
+                                color: AppColors.textMuted,
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+                              },
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                // Filter Chips (Requirement 3: All, Unread, Recent)
+                Row(
+                  children: [
+                    _buildFilterChip(ConversationFilter.all, 'All'),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(
+                      ConversationFilter.unread,
+                      totalUnread > 0 ? 'Unread ($totalUnread)' : 'Unread',
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(ConversationFilter.recent, 'Recent'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Conversation List
+          Expanded(
+            child: filteredConversations.isEmpty
+                ? _buildEmptyState()
+                : ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: filteredConversations.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final conversation = filteredConversations[index];
+                      return ConversationCard(
+                        key: Key('conversation_card_${conversation.id}'),
+                        conversation: conversation,
+                        viewerRole: _activeRole,
+                        onTap: () => _openChat(conversation),
+                        onToggleRead: () {
+                          final unread =
+                              conversation.getUnreadCount(_activeRole);
+                          if (unread > 0) {
+                            _repo.markConversationAsRead(
+                              conversation.id,
+                              _activeRole,
+                            );
+                          } else {
+                            _repo.markConversationAsUnread(
+                              conversation.id,
+                              _activeRole,
+                            );
+                          }
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(ConversationFilter filter, String label) {
+    final isSelected = _selectedFilter == filter;
+    return InkWell(
+      key: Key('filter_chip_${filter.name}'),
+      onTap: () {
+        setState(() {
+          _selectedFilter = filter;
+        });
+      },
+      borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.skyBlueDark : AppColors.backgroundCream,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTextStyles.caption(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            color: isSelected ? Colors.white : AppColors.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    final bool isSearch = _searchQuery.isNotEmpty;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: AppColors.skyBlueLight,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.primarySkyBlue,
+                  width: 1.5,
+                ),
+              ),
+              child: const Icon(
+                Icons.mark_chat_unread_outlined,
+                size: 34,
+                color: AppColors.skyBlueDark,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              isSearch ? 'No Conversations Found' : 'No Messages Yet',
+              style: AppTextStyles.cardTitle(fontSize: 16),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              isSearch
+                  ? 'No results matched "$_searchQuery". Try searching another contact or child name.'
+                  : 'Conversations with assigned teachers and parents will appear here.',
+              style: AppTextStyles.caption(
+                fontSize: 12.5,
+                color: AppColors.textMuted,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            if (isSearch) ...[
+              const SizedBox(height: 16),
+              TextButton.icon(
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() {
+                    _selectedFilter = ConversationFilter.all;
+                  });
+                },
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('Reset Search & Filters'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+

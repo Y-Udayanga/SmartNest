@@ -22,6 +22,9 @@ import 'parent_fees_payment_screen.dart';
 import 'parent_child_summary_screen.dart';
 import 'parent_profile_screen.dart';
 import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
+import '../../../auth/data/models/user_role.dart';
+import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
+import '../../../communication/presentation/screens/chat_detail_screen.dart';
 
 class ParentHomeDashboardScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -153,6 +156,25 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
 
     // 7 Quick Action Items for Section E
     final quickAccessItems = [
+      QuickAccessItem(
+        title: 'Teacher Chat',
+        badgeText: 'Messages',
+        badgeColor: AppColors.skyBlueDark,
+        badgeTextColor: Colors.white,
+        icon: Icons.forum_outlined,
+        iconColor: AppColors.skyBlueDark,
+        iconBgColor: AppColors.skyBlueLight,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ConversationInboxScreen(
+                initialRole: UserRole.parent,
+              ),
+            ),
+          );
+        },
+      ),
       QuickAccessItem(
         title: 'Daily Activities',
         badgeText: '${activities.length}',
@@ -545,6 +567,27 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
             ),
             const SizedBox(height: 16),
             _buildNotificationItem(
+              icon: Icons.forum_rounded,
+              iconColor: AppColors.skyBlueDark,
+              iconBg: AppColors.skyBlueLight,
+              title: 'New Message from Ms. Nethmi',
+              message: 'Amaya is enjoying story time with puppet characters...',
+              time: '10:30 AM',
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ChatDetailScreen(
+                      conversationId: 'conv_amaya_nethmi',
+                      forcedViewerRole: UserRole.parent,
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildNotificationItem(
               icon: Icons.how_to_reg_rounded,
               iconColor: AppColors.mintGreenDark,
               iconBg: AppColors.mintGreenLight,
@@ -585,6 +628,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
   }
 
   Widget _buildNotificationItem({
+    VoidCallback? onTap,
     required IconData icon,
     required Color iconColor,
     required Color iconBg,
@@ -592,7 +636,10 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
     required String message,
     required String time,
   }) {
-    return Container(
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.backgroundCream,
@@ -632,8 +679,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _showAllInsightsDialog() {
     showModalBottomSheet(
