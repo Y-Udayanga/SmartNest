@@ -1,0 +1,1877 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/child_avatar.dart';
+import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/status_pill.dart';
+import '../../../../data/mock/mock_parent_data.dart';
+import '../../../../data/models/child_model.dart';
+import '../../../../data/models/event_model.dart';
+import '../widgets/child_switcher_sheet.dart';
+
+class ParentEventsCalendarScreen extends StatefulWidget {
+  final bool showAppBarBackButton;
+
+  const ParentEventsCalendarScreen({
+    super.key,
+    this.showAppBarBackButton = false,
+  });
+
+  @override
+  State<ParentEventsCalendarScreen> createState() => _ParentEventsCalendarScreenState();
+}
+
+class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
+    with SingleTickerProviderStateMixin {
+  late DateTime _focusedMonth;
+  late DateTime _selectedDate;
+  String _selectedCategory = 'All';
+  bool _isCalendarView = true;
+
+  // Local state for RSVPs and Reminder preferences during the mock session
+  final Map<String, String?> _rsvpState = {};
+  final Map<String, String> _reminderState = {};
+
+  late AnimationController _animController;
+  late Animation<double> _fadeAnimation;
+
+  final List<String> _categories = [
+    'All',
+    'Upcoming',
+    'Meetings',
+    'Celebrations',
+    'Holidays',
+    'Educational',
+    'School Events',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _focusedMonth = DateTime(now.year, now.month, 1);
+    _selectedDate = DateTime(now.year, now.month, now.day);
+
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeInOut,
+    );
+    _animController.forward();
+
+    // Initialize mock RSVPs and reminder preferences from repo events
+    for (final event in MockParentRepository.instance.upcomingEvents) {
+      if (event.parentRsvpStatus != null) {
+        _rsvpState[event.id] = event.parentRsvpStatus;
+      }
+      _reminderState[event.id] = event.reminderPreference;
+    }
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _onCategorySelected(String category) {
+    if (_selectedCategory == category) return;
+    setState(() {
+      _selectedCategory = category;
+    });
+    _animController.reset();
+    _animController.forward();
+  }
+
+  void _onViewModeToggled(bool isCalendar) {
+    if (_isCalendarView == isCalendar) return;
+    setState(() {
+      _isCalendarView = isCalendar;
+    });
+    _animController.reset();
+    _animController.forward();
+  }
+
+  void _goToPreviousMonth() {
+    setState(() {
+      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1, 1);
+    });
+  }
+
+  void _goToNextMonth() {
+    setState(() {
+      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1);
+    });
+  }
+
+  void _goToToday() {
+    final now = DateTime.now();
+    setState(() {
+      _focusedMonth = DateTime(now.year, now.month, 1);
+      _selectedDate = DateTime(now.year, now.month, now.day);
+    });
+  }
+
+  void _openChildSwitcher(BuildContext context) {
+    final repo = MockParentRepository.instance;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ChildSwitcherSheet(
+        selectedChildId: repo.currentChild.id,
+        onSelect: (newId) {
+          setState(() {
+            repo.selectChild(newId);
+          });
+        },
+      ),
+    );
+  }
+
+  void _updateRsvp(String eventId, String newStatus, String eventTitle) {
+    setState(() {
+      _rsvpState[eventId] = newStatus;
+    });
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: newStatus == 'Going'
+            ? const Color(0xFF2E7D32)
+            : newStatus == 'Maybe'
+                ? const Color(0xFFE65100)
+                : AppColors.primaryText,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        content: Row(
+          children: [
+            Icon(
+              newStatus == 'Going'
+                  ? Icons.check_circle_rounded
+                  : newStatus == 'Maybe'
+                      ? Icons.help_outline_rounded
+                      : Icons.cancel_outlined,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'RSVP for "$eventTitle" updated to "$newStatus" (Local session state).',
+                style: const TextStyle(fontFamily: 'Nunito', fontSize: 13, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _updateReminder(String eventId, String preference, String eventTitle) {
+    setState(() {
+      _reminderState[eventId] = preference;
+    });
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.primaryText,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        content: Row(
+          children: [
+            const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                preference == 'None'
+                    ? 'Reminder removed for "$eventTitle".'
+                    : 'Mock reminder preference set to "$preference" for "$eventTitle".',
+                style: const TextStyle(fontFamily: 'Nunito', fontSize: 13, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _getCategoryColor(String category) {
+    switch (category) {
+      case 'Celebrations':
+        return AppColors.lavenderDark;
+      case 'Parent Meetings':
+        return AppColors.skyBlueDark;
+      case 'Holidays':
+        return AppColors.peachDark;
+      case 'Educational Programs':
+        return AppColors.mintGreenDark;
+      case 'School Events':
+        return const Color(0xFFE65100);
+      default:
+        return AppColors.lavenderDark;
+    }
+  }
+
+  Color _getCategoryBgColor(String category) {
+    switch (category) {
+      case 'Celebrations':
+        return AppColors.lavenderLight;
+      case 'Parent Meetings':
+        return AppColors.skyBlueLight;
+      case 'Holidays':
+        return AppColors.peachLight;
+      case 'Educational Programs':
+        return AppColors.mintGreenLight;
+      case 'School Events':
+        return AppColors.yellowLight;
+      default:
+        return AppColors.lavenderLight;
+    }
+  }
+
+  void _openEventDetailsModal(BuildContext context, PreschoolEvent event) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final currentRsvp = _rsvpState[event.id] ?? event.parentRsvpStatus;
+            final currentReminder = _reminderState[event.id] ?? event.reminderPreference;
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.90,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                children: [
+                  // Drag Handle
+                  Container(
+                    margin: const EdgeInsets.only(top: 12, bottom: 8),
+                    width: 44,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBorder,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+
+                  // Header Bar
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        StatusPill(
+                          label: event.category,
+                          backgroundColor: _getCategoryBgColor(event.category),
+                          textColor: _getCategoryColor(event.category),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                          onPressed: () => Navigator.pop(modalCtx),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Scrollable Details
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Event Banner & Title
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 56,
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  color: _getCategoryBgColor(event.category),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: _getCategoryColor(event.category).withValues(alpha: 0.3),
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    event.illustrationEmoji,
+                                    style: const TextStyle(fontSize: 30),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      event.title,
+                                      style: AppTextStyles.cardTitle(fontSize: 18),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      DateFormat('EEEE, MMMM d, y').format(event.dateTime),
+                                      style: AppTextStyles.caption(
+                                        color: _getCategoryColor(event.category),
+                                      ).copyWith(fontWeight: FontWeight.w700),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          // Quick Info Grid Card
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFAFAFA),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppColors.cardBorder),
+                            ),
+                            child: Column(
+                              children: [
+                                _buildDetailRow(
+                                  Icons.access_time_rounded,
+                                  'Time',
+                                  event.timeString,
+                                  AppColors.skyBlueDark,
+                                ),
+                                const Divider(height: 16, color: AppColors.cardBorder),
+                                _buildDetailRow(
+                                  Icons.location_on_outlined,
+                                  'Location',
+                                  '${event.location} • ${event.venueDetails}',
+                                  AppColors.peachDark,
+                                ),
+                                const Divider(height: 16, color: AppColors.cardBorder),
+                                _buildDetailRow(
+                                  Icons.school_outlined,
+                                  'Organizer',
+                                  event.organizer,
+                                  AppColors.mintGreenDark,
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          // Full Description
+                          Text('About this Event', style: AppTextStyles.cardTitle(fontSize: 15)),
+                          const SizedBox(height: 6),
+                          Text(
+                            event.description,
+                            style: AppTextStyles.body(color: AppColors.primaryText).copyWith(height: 1.45),
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          // Event Schedule Breakdown
+                          if (event.schedule.isNotEmpty) ...[
+                            Text('Program Schedule', style: AppTextStyles.cardTitle(fontSize: 15)),
+                            const SizedBox(height: 8),
+                            ...event.schedule.map((item) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Icon(
+                                      Icons.radio_button_checked_rounded,
+                                      size: 14,
+                                      color: AppColors.lavenderDark,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        item,
+                                        style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                            const SizedBox(height: 16),
+                          ],
+
+                          // Materials & Dress Code
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.yellowLight,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppColors.softYellow),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.inventory_2_outlined, size: 16, color: AppColors.yellowDark),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Materials & Preparation',
+                                      style: AppTextStyles.cardTitle(
+                                        color: AppColors.yellowDark,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  event.materialsRequired,
+                                  style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  '💡 Parent Guidance: ${event.parentInstructions}',
+                                  style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(
+                                    fontSize: 11.5,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          // 7. Event Reminder Preference Selector
+                          Text('Event Reminder', style: AppTextStyles.cardTitle(fontSize: 15)),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Choose when you would like a mock calendar reminder prompt:',
+                            style: AppTextStyles.caption(),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: ['None', '2 hours before', '1 day before', '2 days before'].map((rem) {
+                              final isSelected = currentReminder == rem;
+                              return ChoiceChip(
+                                label: Text(rem),
+                                selected: isSelected,
+                                onSelected: (val) {
+                                  if (val) {
+                                    _updateReminder(event.id, rem, event.title);
+                                    setModalState(() {});
+                                  }
+                                },
+                                selectedColor: AppColors.skyBlueDark,
+                                labelStyle: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 12,
+                                  color: isSelected ? Colors.white : AppColors.primaryText,
+                                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                ),
+                                backgroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(
+                                    color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // 5. RSVP Simulation Control
+                          if (event.requiresRsvp) ...[
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0F4FF),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: const Color(0xFFD0E1FD)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        'RSVP Response',
+                                        style: AppTextStyles.cardTitle(fontSize: 14),
+                                      ),
+                                      if (currentRsvp != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            'Current: $currentRsvp',
+                                            style: AppTextStyles.badge(color: AppColors.skyBlueDark),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Will your family attend this nursery event? Updates are stored locally for this mock demonstration.',
+                                    style: AppTextStyles.caption(color: AppColors.textSecondary),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildRsvpButton(
+                                          label: 'Going',
+                                          icon: Icons.check_circle_rounded,
+                                          isSelected: currentRsvp == 'Going',
+                                          activeColor: const Color(0xFF2E7D32),
+                                          activeBgColor: const Color(0xFFE8F5E9),
+                                          onTap: () {
+                                            _updateRsvp(event.id, 'Going', event.title);
+                                            setModalState(() {});
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _buildRsvpButton(
+                                          label: 'Maybe',
+                                          icon: Icons.help_outline_rounded,
+                                          isSelected: currentRsvp == 'Maybe',
+                                          activeColor: const Color(0xFFE65100),
+                                          activeBgColor: const Color(0xFFFFF3E0),
+                                          onTap: () {
+                                            _updateRsvp(event.id, 'Maybe', event.title);
+                                            setModalState(() {});
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _buildRsvpButton(
+                                          label: 'Not Going',
+                                          icon: Icons.cancel_outlined,
+                                          isSelected: currentRsvp == 'Not Going',
+                                          activeColor: const Color(0xFFC62828),
+                                          activeBgColor: const Color(0xFFFFEBEE),
+                                          onTap: () {
+                                            _updateRsvp(event.id, 'Not Going', event.title);
+                                            setModalState(() {});
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+
+                          const SizedBox(height: 24),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Bottom Close Button
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(top: BorderSide(color: AppColors.cardBorder)),
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(modalCtx),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryText,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        child: const Text(
+                          'Done',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _openAnnouncementModal(BuildContext context, NurseryAnnouncement ann) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) {
+        return Container(
+          padding: const EdgeInsets.all(24),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBorder,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  StatusPill(
+                    label: ann.category,
+                    backgroundColor: ann.isUrgent ? AppColors.peachLight : AppColors.skyBlueLight,
+                    textColor: ann.isUrgent ? AppColors.peachDark : AppColors.skyBlueDark,
+                  ),
+                  Text(
+                    DateFormat('MMM d, y').format(ann.date),
+                    style: AppTextStyles.caption(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text(ann.iconEmoji, style: const TextStyle(fontSize: 26)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      ann.title,
+                      style: AppTextStyles.cardTitle(fontSize: 17),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                ann.fullContent,
+                style: AppTextStyles.body(color: AppColors.primaryText).copyWith(height: 1.5),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAFAFA),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.verified_user_outlined, size: 16, color: AppColors.mintGreenDark),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Published by ${ann.author}',
+                      style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryText,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: const Text('Close', style: TextStyle(color: Colors.white, fontFamily: 'Poppins')),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDetailRow(IconData icon, String label, String value, Color iconColor) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 17, color: iconColor),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 70,
+          child: Text(label, style: AppTextStyles.caption(color: AppColors.textSecondary)),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRsvpButton({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required Color activeColor,
+    required Color activeBgColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? activeBgColor : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected ? activeColor : AppColors.cardBorder,
+            width: isSelected ? 1.8 : 1.0,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: activeColor.withValues(alpha: 0.15),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  )
+                ]
+              : [],
+        ),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: isSelected ? activeColor : AppColors.textSecondary,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? activeColor : AppColors.primaryText,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = MockParentRepository.instance;
+    final child = repo.currentChild;
+    final allEvents = repo.upcomingEvents;
+    final announcements = repo.nurseryAnnouncements;
+
+    // Filter events for the view
+    final displayedEvents = repo.getFilteredEvents(
+      _selectedCategory,
+      _isCalendarView ? _selectedDate : null,
+      _isCalendarView,
+    );
+
+    return Scaffold(
+      backgroundColor: AppColors.backgroundCream,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Header with Illustrations
+              _buildIllustratedHeader(context, child),
+
+              const SizedBox(height: 18),
+
+              // 6. View Switcher & Quick Category Filters
+              _buildViewSwitcherAndFilters(),
+
+              const SizedBox(height: 16),
+
+              // 2. Interactive Monthly Calendar (in Calendar View)
+              if (_isCalendarView) ...[
+                _buildMonthlyCalendar(allEvents),
+                const SizedBox(height: 18),
+              ],
+
+              // 3. Upcoming Events Section / Selected Date Events
+              _buildEventsHeader(displayedEvents.length),
+              const SizedBox(height: 12),
+
+              FadeTransition(
+                opacity: _fadeAnimation,
+                child: displayedEvents.isEmpty
+                    ? _buildEmptyEventsState()
+                    : Column(
+                        children: displayedEvents.map((event) {
+                          return _buildEventCard(context, event);
+                        }).toList(),
+                      ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // 8. Nursery Announcements Section
+              _buildAnnouncementsSection(announcements),
+
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 1. SCREEN HEADER
+  // ===========================================================================
+  Widget _buildIllustratedHeader(BuildContext context, ChildModel child) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFFEDE7F6), // Soft lavender
+            Color(0xFFFFF3E6), // Soft peach
+            Color(0xFFE8F4FD), // Soft sky blue
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.lavender.withValues(alpha: 0.6),
+          width: 1.2,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A273449),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // Joyful event banners, balloons, and star doodles CustomPainter
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _EventsHeaderDoodlePainter(),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (widget.showAppBarBackButton || Navigator.canPop(context)) ...[
+                        InkWell(
+                          onTap: () => Navigator.pop(context),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.cardBorder),
+                            ),
+                            child: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 16,
+                              color: AppColors.primaryText,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Events & Calendar',
+                              style: AppTextStyles.screenTitle(fontSize: 22),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Wonderful moments ahead! 🎈✨',
+                              style: AppTextStyles.caption(
+                                color: AppColors.lavenderDark,
+                              ).copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Child Avatar
+                      Tooltip(
+                        message: 'Switch Child Profile',
+                        child: InkWell(
+                          onTap: () => _openChildSwitcher(context),
+                          borderRadius: BorderRadius.circular(30),
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.lavenderDark,
+                                width: 2,
+                              ),
+                            ),
+                            child: ChildAvatar(
+                              emoji: child.avatarEmoji,
+                              radius: 20,
+                              isPresent: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  // Child Pill + Active Month Indicator
+                  Row(
+                    children: [
+                      InkWell(
+                        onTap: () => _openChildSwitcher(context),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppColors.cardBorder),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.face_rounded,
+                                size: 15,
+                                color: AppColors.lavenderDark,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                child.name,
+                                style: AppTextStyles.badge(
+                                  color: AppColors.primaryText,
+                                ).copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '• ${child.className}',
+                                style: AppTextStyles.caption(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.calendar_month_rounded, size: 14, color: AppColors.skyBlueDark),
+                            const SizedBox(width: 6),
+                            Text(
+                              DateFormat('MMMM y').format(_focusedMonth),
+                              style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 6. VIEW SWITCHER & FILTER CHIPS
+  // ===========================================================================
+  Widget _buildViewSwitcherAndFilters() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Mode Switcher: Calendar View vs List View
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              padding: const EdgeInsets.all(4),
+              child: Row(
+                children: [
+                  _buildToggleViewItem(
+                    label: 'Calendar View',
+                    icon: Icons.calendar_today_rounded,
+                    isSelected: _isCalendarView,
+                    onTap: () => _onViewModeToggled(true),
+                  ),
+                  _buildToggleViewItem(
+                    label: 'List View',
+                    icon: Icons.view_agenda_rounded,
+                    isSelected: !_isCalendarView,
+                    onTap: () => _onViewModeToggled(false),
+                  ),
+                ],
+              ),
+            ),
+            if (_isCalendarView)
+              TextButton.icon(
+                onPressed: _goToToday,
+                icon: const Icon(Icons.today_rounded, size: 16, color: AppColors.skyBlueDark),
+                label: const Text(
+                  'Today',
+                  style: TextStyle(fontFamily: 'Poppins', fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+                style: TextButton.styleFrom(
+                  backgroundColor: AppColors.skyBlueLight,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
+        // Horizontal Category Filter Chips
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: _categories.map((cat) {
+              final isSelected = _selectedCategory == cat;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilterChip(
+                  label: Text(cat),
+                  selected: isSelected,
+                  onSelected: (_) => _onCategorySelected(cat),
+                  backgroundColor: Colors.white,
+                  selectedColor: AppColors.skyBlueDark,
+                  labelStyle: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 12.5,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected ? Colors.white : AppColors.primaryText,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(
+                      color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                    ),
+                  ),
+                  showCheckmark: false,
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildToggleViewItem({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.lavenderDark : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: isSelected ? Colors.white : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected ? Colors.white : AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 2. INTERACTIVE MONTHLY CALENDAR
+  // ===========================================================================
+  Widget _buildMonthlyCalendar(List<PreschoolEvent> allEvents) {
+    final year = _focusedMonth.year;
+    final month = _focusedMonth.month;
+    final firstDayOfMonth = DateTime(year, month, 1);
+    final daysInMonth = DateTime(year, month + 1, 0).day;
+    // Weekday: 1 (Mon) - 7 (Sun)
+    final startingWeekday = firstDayOfMonth.weekday;
+
+    final now = DateTime.now();
+
+    return CustomCard(
+      padding: const EdgeInsets.all(16),
+      borderColor: AppColors.lavender.withValues(alpha: 0.5),
+      child: Column(
+        children: [
+          // Month navigation bar
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.chevron_left_rounded, color: AppColors.primaryText),
+                onPressed: _goToPreviousMonth,
+                tooltip: 'Previous Month',
+              ),
+              Column(
+                children: [
+                  Text(
+                    DateFormat('MMMM yyyy').format(_focusedMonth),
+                    style: AppTextStyles.cardTitle(fontSize: 16),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${allEvents.where((e) => e.dateTime.month == month && e.dateTime.year == year).length} events this month',
+                    style: AppTextStyles.caption(color: AppColors.lavenderDark).copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              IconButton(
+                icon: const Icon(Icons.chevron_right_rounded, color: AppColors.primaryText),
+                onPressed: _goToNextMonth,
+                tooltip: 'Next Month',
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          // Weekday Labels
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) {
+              return Expanded(
+                child: Center(
+                  child: Text(
+                    day,
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+
+          const SizedBox(height: 8),
+
+          // Days Grid
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: (startingWeekday - 1) + daysInMonth,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 7,
+              crossAxisSpacing: 4,
+              mainAxisSpacing: 4,
+              childAspectRatio: 1.05,
+            ),
+            itemBuilder: (context, index) {
+              if (index < startingWeekday - 1) {
+                return const SizedBox.shrink(); // Empty slot before month start
+              }
+
+              final dayNum = index - (startingWeekday - 2);
+              final cellDate = DateTime(year, month, dayNum);
+              final isToday = cellDate.year == now.year &&
+                  cellDate.month == now.month &&
+                  cellDate.day == now.day;
+              final isSelected = cellDate.year == _selectedDate.year &&
+                  cellDate.month == _selectedDate.month &&
+                  cellDate.day == _selectedDate.day;
+
+              // Find events on this date
+              final dayEvents = allEvents.where((e) {
+                return e.dateTime.year == cellDate.year &&
+                    e.dateTime.month == cellDate.month &&
+                    e.dateTime.day == cellDate.day;
+              }).toList();
+
+              return InkWell(
+                onTap: () {
+                  setState(() {
+                    _selectedDate = cellDate;
+                  });
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.skyBlueDark
+                        : isToday
+                            ? AppColors.skyBlueLight.withValues(alpha: 0.6)
+                            : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    border: isToday && !isSelected
+                        ? Border.all(color: AppColors.skyBlueDark, width: 1.5)
+                        : null,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '$dayNum',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13,
+                          fontWeight: (isSelected || isToday) ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected
+                              ? Colors.white
+                              : isToday
+                                  ? AppColors.skyBlueDark
+                                  : AppColors.primaryText,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      if (dayEvents.isNotEmpty)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: dayEvents.take(3).map((ev) {
+                            return Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 1),
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: isSelected ? Colors.white : _getCategoryColor(ev.category),
+                                shape: BoxShape.circle,
+                              ),
+                            );
+                          }).toList(),
+                        )
+                      else
+                        const SizedBox(height: 5),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+
+          const SizedBox(height: 12),
+
+          // Legend for event categories
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              _buildLegendDot(AppColors.lavenderDark, 'Celebration'),
+              _buildLegendDot(AppColors.skyBlueDark, 'Meeting'),
+              _buildLegendDot(AppColors.peachDark, 'Holiday'),
+              _buildLegendDot(AppColors.mintGreenDark, 'Educational'),
+              _buildLegendDot(const Color(0xFFE65100), 'School Event'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(fontSize: 10.5),
+        ),
+      ],
+    );
+  }
+
+  // ===========================================================================
+  // 3 & 4. UPCOMING EVENTS & EVENT CARDS
+  // ===========================================================================
+  Widget _buildEventsHeader(int count) {
+    final title = _isCalendarView
+        ? 'Events on ${DateFormat('EEE, MMM d').format(_selectedDate)}'
+        : 'All Scheduled Events';
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(title, style: AppTextStyles.sectionHeading(fontSize: 17)),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Text(
+            '$count found',
+            style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEventCard(BuildContext context, PreschoolEvent event) {
+    final currentRsvp = _rsvpState[event.id] ?? event.parentRsvpStatus;
+    final currentReminder = _reminderState[event.id] ?? event.reminderPreference;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: CustomCard(
+        padding: const EdgeInsets.all(16),
+        borderColor: _getCategoryColor(event.category).withValues(alpha: 0.3),
+        onTap: () => _openEventDetailsModal(context, event),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top row: Date badge, category pill, and RSVP status
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Date square badge
+                Container(
+                  width: 50,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: _getCategoryBgColor(event.category),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _getCategoryColor(event.category).withValues(alpha: 0.3)),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        DateFormat('MMM').format(event.dateTime).toUpperCase(),
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: _getCategoryColor(event.category),
+                        ),
+                      ),
+                      Text(
+                        '${event.dateTime.day}',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: _getCategoryColor(event.category),
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          StatusPill(
+                            label: event.category,
+                            backgroundColor: _getCategoryBgColor(event.category),
+                            textColor: _getCategoryColor(event.category),
+                          ),
+                          const Spacer(),
+                          if (event.requiresRsvp) ...[
+                            if (currentRsvp != null)
+                              StatusPill(
+                                label: currentRsvp,
+                                backgroundColor: currentRsvp == 'Going'
+                                    ? AppColors.mintGreenLight
+                                    : currentRsvp == 'Maybe'
+                                        ? AppColors.yellowLight
+                                        : const Color(0xFFFFEBEE),
+                                textColor: currentRsvp == 'Going'
+                                    ? AppColors.mintGreenDark
+                                    : currentRsvp == 'Maybe'
+                                        ? const Color(0xFFE65100)
+                                        : const Color(0xFFC62828),
+                              )
+                            else
+                              const StatusPill(
+                                label: 'Requires RSVP',
+                                backgroundColor: Color(0xFFEDE7F6),
+                                textColor: AppColors.lavenderDark,
+                              ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${event.illustrationEmoji} ${event.title}',
+                        style: AppTextStyles.cardTitle(fontSize: 15),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+
+            // Description preview
+            Text(
+              event.description,
+              style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(height: 1.35),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+
+            const SizedBox(height: 12),
+
+            // Metadata row: Time, Location, Reminder
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF9FAFB),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.access_time_rounded, size: 14, color: AppColors.textSecondary),
+                  const SizedBox(width: 6),
+                  Text(
+                    event.timeString,
+                    style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(fontSize: 11),
+                  ),
+                  const Spacer(),
+                  const Icon(Icons.location_on_outlined, size: 14, color: AppColors.textSecondary),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      event.location,
+                      style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(fontSize: 11),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            // Bottom action row: Reminder info & Details trigger
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      currentReminder == 'None'
+                          ? Icons.notifications_none_rounded
+                          : Icons.notifications_active_rounded,
+                      size: 14,
+                      color: currentReminder == 'None'
+                          ? AppColors.textSecondary
+                          : AppColors.skyBlueDark,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      currentReminder == 'None' ? 'No reminder' : 'Reminder: $currentReminder',
+                      style: AppTextStyles.caption(
+                        color: currentReminder == 'None'
+                            ? AppColors.textSecondary
+                            : AppColors.skyBlueDark,
+                      ).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+                TextButton(
+                  onPressed: () => _openEventDetailsModal(context, event),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Row(
+                    children: const [
+                      Text(
+                        'View Details',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.skyBlueDark,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(Icons.arrow_forward_ios_rounded, size: 11, color: AppColors.skyBlueDark),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyEventsState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(
+              color: AppColors.lavenderLight,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.event_available_rounded,
+              size: 32,
+              color: AppColors.lavenderDark,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _isCalendarView
+                ? 'No Events on ${DateFormat('MMMM d').format(_selectedDate)}'
+                : 'No Matching Events',
+            style: AppTextStyles.cardTitle(fontSize: 15),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _isCalendarView
+                ? 'A peaceful day for home activities and family time! Select another calendar date or switch to List View.'
+                : 'Try selecting "All" or switching category filters to view upcoming preschool events.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption(),
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton(
+            onPressed: () {
+              setState(() {
+                _selectedCategory = 'All';
+                _isCalendarView = false;
+              });
+            },
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: AppColors.skyBlueDark),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('View All Scheduled Events', style: TextStyle(color: AppColors.skyBlueDark)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 8. NURSERY ANNOUNCEMENTS SECTION
+  // ===========================================================================
+  Widget _buildAnnouncementsSection(List<NurseryAnnouncement> announcements) {
+    return CustomCard(
+      padding: const EdgeInsets.all(18),
+      gradient: const LinearGradient(
+        colors: [
+          Color(0xFFFFF9F2), // Soft cream
+          Color(0xFFEDE7F6), // Soft lavender
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderColor: const Color(0xFFFFCC80),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.campaign_rounded, size: 20, color: AppColors.peachDark),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Nursery Announcements', style: AppTextStyles.cardTitle(fontSize: 16)),
+                    Text(
+                      'Important notices & term guidelines',
+                      style: AppTextStyles.caption().copyWith(fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Announcement previews
+          ...announcements.map((ann) {
+            return InkWell(
+              onTap: () => _openAnnouncementModal(context, ann),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(ann.iconEmoji, style: const TextStyle(fontSize: 22)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                ann.title,
+                                style: AppTextStyles.cardTitle(fontSize: 13.5),
+                              ),
+                              if (ann.isUrgent) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFEBEE),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'Important',
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFFC62828),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            ann.summary,
+                            style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
+                              fontSize: 11.5,
+                              height: 1.3,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${DateFormat('MMM d').format(ann.date)} • Tap to read full notice',
+                            style: AppTextStyles.caption(color: AppColors.skyBlueDark).copyWith(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// HEADER DOODLE CUSTOM PAINTER (Balloons, Calendars, Confetti, Stars)
+// ===========================================================================
+class _EventsHeaderDoodlePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0x187E57C2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+
+    final fillPaint = Paint()
+      ..color = const Color(0x14FF7043)
+      ..style = PaintingStyle.fill;
+
+    // Balloon 1 (Top right)
+    final balloonCenter1 = Offset(size.width * 0.85, size.height * 0.28);
+    canvas.drawCircle(balloonCenter1, 14, fillPaint);
+    canvas.drawCircle(balloonCenter1, 14, paint);
+    // String
+    final path1 = Path()
+      ..moveTo(balloonCenter1.dx, balloonCenter1.dy + 14)
+      ..quadraticBezierTo(balloonCenter1.dx - 4, balloonCenter1.dy + 25, balloonCenter1.dx + 2, balloonCenter1.dy + 35);
+    canvas.drawPath(path1, paint);
+
+    // Balloon 2
+    final balloonCenter2 = Offset(size.width * 0.92, size.height * 0.45);
+    canvas.drawCircle(balloonCenter2, 10, fillPaint..color = const Color(0x1429B6F6));
+    canvas.drawCircle(balloonCenter2, 10, paint..color = const Color(0x2029B6F6));
+
+    // Twinkling stars
+    _drawStar(canvas, Offset(size.width * 0.65, size.height * 0.22), 6, const Color(0x28FFA726));
+    _drawStar(canvas, Offset(size.width * 0.76, size.height * 0.70), 5, const Color(0x257E57C2));
+    _drawStar(canvas, Offset(size.width * 0.12, size.height * 0.78), 7, const Color(0x2529B6F6));
+
+    // Calendar page sketch (Bottom right)
+    final calRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width * 0.70, size.height * 0.35, 26, 26),
+      const Radius.circular(5),
+    );
+    canvas.drawRRect(calRect, paint..color = const Color(0x1A7E57C2));
+    canvas.drawLine(
+      Offset(size.width * 0.70, size.height * 0.35 + 7),
+      Offset(size.width * 0.70 + 26, size.height * 0.35 + 7),
+      paint,
+    );
+  }
+
+  void _drawStar(Canvas canvas, Offset center, double radius, Color color) {
+    final starPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final path = Path();
+    for (int i = 0; i < 4; i++) {
+      path.moveTo(center.dx, center.dy - radius);
+      path.lineTo(center.dx + radius * 0.25, center.dy);
+      path.lineTo(center.dx + radius, center.dy);
+      path.lineTo(center.dx + radius * 0.35, center.dy + radius * 0.35);
+      path.lineTo(center.dx + radius * 0.6, center.dy + radius);
+      path.lineTo(center.dx, center.dy + radius * 0.45);
+      path.lineTo(center.dx - radius * 0.6, center.dy + radius);
+      path.lineTo(center.dx - radius * 0.35, center.dy + radius * 0.35);
+      path.lineTo(center.dx - radius, center.dy);
+      path.lineTo(center.dx - radius * 0.25, center.dy);
+      path.close();
+    }
+    canvas.drawPath(path, starPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

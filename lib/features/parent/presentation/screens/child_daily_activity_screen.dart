@@ -1,0 +1,977 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/status_pill.dart';
+import '../../../../core/widgets/child_avatar.dart';
+import '../../../../core/widgets/dashboard_states.dart';
+import '../../../../data/mock/mock_parent_data.dart';
+import '../../../../data/models/activity_model.dart';
+
+class ChildDailyActivityScreen extends StatefulWidget {
+  final bool showAppBarBackButton;
+
+  const ChildDailyActivityScreen({
+    super.key,
+    this.showAppBarBackButton = false,
+  });
+
+  @override
+  State<ChildDailyActivityScreen> createState() => _ChildDailyActivityScreenState();
+}
+
+class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
+    with SingleTickerProviderStateMixin {
+  DateTime _selectedDate = DateTime.now();
+  String _selectedCategory = 'All';
+
+  final List<String> _categories = [
+    'All',
+    'Learning',
+    'Creative',
+    'Physical',
+    'Social',
+    'Rest',
+  ];
+
+  late AnimationController _animController;
+  late Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeInOut,
+    );
+    _animController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _onCategorySelected(String category) {
+    if (_selectedCategory == category) return;
+    setState(() {
+      _selectedCategory = category;
+    });
+    _animController.reset();
+    _animController.forward();
+  }
+
+  void _onDateSelected(DateTime date) {
+    setState(() {
+      _selectedDate = date;
+    });
+    _animController.reset();
+    _animController.forward();
+  }
+
+  Future<void> _openDatePicker(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 30)),
+      lastDate: DateTime.now().add(const Duration(days: 14)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.skyBlueDark,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: AppColors.primaryText,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && picked != _selectedDate) {
+      _onDateSelected(picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = MockParentRepository.instance;
+    final child = repo.currentChild;
+    final now = DateTime.now();
+    final isToday = _selectedDate.year == now.year &&
+        _selectedDate.month == now.month &&
+        _selectedDate.day == now.day;
+    final isFuture = _selectedDate.isAfter(DateTime(now.year, now.month, now.day, 23, 59, 59));
+
+    final activitiesForDate = repo.getActivitiesForDate(_selectedDate, child.id);
+
+    final filteredActivities = _selectedCategory == 'All'
+        ? activitiesForDate
+        : activitiesForDate.where((a) => a.category == _selectedCategory).toList();
+
+    final highlight = repo.getDailyHighlight(_selectedDate, child.id);
+
+    return Scaffold(
+      backgroundColor: AppColors.backgroundCream,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Illustrated Screen Header
+              _buildIllustratedHeader(context, child, isToday),
+
+              const SizedBox(height: 18),
+
+              // 2. Date Navigation Controls
+              _buildDateNavigationSection(context),
+
+              const SizedBox(height: 20),
+
+              // 7. Daily Highlights Card (when records exist)
+              if (!isFuture) ...[
+                _buildDailyHighlightCard(highlight),
+                const SizedBox(height: 20),
+              ],
+
+              // 6. Mood & Participation Summary
+              if (!isFuture && activitiesForDate.isNotEmpty) ...[
+                _buildMoodParticipationCard(activitiesForDate),
+                const SizedBox(height: 20),
+              ],
+
+              // 5. Activity Category Filter Chips
+              _buildCategoryFilterChips(),
+
+              const SizedBox(height: 16),
+
+              // 3. Daily Activity Timeline / Empty State
+              FadeTransition(
+                opacity: _fadeAnimation,
+                child: _buildTimelineContent(filteredActivities, isFuture),
+              ),
+
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 1. Illustrated Header
+  Widget _buildIllustratedHeader(BuildContext context, child, bool isToday) {
+    final dateString = DateFormat('EEEE, MMM d').format(_selectedDate);
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFFE8F4FD),
+            Color(0xFFEFFBEF),
+            Color(0xFFFFF9F2),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.primarySkyBlue.withValues(alpha: 0.4),
+          width: 1.2,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A273449),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // Playful background illustration accents (books, stars, clouds)
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _HeaderPlayfulDoodlePainter(),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (widget.showAppBarBackButton || Navigator.canPop(context)) ...[
+                        InkWell(
+                          onTap: () => Navigator.pop(context),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.cardBorder),
+                            ),
+                            child: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 16,
+                              color: AppColors.primaryText,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "My Child's Day",
+                              style: AppTextStyles.screenTitle(fontSize: 22),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Every little moment matters! ✨',
+                              style: AppTextStyles.caption(
+                                color: AppColors.skyBlueDark,
+                              ).copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ChildAvatar(
+                        emoji: child.avatarEmoji,
+                        radius: 22,
+                        isPresent: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 14,
+                          color: AppColors.skyBlueDark,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$dateString ${isToday ? "(Today)" : ""}',
+                          style: AppTextStyles.dashboardLabel(
+                            color: AppColors.primaryText,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '• ${child.name}',
+                          style: AppTextStyles.caption(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 2. Date Navigation Section
+  Widget _buildDateNavigationSection(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.arrow_back_ios_rounded, size: 16),
+              onPressed: () => _onDateSelected(_selectedDate.subtract(const Duration(days: 1))),
+              tooltip: 'Previous Day',
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: AppColors.cardBorder),
+                ),
+              ),
+            ),
+            InkWell(
+              onTap: () => _openDatePicker(context),
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.cardBorder),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x06273449),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.edit_calendar_rounded, size: 16, color: AppColors.skyBlueDark),
+                    const SizedBox(width: 8),
+                    Text(
+                      DateFormat('MMM yyyy').format(_selectedDate),
+                      style: AppTextStyles.cardTitle(fontSize: 14.5),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.textSecondary),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+              onPressed: () => _onDateSelected(_selectedDate.add(const Duration(days: 1))),
+              tooltip: 'Next Day',
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: AppColors.cardBorder),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Horizontal week date selector
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: List.generate(7, (index) {
+              final dayDate = DateTime.now().add(Duration(days: index - 3));
+              final isSelected = dayDate.year == _selectedDate.year &&
+                  dayDate.month == _selectedDate.month &&
+                  dayDate.day == _selectedDate.day;
+              final isToday = dayDate.year == DateTime.now().year &&
+                  dayDate.month == DateTime.now().month &&
+                  dayDate.day == DateTime.now().day;
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InkWell(
+                  onTap: () => _onDateSelected(dayDate),
+                  borderRadius: BorderRadius.circular(18),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.skyBlueDark
+                          : isToday
+                              ? AppColors.skyBlueLight
+                              : Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isSelected
+                            ? AppColors.skyBlueDark
+                            : isToday
+                                ? AppColors.primarySkyBlue
+                                : AppColors.cardBorder,
+                        width: isSelected || isToday ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          DateFormat('E').format(dayDate).toUpperCase(),
+                          style: AppTextStyles.caption(
+                            color: isSelected ? Colors.white : AppColors.textSecondary,
+                          ).copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${dayDate.day}',
+                          style: AppTextStyles.cardTitle(
+                            color: isSelected ? Colors.white : AppColors.primaryText,
+                            fontSize: 16,
+                          ).copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        if (isToday) ...[
+                          const SizedBox(height: 2),
+                          Container(
+                            width: 4,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: isSelected ? Colors.white : AppColors.skyBlueDark,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 7. Daily Highlights Card
+  Widget _buildDailyHighlightCard(DailyHighlightModel highlight) {
+    return CustomCard(
+      padding: const EdgeInsets.all(18),
+      gradient: const LinearGradient(
+        colors: [
+          Color(0xFFFFF7ED),
+          Color(0xFFFFFBF2),
+          Colors.white,
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderColor: AppColors.accentPeach.withValues(alpha: 0.6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.peachLight,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(highlight.illustrationEmoji, style: const TextStyle(fontSize: 20)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Best Moment of the Day 🌟', style: AppTextStyles.cardTitle(fontSize: 15)),
+                    Text(highlight.bestMoment, style: AppTextStyles.caption(color: AppColors.peachDark)),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.softYellow.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'Highlight',
+                  style: AppTextStyles.dashboardLabel(
+                    color: AppColors.yellowDark,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.format_quote_rounded, size: 18, color: AppColors.skyBlueDark),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    highlight.teacherObservation,
+                    style: AppTextStyles.body(fontSize: 13.5).copyWith(height: 1.45),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(Icons.verified_outlined, size: 14, color: AppColors.mintGreenDark),
+              const SizedBox(width: 4),
+              Text(
+                'New Skill: ',
+                style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(fontWeight: FontWeight.w700),
+              ),
+              Expanded(
+                child: Text(
+                  highlight.newSkillPracticed,
+                  style: AppTextStyles.caption(color: AppColors.textSecondary),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 6. Mood & Participation Card
+  Widget _buildMoodParticipationCard(List<ActivityModel> activities) {
+    // Count moods
+    int happyCount = activities.where((a) => a.mood == 'Happy').length;
+    int calmCount = activities.where((a) => a.mood == 'Calm').length;
+    int excitedCount = activities.where((a) => a.mood == 'Excited').length;
+    int tiredCount = activities.where((a) => a.mood == 'Tired').length;
+
+    return CustomCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text("Today's Mood & Participation", style: AppTextStyles.cardTitle(fontSize: 15)),
+              StatusPill(
+                label: 'Teacher Observed',
+                backgroundColor: AppColors.backgroundCream,
+                textColor: AppColors.textSecondary,
+                fontSize: 10.5,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _moodIndicator('😊 Happy', happyCount, AppColors.yellowDark, AppColors.softYellow)),
+              const SizedBox(width: 8),
+              Expanded(child: _moodIndicator('😌 Calm', calmCount, AppColors.skyBlueDark, AppColors.skyBlueLight)),
+              const SizedBox(width: 8),
+              Expanded(child: _moodIndicator('🤩 Excited', excitedCount, AppColors.peachDark, AppColors.peachLight)),
+              const SizedBox(width: 8),
+              Expanded(child: _moodIndicator('😴 Tired', tiredCount, AppColors.lavenderDark, AppColors.lavenderLight)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Overall Participation Rate', style: AppTextStyles.caption()),
+              Text('94% Active Engagement', style: AppTextStyles.dashboardLabel(fontSize: 12, color: AppColors.mintGreenDark)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: 0.94,
+              minHeight: 7,
+              backgroundColor: AppColors.backgroundCream,
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.mintGreenDark),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _moodIndicator(String label, int count, Color textColor, Color bgColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      decoration: BoxDecoration(
+        color: bgColor.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: textColor.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        children: [
+          Text(label, style: AppTextStyles.caption(color: textColor).copyWith(fontSize: 11, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Text(
+            '$count times',
+            style: AppTextStyles.dashboardLabel(fontSize: 11, color: textColor),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 5. Category Filter Chips
+  Widget _buildCategoryFilterChips() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: _categories.map((category) {
+          final isSelected = _selectedCategory == category;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FilterChip(
+              selected: isSelected,
+              label: Text(category),
+              labelStyle: AppTextStyles.dashboardLabel(
+                color: isSelected ? Colors.white : AppColors.primaryText,
+                fontSize: 12.5,
+              ),
+              backgroundColor: Colors.white,
+              selectedColor: AppColors.skyBlueDark,
+              checkmarkColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                ),
+              ),
+              onSelected: (_) => _onCategorySelected(category),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  // 3. Activity Timeline / Empty State
+  Widget _buildTimelineContent(List<ActivityModel> activities, bool isFuture) {
+    if (isFuture) {
+      return const AppEmptyState(
+        title: 'Upcoming Day',
+        message: 'Activities for this day are currently scheduled and will be logged live once the nursery session begins.',
+        icon: Icons.event_available_rounded,
+      );
+    }
+
+    if (activities.isEmpty) {
+      return AppEmptyState(
+        title: 'No Activities in "$_selectedCategory"',
+        message: 'No activities were logged under this category for the selected day.',
+        icon: Icons.filter_alt_off_rounded,
+        actionLabel: 'Show All Categories',
+        onAction: () => _onCategorySelected('All'),
+      );
+    }
+
+    return Column(
+      children: activities.asMap().entries.map((entry) {
+        final index = entry.key;
+        final activity = entry.value;
+        final isLast = index == activities.length - 1;
+
+        return _buildTimelineItem(activity, isLast);
+      }).toList(),
+    );
+  }
+
+  // Vertical timeline item with pastel accents
+  Widget _buildTimelineItem(ActivityModel activity, bool isLast) {
+    final catColor = _getCategoryColor(activity.category);
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Timeline indicator column
+          SizedBox(
+            width: 48,
+            child: Column(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: catColor.withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: catColor.withValues(alpha: 0.5), width: 1.5),
+                  ),
+                  child: Center(
+                    child: Text(
+                      activity.illustrationEmoji,
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      color: AppColors.cardBorder,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          // Activity Card
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: CustomCard(
+                padding: const EdgeInsets.all(16),
+                borderColor: catColor.withValues(alpha: 0.35),
+                onTap: () => _showActivityDetailSheet(activity),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        StatusPill(
+                          label: activity.category,
+                          backgroundColor: catColor.withValues(alpha: 0.14),
+                          textColor: catColor,
+                          fontSize: 11,
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.schedule_rounded, size: 13, color: AppColors.textSecondary),
+                        const SizedBox(width: 4),
+                        Text(
+                          activity.time,
+                          style: AppTextStyles.caption(color: AppColors.textSecondary)
+                              .copyWith(fontWeight: FontWeight.w700, fontSize: 11.5),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      activity.title,
+                      style: AppTextStyles.cardTitle(fontSize: 16),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      activity.description,
+                      style: AppTextStyles.body(color: AppColors.textSecondary).copyWith(fontSize: 13),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.mintGreenLight,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.stars_rounded, size: 12, color: AppColors.mintGreenDark),
+                              const SizedBox(width: 4),
+                              Text(
+                                activity.participationStatus,
+                                style: AppTextStyles.caption(color: AppColors.mintGreenDark)
+                                    .copyWith(fontSize: 11, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          'View Details',
+                          style: AppTextStyles.dashboardLabel(
+                            color: AppColors.skyBlueDark,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppColors.skyBlueDark),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 4. Activity Details Bottom Sheet
+  void _showActivityDetailSheet(ActivityModel activity) {
+    final catColor = _getCategoryColor(activity.category);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => Container(
+        decoration: const BoxDecoration(
+          color: AppColors.cardSurface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: catColor.withValues(alpha: 0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(activity.illustrationEmoji, style: const TextStyle(fontSize: 26)),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(activity.title, style: AppTextStyles.cardTitle(fontSize: 19)),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${activity.startTime} – ${activity.endTime} (${activity.durationMinutes} mins) • ${activity.category}',
+                        style: AppTextStyles.caption(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text('Activity Description', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            const SizedBox(height: 4),
+            Text(activity.description, style: AppTextStyles.body(fontSize: 13.5)),
+
+            const SizedBox(height: 14),
+            Text('Learning Objective', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            const SizedBox(height: 4),
+            Text(activity.learningObjective, style: AppTextStyles.body(color: AppColors.textSecondary, fontSize: 13)),
+
+            const SizedBox(height: 14),
+            Text('Skills Practiced', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: activity.skillsPracticed.map((skill) {
+                return StatusPill(
+                  label: skill,
+                  backgroundColor: AppColors.skyBlueLight,
+                  textColor: AppColors.skyBlueDark,
+                  icon: Icons.check_circle_outline_rounded,
+                );
+              }).toList(),
+            ),
+
+            const SizedBox(height: 14),
+            Text('Teacher Observation', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.mintGreenLight,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.secondaryMintGreen),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.format_quote_rounded, color: AppColors.mintGreenDark, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      activity.teacherNotes,
+                      style: AppTextStyles.body(fontSize: 13).copyWith(height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close Details'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _getCategoryColor(String category) {
+    switch (category) {
+      case 'Learning':
+        return AppColors.skyBlueDark;
+      case 'Creative':
+        return AppColors.peachDark;
+      case 'Physical':
+        return AppColors.mintGreenDark;
+      case 'Social':
+        return AppColors.lavenderDark;
+      case 'Rest':
+        return AppColors.yellowDark;
+      default:
+        return AppColors.skyBlueDark;
+    }
+  }
+}
+
+/// Custom painter for playful preschool doodles (clouds, stars, books, toys) in header
+class _HeaderPlayfulDoodlePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sunPaint = Paint()
+      ..color = const Color(0xFFFFE082).withValues(alpha: 0.3)
+      ..style = PaintingStyle.fill;
+
+    final cloudPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.6)
+      ..style = PaintingStyle.fill;
+
+    // Small cloud
+    canvas.drawCircle(Offset(size.width - 40, 22), 14, cloudPaint);
+    canvas.drawCircle(Offset(size.width - 26, 20), 16, cloudPaint);
+    canvas.drawCircle(Offset(size.width - 14, 24), 12, cloudPaint);
+
+    // Subtle sun in top left corner
+    canvas.drawCircle(const Offset(20, -5), 24, sunPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

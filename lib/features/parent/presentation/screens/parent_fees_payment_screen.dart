@@ -1,0 +1,1764 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/child_avatar.dart';
+import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/status_pill.dart';
+import '../../../../data/mock/mock_parent_data.dart';
+import '../../../../data/models/child_model.dart';
+import '../../../../data/models/payment_model.dart';
+import '../widgets/child_switcher_sheet.dart';
+
+class ParentFeesPaymentScreen extends StatefulWidget {
+  final bool showAppBarBackButton;
+
+  const ParentFeesPaymentScreen({
+    super.key,
+    this.showAppBarBackButton = true,
+  });
+
+  @override
+  State<ParentFeesPaymentScreen> createState() => _ParentFeesPaymentScreenState();
+}
+
+class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
+    with SingleTickerProviderStateMixin {
+  String _selectedFilter = 'All'; // All, Paid, Pending, Overdue
+  late AnimationController _animController;
+  late Animation<double> _fadeAnimation;
+
+  // Selected mock payment method in Pay Now modal
+  String _selectedPaymentMethod = 'Credit / Debit Card (Visa •••• 4022)';
+
+  final NumberFormat _currencyFormat = NumberFormat.currency(
+    symbol: 'Rs. ',
+    decimalDigits: 2,
+    locale: 'en_LK',
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeInOut,
+    );
+    _animController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _onFilterChanged(String filter) {
+    if (_selectedFilter == filter) return;
+    setState(() {
+      _selectedFilter = filter;
+    });
+    _animController.reset();
+    _animController.forward();
+  }
+
+  void _openChildSwitcher(BuildContext context) {
+    final repo = MockParentRepository.instance;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ChildSwitcherSheet(
+        selectedChildId: repo.currentChild.id,
+        onSelect: (newId) {
+          setState(() {
+            repo.selectChild(newId);
+          });
+        },
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 6. PAYMENT DETAILS & RECEIPT MODAL SHEET
+  // ===========================================================================
+  void _openReceiptModal(BuildContext context, PaymentTransaction txn) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) {
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.88,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            children: [
+              // Drag Handle
+              Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+
+              // Header Bar
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.receipt_long_rounded, color: AppColors.mintGreenDark, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Payment Receipt',
+                          style: AppTextStyles.cardTitle(fontSize: 17),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                      onPressed: () => Navigator.pop(modalCtx),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Receipt Content Container (Styled like a modern nursery e-receipt)
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFAFCFA),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.mintGreenLight),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x06273449),
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Nursery Brand Header
+                        Center(
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: AppColors.mintGreenLight,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Center(
+                                  child: Text('🏫', style: TextStyle(fontSize: 22)),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'SmartNest International Preschool',
+                                style: AppTextStyles.cardTitle(fontSize: 16),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Official Electronic Receipt • Sri Lanka',
+                                style: AppTextStyles.caption(color: AppColors.textSecondary),
+                              ),
+                              const SizedBox(height: 10),
+                              // PAID Stamp Badge
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: txn.status == PaymentStatus.paid
+                                      ? const Color(0xFFE8F5E9)
+                                      : const Color(0xFFFFF3E0),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: txn.status == PaymentStatus.paid
+                                        ? const Color(0xFF2E7D32)
+                                        : const Color(0xFFE65100),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Text(
+                                  txn.status == PaymentStatus.paid
+                                      ? 'PAID & VERIFIED ✓'
+                                      : 'PENDING SETTLEMENT ⏳',
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                    color: txn.status == PaymentStatus.paid
+                                        ? const Color(0xFF2E7D32)
+                                        : const Color(0xFFE65100),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 18),
+                        const Divider(height: 1, color: AppColors.cardBorder),
+                        const SizedBox(height: 14),
+
+                        // Receipt Details Key-Value List
+                        _buildReceiptRow('Receipt No.', txn.receiptNumber),
+                        _buildReceiptRow('Reference ID', txn.reference),
+                        _buildReceiptRow('Invoice Ref', txn.invoiceNumber),
+                        _buildReceiptRow('Date & Time', DateFormat('MMM d, y • h:mm a').format(txn.date)),
+                        _buildReceiptRow('Payer Name', txn.payerName),
+                        _buildReceiptRow('Student', 'Amaya Perera (Sunflower Room)'),
+                        _buildReceiptRow('Payment Method', txn.paymentMethod),
+
+                        const SizedBox(height: 14),
+                        const Divider(height: 1, color: AppColors.cardBorder),
+                        const SizedBox(height: 14),
+
+                        // Itemized Breakdown Table
+                        Text(
+                          'Fee Breakdown',
+                          style: AppTextStyles.cardTitle(fontSize: 14),
+                        ),
+                        const SizedBox(height: 8),
+
+                        if (txn.items.isNotEmpty)
+                          ...txn.items.map((item) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      item.title,
+                                      style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    item.isDiscount
+                                        ? '- ${_currencyFormat.format(item.amount)}'
+                                        : _currencyFormat.format(item.amount),
+                                    style: AppTextStyles.caption(
+                                      color: item.isDiscount ? const Color(0xFF2E7D32) : AppColors.primaryText,
+                                    ).copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          })
+                        else
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(txn.title, style: AppTextStyles.caption()),
+                                Text(_currencyFormat.format(txn.amount), style: AppTextStyles.caption()),
+                              ],
+                            ),
+                          ),
+
+                        const SizedBox(height: 10),
+                        const Divider(height: 1, color: AppColors.cardBorder),
+                        const SizedBox(height: 10),
+
+                        // Total Row
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Total Paid Amount',
+                              style: AppTextStyles.cardTitle(fontSize: 15),
+                            ),
+                            Text(
+                              _currencyFormat.format(txn.amount),
+                              style: AppTextStyles.cardTitle(
+                                fontSize: 18,
+                                color: const Color(0xFF2E7D32),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Disclaimer Note
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.cardBorder),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.info_outline_rounded, size: 15, color: AppColors.textSecondary),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'This document is a computer-generated mock receipt for SmartNest Parent Module demonstration. No real financial transaction was conducted.',
+                                  style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(
+                                    fontSize: 10.5,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // Action Buttons
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: AppColors.cardBorder)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: AppColors.primaryText,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              content: Row(
+                                children: const [
+                                  Icon(Icons.mark_email_read_rounded, color: Colors.white, size: 18),
+                                  SizedBox(width: 10),
+                                  Text('Receipt sent to registered email (Sample Demo).'),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.share_outlined, size: 18),
+                        label: const Text('Share Receipt'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(modalCtx),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryText,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: const Text('Done', style: TextStyle(color: Colors.white)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildReceiptRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3.5),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: AppTextStyles.caption(color: AppColors.textSecondary)),
+          Text(
+            value,
+            style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 7. PAY NOW INTERFACE (SIMULATED DEMO PAYMENT FLOW)
+  // ===========================================================================
+  void _openPayNowSheet(BuildContext context, FeeInvoice invoice) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.85,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                children: [
+                  // Drag Handle
+                  Container(
+                    margin: const EdgeInsets.only(top: 12, bottom: 8),
+                    width: 44,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBorder,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+
+                  // Title
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Settle Nursery Fee', style: AppTextStyles.cardTitle(fontSize: 18)),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                          onPressed: () => Navigator.pop(modalCtx),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Outstanding Card Banner
+                          Container(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFFE8F5E9), // Mint green
+                                  Color(0xFFE8F4FD), // Sky blue
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: AppColors.mintGreenLight),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'Amount to Pay',
+                                      style: AppTextStyles.caption(color: AppColors.textSecondary),
+                                    ),
+                                    StatusPill(
+                                      label: invoice.invoiceNumber,
+                                      backgroundColor: Colors.white,
+                                      textColor: AppColors.primaryText,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  _currencyFormat.format(invoice.outstandingAmount),
+                                  style: AppTextStyles.screenTitle(
+                                    color: const Color(0xFF1B5E20),
+                                  ).copyWith(fontSize: 30),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Invoice: ${invoice.title} • Due ${DateFormat('MMM d, y').format(invoice.dueDate)}',
+                                  style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Mock Payment Method Selection
+                          Text('Select Payment Method', style: AppTextStyles.cardTitle(fontSize: 15)),
+                          const SizedBox(height: 10),
+
+                          _buildPaymentMethodOption(
+                            title: 'Credit / Debit Card',
+                            subtitle: 'Visa / Mastercard (•••• 4022)',
+                            icon: Icons.credit_card_rounded,
+                            iconColor: AppColors.skyBlueDark,
+                            isSelected: _selectedPaymentMethod.startsWith('Credit'),
+                            onTap: () {
+                              setModalState(() {
+                                _selectedPaymentMethod = 'Credit / Debit Card (Visa •••• 4022)';
+                              });
+                            },
+                          ),
+
+                          const SizedBox(height: 10),
+
+                          _buildPaymentMethodOption(
+                            title: 'Direct Bank Transfer / CEFT',
+                            subtitle: 'Commercial Bank of Ceylon • Acc: 1092881',
+                            icon: Icons.account_balance_rounded,
+                            iconColor: AppColors.lavenderDark,
+                            isSelected: _selectedPaymentMethod.startsWith('Direct Bank'),
+                            onTap: () {
+                              setModalState(() {
+                                _selectedPaymentMethod = 'Direct Bank Transfer (Commercial Bank)';
+                              });
+                            },
+                          ),
+
+                          const SizedBox(height: 10),
+
+                          _buildPaymentMethodOption(
+                            title: 'Digital Wallet (FriMi / Genie)',
+                            subtitle: 'Instant mobile QR checkout',
+                            icon: Icons.qr_code_2_rounded,
+                            iconColor: AppColors.peachDark,
+                            isSelected: _selectedPaymentMethod.startsWith('Digital Wallet'),
+                            onTap: () {
+                              setModalState(() {
+                                _selectedPaymentMethod = 'Digital Wallet (FriMi)';
+                              });
+                            },
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Demo Simulation Security Notice
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF9F2),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFFFFCC80)),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(Icons.security_rounded, size: 18, color: Color(0xFFE65100)),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Safe Mock Simulation: No actual money will be charged or deducted. Never input real credentials or bank passwords in this prototype.',
+                                    style: AppTextStyles.caption(color: const Color(0xFFE65100)).copyWith(
+                                      fontSize: 11,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 24),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Confirm Demo Payment Button
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(top: BorderSide(color: AppColors.cardBorder)),
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          // Perform mock payment processing
+                          MockParentRepository.instance.processDemoPayment(
+                            invoice.id,
+                            invoice.outstandingAmount,
+                            _selectedPaymentMethod,
+                          );
+
+                          Navigator.pop(modalCtx);
+                          setState(() {}); // Refresh screen state
+
+                          // Show success feedback
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              backgroundColor: const Color(0xFF2E7D32),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              duration: const Duration(seconds: 4),
+                              content: Row(
+                                children: [
+                                  const Icon(Icons.check_circle_rounded, color: Colors.white, size: 22),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'Demo Payment Successful!',
+                                          style: TextStyle(
+                                            fontFamily: 'Poppins',
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Simulated payment of ${_currencyFormat.format(invoice.outstandingAmount)} recorded.',
+                                          style: const TextStyle(
+                                            fontFamily: 'Nunito',
+                                            color: Colors.white,
+                                            fontSize: 11.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                        label: Text(
+                          'Confirm Demo Payment (${_currencyFormat.format(invoice.outstandingAmount)})',
+                          style: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2E7D32),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildPaymentMethodOption({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconColor,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFF1F8E9) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected ? const Color(0xFF2E7D32) : AppColors.cardBorder,
+            width: isSelected ? 1.8 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.white : const Color(0xFFF5F5F5),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: iconColor, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTextStyles.cardTitle(fontSize: 13.5)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(fontSize: 11)),
+                ],
+              ),
+            ),
+            Icon(
+              isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+              color: isSelected ? const Color(0xFF2E7D32) : AppColors.textSecondary,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = MockParentRepository.instance;
+    final child = repo.currentChild;
+
+    final totalFees = repo.getTotalFeesForChild(child.id);
+    final totalPaid = repo.getTotalPaidForChild(child.id);
+    final outstanding = repo.getOutstandingBalanceForChild(child.id);
+    final nextDueDate = repo.getNextDueDateForChild(child.id);
+    final currentInvoice = repo.getCurrentFeeInvoice(child.id);
+
+    final allTransactions = repo.getPaymentTransactionsForChild(child.id);
+    final filteredTransactions = _selectedFilter == 'All'
+        ? allTransactions
+        : allTransactions.where((txn) {
+            if (_selectedFilter == 'Paid') return txn.status == PaymentStatus.paid;
+            if (_selectedFilter == 'Pending') return txn.status == PaymentStatus.pending;
+            if (_selectedFilter == 'Overdue') return txn.status == PaymentStatus.overdue;
+            return true;
+          }).toList();
+
+    return Scaffold(
+      backgroundColor: AppColors.backgroundCream,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Header with Illustrations
+              _buildIllustratedHeader(context, child),
+
+              const SizedBox(height: 18),
+
+              // 9. Upcoming Payment Due Date Reminder Banner
+              _buildReminderCard(nextDueDate, outstanding),
+
+              const SizedBox(height: 18),
+
+              // 2. Payment Summary Grid (Total, Paid, Outstanding, Due Date)
+              _buildPaymentSummaryGrid(totalFees, totalPaid, outstanding, nextDueDate),
+
+              const SizedBox(height: 20),
+
+              // 3. Current Fee Breakdown Card with Pay Now Action
+              _buildCurrentFeeBreakdownCard(context, currentInvoice),
+
+              const SizedBox(height: 22),
+
+              // 8. Financial Overview Visualization (Monthly Comparison Bar Chart)
+              _buildFinancialOverviewSection(repo.getMonthlyFinancialOverview(child.id)),
+
+              const SizedBox(height: 22),
+
+              // 5. Payment History Section with Filters
+              _buildPaymentHistoryHeader(filteredTransactions.length),
+              const SizedBox(height: 12),
+
+              _buildFilterChips(),
+              const SizedBox(height: 14),
+
+              FadeTransition(
+                opacity: _fadeAnimation,
+                child: filteredTransactions.isEmpty
+                    ? _buildEmptyTransactionsState()
+                    : Column(
+                        children: filteredTransactions.map((txn) {
+                          return _buildTransactionCard(context, txn);
+                        }).toList(),
+                      ),
+              ),
+
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 1. SCREEN HEADER
+  // ===========================================================================
+  Widget _buildIllustratedHeader(BuildContext context, ChildModel child) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFFE8F5E9), // Soft Mint Green
+            Color(0xFFE8F4FD), // Soft Sky Blue
+            Color(0xFFFFF9F2), // Soft Cream
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.mintGreenLight,
+          width: 1.2,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A273449),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // Doodles CustomPainter (Receipts, Coins, Rupee, Shield)
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _FeesHeaderDoodlePainter(),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (widget.showAppBarBackButton || Navigator.canPop(context)) ...[
+                        InkWell(
+                          onTap: () => Navigator.pop(context),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.cardBorder),
+                            ),
+                            child: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 16,
+                              color: AppColors.primaryText,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Fees & Payments',
+                              style: AppTextStyles.screenTitle(fontSize: 22),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Your nursery payments, made simple! 🧾🔒',
+                              style: AppTextStyles.caption(
+                                color: const Color(0xFF2E7D32),
+                              ).copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Child Avatar
+                      Tooltip(
+                        message: 'Switch Child Profile',
+                        child: InkWell(
+                          onTap: () => _openChildSwitcher(context),
+                          borderRadius: BorderRadius.circular(30),
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: const Color(0xFF2E7D32),
+                                width: 2,
+                              ),
+                            ),
+                            child: ChildAvatar(
+                              emoji: child.avatarEmoji,
+                              radius: 20,
+                              isPresent: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  // Child Info Pill
+                  InkWell(
+                    onTap: () => _openChildSwitcher(context),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.face_rounded,
+                            size: 15,
+                            color: Color(0xFF2E7D32),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            child.name,
+                            style: AppTextStyles.badge(
+                              color: AppColors.primaryText,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '• ${child.className} • Grade Nursery',
+                            style: AppTextStyles.caption(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 14,
+                            color: Color(0xFF2E7D32),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 9. REMINDERS (UPCOMING DUE DATE)
+  // ===========================================================================
+  Widget _buildReminderCard(DateTime dueDate, double outstanding) {
+    final now = DateTime.now();
+    final difference = dueDate.difference(DateTime(now.year, now.month, now.day)).inDays;
+    final isPending = outstanding > 0;
+
+    return CustomCard(
+      padding: const EdgeInsets.all(14),
+      gradient: LinearGradient(
+        colors: isPending
+            ? const [Color(0xFFFFF3E0), Color(0xFFFFF9F2)]
+            : const [Color(0xFFE8F5E9), Color(0xFFF1F8E9)],
+      ),
+      borderColor: isPending ? const Color(0xFFFFCC80) : AppColors.mintGreenLight,
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: isPending ? const Color(0xFFFFE0B2) : AppColors.mintGreenLight,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isPending ? Icons.notifications_active_rounded : Icons.check_circle_rounded,
+              color: isPending ? const Color(0xFFE65100) : const Color(0xFF2E7D32),
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isPending
+                      ? 'Your next nursery fee is due on ${DateFormat('MMMM d').format(dueDate)}.'
+                      : 'All nursery accounts are currently up to date! 🎉',
+                  style: AppTextStyles.cardTitle(fontSize: 13.5).copyWith(
+                    color: isPending ? const Color(0xFFBF360C) : const Color(0xFF1B5E20),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isPending
+                      ? '$difference days remaining to settle Term 4 dues without late charges.'
+                      : 'Thank you for your timely settlement. Amaya is all set!',
+                  style: AppTextStyles.caption(
+                    color: isPending ? const Color(0xFFD84315) : const Color(0xFF2E7D32),
+                  ).copyWith(fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 2. PAYMENT SUMMARY (TOTAL, PAID, OUTSTANDING, NEXT DUE)
+  // ===========================================================================
+  Widget _buildPaymentSummaryGrid(
+    double totalFees,
+    double totalPaid,
+    double outstanding,
+    DateTime nextDueDate,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Payment Summary', style: AppTextStyles.sectionHeading()),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _buildSummaryCard(
+                title: 'Total Fees',
+                amount: _currencyFormat.format(totalFees),
+                icon: Icons.account_balance_wallet_outlined,
+                iconColor: AppColors.lavenderDark,
+                bgColor: const Color(0xFFF3E5F5),
+                textColor: AppColors.lavenderDark,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildSummaryCard(
+                title: 'Amount Paid',
+                amount: _currencyFormat.format(totalPaid),
+                icon: Icons.check_circle_outline_rounded,
+                iconColor: const Color(0xFF2E7D32),
+                bgColor: const Color(0xFFE8F5E9),
+                textColor: const Color(0xFF2E7D32),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _buildSummaryCard(
+                title: 'Outstanding Balance',
+                amount: _currencyFormat.format(outstanding),
+                icon: Icons.pending_actions_rounded,
+                iconColor: outstanding > 0 ? const Color(0xFFE65100) : const Color(0xFF2E7D32),
+                bgColor: outstanding > 0 ? const Color(0xFFFFF3E0) : const Color(0xFFE8F5E9),
+                textColor: outstanding > 0 ? const Color(0xFFE65100) : const Color(0xFF2E7D32),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildSummaryCard(
+                title: 'Next Due Date',
+                amount: DateFormat('MMM d, y').format(nextDueDate),
+                icon: Icons.event_note_rounded,
+                iconColor: AppColors.skyBlueDark,
+                bgColor: AppColors.skyBlueLight,
+                textColor: AppColors.skyBlueDark,
+                isDate: true,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSummaryCard({
+    required String title,
+    required String amount,
+    required IconData icon,
+    required Color iconColor,
+    required Color bgColor,
+    required Color textColor,
+    bool isDate = false,
+  }) {
+    return CustomCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(fontSize: 11),
+              ),
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 15, color: iconColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            amount,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: isDate ? 14.5 : 15.5,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 3. CURRENT FEE DETAILS BREAKDOWN CARD & PAY NOW ACTION
+  // ===========================================================================
+  Widget _buildCurrentFeeBreakdownCard(BuildContext context, FeeInvoice invoice) {
+    final hasOutstanding = invoice.outstandingAmount > 0;
+
+    return CustomCard(
+      padding: const EdgeInsets.all(18),
+      borderColor: hasOutstanding ? const Color(0xFFFFCC80) : AppColors.mintGreenLight,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Current Fee Details', style: AppTextStyles.cardTitle(fontSize: 16)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${invoice.title} • ${invoice.invoiceNumber}',
+                      style: AppTextStyles.caption(color: AppColors.textSecondary),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusPill(
+                label: invoice.statusLabel,
+                backgroundColor: hasOutstanding ? AppColors.yellowLight : AppColors.mintGreenLight,
+                textColor: hasOutstanding ? const Color(0xFFE65100) : const Color(0xFF2E7D32),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: AppColors.cardBorder),
+          const SizedBox(height: 12),
+
+          // Itemized Rows
+          ...invoice.items.map((item) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(
+                          item.isDiscount
+                              ? Icons.local_offer_outlined
+                              : Icons.check_circle_outline_rounded,
+                          size: 15,
+                          color: item.isDiscount ? const Color(0xFF2E7D32) : AppColors.skyBlueDark,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
+                              fontSize: 12.5,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    item.isDiscount
+                        ? '- ${_currencyFormat.format(item.amount)}'
+                        : _currencyFormat.format(item.amount),
+                    style: AppTextStyles.caption(
+                      color: item.isDiscount ? const Color(0xFF2E7D32) : AppColors.primaryText,
+                    ).copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: AppColors.cardBorder),
+          const SizedBox(height: 12),
+
+          // Total Row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Total Amount Due',
+                style: AppTextStyles.cardTitle(fontSize: 15),
+              ),
+              Text(
+                _currencyFormat.format(invoice.amount),
+                style: AppTextStyles.cardTitle(
+                  fontSize: 18,
+                  color: hasOutstanding ? const Color(0xFFE65100) : const Color(0xFF2E7D32),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // Pay Now Action Button
+          if (hasOutstanding) ...[
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => _openPayNowSheet(context, invoice),
+                icon: const Icon(Icons.payment_rounded, size: 18),
+                label: Text(
+                  'Pay Now (${_currencyFormat.format(invoice.outstandingAmount)})',
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2E7D32),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  elevation: 2,
+                ),
+              ),
+            ),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8F5E9),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.mintGreenLight),
+              ),
+              child: Row(
+                children: const [
+                  Icon(Icons.verified_rounded, color: Color(0xFF2E7D32), size: 20),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'This term fee is settled in full. Thank you!',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF2E7D32),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 8. FINANCIAL OVERVIEW (MONTHLY BAR CHART VISUALIZATION)
+  // ===========================================================================
+  Widget _buildFinancialOverviewSection(List<MonthlyFinancialBarData> monthlyData) {
+    const double maxVal = 35000.0;
+
+    return CustomCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Financial Overview', style: AppTextStyles.cardTitle(fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text('Monthly payment & billing trends (2026)', style: AppTextStyles.caption()),
+                ],
+              ),
+              Row(
+                children: [
+                  _buildChartLegendItem('Paid', const Color(0xFF2E7D32)),
+                  const SizedBox(width: 10),
+                  _buildChartLegendItem('Outstanding', const Color(0xFFE65100)),
+                ],
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 18),
+
+          // Lightweight custom Bar Chart
+          SizedBox(
+            height: 150,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: monthlyData.map((data) {
+                final paidRatio = (data.paidAmount / maxVal).clamp(0.0, 1.0);
+                final outRatio = (data.outstandingAmount / maxVal).clamp(0.0, 1.0);
+
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    // Amount labels for current month
+                    if (data.outstandingAmount > 0)
+                      Text(
+                        'Rs. ${(data.outstandingAmount / 1000).toStringAsFixed(0)}k',
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFE65100),
+                        ),
+                      )
+                    else
+                      Text(
+                        'Rs. ${(data.paidAmount / 1000).toStringAsFixed(0)}k',
+                        style: const TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF2E7D32),
+                        ),
+                      ),
+
+                    const SizedBox(height: 4),
+
+                    // Bars Container
+                    Row(
+                      children: [
+                        // Paid Bar
+                        Container(
+                          width: 16,
+                          height: 100 * paidRatio,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2E7D32),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        // Outstanding Bar
+                        Container(
+                          width: 16,
+                          height: 100 * outRatio,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE65100),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    // Month Name
+                    Text(
+                      data.monthLabel,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryText,
+                      ),
+                    ),
+                  ],
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChartLegendItem(String label, Color color) {
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(fontSize: 11),
+        ),
+      ],
+    );
+  }
+
+  // ===========================================================================
+  // 5. PAYMENT HISTORY LIST & FILTERS
+  // ===========================================================================
+  Widget _buildPaymentHistoryHeader(int count) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text('Payment History', style: AppTextStyles.sectionHeading()),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Text(
+            '$count transactions',
+            style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFilterChips() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: ['All', 'Paid', 'Pending', 'Overdue'].map((filter) {
+          final isSelected = _selectedFilter == filter;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FilterChip(
+              label: Text(filter),
+              selected: isSelected,
+              onSelected: (_) => _onFilterChanged(filter),
+              backgroundColor: Colors.white,
+              selectedColor: const Color(0xFF2E7D32),
+              labelStyle: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12.5,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected ? Colors.white : AppColors.primaryText,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(
+                  color: isSelected ? const Color(0xFF2E7D32) : AppColors.cardBorder,
+                ),
+              ),
+              showCheckmark: false,
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildTransactionCard(BuildContext context, PaymentTransaction txn) {
+    final isPaid = txn.status == PaymentStatus.paid;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: CustomCard(
+        padding: const EdgeInsets.all(16),
+        onTap: () => _openReceiptModal(context, txn),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Row: Date, Reference, and Status
+            Row(
+              children: [
+                // Date badge
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isPaid ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    DateFormat('MMM d, y').format(txn.date),
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: isPaid ? const Color(0xFF2E7D32) : const Color(0xFFE65100),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  txn.reference,
+                  style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(
+                    fontFamily: 'Poppins',
+                    fontSize: 11,
+                  ),
+                ),
+                const Spacer(),
+                StatusPill(
+                  label: isPaid ? 'Paid' : 'Pending',
+                  backgroundColor: isPaid ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
+                  textColor: isPaid ? const Color(0xFF2E7D32) : const Color(0xFFE65100),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+
+            // Title & Amount
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    txn.title,
+                    style: AppTextStyles.cardTitle(fontSize: 14.5),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _currencyFormat.format(txn.amount),
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: isPaid ? const Color(0xFF2E7D32) : const Color(0xFFE65100),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 8),
+
+            // Payment Method & Receipt link
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      txn.methodType == PaymentMethodType.bankTransfer
+                          ? Icons.account_balance_rounded
+                          : txn.methodType == PaymentMethodType.creditDebitCard
+                              ? Icons.credit_card_rounded
+                              : txn.methodType == PaymentMethodType.digitalWallet
+                                  ? Icons.phone_android_rounded
+                                  : Icons.attach_money_rounded,
+                      size: 14,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      txn.paymentMethod,
+                      style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(fontSize: 11),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: const [
+                    Text(
+                      'View Receipt',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.skyBlueDark,
+                      ),
+                    ),
+                    SizedBox(width: 4),
+                    Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppColors.skyBlueDark),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyTransactionsState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(
+              color: AppColors.mintGreenLight,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.receipt_outlined,
+              size: 30,
+              color: AppColors.mintGreenDark,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'No "$_selectedFilter" Transactions',
+            style: AppTextStyles.cardTitle(fontSize: 15),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Select "All" to browse all historical preschool tuition and activity payments.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// HEADER DOODLE CUSTOM PAINTER (Receipts, Coins, Rupee, Shield, Stars)
+// ===========================================================================
+class _FeesHeaderDoodlePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final strokePaint = Paint()
+      ..color = const Color(0x182E7D32)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+
+    final fillPaint = Paint()
+      ..color = const Color(0x122E7D32)
+      ..style = PaintingStyle.fill;
+
+    // Coin 1 (Top right)
+    final coinCenter = Offset(size.width * 0.88, size.height * 0.30);
+    canvas.drawCircle(coinCenter, 13, fillPaint);
+    canvas.drawCircle(coinCenter, 13, strokePaint);
+    // Inner coin rim
+    canvas.drawCircle(coinCenter, 9, strokePaint..strokeWidth = 1.0);
+
+    // Coin 2 (Smaller)
+    final coinCenter2 = Offset(size.width * 0.94, size.height * 0.52);
+    canvas.drawCircle(coinCenter2, 9, fillPaint..color = const Color(0x14FF9800));
+    canvas.drawCircle(coinCenter2, 9, strokePaint..color = const Color(0x20FF9800));
+
+    // Receipt outline doodle (Bottom right)
+    final receiptRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width * 0.72, size.height * 0.32, 24, 28),
+      const Radius.circular(4),
+    );
+    canvas.drawRRect(receiptRect, strokePaint..color = const Color(0x182E7D32));
+    // Receipt lines
+    canvas.drawLine(
+      Offset(size.width * 0.72 + 4, size.height * 0.32 + 7),
+      Offset(size.width * 0.72 + 20, size.height * 0.32 + 7),
+      strokePaint,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.72 + 4, size.height * 0.32 + 13),
+      Offset(size.width * 0.72 + 16, size.height * 0.32 + 13),
+      strokePaint,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.72 + 4, size.height * 0.32 + 19),
+      Offset(size.width * 0.72 + 18, size.height * 0.32 + 19),
+      strokePaint,
+    );
+
+    // Little stars
+    _drawStar(canvas, Offset(size.width * 0.65, size.height * 0.22), 5, const Color(0x282E7D32));
+    _drawStar(canvas, Offset(size.width * 0.12, size.height * 0.78), 6, const Color(0x250288D1));
+  }
+
+  void _drawStar(Canvas canvas, Offset center, double radius, Color color) {
+    final starPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final path = Path();
+    for (int i = 0; i < 4; i++) {
+      path.moveTo(center.dx, center.dy - radius);
+      path.lineTo(center.dx + radius * 0.25, center.dy);
+      path.lineTo(center.dx + radius, center.dy);
+      path.lineTo(center.dx + radius * 0.35, center.dy + radius * 0.35);
+      path.lineTo(center.dx + radius * 0.6, center.dy + radius);
+      path.lineTo(center.dx, center.dy + radius * 0.45);
+      path.lineTo(center.dx - radius * 0.6, center.dy + radius);
+      path.lineTo(center.dx - radius * 0.35, center.dy + radius * 0.35);
+      path.lineTo(center.dx - radius, center.dy);
+      path.lineTo(center.dx - radius * 0.25, center.dy);
+      path.close();
+    }
+    canvas.drawPath(path, starPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
