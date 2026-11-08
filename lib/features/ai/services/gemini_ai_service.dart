@@ -1,4 +1,6 @@
+import 'dart:developer' as developer;
 import 'package:google_generative_ai/google_generative_ai.dart';
+import '../../../core/config/gemini_config.dart';
 import '../data/models/ai_feature_type.dart';
 import '../data/models/ai_request.dart';
 import '../data/models/ai_result.dart';
@@ -10,42 +12,77 @@ import '../data/services/ai_service.dart';
 /// 1. Lesson Planning (Preschool curriculum, duration, age groups, developmental goals)
 /// 2. Daily Child Summaries (Warm parent updates, meal, nap, and activity summaries)
 /// 3. Activity Generation (Sensory, motor skills, creative play)
-/// 4. Implements [AIService] interface for seamless drop-in integration with SmartNest UI.
+/// 4. Robust Model Fallback Mechanism (cycles down supported models if primary encounters errors/rate-limits)
+/// 5. Implements [AIService] interface for seamless drop-in integration with SmartNest UI.
 class GeminiAiService implements AIService {
-  static const String _defaultModel = 'gemini-1.5-flash';
-
   final String _apiKey;
   final String _modelName;
-  GenerativeModel? _model;
+  final List<String> _fallbackChain;
 
   GeminiAiService({
     String? apiKey,
     String? modelName,
-  })  : _apiKey = apiKey ?? const String.fromEnvironment('GEMINI_API_KEY', defaultValue: ''),
-        _modelName = modelName ?? _defaultModel {
-    if (_apiKey.isNotEmpty) {
-      _model = GenerativeModel(
-        model: _modelName,
-        apiKey: _apiKey,
-        generationConfig: GenerationConfig(
-          temperature: 0.7,
-          maxOutputTokens: 1024,
-        ),
-      );
-    }
-  }
+    List<String>? fallbackChain,
+  })  : _apiKey = apiKey ?? GeminiConfig.apiKey,
+        _modelName = modelName ?? GeminiConfig.defaultModel,
+        _fallbackChain = fallbackChain ?? GeminiConfig.fallbackChain;
 
   /// Whether an active Gemini API key is configured.
-  bool get isConfigured => _apiKey.isNotEmpty && _model != null;
+  bool get isConfigured => _apiKey.isNotEmpty && _apiKey != 'YOUR_GEMINI_API_KEY_HERE';
 
-  /// Helper getter for the active GenerativeModel
-  GenerativeModel get _activeModel {
-    if (_model == null) {
+  /// Primary model identifier
+  String get primaryModel => _modelName;
+
+  /// Full fallback chain sequence
+  List<String> get fallbackChain => List.unmodifiable(_fallbackChain);
+
+  /// Executes content generation with automatic model fallback recovery.
+  /// If the selected model encounters rate limits, 404s, or temporary downtime,
+  /// it sequentially tries the remaining models in [_fallbackChain].
+  Future<String> _generateWithFallback(String prompt) async {
+    if (!isConfigured) {
       throw const AIServiceException(
-        'Gemini API key is not configured. Please supply GEMINI_API_KEY via --dart-define or initialize GeminiAiService(apiKey: "YOUR_KEY").',
+        'Gemini API key is not configured. Please supply your API key in .env, '
+        'lib/core/config/gemini_config.dart, or via --dart-define=GEMINI_API_KEY=YOUR_KEY.',
       );
     }
-    return _model!;
+
+    // Sequence: Primary model first, followed by the rest of the fallback chain
+    final modelsToTry = [
+      _modelName,
+      ..._fallbackChain.where((m) => m != _modelName),
+    ];
+
+    Object? lastError;
+
+    for (final candidateModel in modelsToTry) {
+      try {
+        final model = GenerativeModel(
+          model: candidateModel,
+          apiKey: _apiKey,
+          generationConfig: GenerationConfig(
+            temperature: 0.7,
+            maxOutputTokens: 1024,
+          ),
+        );
+
+        final response = await model.generateContent([Content.text(prompt)]);
+        if (response.text != null && response.text!.trim().isNotEmpty) {
+          return response.text!;
+        }
+      } catch (e) {
+        lastError = e;
+        developer.log(
+          'Model "$candidateModel" failed with error: $e. Falling back to next available model in chain...',
+          name: 'GeminiAiService',
+        );
+        // Continue loop to try next model in fallback list
+      }
+    }
+
+    throw AIServiceException(
+      'All Gemini models in fallback chain failed. Last error: $lastError',
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -80,8 +117,7 @@ Please format the response with the following sections clearly marked:
 7. Teacher Tips for Inclusion & Safety
 ''';
 
-    final response = await _activeModel.generateContent([Content.text(prompt)]);
-    return response.text ?? 'Unable to generate lesson plan at this time.';
+    return await _generateWithFallback(prompt);
   }
 
   // ---------------------------------------------------------------------------
@@ -116,8 +152,7 @@ Include:
 - A sweet sign-off
 ''';
 
-    final response = await _activeModel.generateContent([Content.text(prompt)]);
-    return response.text ?? 'Unable to generate daily summary at this time.';
+    return await _generateWithFallback(prompt);
   }
 
   // ---------------------------------------------------------------------------
@@ -147,8 +182,7 @@ For each activity, provide:
 4. Safety & Clean-up Tip
 ''';
 
-    final response = await _activeModel.generateContent([Content.text(prompt)]);
-    return response.text ?? 'Unable to generate activities at this time.';
+    return await _generateWithFallback(prompt);
   }
 
   // ---------------------------------------------------------------------------
@@ -159,7 +193,7 @@ For each activity, provide:
   Future<AIResult> generate(AIRequest request) async {
     if (!isConfigured) {
       throw const AIServiceException(
-        'Gemini API Key is not set. Please provide a GEMINI_API_KEY to generate live AI results.',
+        'Gemini API Key is not set. Please provide a GEMINI_API_KEY in .env or gemini_config.dart to generate live AI results.',
       );
     }
 
@@ -173,9 +207,7 @@ Parameters: ${request.parameters}
 Please provide an organized response with clear headings and bullet points suitable for preschool teachers and parents.
 ''';
 
-      final response = await _activeModel.generateContent([Content.text(prompt)]);
-      final text = response.text ?? 'No response generated.';
-
+      final text = await _generateWithFallback(prompt);
       final sections = _parseSections(text);
 
       return AIResult(
