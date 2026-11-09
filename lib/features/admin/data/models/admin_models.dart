@@ -83,6 +83,7 @@ class AdminStudentModel {
   final DateTime dateOfBirth;
   final String gender;
   final String parentGuardianId;
+  final List<String> guardianUids;
   final String parentName;
   final String relationship;
   final String parentPhone;
@@ -91,6 +92,7 @@ class AdminStudentModel {
   final String classroomName;
   final DateTime enrollmentDate;
   final StudentEnrollmentStatus status;
+  final bool isArchived;
   final String emergencyContact;
   final String secondaryEmergencyContact;
   final String bloodGroup;
@@ -106,6 +108,7 @@ class AdminStudentModel {
     required this.dateOfBirth,
     this.gender = 'Girl',
     required this.parentGuardianId,
+    this.guardianUids = const [],
     required this.parentName,
     this.relationship = 'Mother',
     required this.parentPhone,
@@ -114,6 +117,7 @@ class AdminStudentModel {
     required this.classroomName,
     required this.enrollmentDate,
     this.status = StudentEnrollmentStatus.active,
+    this.isArchived = false,
     required this.emergencyContact,
     this.secondaryEmergencyContact = '',
     this.bloodGroup = 'A+',
@@ -163,6 +167,7 @@ class AdminStudentModel {
     DateTime? dateOfBirth,
     String? gender,
     String? parentGuardianId,
+    List<String>? guardianUids,
     String? parentName,
     String? relationship,
     String? parentPhone,
@@ -171,6 +176,7 @@ class AdminStudentModel {
     String? classroomName,
     DateTime? enrollmentDate,
     StudentEnrollmentStatus? status,
+    bool? isArchived,
     String? emergencyContact,
     String? secondaryEmergencyContact,
     String? bloodGroup,
@@ -186,6 +192,7 @@ class AdminStudentModel {
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       gender: gender ?? this.gender,
       parentGuardianId: parentGuardianId ?? this.parentGuardianId,
+      guardianUids: guardianUids ?? this.guardianUids,
       parentName: parentName ?? this.parentName,
       relationship: relationship ?? this.relationship,
       parentPhone: parentPhone ?? this.parentPhone,
@@ -194,6 +201,7 @@ class AdminStudentModel {
       classroomName: classroomName ?? this.classroomName,
       enrollmentDate: enrollmentDate ?? this.enrollmentDate,
       status: status ?? this.status,
+      isArchived: isArchived ?? this.isArchived,
       emergencyContact: emergencyContact ?? this.emergencyContact,
       secondaryEmergencyContact:
           secondaryEmergencyContact ?? this.secondaryEmergencyContact,

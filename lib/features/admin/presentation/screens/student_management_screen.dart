@@ -142,8 +142,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                     final student = students[i];
                     return StudentManagementCard(
                       student: student,
+                      archiveOnly: repo.usesVerifiedGuardians,
                       onTap: () => _showStudentDetails(context, student),
-                      onEdit: () => _openStudentForm(context, student: student),
+                      onEdit: student.isArchived || !repo.canManageStudents
+                          ? null
+                          : () => _openStudentForm(context, student: student),
                       onManageFees: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
@@ -154,11 +157,28 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                           ),
                         );
                       },
-                      onToggleStatus: () {
-                        final error = repo.toggleStudentStatus(student.id);
-                        if (error != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-                      },
-                      onDelete: () => _confirmDeleteStudent(context, student),
+                      onToggleStatus:
+                          student.isArchived || !repo.canManageStudents
+                          ? null
+                          : () async {
+                              final nextStatus =
+                                  student.status ==
+                                      StudentEnrollmentStatus.active
+                                  ? StudentEnrollmentStatus.inactive
+                                  : StudentEnrollmentStatus.active;
+                              final error = await repo.setStudentStatus(
+                                student.id,
+                                nextStatus,
+                              );
+                              if (context.mounted && error != null) {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(error)));
+                              }
+                            },
+                      onDelete: student.isArchived || !repo.canManageStudents
+                          ? null
+                          : () => _confirmDeleteStudent(context, student),
                     );
                   },
                 ),
@@ -172,7 +192,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         backgroundColor: AppColors.primarySkyBlue,
         foregroundColor: AppColors.primaryText,
         elevation: 3,
-        onPressed: () => _openStudentForm(context),
+        onPressed: repo.canManageStudents
+            ? () => _openStudentForm(context)
+            : null,
         icon: const Icon(Icons.person_add_rounded),
         label: Text(
           'Register Student',
@@ -670,10 +692,16 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 padding: const EdgeInsets.symmetric(vertical: 12),
                               ),
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                _openStudentForm(context, student: student);
-                              },
+                              onPressed:
+                                  student.isArchived || !repo.canManageStudents
+                                  ? null
+                                  : () {
+                                      Navigator.pop(ctx);
+                                      _openStudentForm(
+                                        context,
+                                        student: student,
+                                      );
+                                    },
                               icon: const Icon(Icons.edit_outlined, size: 18),
                               label: const Text('Edit Student'),
                             ),
@@ -785,7 +813,13 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   // --- 6. REGISTER / EDIT STUDENT MODAL FORM ---
   void _openStudentForm(BuildContext context, {AdminStudentModel? student}) {
+    if (student?.isArchived == true || !repo.canManageStudents) return;
     final isEditing = student != null;
+    final verifiedGuardians = repo.usesVerifiedGuardians;
+    final nurseryId = repo.nursery.id;
+    var guardianUids = student?.guardianUids.join(', ') ?? '';
+    var enrollmentReference = student?.studentDisplayId ?? '';
+    var saving = false;
     final formKey = GlobalKey<FormState>();
 
     final nameController = TextEditingController(text: student?.fullName ?? '');
@@ -800,10 +834,35 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
     DateTime selectedDOB = student?.dateOfBirth ?? DateTime.now().subtract(const Duration(days: 365 * 3));
     DateTime selectedEnrollmentDate = student?.enrollmentDate ?? DateTime.now();
-    String selectedGender = student?.gender ?? 'Girl';
-    String selectedRelationship = student?.relationship ?? 'Mother';
-    String selectedBloodGroup = student?.bloodGroup ?? 'A+';
-    String selectedAvatarEmoji = student?.avatarEmoji ?? (selectedGender == 'Girl' ? '👧' : '👦');
+    String selectedGender =
+        const ['Girl', 'Boy', 'Other'].contains(student?.gender)
+        ? student!.gender
+        : 'Girl';
+    String selectedRelationship =
+        const [
+          'Mother',
+          'Father',
+          'Guardian',
+          'Grandparent',
+          'Other',
+        ].contains(student?.relationship)
+        ? student!.relationship
+        : 'Mother';
+    String selectedBloodGroup =
+        const [
+          'A+',
+          'A-',
+          'B+',
+          'B-',
+          'AB+',
+          'AB-',
+          'O+',
+          'O-',
+        ].contains(student?.bloodGroup)
+        ? student!.bloodGroup
+        : 'A+';
+    String selectedAvatarEmoji =
+        student?.avatarEmoji ?? (selectedGender == 'Girl' ? '👧' : '👦');
 
     // Default to first active classroom
     String selectedClassroomId = student?.classroomId ??
@@ -823,9 +882,109 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             final selectedClass = repo.getClassroomById(selectedClassroomId);
             final enrolledInClass = repo.getStudentCountInClassroom(selectedClassroomId);
             final capacity = selectedClass?.capacity ?? 0;
-            final isClassFull = enrolledInClass >= capacity &&
+            final isClassFull =
+                selectedClass != null &&
+                enrolledInClass >= capacity &&
                 (!isEditing || student.classroomId != selectedClassroomId);
             final availableSpots = capacity - enrolledInClass;
+
+            List<String> commaList(String value) => value
+                .split(',')
+                .map((item) => item.trim())
+                .where((item) => item.isNotEmpty)
+                .toList();
+
+            Future<void> submit() async {
+              if (saving || !formKey.currentState!.validate()) return;
+              if (repo.nursery.id != nurseryId || !repo.canManageStudents) {
+                setModalState(
+                  () => formError =
+                      'The admin session changed. Reopen this form.',
+                );
+                return;
+              }
+              final classroom = repo.getClassroomById(selectedClassroomId);
+              if (classroom == null &&
+                  (!verifiedGuardians || selectedClassroomId.isNotEmpty)) {
+                setModalState(() => formError = 'Invalid classroom selected.');
+                return;
+              }
+              if (!verifiedGuardians && isClassFull && classroom != null) {
+                setModalState(
+                  () => formError =
+                      'Classroom "${classroom.name}" is already at full capacity (${classroom.capacity}).',
+                );
+                return;
+              }
+
+              final linkedGuardians = verifiedGuardians
+                  ? commaList(guardianUids)
+                  : student?.guardianUids ?? const <String>[];
+              final draft = AdminStudentModel(
+                id:
+                    student?.id ??
+                    (verifiedGuardians
+                        ? ''
+                        : 'child_${DateTime.now().millisecondsSinceEpoch}'),
+                studentDisplayId: verifiedGuardians
+                    ? enrollmentReference.trim()
+                    : student?.studentDisplayId ??
+                          'SN-${(repo.totalStudentsCount + 1).toString().padLeft(3, '0')}',
+                fullName: nameController.text.trim(),
+                dateOfBirth: selectedDOB,
+                gender: selectedGender,
+                avatarEmoji: selectedAvatarEmoji,
+                bloodGroup: selectedBloodGroup,
+                parentGuardianId: verifiedGuardians
+                    ? linkedGuardians.first
+                    : student?.parentGuardianId ??
+                          'guardian_${DateTime.now().millisecondsSinceEpoch}',
+                guardianUids: linkedGuardians,
+                parentName: parentNameController.text.trim(),
+                relationship: selectedRelationship,
+                parentPhone: parentPhoneController.text.trim(),
+                parentEmail: parentEmailController.text.trim(),
+                classroomId: classroom?.id ?? '',
+                classroomName: classroom?.name ?? '',
+                enrollmentDate: selectedEnrollmentDate,
+                status: selectedStatus,
+                emergencyContact: emergencyController.text.trim(),
+                secondaryEmergencyContact: secondaryEmergencyController.text
+                    .trim(),
+                allergiesDietary: commaList(allergiesController.text),
+                emergencyNotes: emergencyNotesController.text.trim(),
+                notes: notesController.text.trim(),
+              );
+
+              setModalState(() {
+                saving = true;
+                formError = null;
+              });
+              final err = await repo.saveStudent(draft, creating: !isEditing);
+              if (!ctx.mounted ||
+                  !context.mounted ||
+                  ModalRoute.of(ctx)?.isCurrent != true) {
+                return;
+              }
+              if (err != null) {
+                setModalState(() {
+                  saving = false;
+                  formError = err;
+                });
+                return;
+              }
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isEditing
+                        ? 'Updated ${draft.fullName} successfully.'
+                        : 'Registered ${draft.fullName} successfully.',
+                  ),
+                  backgroundColor: AppColors.success,
+                ),
+              );
+            }
 
             // Live Nursery age calculation
             final now = DateTime.now();
@@ -1085,6 +1244,37 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             _buildFormSectionHeader('2. Guardian Information', Icons.family_restroom_rounded, AppColors.mintGreenDark),
                             const SizedBox(height: 10),
 
+                            if (verifiedGuardians) ...[
+                              TextFormField(
+                                initialValue: guardianUids,
+                                decoration: const InputDecoration(
+                                  labelText: 'Guardian account UIDs',
+                                  helperText: 'Separate multiple Firebase account UIDs with commas.',
+                                ),
+                                onChanged: (value) => guardianUids = value,
+                                validator: (value) =>
+                                    (value ?? '')
+                                        .split(',')
+                                        .every((uid) => uid.trim().isEmpty)
+                                    ? 'Enter at least one guardian account UID.'
+                                    : null,
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                initialValue: enrollmentReference,
+                                decoration: const InputDecoration(
+                                  labelText: 'Enrollment reference',
+                                ),
+                                onChanged: (value) =>
+                                    enrollmentReference = value,
+                                validator: (value) =>
+                                    (value ?? '').trim().isEmpty
+                                    ? 'Enter a unique enrollment reference.'
+                                    : null,
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+
                             FormTextField(
                               label: 'Parent or Guardian Full Name',
                               hint: 'e.g. Mr. Sunil Perera',
@@ -1210,7 +1400,13 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             Text('Assigned Classroom *', style: AdminTextStyles.formLabel(fontSize: 13.5)),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
-                              initialValue: selectedClassroomId,
+                              initialValue:
+                                  repo.getClassroomById(selectedClassroomId) !=
+                                          null ||
+                                      verifiedGuardians &&
+                                          selectedClassroomId.isEmpty
+                                  ? selectedClassroomId
+                                  : null,
                               style: AdminTextStyles.formText(),
                               decoration: InputDecoration(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1219,7 +1415,13 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                   borderSide: const BorderSide(color: AppColors.cardBorder),
                                 ),
                               ),
-                              items: repo.classrooms.map((c) {
+                              items: [
+                                if (verifiedGuardians)
+                                  const DropdownMenuItem(
+                                    value: '',
+                                    child: Text('Unassigned'),
+                                  ),
+                                ...repo.classrooms.map((c) {
                                 final count = repo.getStudentCountInClassroom(c.id);
                                 final spots = c.capacity - count;
                                 return DropdownMenuItem(
@@ -1229,7 +1431,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 );
-                              }).toList(),
+                                }),
+                              ],
                               onChanged: (val) {
                                 if (val != null) {
                                   setModalState(() {
@@ -1239,7 +1442,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                 }
                               },
                             ),
-                            if (isClassFull)
+                            if (isClassFull &&
+                                (!verifiedGuardians ||
+                                    selectedStatus ==
+                                        StudentEnrollmentStatus.active))
                               Padding(
                                 padding: const EdgeInsets.only(top: 4.0),
                                 child: Text(
@@ -1386,103 +1592,17 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                   ),
                                   elevation: 0,
                                 ),
-                                onPressed: () {
-                                  if (!formKey.currentState!.validate()) return;
-
-                                  final classroom = repo.getClassroomById(selectedClassroomId);
-                                  if (classroom == null) {
-                                    setModalState(() => formError = 'Invalid classroom selected.');
-                                    return;
-                                  }
-
-                                  if (isClassFull) {
-                                    setModalState(() => formError =
-                                        'Classroom "${classroom.name}" is already at full capacity (${classroom.capacity}).');
-                                    return;
-                                  }
-
-                                  final allergies = allergiesController.text
-                                      .split(',')
-                                      .map((e) => e.trim())
-                                      .where((e) => e.isNotEmpty)
-                                      .toList();
-
-                                  if (isEditing) {
-                                    final updated = student.copyWith(
-                                      fullName: nameController.text.trim(),
-                                      dateOfBirth: selectedDOB,
-                                      gender: selectedGender,
-                                      avatarEmoji: selectedAvatarEmoji,
-                                      bloodGroup: selectedBloodGroup,
-                                      classroomId: classroom.id,
-                                      classroomName: classroom.name,
-                                      parentName: parentNameController.text.trim(),
-                                      relationship: selectedRelationship,
-                                      parentPhone: parentPhoneController.text.trim(),
-                                      parentEmail: parentEmailController.text.trim(),
-                                      emergencyContact: emergencyController.text.trim(),
-                                      secondaryEmergencyContact: secondaryEmergencyController.text.trim(),
-                                      enrollmentDate: selectedEnrollmentDate,
-                                      allergiesDietary: allergies,
-                                      status: selectedStatus,
-                                      emergencyNotes: emergencyNotesController.text.trim(),
-                                      notes: notesController.text.trim(),
-                                    );
-
-                                    final err = repo.updateStudent(updated);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  } else {
-                                    final newId = 'child_${DateTime.now().millisecondsSinceEpoch}';
-                                    final displayId = 'SN-${(repo.totalStudentsCount + 1).toString().padLeft(3, '0')}';
-                                    final newStudent = AdminStudentModel(
-                                      id: newId,
-                                      studentDisplayId: displayId,
-                                      fullName: nameController.text.trim(),
-                                      dateOfBirth: selectedDOB,
-                                      gender: selectedGender,
-                                      avatarEmoji: selectedAvatarEmoji,
-                                      bloodGroup: selectedBloodGroup,
-                                      parentGuardianId: 'guardian_${DateTime.now().millisecondsSinceEpoch}',
-                                      parentName: parentNameController.text.trim(),
-                                      relationship: selectedRelationship,
-                                      parentPhone: parentPhoneController.text.trim(),
-                                      parentEmail: parentEmailController.text.trim(),
-                                      classroomId: classroom.id,
-                                      classroomName: classroom.name,
-                                      enrollmentDate: selectedEnrollmentDate,
-                                      status: selectedStatus,
-                                      emergencyContact: emergencyController.text.trim(),
-                                      secondaryEmergencyContact: secondaryEmergencyController.text.trim(),
-                                      allergiesDietary: allergies,
-                                      emergencyNotes: emergencyNotesController.text.trim(),
-                                      notes: notesController.text.trim(),
-                                    );
-
-                                    final err = repo.addStudent(newStudent);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  }
-
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        isEditing
-                                            ? 'Updated ${nameController.text} successfully.'
-                                            : 'Registered ${nameController.text} successfully.',
-                                      ),
-                                      backgroundColor: AppColors.success,
-                                    ),
-                                  );
-                                },
+                                onPressed: saving ? null : submit,
                                 child: Text(
-                                  isEditing ? 'Save Changes' : 'Complete Registration',
-                                  style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 15),
+                                  saving
+                                      ? 'Saving…'
+                                      : (isEditing
+                                            ? 'Save Changes'
+                                            : 'Complete Registration'),
+                                  style: AdminTextStyles.button(
+                                    color: AppColors.primaryText,
+                                    fontSize: 15,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1515,22 +1635,35 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   // --- 7. DELETE / ARCHIVE CONFIRMATION ---
   void _confirmDeleteStudent(BuildContext context, AdminStudentModel student) async {
+    if (student.isArchived) return;
     final messenger = ScaffoldMessenger.of(context);
+    final alwaysArchive = repo.usesVerifiedGuardians;
     final activeInvoices = repo.fees.where((f) => f.studentId == student.id && f.outstandingAmount > 0).toList();
 
     final result = await ConfirmationDialog.show(
       context,
-      title: 'Remove Student Record?',
-      message: 'Are you sure you want to remove "${student.fullName}" from the nursery records?',
-      consequenceWarning: activeInvoices.isNotEmpty
+      title: alwaysArchive
+          ? 'Archive Student Record?'
+          : 'Remove Student Record?',
+      message: alwaysArchive
+          ? 'Archive "${student.fullName}" and retain their enrollment history?'
+          : 'Are you sure you want to remove "${student.fullName}" from the nursery records?',
+      consequenceWarning: alwaysArchive
+          ? 'The record and its linked attendance, invoices, and observations will be retained.'
+          : activeInvoices.isNotEmpty
           ? 'Notice: Student has ${activeInvoices.length} outstanding fee invoice(s). To maintain financial integrity and audit records, the record will be archived instead of deleted.'
           : 'This will remove the student from classroom "${student.classroomName}".',
-      confirmLabel: activeInvoices.isNotEmpty ? 'Archive Record' : 'Delete Student',
-      confirmColor: activeInvoices.isNotEmpty ? AppColors.yellowDark : AppColors.error,
+      confirmLabel: alwaysArchive || activeInvoices.isNotEmpty
+          ? 'Archive Record'
+          : 'Delete Student',
+      confirmColor: alwaysArchive || activeInvoices.isNotEmpty
+          ? AppColors.yellowDark
+          : AppColors.error,
     );
 
     if (result == true && mounted) {
-      final err = repo.deleteStudent(student.id);
+      final err = await repo.archiveStudent(student.id);
+      if (!mounted) return;
       if (err != null) {
         messenger.showSnackBar(
           SnackBar(content: Text(err), backgroundColor: AppColors.error),
@@ -1538,9 +1671,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       } else {
         messenger.showSnackBar(
           SnackBar(
-            content: Text(activeInvoices.isNotEmpty
-                ? 'Archived ${student.fullName} safely.'
-                : 'Deleted ${student.fullName}.'),
+            content: Text(
+              alwaysArchive || activeInvoices.isNotEmpty
+                  ? 'Archived ${student.fullName} safely.'
+                  : 'Deleted ${student.fullName}.',
+            ),
             backgroundColor: AppColors.success,
           ),
         );

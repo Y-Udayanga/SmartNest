@@ -2,19 +2,31 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartnest/features/admin/data/models/admin_models.dart';
 import 'package:smartnest/features/admin/data/repositories/admin_repository.dart';
+import 'package:smartnest/features/admin/data/repositories/admin_student_callable.dart';
 
 void main() {
   late StreamController<Future<AdminClaims?>> auth;
   late _Source source;
   late FirestoreAdminRepository repository;
+  late List<Map<String, Object?>> writes;
+  String? writeFailure;
 
   setUp(() {
     auth = StreamController();
     source = _Source();
+    writes = [];
+    writeFailure = null;
     repository = FirestoreAdminRepository(
       adminClaims: () => auth.stream,
       source: source,
+      studentCallable: (data) async {
+        writes.add(data);
+        if (writeFailure case final String message) {
+          throw AdminStudentWriteException(message);
+        }
+      },
     );
   });
 
@@ -28,6 +40,75 @@ void main() {
     auth.add(Future.value({'role': role, 'nurseryId': nursery}));
     await _flush();
   }
+
+  test(
+    'enrollment submits verified UID references and waits for Firestore reads',
+    () async {
+      await signIn('north');
+      source.seed('north', students: [_student('north')]);
+      await _flush();
+      final student = repository.students.single;
+      expect(student.guardianUids, ['parent-uid']);
+      expect(repository.canManageStudents, isTrue);
+
+      final draft = student.copyWith(
+        fullName: 'Edited Child',
+        guardianUids: ['parent-uid', 'second-uid'],
+      );
+      expect(await repository.saveStudent(draft, creating: true), isNull);
+      expect(writes.single.keys, unorderedEquals(['action', 'student']));
+      expect(writes.single['action'], 'create');
+      final payload = writes.single['student'] as Map;
+      expect(
+        payload.keys,
+        unorderedEquals(['classroomId', 'guardianUids', 'status', 'profile']),
+      );
+      expect(payload['guardianUids'], ['parent-uid', 'second-uid']);
+      expect((payload['profile'] as Map)['dateOfBirth'], '2022-02-03');
+
+      expect(await repository.saveStudent(draft, creating: false), isNull);
+      expect(writes.last['studentId'], student.id);
+      expect(writes.last['action'], 'update');
+      expect(repository.students.single.fullName, student.fullName);
+
+      expect(await repository.archiveStudent(student.id), isNull);
+      expect(writes.last, {'action': 'archive', 'studentId': student.id});
+      final archived = _student('north');
+      source.emit(AdminCollection.students, 'north', [
+        AdminDocument(archived.id, {...archived.data, 'status': 'archived'}),
+      ]);
+      await _flush();
+      expect(repository.students.single.isArchived, isTrue);
+      expect(
+        repository.students.single.status,
+        StudentEnrollmentStatus.inactive,
+      );
+    },
+  );
+
+  test(
+    'enrollment reports callable errors and rejects writes after sign-out',
+    () async {
+      await signIn('north');
+      source.seed('north');
+      await _flush();
+      writeFailure = 'The selected classroom is full.';
+      expect(
+        await repository.changeStudentClassroom('student', 'classroom'),
+        writeFailure,
+      );
+      expect(writes.single, {
+        'action': 'setClassroom',
+        'studentId': 'student',
+        'classroomId': 'classroom',
+      });
+      auth.add(Future.value(null));
+      await _flush();
+      expect(repository.canManageStudents, isFalse);
+      expect(await repository.archiveStudent('student'), contains('Sign in'));
+      expect(writes, hasLength(1));
+    },
+  );
 
   test('empty collections emit empty streams and a zero overview', () async {
     await signIn('north');

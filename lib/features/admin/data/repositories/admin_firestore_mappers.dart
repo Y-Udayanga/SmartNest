@@ -33,16 +33,18 @@ AdminStudentModel mapAdminStudent(
     id: document.id,
     studentDisplayId: profile.string('studentDisplayId', fallback: document.id),
     fullName: profile.requiredString('fullName'),
-    dateOfBirth: profile.date('dateOfBirth'),
+    dateOfBirth: _studentCalendarDate(profile.date('dateOfBirth')),
     gender: profile.string('gender'),
     parentGuardianId: guardians.firstOrNull ?? '',
+    guardianUids: guardians,
     parentName: profile.string('parentName'),
     relationship: profile.string('relationship'),
     parentPhone: profile.string('parentPhone'),
     parentEmail: profile.string('parentEmail'),
     classroomId: classroomId,
     classroomName: rooms[classroomId] ?? '',
-    enrollmentDate: profile.date('enrollmentDate'),
+    enrollmentDate: _studentCalendarDate(profile.date('enrollmentDate')),
+    isArchived: data.string('status') == 'archived',
     status: data.enumeration(
       'status',
       StudentEnrollmentStatus.values,
@@ -55,6 +57,13 @@ AdminStudentModel mapAdminStudent(
     emergencyNotes: profile.string('emergencyNotes'),
     notes: profile.string('notes'),
   );
+}
+
+// Task 2 writes date-only values at UTC midnight. Preserve the local date of
+// legacy timestamps that used a different time of day.
+DateTime _studentCalendarDate(DateTime value) {
+  final utc = value.toUtc();
+  return utc == DateTime.utc(utc.year, utc.month, utc.day) ? utc : value;
 }
 
 AdminStaffModel mapAdminStaff(AdminDocument document) {

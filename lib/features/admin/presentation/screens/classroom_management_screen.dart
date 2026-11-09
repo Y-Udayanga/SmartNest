@@ -1119,8 +1119,12 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                 ),
                 onPressed: availableInTarget <= 0
                     ? null
-                    : () {
-                        final err = repo.transferStudent(student.id, selectedTargetId);
+                    : () async {
+                        final err = await repo.changeStudentClassroom(
+                          student.id,
+                          selectedTargetId,
+                        );
+                        if (!context.mounted || !dialogCtx.mounted) return;
                         Navigator.pop(dialogCtx);
                         if (err != null) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -1227,8 +1231,12 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   elevation: 0,
                 ),
-                onPressed: () {
-                  final err = repo.assignStudentToClassroom(selectedStudentId, targetRoom.id);
+                onPressed: () async {
+                  final err = await repo.changeStudentClassroom(
+                    selectedStudentId,
+                    targetRoom.id,
+                  );
+                  if (!context.mounted || !dialogCtx.mounted) return;
                   Navigator.pop(dialogCtx);
                   if (err != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -1269,7 +1277,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
     );
 
     if (result == true && mounted) {
-      final err = repo.removeStudentFromClassroom(student.id);
+      final err = await repo.changeStudentClassroom(student.id, '');
+      if (!mounted) return;
       if (err != null) {
         messenger.showSnackBar(
           SnackBar(content: Text(err), backgroundColor: AppColors.error),

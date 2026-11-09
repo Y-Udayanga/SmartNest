@@ -103,9 +103,13 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
           if (repository.canWrite) return child!;
           return Column(
             children: [
-              const Padding(
-                padding: EdgeInsets.all(8),
-                child: Text('Live nursery records · Read only'),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  repository.canManageStudents
+                      ? 'Live student enrollment enabled'
+                      : 'Live nursery records · Read only',
+                ),
               ),
               Expanded(child: child!),
             ],

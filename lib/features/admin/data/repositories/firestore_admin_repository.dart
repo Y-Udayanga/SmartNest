@@ -6,12 +6,12 @@ Stream<Future<AdminClaims?>> watchFirebaseAdminClaims() =>
       return (await user.getIdTokenResult()).claims ?? const {};
     });
 
-/// A read model for the authenticated administrator's current nursery.
-/// Writes are enabled only as the later tasks implement trusted write paths.
+/// The read model and student enrollment operations for the current nursery.
 class FirestoreAdminRepository extends AdminRepository {
   FirestoreAdminRepository({
     required WatchAdminClaims adminClaims,
     required this._source,
+    this._studentCallable,
   }) {
     try {
       _auth = adminClaims().listen(
@@ -29,6 +29,7 @@ class FirestoreAdminRepository extends AdminRepository {
   }
 
   final AdminFirestoreSource _source;
+  final AdminStudentCallable? _studentCallable;
   final _reads = <StreamSubscription<List<AdminDocument>>>[];
   final _ready = <AdminCollection>{};
   final _snapshots = <AdminCollection, List<AdminDocument>>{};
@@ -43,6 +44,95 @@ class FirestoreAdminRepository extends AdminRepository {
 
   @override
   AdminRepositoryException? get error => _error;
+
+  @override
+  bool get usesVerifiedGuardians => true;
+
+  @override
+  bool get canManageStudents =>
+      !_disposed &&
+      _studentCallable != null &&
+      !isLoading &&
+      error == null &&
+      nursery.id.isNotEmpty;
+
+  @override
+  Future<String?> saveStudent(
+    AdminStudentModel student, {
+    required bool creating,
+  }) => _writeStudent({
+    'action': creating ? 'create' : 'update',
+    if (!creating) 'studentId': student.id,
+    'student': {
+      'classroomId': student.classroomId,
+      'guardianUids': student.guardianUids,
+      'status': student.status.name,
+      'profile': {
+        'studentDisplayId': student.studentDisplayId,
+        'fullName': student.fullName,
+        'dateOfBirth': _calendarDate(student.dateOfBirth),
+        'enrollmentDate': _calendarDate(student.enrollmentDate),
+        'gender': student.gender,
+        'parentName': student.parentName,
+        'relationship': student.relationship,
+        'parentPhone': student.parentPhone,
+        'parentEmail': student.parentEmail,
+        'emergencyContact': student.emergencyContact,
+        'secondaryEmergencyContact': student.secondaryEmergencyContact,
+        'bloodGroup': student.bloodGroup,
+        'allergiesDietary': student.allergiesDietary,
+        'avatarEmoji': student.avatarEmoji,
+        'emergencyNotes': student.emergencyNotes,
+        'notes': student.notes,
+      },
+    },
+  });
+
+  @override
+  Future<String?> archiveStudent(String studentId) =>
+      _writeStudent({'action': 'archive', 'studentId': studentId});
+
+  @override
+  Future<String?> setStudentStatus(
+    String studentId,
+    StudentEnrollmentStatus status,
+  ) => _writeStudent({
+    'action': 'setStatus',
+    'studentId': studentId,
+    'status': status.name,
+  });
+
+  @override
+  Future<String?> changeStudentClassroom(
+    String studentId,
+    String classroomId,
+  ) => _writeStudent({
+    'action': 'setClassroom',
+    'studentId': studentId,
+    'classroomId': classroomId,
+  });
+
+  Future<String?> _writeStudent(Map<String, Object?> data) async {
+    final callable = _studentCallable;
+    if (!canManageStudents || callable == null) {
+      return error?.message ?? AdminRepository._writeUnavailable.message;
+    }
+    final generation = _generation;
+    try {
+      await callable(data);
+      if (_current(generation)) return null;
+      return 'The admin session changed. Refresh the student list.';
+    } on AdminStudentWriteException catch (failure) {
+      return failure.message;
+    } catch (_) {
+      return 'Enrollment service is unavailable. Check the student list before retrying.';
+    }
+  }
+
+  static String _calendarDate(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
 
   bool _current(int generation) => !_disposed && _generation == generation;
 

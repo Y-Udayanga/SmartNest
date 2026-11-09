@@ -11,6 +11,7 @@ class StudentManagementCard extends StatelessWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onToggleStatus;
   final VoidCallback? onManageFees;
+  final bool archiveOnly;
 
   const StudentManagementCard({
     super.key,
@@ -20,6 +21,7 @@ class StudentManagementCard extends StatelessWidget {
     this.onDelete,
     this.onToggleStatus,
     this.onManageFees,
+    this.archiveOnly = false,
   });
 
   @override
@@ -149,9 +151,10 @@ class StudentManagementCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'edit',
-                          child: Row(
+                          enabled: onEdit != null,
+                          child: const Row(
                             children: [
                               Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryText),
                               SizedBox(width: 8),
@@ -171,6 +174,7 @@ class StudentManagementCard extends StatelessWidget {
                         ),
                         PopupMenuItem(
                           value: 'toggle',
+                          enabled: onToggleStatus != null,
                           child: Row(
                             children: [
                               Icon(
@@ -181,17 +185,33 @@ class StudentManagementCard extends StatelessWidget {
                                 color: AppColors.yellowDark,
                               ),
                               const SizedBox(width: 8),
-                              Text(student.status == StudentEnrollmentStatus.active ? 'Archive Student' : 'Activate Student'),
+                              Text(
+                                student.status == StudentEnrollmentStatus.active
+                                    ? (archiveOnly
+                                          ? 'Deactivate Student'
+                                          : 'Archive Student')
+                                    : 'Activate Student',
+                              ),
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
+                          enabled: onDelete != null,
                           child: Row(
                             children: [
-                              Icon(Icons.delete_outline, size: 18, color: AppColors.error),
-                              SizedBox(width: 8),
-                              Text('Delete Student', style: TextStyle(color: AppColors.error)),
+                              const Icon(
+                                Icons.delete_outline,
+                                size: 18,
+                                color: AppColors.error,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                archiveOnly
+                                    ? 'Archive Record'
+                                    : 'Delete Student',
+                                style: const TextStyle(color: AppColors.error),
+                              ),
                             ],
                           ),
                         ),

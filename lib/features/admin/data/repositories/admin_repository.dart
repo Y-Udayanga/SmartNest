@@ -10,6 +10,7 @@ import '../../../../data/models/payment_model.dart';
 import '../models/admin_models.dart';
 import 'admin_firestore_mappers.dart';
 import 'admin_firestore_source.dart';
+import 'admin_student_callable.dart';
 
 export 'admin_firestore_source.dart';
 
@@ -27,6 +28,7 @@ abstract class AdminRepository extends ChangeNotifier {
     createLive: () => FirestoreAdminRepository(
       adminClaims: watchFirebaseAdminClaims,
       source: FirebaseAdminFirestoreSource(() => FirebaseFirestore.instance),
+      studentCallable: callAdminStudentEnrollment,
     ),
   );
 
@@ -73,6 +75,8 @@ abstract class AdminRepository extends ChangeNotifier {
 
   bool get isLoading => false;
   bool get canWrite => false;
+  bool get canManageStudents => canWrite;
+  bool get usesVerifiedGuardians => false;
   AdminRepositoryException? get error => null;
   final _changes = StreamController<void>.broadcast();
 
@@ -189,6 +193,36 @@ abstract class AdminRepository extends ChangeNotifier {
       _writeUnavailable.message;
 
   String? toggleStudentStatus(String studentId) => _writeUnavailable.message;
+
+  Future<String?> saveStudent(
+    AdminStudentModel student, {
+    required bool creating,
+  }) async => creating ? addStudent(student) : updateStudent(student);
+
+  Future<String?> archiveStudent(String studentId) async =>
+      deleteStudent(studentId);
+
+  Future<String?> setStudentStatus(
+    String studentId,
+    StudentEnrollmentStatus status,
+  ) async {
+    final student = getStudentById(studentId);
+    if (student == null) return toggleStudentStatus(studentId);
+    if (student.status == status) return null;
+    final toggleTarget = student.status == StudentEnrollmentStatus.active
+        ? StudentEnrollmentStatus.inactive
+        : StudentEnrollmentStatus.active;
+    return status == toggleTarget
+        ? toggleStudentStatus(studentId)
+        : updateStudent(student.copyWith(status: status));
+  }
+
+  Future<String?> changeStudentClassroom(
+    String studentId,
+    String classroomId,
+  ) async => classroomId.isEmpty
+      ? removeStudentFromClassroom(studentId)
+      : transferStudent(studentId, classroomId);
 
   List<AdminStudentModel> getFilteredStudents({
     String query = '',
