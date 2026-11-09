@@ -106,7 +106,9 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
               Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text(
-                  repository.canManageStudents
+                  repository.canManageStudents && repository.canManageStaff
+                      ? 'Live student enrollment and staff management enabled'
+                      : repository.canManageStudents
                       ? 'Live student enrollment enabled'
                       : 'Live nursery records · Read only',
                 ),

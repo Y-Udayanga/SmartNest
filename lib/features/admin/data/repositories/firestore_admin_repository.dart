@@ -6,12 +6,13 @@ Stream<Future<AdminClaims?>> watchFirebaseAdminClaims() =>
       return (await user.getIdTokenResult()).claims ?? const {};
     });
 
-/// The read model and student enrollment operations for the current nursery.
+/// The read model and administration operations for the current nursery.
 class FirestoreAdminRepository extends AdminRepository {
   FirestoreAdminRepository({
     required WatchAdminClaims adminClaims,
     required this._source,
     this._studentCallable,
+    this._staffCallable,
   }) {
     try {
       _auth = adminClaims().listen(
@@ -30,6 +31,7 @@ class FirestoreAdminRepository extends AdminRepository {
 
   final AdminFirestoreSource _source;
   final AdminStudentCallable? _studentCallable;
+  final AdminWriteCallable? _staffCallable;
   final _reads = <StreamSubscription<List<AdminDocument>>>[];
   final _ready = <AdminCollection>{};
   final _snapshots = <AdminCollection, List<AdminDocument>>{};
@@ -49,12 +51,87 @@ class FirestoreAdminRepository extends AdminRepository {
   bool get usesVerifiedGuardians => true;
 
   @override
-  bool get canManageStudents =>
-      !_disposed &&
-      _studentCallable != null &&
-      !isLoading &&
-      error == null &&
-      nursery.id.isNotEmpty;
+  bool get canManageStudents => _studentCallable != null && _canWriteToNursery;
+
+  @override
+  bool get usesStaffAccounts => true;
+
+  @override
+  bool get canManageStaff => _staffCallable != null && _canWriteToNursery;
+
+  bool get _canWriteToNursery =>
+      !_disposed && !isLoading && error == null && nursery.id.isNotEmpty;
+
+  @override
+  Future<String?> saveStaff(
+    AdminStaffModel staff, {
+    required bool creating,
+    String? authUid,
+    bool requestProvisioning = false,
+  }) => _writeStaff({
+    'action': creating ? 'create' : 'update',
+    if (!creating) 'staffId': staff.id,
+    'staff': {
+      'authUid': ?authUid,
+      'status': staff.employmentStatus.name,
+      'assignedClassroomIds': staff.assignedClassroomIds,
+      'requestProvisioning': requestProvisioning,
+      'profile': {
+        'fullName': staff.fullName,
+        'honorific': staff.title,
+        'jobRole': staff.jobRole.name,
+        'email': staff.email,
+        'phone': staff.phone,
+        'joiningDate': _calendarDate(staff.joiningDate),
+        'avatarEmoji': staff.avatarEmoji,
+        'yearsOfExperience': staff.yearsOfExperience,
+        'qualifications': staff.qualifications,
+        'bio': staff.bio,
+        'notes': staff.notes,
+      },
+    },
+  });
+
+  @override
+  Future<String?> changeStaffStatus(
+    String staffId,
+    StaffEmploymentStatus status,
+  ) => _writeStaff({
+    'action': 'setStatus',
+    'staffId': staffId,
+    'status': status.name,
+  });
+
+  @override
+  Future<String?> deactivateStaff(String staffId) =>
+      changeStaffStatus(staffId, StaffEmploymentStatus.inactive);
+
+  @override
+  Future<String?> changeStaffClassrooms(
+    String staffId,
+    List<String> classroomIds, {
+    String? primaryClassroomId,
+  }) => _writeStaff({
+    'action': 'assign',
+    'staffId': staffId,
+    'assignedClassroomIds': [
+      if (primaryClassroomId != null &&
+          classroomIds.contains(primaryClassroomId))
+        primaryClassroomId,
+      ...classroomIds.where((id) => id != primaryClassroomId),
+    ],
+  });
+
+  @override
+  Future<String?> changeClassroomLead(String classroomId, String? staffId) =>
+      _writeStaff({
+        'action': 'setLead',
+        'classroomId': classroomId,
+        'staffId': staffId,
+      });
+
+  Future<String?> _writeStaff(Map<String, Object?> data) =>
+      _write(_staffCallable, data, 'Staff service', 'staff list');
 
   @override
   Future<String?> saveStudent(
@@ -112,20 +189,27 @@ class FirestoreAdminRepository extends AdminRepository {
     'classroomId': classroomId,
   });
 
-  Future<String?> _writeStudent(Map<String, Object?> data) async {
-    final callable = _studentCallable;
-    if (!canManageStudents || callable == null) {
+  Future<String?> _writeStudent(Map<String, Object?> data) =>
+      _write(_studentCallable, data, 'Enrollment service', 'student list');
+
+  Future<String?> _write(
+    AdminWriteCallable? callable,
+    Map<String, Object?> data,
+    String service,
+    String listName,
+  ) async {
+    if (!_canWriteToNursery || callable == null) {
       return error?.message ?? AdminRepository._writeUnavailable.message;
     }
     final generation = _generation;
     try {
       await callable(data);
       if (_current(generation)) return null;
-      return 'The admin session changed. Refresh the student list.';
+      return 'The admin session changed. Refresh the $listName.';
     } on AdminStudentWriteException catch (failure) {
       return failure.message;
     } catch (_) {
-      return 'Enrollment service is unavailable. Check the student list before retrying.';
+      return '$service is unavailable. Check the $listName before retrying.';
     }
   }
 

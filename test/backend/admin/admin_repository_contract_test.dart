@@ -27,6 +27,7 @@ void main() {
           throw AdminStudentWriteException(message);
         }
       },
+      staffCallable: (data) async => writes.add(data),
     );
   });
 
@@ -40,6 +41,89 @@ void main() {
     auth.add(Future.value({'role': role, 'nurseryId': nursery}));
     await _flush();
   }
+
+  test(
+    'staff assignments and account links load from canonical snapshots',
+    () async {
+      final joined = Timestamp.fromDate(DateTime.utc(2025, 1, 11));
+      final member = AdminDocument('staff-document', {
+        'nurseryId': 'north',
+        'authUid': 'teacher-uid',
+        'jobRole': 'leadTeacher',
+        'jobTitle': 'Lead Teacher',
+        'honorific': 'Ms.',
+        'status': 'active',
+        'fullName': 'Example Educator',
+        'joiningDate': joined,
+        'createdAt': joined,
+        'assignedClassroomIds': ['room-b', 'room-a'],
+      });
+      final rooms = [
+        for (final id in ['room-a', 'room-b'])
+          AdminDocument(id, {
+            'nurseryId': 'north',
+            'name': id,
+            'capacity': 10,
+            'status': 'active',
+            'staffUids': ['teacher-uid'],
+            'leadTeacherUid': 'teacher-uid',
+          }),
+      ];
+      await signIn('north');
+      source.seed('north', staff: [member], classrooms: rooms);
+      await _flush();
+
+      final staff = repository.staff.single;
+      expect(repository.canManageStaff, isTrue);
+      expect(staff.authUid, 'teacher-uid');
+      expect(staff.jobTitle, 'Lead Teacher');
+      expect(staff.nurseryId, 'north');
+      expect(staff.createdAt, joined.toDate());
+      expect(await repository.saveStaff(staff, creating: false), isNull);
+      final payload = writes.single['staff'] as Map;
+      expect(payload.containsKey('nurseryId'), isFalse);
+      expect(payload.containsKey('authUid'), isFalse);
+      expect((payload['profile'] as Map)['joiningDate'], '2025-01-11');
+
+      expect(
+        await repository.changeStaffClassrooms(staff.id, [
+          'room-a',
+          'room-b',
+        ], primaryClassroomId: 'room-b'),
+        isNull,
+      );
+      expect(writes.last['assignedClassroomIds'], ['room-b', 'room-a']);
+      expect(await repository.deactivateStaff(staff.id), isNull);
+      expect(writes.last, {
+        'action': 'setStatus',
+        'staffId': staff.id,
+        'status': 'inactive',
+      });
+      expect(
+        repository.staff.single.employmentStatus,
+        StaffEmploymentStatus.active,
+      );
+
+      final reloadAuth = StreamController<Future<AdminClaims?>>();
+      final reloadSource = _Source();
+      final reload = FirestoreAdminRepository(
+        adminClaims: () => reloadAuth.stream,
+        source: reloadSource,
+      );
+      addTearDown(() async {
+        reload.dispose();
+        await reloadAuth.close();
+        await reloadSource.close();
+      });
+      reloadAuth.add(Future.value({'role': 'admin', 'nurseryId': 'north'}));
+      await _flush();
+      reloadSource.seed('north', staff: [member], classrooms: rooms);
+      await _flush();
+      expect(reload.staff.single.primaryClassroomId, 'room-b');
+      expect(reload.staff.single.assignedClassroomNames, ['room-b', 'room-a']);
+      expect(reload.classrooms.first.leadTeacherId, staff.id);
+    },
+  );
 
   test(
     'enrollment submits verified UID references and waits for Firestore reads',
@@ -316,13 +400,20 @@ class _Source implements AdminFirestoreSource {
     List<AdminDocument> docs,
   ) => watched[(collection, nursery)]!.add(docs);
 
-  void seed(String nursery, {List<AdminDocument> students = const []}) {
+  void seed(
+    String nursery, {
+    List<AdminDocument> students = const [],
+    List<AdminDocument> staff = const [],
+    List<AdminDocument> classrooms = const [],
+  }) {
     for (final collection in AdminCollection.values) {
       emit(collection, nursery, switch (collection) {
         AdminCollection.nursery => [
           AdminDocument(nursery, {'name': nursery}),
         ],
         AdminCollection.students => students,
+        AdminCollection.staff => staff,
+        AdminCollection.classrooms => classrooms,
         _ => const [],
       });
     }

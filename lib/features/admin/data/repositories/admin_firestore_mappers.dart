@@ -33,7 +33,7 @@ AdminStudentModel mapAdminStudent(
     id: document.id,
     studentDisplayId: profile.string('studentDisplayId', fallback: document.id),
     fullName: profile.requiredString('fullName'),
-    dateOfBirth: _studentCalendarDate(profile.date('dateOfBirth')),
+    dateOfBirth: _calendarDate(profile.date('dateOfBirth')),
     gender: profile.string('gender'),
     parentGuardianId: guardians.firstOrNull ?? '',
     guardianUids: guardians,
@@ -43,7 +43,7 @@ AdminStudentModel mapAdminStudent(
     parentEmail: profile.string('parentEmail'),
     classroomId: classroomId,
     classroomName: rooms[classroomId] ?? '',
-    enrollmentDate: _studentCalendarDate(profile.date('enrollmentDate')),
+    enrollmentDate: _calendarDate(profile.date('enrollmentDate')),
     isArchived: data.string('status') == 'archived',
     status: data.enumeration(
       'status',
@@ -59,20 +59,28 @@ AdminStudentModel mapAdminStudent(
   );
 }
 
-// Task 2 writes date-only values at UTC midnight. Preserve the local date of
+// Admin writes date-only values at UTC midnight. Preserve the local date of
 // legacy timestamps that used a different time of day.
-DateTime _studentCalendarDate(DateTime value) {
+DateTime _calendarDate(DateTime value) {
   final utc = value.toUtc();
   return utc == DateTime.utc(utc.year, utc.month, utc.day) ? utc : value;
 }
 
 AdminStaffModel mapAdminStaff(AdminDocument document) {
   final data = _Fields(document.data);
+  final authUid = data.string('authUid');
   return AdminStaffModel(
     id: document.id,
     staffDisplayId: data.string('staffDisplayId', fallback: document.id),
     fullName: data.requiredString('fullName'),
-    title: data.string('jobTitle'),
+    authUid: authUid.isEmpty ? null : authUid,
+    nurseryId: data.requiredString('nurseryId'),
+    jobTitle: data.string('jobTitle'),
+    provisioningPending:
+        data.map('provisioning').string('status') == 'requested',
+    createdAt: data.optionalDate('createdAt'),
+    updatedAt: data.optionalDate('updatedAt'),
+    title: data.string('honorific', fallback: data.string('jobTitle')),
     jobRole: data.enumeration('jobRole', StaffJobRole.values),
     email: data.string('email'),
     phone: data.string('phone'),
@@ -82,7 +90,7 @@ AdminStaffModel mapAdminStaff(AdminDocument document) {
       StaffEmploymentStatus.values,
       aliases: {'deactivated': StaffEmploymentStatus.inactive},
     ),
-    joiningDate: data.date('joiningDate'),
+    joiningDate: _calendarDate(data.date('joiningDate')),
     yearsOfExperience: data.integer('yearsOfExperience', fallback: 0),
     bio: data.string('bio'),
     qualifications: data.strings('qualifications'),

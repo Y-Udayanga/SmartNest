@@ -145,11 +145,18 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       onTap: () => _showStaffDetails(context, stf),
                       onEdit: () => _openStaffForm(context, staff: stf),
                       onManageAssignment: () => _openAssignmentModal(context, staff: stf),
-                      onToggleStatus: () {
+                      onToggleStatus: () async {
                         final newStatus = stf.employmentStatus == StaffEmploymentStatus.active
                             ? StaffEmploymentStatus.onLeave
                             : StaffEmploymentStatus.active;
-                        repo.updateStaff(stf.copyWith(employmentStatus: newStatus));
+                        final error = await repo.changeStaffStatus(
+                          stf.id,
+                          newStatus,
+                        );
+                        if (context.mounted && error != null) {
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(SnackBar(content: Text(error)));
+                        }
                       },
                       onDelete: () => _confirmDeleteStaff(context, stf),
                     );
@@ -774,7 +781,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
   // --- 6. ADD / EDIT STAFF FORM ---
   void _openStaffForm(BuildContext context, {AdminStaffModel? staff}) {
+    if (!repo.canManageStaff) return;
     final isEditing = staff != null;
+    final usesAccounts = repo.usesStaffAccounts;
+    final nurseryId = repo.nursery.id;
+    var authUid = staff?.authUid ?? '';
+    var requestProvisioning = false;
+    var saving = false;
     final formKey = GlobalKey<FormState>();
 
     final nameController = TextEditingController(text: staff?.fullName ?? '');
@@ -805,6 +818,88 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       builder: (bottomSheetCtx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
+            Future<void> submit() async {
+              if (saving || !formKey.currentState!.validate()) return;
+              if (repo.nursery.id != nurseryId || !repo.canManageStaff) {
+                setModalState(
+                  () => formError =
+                      'The admin session changed. Reopen this form.',
+                );
+                return;
+              }
+              final rooms = [
+                if (selectedClassIds.contains(selectedPrimaryClassId))
+                  selectedPrimaryClassId,
+                ...selectedClassIds.where((id) => id != selectedPrimaryClassId),
+              ];
+              final draft = AdminStaffModel(
+                id:
+                    staff?.id ??
+                    (usesAccounts
+                        ? ''
+                        : 'staff_${DateTime.now().millisecondsSinceEpoch}'),
+                staffDisplayId:
+                    staff?.staffDisplayId ??
+                    (usesAccounts
+                        ? ''
+                        : 'STF-${(repo.totalStaffCount + 1).toString().padLeft(3, '0')}'),
+                fullName: nameController.text.trim(),
+                title: titleController.text.trim(),
+                jobRole: selectedRole,
+                email: emailController.text.trim(),
+                phone: phoneController.text.trim(),
+                avatarEmoji: selectedAvatarEmoji,
+                yearsOfExperience: int.tryParse(expController.text.trim()) ?? 0,
+                joiningDate: selectedJoiningDate,
+                employmentStatus: selectedStatus,
+                assignedClassroomIds: rooms,
+                assignedClassroomNames: rooms
+                    .map((id) => repo.getClassroomById(id)?.name)
+                    .whereType<String>()
+                    .toList(),
+                qualifications: qualificationsController.text
+                    .split(',')
+                    .map((item) => item.trim())
+                    .where((item) => item.isNotEmpty)
+                    .toList(),
+                bio: bioController.text.trim(),
+                notes: notesController.text.trim(),
+              );
+              setModalState(() {
+                saving = true;
+                formError = null;
+              });
+              final error = await repo.saveStaff(
+                draft,
+                creating: !isEditing,
+                authUid: authUid.trim().isEmpty ? null : authUid.trim(),
+                requestProvisioning: requestProvisioning,
+              );
+              if (!ctx.mounted ||
+                  !context.mounted ||
+                  ModalRoute.of(ctx)?.isCurrent != true) {
+                return;
+              }
+              if (error != null) {
+                setModalState(() {
+                  saving = false;
+                  formError = error;
+                });
+                return;
+              }
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isEditing
+                        ? 'Updated ${draft.fullName} profile.'
+                        : 'Added ${draft.fullName} to staff directory.',
+                  ),
+                  backgroundColor: AppColors.success,
+                ),
+              );
+            }
+
             return Container(
               height: MediaQuery.of(context).size.height * 0.92,
               decoration: const BoxDecoration(
@@ -959,6 +1054,43 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             ),
 
                             const SizedBox(height: 20),
+
+                            if (usesAccounts) ...[
+                              TextFormField(
+                                initialValue: authUid,
+                                readOnly: staff?.authUid != null,
+                                decoration: const InputDecoration(
+                                  labelText: 'Existing staff account UID',
+                                  helperText: 'Optional. Classroom assignments require a linked teacher account.',
+                                  helperMaxLines: 2,
+                                ),
+                                onChanged: (value) => setModalState(() {
+                                  authUid = value;
+                                  if (value.trim().isNotEmpty) {
+                                    requestProvisioning = false;
+                                  }
+                                }),
+                              ),
+                              if (staff?.provisioningPending == true)
+                                const Text(
+                                  'An account provisioning request is pending.',
+                                ),
+                              if (authUid.trim().isEmpty)
+                                CheckboxListTile(
+                                  title: const Text(
+                                    'Request account provisioning',
+                                  ),
+                                  subtitle: const Text(
+                                    'Queue this work email for review by the Auth team.',
+                                  ),
+                                  value: requestProvisioning,
+                                  onChanged: (value) => setModalState(
+                                    () => requestProvisioning = value ?? false,
+                                  ),
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              const SizedBox(height: 16),
+                            ],
 
                             // ==================== SECTION 2: EMPLOYMENT INFORMATION ====================
                             _buildFormSectionHeader('2. Employment Information', Icons.work_outline_rounded, AppColors.lavenderDark),
@@ -1200,98 +1332,17 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                   elevation: 0,
                                 ),
-                                onPressed: () {
-                                  if (!formKey.currentState!.validate()) return;
-
-                                  final qualifications = qualificationsController.text
-                                      .split(',')
-                                      .map((e) => e.trim())
-                                      .where((e) => e.isNotEmpty)
-                                      .toList();
-
-                                  final years = int.tryParse(expController.text.trim()) ?? 0;
-
-                                  // Ensure primary class is at the front of the list
-                                  final finalClassIds = <String>[];
-                                  if (selectedPrimaryClassId.isNotEmpty && selectedClassIds.contains(selectedPrimaryClassId)) {
-                                    finalClassIds.add(selectedPrimaryClassId);
-                                  }
-                                  for (final cid in selectedClassIds) {
-                                    if (!finalClassIds.contains(cid)) finalClassIds.add(cid);
-                                  }
-
-                                  final assignedNames = finalClassIds
-                                      .map((id) => repo.getClassroomById(id)?.name)
-                                      .whereType<String>()
-                                      .toList();
-
-                                  if (isEditing) {
-                                    final updated = staff.copyWith(
-                                      fullName: nameController.text.trim(),
-                                      title: titleController.text.trim(),
-                                      jobRole: selectedRole,
-                                      email: emailController.text.trim(),
-                                      phone: phoneController.text.trim(),
-                                      avatarEmoji: selectedAvatarEmoji,
-                                      yearsOfExperience: years,
-                                      joiningDate: selectedJoiningDate,
-                                      employmentStatus: selectedStatus,
-                                      assignedClassroomIds: finalClassIds,
-                                      assignedClassroomNames: assignedNames,
-                                      qualifications: qualifications,
-                                      bio: bioController.text.trim(),
-                                      notes: notesController.text.trim(),
-                                    );
-
-                                    final err = repo.updateStaff(updated);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  } else {
-                                    final newId = 'staff_${DateTime.now().millisecondsSinceEpoch}';
-                                    final displayId = 'STF-${(repo.totalStaffCount + 1).toString().padLeft(3, '0')}';
-                                    final newStaff = AdminStaffModel(
-                                      id: newId,
-                                      staffDisplayId: displayId,
-                                      fullName: nameController.text.trim(),
-                                      title: titleController.text.trim(),
-                                      jobRole: selectedRole,
-                                      email: emailController.text.trim(),
-                                      phone: phoneController.text.trim(),
-                                      avatarEmoji: selectedAvatarEmoji,
-                                      joiningDate: selectedJoiningDate,
-                                      yearsOfExperience: years,
-                                      employmentStatus: selectedStatus,
-                                      assignedClassroomIds: finalClassIds,
-                                      assignedClassroomNames: assignedNames,
-                                      qualifications: qualifications,
-                                      bio: bioController.text.trim(),
-                                      notes: notesController.text.trim(),
-                                    );
-
-                                    final err = repo.addStaff(newStaff);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  }
-
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        isEditing
-                                            ? 'Updated ${nameController.text} profile.'
-                                            : 'Added ${nameController.text} to staff directory.',
-                                      ),
-                                      backgroundColor: AppColors.success,
-                                    ),
-                                  );
-                                },
+                                onPressed: saving ? null : submit,
                                 child: Text(
-                                  isEditing ? 'Save Staff Profile' : 'Complete Staff Registration',
-                                  style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 15),
+                                  saving
+                                      ? 'Saving…'
+                                      : (isEditing
+                                            ? 'Save Staff Profile'
+                                            : 'Complete Staff Registration'),
+                                  style: AdminTextStyles.button(
+                                    color: AppColors.primaryText,
+                                    fontSize: 15,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1311,6 +1362,21 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
   // --- 7. MANAGE ASSIGNMENT QUICK MODAL ---
   void _openAssignmentModal(BuildContext context, {required AdminStaffModel staff}) {
+    if (!repo.canManageStaff) return;
+    if (repo.usesStaffAccounts &&
+        (staff.employmentStatus != StaffEmploymentStatus.active ||
+            !staff.jobRole.isTeacherRole ||
+            staff.authUid == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Classroom assignments require an active staff member with a linked teacher account.',
+          ),
+        ),
+      );
+      return;
+    }
+    var saving = false;
     List<String> assigned = List.from(staff.assignedClassroomIds);
     String primary = staff.primaryClassroomId;
 
@@ -1440,20 +1506,37 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 0,
                         ),
-                        onPressed: () {
-                          repo.assignStaffClassrooms(
-                            staff.id,
-                            assigned,
-                            primaryClassroomId: primary,
-                          );
-                          Navigator.pop(modalCtx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Updated classroom allocation for ${staff.fullName}.'),
-                              backgroundColor: AppColors.success,
-                            ),
-                          );
-                        },
+                        onPressed: saving
+                            ? null
+                            : () async {
+                                setModalState(() => saving = true);
+                                final error = await repo.changeStaffClassrooms(
+                                  staff.id,
+                                  assigned,
+                                  primaryClassroomId: primary,
+                                );
+                                if (!modalCtx.mounted ||
+                                    !context.mounted ||
+                                    ModalRoute.of(modalCtx)?.isCurrent != true) {
+                                  return;
+                                }
+                                if (error != null) {
+                                  setModalState(() => saving = false);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(error)),
+                                  );
+                                  return;
+                                }
+                                Navigator.pop(modalCtx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Updated classroom allocation for ${staff.fullName}.',
+                                    ),
+                                    backgroundColor: AppColors.success,
+                                  ),
+                                );
+                              },
                         child: Text(
                           'Save Classroom Assignments',
                           style: AdminTextStyles.button(color: Colors.white, fontSize: 15),
@@ -1489,21 +1572,31 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
   // --- 8. DELETE / DEACTIVATE CONFIRMATION ---
   void _confirmDeleteStaff(BuildContext context, AdminStaffModel staff) async {
     final messenger = ScaffoldMessenger.of(context);
+    final retainRecord = repo.usesStaffAccounts;
     final activeRooms = repo.classrooms.where((c) => c.leadTeacherId == staff.id).toList();
 
     final result = await ConfirmationDialog.show(
       context,
-      title: 'Remove Staff Member?',
-      message: 'Are you sure you want to remove "${staff.title} ${staff.fullName}" from the staff directory?',
-      consequenceWarning: activeRooms.isNotEmpty
+      title: retainRecord ? 'Deactivate Staff Member?' : 'Remove Staff Member?',
+      message: retainRecord
+          ? 'Deactivate "${staff.fullName}" and clear their classroom assignments?'
+          : 'Are you sure you want to remove "${staff.title} ${staff.fullName}" from the staff directory?',
+      consequenceWarning: retainRecord
+          ? 'The employment record and account link will be retained.'
+          : activeRooms.isNotEmpty
           ? 'Warning: Assigned as Lead Teacher in "${activeRooms.first.name}". Staff member will be marked as Inactive instead of permanently deleting to maintain classroom continuity.'
           : 'This will remove the educator profile from all assigned rooms.',
-      confirmLabel: activeRooms.isNotEmpty ? 'Deactivate Staff' : 'Delete Staff',
-      confirmColor: activeRooms.isNotEmpty ? AppColors.yellowDark : AppColors.error,
+      confirmLabel: retainRecord || activeRooms.isNotEmpty
+          ? 'Deactivate Staff'
+          : 'Delete Staff',
+      confirmColor: activeRooms.isNotEmpty
+          ? AppColors.yellowDark
+          : AppColors.error,
     );
 
     if (result == true && mounted) {
-      final err = repo.deleteStaff(staff.id);
+      final err = await repo.deactivateStaff(staff.id);
+      if (!mounted) return;
       if (err != null) {
         messenger.showSnackBar(
           SnackBar(content: Text(err), backgroundColor: AppColors.error),
@@ -1511,9 +1604,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       } else {
         messenger.showSnackBar(
           SnackBar(
-            content: Text(activeRooms.isNotEmpty
-                ? 'Deactivated ${staff.fullName} safely.'
-                : 'Removed ${staff.fullName}.'),
+            content: Text(
+              retainRecord || activeRooms.isNotEmpty
+                  ? 'Deactivated ${staff.fullName} safely.'
+                  : 'Removed ${staff.fullName}.',
+            ),
             backgroundColor: AppColors.success,
           ),
         );

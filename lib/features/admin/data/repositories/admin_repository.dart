@@ -29,6 +29,7 @@ abstract class AdminRepository extends ChangeNotifier {
       adminClaims: watchFirebaseAdminClaims,
       source: FirebaseAdminFirestoreSource(() => FirebaseFirestore.instance),
       studentCallable: callAdminStudentEnrollment,
+      staffCallable: callAdminStaffEmployment,
     ),
   );
 
@@ -77,6 +78,8 @@ abstract class AdminRepository extends ChangeNotifier {
   bool get canWrite => false;
   bool get canManageStudents => canWrite;
   bool get usesVerifiedGuardians => false;
+  bool get canManageStaff => canWrite;
+  bool get usesStaffAccounts => false;
   AdminRepositoryException? get error => null;
   final _changes = StreamController<void>.broadcast();
 
@@ -280,6 +283,39 @@ abstract class AdminRepository extends ChangeNotifier {
 
   String? updateStaff(AdminStaffModel updatedStaff) =>
       _writeUnavailable.message;
+
+  Future<String?> saveStaff(
+    AdminStaffModel staff, {
+    required bool creating,
+    String? authUid,
+    bool requestProvisioning = false,
+  }) async => creating ? addStaff(staff) : updateStaff(staff);
+
+  Future<String?> changeStaffStatus(
+    String staffId,
+    StaffEmploymentStatus status,
+  ) async {
+    final staff = getStaffById(staffId);
+    if (staff == null) return 'Staff record was not found.';
+    return updateStaff(staff.copyWith(employmentStatus: status));
+  }
+
+  Future<String?> deactivateStaff(String staffId) async => deleteStaff(staffId);
+
+  Future<String?> changeStaffClassrooms(
+    String staffId,
+    List<String> classroomIds, {
+    String? primaryClassroomId,
+  }) async => assignStaffClassrooms(
+    staffId,
+    classroomIds,
+    primaryClassroomId: primaryClassroomId,
+  );
+
+  Future<String?> changeClassroomLead(
+    String classroomId,
+    String? staffId,
+  ) async => assignLeadTeacherToClassroom(classroomId, staffId);
 
   String? deleteStaff(String staffId, {bool archiveInstead = true}) =>
       _writeUnavailable.message;

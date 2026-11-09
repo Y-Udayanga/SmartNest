@@ -532,6 +532,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
   // --- 6. TEACHER ASSIGNMENT QUICK MODAL ---
   void _openTeacherAssignmentModal(BuildContext context, AdminClassroomModel classroom) {
+    if (!repo.canManageStaff) return;
+    var saving = false;
     String? selectedStaffId = classroom.leadTeacherId.isNotEmpty ? classroom.leadTeacherId : null;
 
     showModalBottomSheet(
@@ -542,7 +544,12 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             final activeTeachers = repo.staff
-                .where((s) => s.employmentStatus == StaffEmploymentStatus.active)
+                .where(
+                  (s) =>
+                      s.employmentStatus == StaffEmploymentStatus.active &&
+                      (!repo.usesStaffAccounts ||
+                          s.jobRole.isTeacherRole && s.authUid != null),
+                )
                 .toList();
 
             return Container(
@@ -750,22 +757,39 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           elevation: 0,
                         ),
-                        onPressed: () {
-                          final err = repo.assignLeadTeacherToClassroom(classroom.id, selectedStaffId);
-                          if (err != null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(err), backgroundColor: AppColors.error),
-                            );
-                            return;
-                          }
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Updated teacher assignment for ${classroom.name}.'),
-                              backgroundColor: AppColors.success,
-                            ),
-                          );
-                        },
+                        onPressed: saving
+                            ? null
+                            : () async {
+                                setModalState(() => saving = true);
+                                final err = await repo.changeClassroomLead(
+                                  classroom.id,
+                                  selectedStaffId,
+                                );
+                                if (!ctx.mounted ||
+                                    !context.mounted ||
+                                    ModalRoute.of(ctx)?.isCurrent != true) {
+                                  return;
+                                }
+                                if (err != null) {
+                                  setModalState(() => saving = false);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(err),
+                                      backgroundColor: AppColors.error,
+                                    ),
+                                  );
+                                  return;
+                                }
+                                Navigator.pop(ctx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Updated teacher assignment for ${classroom.name}.',
+                                    ),
+                                    backgroundColor: AppColors.success,
+                                  ),
+                                );
+                              },
                         child: Text(
                           'Save Assignment',
                           style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 14),

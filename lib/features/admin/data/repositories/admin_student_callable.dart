@@ -8,7 +8,8 @@ import 'package:flutter/foundation.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
 
-typedef AdminStudentCallable = Future<void> Function(Map<String, Object?> data);
+typedef AdminWriteCallable = Future<void> Function(Map<String, Object?> data);
+typedef AdminStudentCallable = AdminWriteCallable;
 
 class AdminStudentWriteException implements Exception {
   const AdminStudentWriteException(this.message);
@@ -16,13 +17,29 @@ class AdminStudentWriteException implements Exception {
   final String message;
 }
 
+Future<void> callAdminStudentEnrollment(Map<String, Object?> data) =>
+    _callAdminWrite('adminStudentEnrollment', 'studentId', 'enrollment', data);
+
+Future<void> callAdminStaffEmployment(Map<String, Object?> data) =>
+    _callAdminWrite(
+      'adminStaffEmployment',
+      'staffId',
+      'staff management',
+      data,
+    );
+
 /// Uses Firebase's callable wire protocol until the shared SDK is available.
-Future<void> callAdminStudentEnrollment(Map<String, Object?> data) async {
+Future<void> _callAdminWrite(
+  String callable,
+  String resultKey,
+  String operation,
+  Map<String, Object?> data,
+) async {
   final auth = FirebaseAuth.instance;
   final user = auth.currentUser;
   final token = await user?.getIdToken();
   if (token == null || auth.currentUser?.uid != user?.uid) {
-    throw const AdminStudentWriteException('Sign in to manage enrollment.');
+    throw AdminStudentWriteException('Sign in to use $operation.');
   }
 
   final project = auth.app.options.projectId;
@@ -37,7 +54,6 @@ Future<void> callAdminStudentEnrollment(Map<String, Object?> data) async {
     'SMARTNEST_FUNCTIONS_EMULATOR_PORT',
     defaultValue: 5001,
   );
-  const callable = 'adminStudentEnrollment';
   if (!RegExp(r'^[a-z0-9-]+$').hasMatch(project) ||
       !RegExp(r'^[a-z0-9-]+$').hasMatch(region)) {
     throw const AdminStudentWriteException('Invalid Functions configuration.');
@@ -92,14 +108,14 @@ Future<void> callAdminStudentEnrollment(Map<String, Object?> data) async {
     if (response.statusCode != 200 ||
         payload is! Map ||
         payload['result'] is! Map ||
-        (payload['result'] as Map)['studentId'] is! String) {
+        (payload['result'] as Map)[resultKey] is! String) {
       throw const AdminStudentWriteException(
-        'Enrollment service is unavailable.',
+        'The admin service is unavailable.',
       );
     }
   } on TimeoutException {
-    throw const AdminStudentWriteException(
-      'The enrollment request timed out. Check the student list before retrying.',
+    throw AdminStudentWriteException(
+      'The $operation request timed out. Refresh the list before retrying.',
     );
   } finally {
     client.close();

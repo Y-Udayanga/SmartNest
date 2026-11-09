@@ -285,6 +285,12 @@ extension StaffEmploymentStatusExtension on StaffEmploymentStatus {
 class AdminStaffModel {
   final String id;
   final String staffDisplayId;
+  final String? authUid;
+  final String nurseryId;
+  final String jobTitle;
+  final bool provisioningPending;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
   final String fullName;
   final String title;
   final StaffJobRole jobRole;
@@ -303,6 +309,12 @@ class AdminStaffModel {
   const AdminStaffModel({
     required this.id,
     required this.staffDisplayId,
+    this.authUid,
+    this.nurseryId = '',
+    this.jobTitle = '',
+    this.provisioningPending = false,
+    this.createdAt,
+    this.updatedAt,
     required this.fullName,
     required this.title,
     required this.jobRole,
@@ -370,6 +382,12 @@ class AdminStaffModel {
     return AdminStaffModel(
       id: id ?? this.id,
       staffDisplayId: staffDisplayId ?? this.staffDisplayId,
+      authUid: authUid,
+      nurseryId: nurseryId,
+      jobTitle: jobTitle,
+      provisioningPending: provisioningPending,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
       fullName: fullName ?? this.fullName,
       title: title ?? this.title,
       jobRole: jobRole ?? this.jobRole,
