@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../data/repositories/admin_repository.dart';
 import '../widgets/admin_app_bar.dart';
 import '../widgets/admin_bottom_navigation.dart';
 import 'admin_dashboard_screen.dart';
@@ -86,7 +87,32 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
           ),
         ],
       ),
-      body: IndexedStack(index: _currentIndex, children: screens),
+      body: ListenableBuilder(
+        listenable: AdminRepository.instance,
+        builder: (context, child) {
+          final repository = AdminRepository.instance;
+          final error = repository.error;
+          if (error != null) {
+            return Center(
+              child: Text(error.message, textAlign: TextAlign.center),
+            );
+          }
+          if (repository.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (repository.canWrite) return child!;
+          return Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(8),
+                child: Text('Live nursery records · Read only'),
+              ),
+              Expanded(child: child!),
+            ],
+          );
+        },
+        child: IndexedStack(index: _currentIndex, children: screens),
+      ),
       bottomNavigationBar: AdminBottomNavigation(
         currentIndex: _currentIndex,
         onTap: _onTabTapped,

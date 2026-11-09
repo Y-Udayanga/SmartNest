@@ -1,0 +1,255 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smartnest/features/admin/data/repositories/admin_repository.dart';
+
+void main() {
+  late StreamController<Future<AdminClaims?>> auth;
+  late _Source source;
+  late FirestoreAdminRepository repository;
+
+  setUp(() {
+    auth = StreamController();
+    source = _Source();
+    repository = FirestoreAdminRepository(
+      adminClaims: () => auth.stream,
+      source: source,
+    );
+  });
+
+  tearDown(() async {
+    repository.dispose();
+    await auth.close();
+    await source.close();
+  });
+
+  Future<void> signIn(String nursery, {String role = 'admin'}) async {
+    auth.add(Future.value({'role': role, 'nurseryId': nursery}));
+    await _flush();
+  }
+
+  test('empty collections emit empty streams and a zero overview', () async {
+    await signIn('north');
+    expect(repository.isLoading, isTrue);
+    final students = repository.watchStudents().first;
+    final staff = repository.watchStaff().first;
+    final classrooms = repository.watchClassrooms().first;
+    final invoices = repository.watchInvoices().first;
+    final overview = repository.watchOverview().first;
+    source.seed('north');
+    expect(await students, isEmpty);
+    expect(await staff, isEmpty);
+    expect(await classrooms, isEmpty);
+    expect(await invoices, isEmpty);
+    expect((await overview).studentCount, 0);
+    expect(repository.isLoading, isFalse);
+    expect(repository.canWrite, isFalse);
+    expect(repository.deleteStudent('unused'), contains('Editing'));
+  });
+
+  test(
+    'updates preserve IDs, join labels, and project money from minor units',
+    () async {
+      await signIn('north');
+      source.seed('north');
+      await _flush();
+      final students = StreamIterator(repository.watchStudents());
+      final overview = StreamIterator(repository.watchOverview());
+      addTearDown(students.cancel);
+      addTearDown(overview.cancel);
+      expect(await students.moveNext(), isTrue);
+      expect(students.current, isEmpty);
+      expect(await overview.moveNext(), isTrue);
+      source.emit(AdminCollection.students, 'north', [_student('north')]);
+      expect(await students.moveNext(), isTrue);
+      expect(students.current.single.id, 'student-document');
+      expect(students.current.single.parentGuardianId, 'parent-uid');
+      expect(await overview.moveNext(), isTrue);
+      expect(overview.current.studentCount, 1);
+
+      source.emit(AdminCollection.classrooms, 'north', [
+        const AdminDocument('room-id', {
+          'nurseryId': 'north',
+          'name': 'Oak',
+          'capacity': 20,
+          'status': 'active',
+        }),
+      ]);
+      expect(await students.moveNext(), isTrue);
+      expect(students.current.single.classroomName, 'Oak');
+      expect(await overview.moveNext(), isTrue);
+      final due = Timestamp.fromDate(DateTime(2026, 12, 1));
+      source.emit(AdminCollection.invoices, 'north', [
+        AdminDocument('invoice-document', {
+          'nurseryId': 'north',
+          'studentId': 'student-document',
+          'amountMinor': 125075,
+          'paidMinor': 5075,
+          'status': 'partiallyPaid',
+          'currency': 'LKR',
+          'dueAt': due,
+        }),
+      ]);
+      expect(await overview.moveNext(), isTrue);
+      expect(overview.current.outstandingMinor, 120000);
+      expect(repository.fees.single.studentName, 'Example Child');
+      expect(repository.fees.single.dueDate, due.toDate());
+    },
+  );
+
+  test(
+    'switching nursery cancels all old reads and clears their data',
+    () async {
+      await signIn('north');
+      source.seed('north', students: [_student('north')]);
+      await _flush();
+      expect(repository.students, hasLength(1));
+      final newToken = Completer<AdminClaims?>();
+      auth.add(newToken.future);
+      await _flush();
+      expect(repository.students, isEmpty);
+      expect(source.active, isEmpty);
+      newToken.complete({'role': 'admin', 'nurseryId': 'south'});
+      await _flush();
+      expect(source.active, {
+        for (final collection in AdminCollection.values) (collection, 'south'),
+      });
+      source.seed('south');
+      await _flush();
+      expect(repository.students, isEmpty);
+      expect(repository.nursery.id, 'south');
+    },
+  );
+
+  test(
+    'rejects foreign records and structured errors clear the snapshot',
+    () async {
+      await signIn('north');
+      source.seed('north', students: [_student('north')]);
+      await _flush();
+      final error = expectLater(
+        repository.watchStudents().skip(1),
+        emitsError(
+          isA<AdminRepositoryException>().having(
+            (e) => e.code,
+            'code',
+            AdminErrorCode.permissionDenied,
+          ),
+        ),
+      );
+      source.emit(AdminCollection.students, 'north', [_student('south')]);
+      await error;
+      expect(repository.students, isEmpty);
+      expect(source.active, isEmpty);
+    },
+  );
+
+  test(
+    'non-admin and signed-out sessions never start Firestore reads',
+    () async {
+      for (final role in ['parent', 'teacher']) {
+        await signIn('north', role: role);
+        expect(repository.error?.code, AdminErrorCode.permissionDenied);
+      }
+      auth.add(Future.value(null));
+      await _flush();
+      expect(repository.error?.code, AdminErrorCode.unauthenticated);
+      expect(source.watched, isEmpty);
+    },
+  );
+
+  test('a late claim result cannot reopen a signed-out session', () async {
+    final old = Completer<AdminClaims?>();
+    auth.add(old.future);
+    auth.add(Future.value(null));
+    await _flush();
+    old.complete({'role': 'admin', 'nurseryId': 'north'});
+    await _flush();
+    expect(source.watched, isEmpty);
+  });
+
+  test('factory selects exactly one backend and blocks mock when disabled', () {
+    final mock = AdminRepository.select(
+      mode: 'mock',
+      allowMock: true,
+      createMock: MockAdminRepository.new,
+      createLive: () => throw StateError('live'),
+    );
+    addTearDown(mock.dispose);
+    expect(mock, isA<MockAdminRepository>());
+    expect(
+      AdminRepository.select(
+        mode: 'firebase',
+        createMock: () => throw StateError('mock'),
+        createLive: () => repository,
+      ),
+      same(repository),
+    );
+    expect(
+      () => AdminRepository.select(
+        mode: 'mock',
+        allowMock: false,
+        createMock: MockAdminRepository.new,
+        createLive: () => repository,
+      ),
+      throwsArgumentError,
+    );
+  });
+}
+
+Future<void> _flush() => Future<void>.delayed(Duration.zero);
+
+AdminDocument _student(String nursery) => AdminDocument('student-document', {
+  'nurseryId': nursery,
+  'classroomId': 'room-id',
+  'guardianUids': ['parent-uid'],
+  'status': 'active',
+  'profile': {
+    'fullName': 'Example Child',
+    'dateOfBirth': Timestamp.fromDate(DateTime(2022, 2, 3)),
+    'enrollmentDate': Timestamp.fromDate(DateTime(2026, 1, 1)),
+  },
+});
+
+class _Source implements AdminFirestoreSource {
+  final watched =
+      <(AdminCollection, String), StreamController<List<AdminDocument>>>{};
+  final active = <(AdminCollection, String)>{};
+
+  @override
+  Stream<List<AdminDocument>> watch(
+    AdminCollection collection,
+    String nurseryId,
+  ) {
+    final key = (collection, nurseryId);
+    return (watched[key] = StreamController(
+      onListen: () => active.add(key),
+      onCancel: () => active.remove(key),
+    )).stream;
+  }
+
+  void emit(
+    AdminCollection collection,
+    String nursery,
+    List<AdminDocument> docs,
+  ) => watched[(collection, nursery)]!.add(docs);
+
+  void seed(String nursery, {List<AdminDocument> students = const []}) {
+    for (final collection in AdminCollection.values) {
+      emit(collection, nursery, switch (collection) {
+        AdminCollection.nursery => [
+          AdminDocument(nursery, {'name': nursery}),
+        ],
+        AdminCollection.students => students,
+        _ => const [],
+      });
+    }
+  }
+
+  Future<void> close() async {
+    for (final stream in watched.values) {
+      await stream.close();
+    }
+  }
+}

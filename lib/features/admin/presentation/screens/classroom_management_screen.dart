@@ -155,6 +155,18 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       onEdit: () => _openClassroomForm(context, classroom: cls),
                       onManageTeacher: () => _openTeacherAssignmentModal(context, cls),
                       onToggleStatus: () {
+                        if (!repo.canWrite) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                const AdminRepositoryException(
+                                  AdminErrorCode.writeUnavailable,
+                                ).message,
+                              ),
+                            ),
+                          );
+                          return;
+                        }
                         repo.toggleClassroomStatus(cls.id);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
