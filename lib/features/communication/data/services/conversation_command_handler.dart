@@ -142,17 +142,31 @@ class ConversationCommandHandler {
       allowed: conversationClientMessageFields,
     );
     final conversationId = requiredClientId(clientData, 'conversationId');
-    final content = clientData['content'];
-    if (content is! String) {
-      throw const ConversationAccessDenied(
-        'invalid-argument',
-        'content must be text.',
-      );
-    }
+    final content = _messageBody(clientData);
     final conversation = await getConversation(
       caller: caller,
       conversationId: conversationId,
     );
+    final attachment = parseSafeAttachment(
+      clientData['attachment'],
+      conversationId: conversation.id,
+    );
+    final clientMessageId = clientData['clientMessageId'];
+    final messageId = clientMessageId == null
+        ? _nextMessageId()
+        : _messageIdFor(caller.uid, clientMessageId);
+    final existing = await _store.getMessage(conversation.id, messageId);
+    if (existing != null) {
+      if (existing.senderUid != caller.uid ||
+          existing.body != content.trim() ||
+          existing.attachment?.storagePath != attachment?.storagePath) {
+        throw const ConversationAccessDenied(
+          'conflict',
+          'This clientMessageId was already used for a different message.',
+        );
+      }
+      return existing;
+    }
     final context = await _loadContext(caller, conversation.childId);
     final staff = caller.role == 'teacher'
         ? await _directory.getStaffByAuthUid(caller.uid)
@@ -165,8 +179,10 @@ class ConversationCommandHandler {
       classroom: context.classroom,
       callerStaff: staff,
       content: content,
-      messageId: _nextMessageId(),
+      messageId: messageId,
       now: _clock().toUtc(),
+      clientMessageId: clientMessageId is String ? clientMessageId : null,
+      attachment: attachment,
     );
     if (message.senderUid != caller.uid) {
       throw const ConversationAccessDenied(
@@ -175,9 +191,9 @@ class ConversationCommandHandler {
       );
     }
     await _store.appendMessage(message);
-    final preview = message.content.length <= 80
-        ? message.content
-        : message.content.substring(0, 80);
+    final preview = message.body.length <= 80
+        ? message.body
+        : message.body.substring(0, 80);
     await _store.saveConversation(
       conversation.copyWith(
         updatedAt: message.createdAt,
@@ -185,6 +201,38 @@ class ConversationCommandHandler {
       ),
     );
     return message;
+  }
+
+  Future<MessageReadCursor> markRead({
+    required VerifiedCaller caller,
+    required Map<String, dynamic> clientData,
+  }) async {
+    rejectUntrustedConversationFields(
+      clientData,
+      allowed: conversationClientReadFields,
+    );
+    final conversationId = requiredClientId(clientData, 'conversationId');
+    final messageId = requiredClientId(clientData, 'messageId');
+    final conversation = await getConversation(
+      caller: caller,
+      conversationId: conversationId,
+    );
+    final message = await _store.getMessage(conversation.id, messageId);
+    if (message == null || message.conversationId != conversation.id) {
+      throw const ConversationAccessDenied(
+        'not-found',
+        'The message is not in this conversation.',
+      );
+    }
+    final cursor = MessageReadCursor(
+      conversationId: conversation.id,
+      uid: caller.uid,
+      lastReadMessageId: message.id,
+      lastReadAt: message.createdAt,
+      nurseryId: conversation.nurseryId,
+    );
+    await _store.saveReadCursor(cursor);
+    return cursor;
   }
 
   Future<void> _authorizeStored(
@@ -248,6 +296,36 @@ class _AccessContext {
   final StudentSecurityRecord student;
   final ClassroomSecurityRecord classroom;
   final UserSecurityRecord callerUser;
+}
+
+String _messageBody(Map<String, dynamic> data) {
+  final body = data['body'];
+  final content = data['content'];
+  if (body != null && content != null && body != content) {
+    throw const ConversationAccessDenied(
+      'invalid-argument',
+      'body and content must match.',
+    );
+  }
+  final value = body ?? content;
+  if (value is! String) {
+    throw const ConversationAccessDenied(
+      'invalid-argument',
+      'body must be text.',
+    );
+  }
+  return value;
+}
+
+String _messageIdFor(String senderUid, Object? clientMessageId) {
+  if (clientMessageId is! String ||
+      !stableSecurityId.hasMatch(clientMessageId)) {
+    throw const ConversationAccessDenied(
+      'invalid-argument',
+      'clientMessageId must be a stable identifier.',
+    );
+  }
+  return 'm_${senderUid}_$clientMessageId';
 }
 
 bool _sameMembers(List<String> left, List<String> right) {

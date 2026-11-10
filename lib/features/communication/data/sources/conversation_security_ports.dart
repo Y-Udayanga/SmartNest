@@ -27,7 +27,25 @@ abstract class ConversationSecurityStore {
 
   Future<void> appendMessage(ScopedMessage message);
 
+  Future<ScopedMessage?> getMessage(String conversationId, String messageId);
+
   Future<List<ScopedMessage>> listMessages(String conversationId);
+
+  Future<List<ScopedMessage>> olderMessages({
+    required String conversationId,
+    required int limit,
+    required DateTime createdAt,
+    required String messageId,
+  });
+
+  Stream<List<ScopedMessage>> watchLatest({
+    required String conversationId,
+    required int limit,
+  });
+
+  Future<MessageReadCursor?> getReadCursor(String conversationId, String uid);
+
+  Future<void> saveReadCursor(MessageReadCursor cursor);
 }
 
 /// Authenticated callable boundary used by the Flutter repository.

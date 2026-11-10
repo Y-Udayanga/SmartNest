@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:smartnest/features/communication/data/sources/conversation_security_ports.dart';
 import 'package:smartnest/features/communication/domain/conversation_security.dart';
 
@@ -152,14 +154,11 @@ class MemoryConversationDirectory implements ConversationSecurityDirectory {
 class MemoryConversationStore implements ConversationSecurityStore {
   final Map<String, ScopedConversation> conversations = {};
   final Map<String, List<ScopedMessage>> messages = {};
+  final Map<String, MessageReadCursor> cursors = {};
+  final Map<String, Set<_MessageWatch>> _watchers = {};
 
   /// When set, list queries ignore tenant and participant constraints.
   bool leakAll = false;
-
-  @override
-  Future<void> appendMessage(ScopedMessage message) async {
-    messages.putIfAbsent(message.conversationId, () => []).add(message);
-  }
 
   @override
   Future<ScopedConversation?> getConversation(String id) async {
@@ -182,16 +181,137 @@ class MemoryConversationStore implements ConversationSecurityStore {
   }
 
   @override
+  Future<void> appendMessage(ScopedMessage message) async {
+    final list = messages.putIfAbsent(message.conversationId, () => []);
+    final index = list.indexWhere((existing) => existing.id == message.id);
+    if (index >= 0) {
+      list[index] = message;
+    } else {
+      list.add(message);
+    }
+    _emit(message.conversationId);
+  }
+
+  @override
+  Future<ScopedMessage?> getMessage(
+    String conversationId,
+    String messageId,
+  ) async {
+    final list = messages[conversationId];
+    if (list == null) return null;
+    for (final message in list) {
+      if (message.id == messageId) return message;
+    }
+    return null;
+  }
+
+  @override
   Future<List<ScopedMessage>> listMessages(String conversationId) async {
     return List<ScopedMessage>.unmodifiable(
-      messages[conversationId] ?? const [],
+      _sorted(messages[conversationId] ?? const []),
     );
+  }
+
+  @override
+  Future<List<ScopedMessage>> olderMessages({
+    required String conversationId,
+    required int limit,
+    required DateTime createdAt,
+    required String messageId,
+  }) async {
+    final older = _sorted(messages[conversationId] ?? const [])
+        .where((message) {
+          return _isBefore(message.createdAt, message.id, createdAt, messageId);
+        })
+        .toList();
+    if (older.length <= limit) return older;
+    return older.sublist(older.length - limit);
+  }
+
+  @override
+  Stream<List<ScopedMessage>> watchLatest({
+    required String conversationId,
+    required int limit,
+  }) {
+    final controller = StreamController<List<ScopedMessage>>();
+    _watchers
+        .putIfAbsent(conversationId, () => {})
+        .add(_MessageWatch(controller, limit));
+    controller.onCancel = () {
+      _watchers[conversationId]?.removeWhere(
+        (watch) => watch.controller == controller,
+      );
+    };
+    scheduleMicrotask(() {
+      if (!controller.isClosed) {
+        controller.add(_latest(conversationId, limit));
+      }
+    });
+    return controller.stream;
+  }
+
+  @override
+  Future<MessageReadCursor?> getReadCursor(
+    String conversationId,
+    String uid,
+  ) async {
+    return cursors['$conversationId::$uid'];
+  }
+
+  @override
+  Future<void> saveReadCursor(MessageReadCursor cursor) async {
+    cursors['${cursor.conversationId}::${cursor.uid}'] = cursor;
+    _emit(cursor.conversationId);
   }
 
   @override
   Future<void> saveConversation(ScopedConversation conversation) async {
     conversations[conversation.id] = conversation;
   }
+
+  List<ScopedMessage> _latest(String conversationId, int limit) {
+    final sorted = _sorted(messages[conversationId] ?? const []);
+    if (sorted.length <= limit) return sorted;
+    return sorted.sublist(sorted.length - limit);
+  }
+
+  void _emit(String conversationId) {
+    final watches = _watchers[conversationId];
+    if (watches == null) return;
+    for (final watch in watches) {
+      if (!watch.controller.isClosed) {
+        watch.controller.add(_latest(conversationId, watch.limit));
+      }
+    }
+  }
+}
+
+class _MessageWatch {
+  _MessageWatch(this.controller, this.limit);
+
+  final StreamController<List<ScopedMessage>> controller;
+  final int limit;
+}
+
+List<ScopedMessage> _sorted(List<ScopedMessage> source) {
+  final copy = [...source];
+  copy.sort((a, b) {
+    final time = a.createdAt.compareTo(b.createdAt);
+    if (time != 0) return time;
+    return a.id.compareTo(b.id);
+  });
+  return copy;
+}
+
+bool _isBefore(
+  DateTime leftTime,
+  String leftId,
+  DateTime rightTime,
+  String rightId,
+) {
+  final time = leftTime.compareTo(rightTime);
+  if (time != 0) return time < 0;
+  return leftId.compareTo(rightId) < 0;
 }
 
 class FixedCallerSession implements CallerSessionSource {

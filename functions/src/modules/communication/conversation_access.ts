@@ -59,6 +59,13 @@ export interface ScopedConversation {
   lastMessagePreview: string;
 }
 
+export interface SafeAttachmentRef {
+  storagePath: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
 export interface ScopedMessage {
   id: string;
   conversationId: string;
@@ -66,7 +73,10 @@ export interface ScopedMessage {
   childId: string;
   senderUid: string;
   content: string;
+  body: string;
   createdAt: string;
+  clientMessageId?: string;
+  attachment?: SafeAttachmentRef | null;
 }
 
 export interface ConversationSecurityDirectory {
@@ -86,6 +96,10 @@ export interface ConversationSecurityStore {
   }): Promise<ScopedConversation[]>;
   appendMessage(message: ScopedMessage): Promise<void>;
   listMessages(conversationId: string): Promise<ScopedMessage[]>;
+  getMessage(
+    conversationId: string,
+    messageId: string,
+  ): Promise<ScopedMessage | null>;
 }
 
 export class ConversationAccessError extends Error {
@@ -578,35 +592,203 @@ export function createConversationHandlers(deps: {
 
     async send(token, data) {
       const caller = callerFromToken(token);
-      rejectUntrustedFields(data, new Set(["conversationId", "content"]));
+      rejectUntrustedFields(
+        data,
+        new Set(["conversationId", "content", "body", "clientMessageId", "attachment"]),
+      );
       const conversationId = requiredId(data, "conversationId");
-      if (typeof data.content !== "string") {
-        throw new ConversationAccessError("invalid-argument", "content must be text.");
-      }
-      const trimmed = data.content.trim();
-      if (trimmed.length === 0 || trimmed.length > 4000) {
-        throw new ConversationAccessError(
-          "invalid-argument",
-          "Message content must be between 1 and 4000 characters.",
-        );
-      }
+      const trimmed = messageBody(data);
       const conversation = await get(token, conversationId);
+      const attachment = parseSafeAttachment(data.attachment, conversation.id);
+      const messageId =
+        data.clientMessageId === undefined
+          ? nextMessageId()
+          : messageIdFor(caller.uid, data.clientMessageId);
+      const existing = await deps.store.getMessage(conversation.id, messageId);
+      if (existing) {
+        if (
+          existing.senderUid !== caller.uid ||
+          existing.body !== trimmed ||
+          (existing.attachment?.storagePath ?? null) !==
+            (attachment?.storagePath ?? null)
+        ) {
+          throw new ConversationAccessError(
+            "conflict",
+            "This clientMessageId was already used for a different message.",
+          );
+        }
+        return existing;
+      }
       const message: ScopedMessage = {
-        id: nextMessageId(),
+        id: messageId,
         conversationId: conversation.id,
         nurseryId: conversation.nurseryId,
         childId: conversation.childId,
         senderUid: caller.uid,
         content: trimmed,
+        body: trimmed,
         createdAt: now(),
+        clientMessageId:
+          typeof data.clientMessageId === "string" ? data.clientMessageId : undefined,
+        attachment,
       };
       await deps.store.appendMessage(message);
       await deps.store.saveConversation({
         ...conversation,
         updatedAt: message.createdAt,
-        lastMessagePreview: message.content.slice(0, 80),
+        lastMessagePreview: message.body.slice(0, 80),
       });
       return message;
     },
   };
+}
+
+const attachmentMimeTypes = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
+const maxAttachmentBytes = 8 * 1024 * 1024;
+
+export function messageBody(data: Record<string, unknown>): string {
+  const body = data.body;
+  const content = data.content;
+  if (body !== undefined && content !== undefined && body !== content) {
+    throw new ConversationAccessError(
+      "invalid-argument",
+      "body and content must match.",
+    );
+  }
+  const value = body ?? content;
+  if (typeof value !== "string") {
+    throw new ConversationAccessError("invalid-argument", "body must be text.");
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 4000) {
+    throw new ConversationAccessError(
+      "invalid-argument",
+      "Message content must be between 1 and 4000 characters.",
+    );
+  }
+  return trimmed;
+}
+
+export function messageIdFor(senderUid: string, clientMessageId: unknown): string {
+  if (typeof clientMessageId !== "string" || !idPattern.test(clientMessageId)) {
+    throw new ConversationAccessError(
+      "invalid-argument",
+      "clientMessageId must be a stable identifier.",
+    );
+  }
+  return `m_${senderUid}_${clientMessageId}`;
+}
+
+export function parseSafeAttachment(
+  raw: unknown,
+  conversationId: string,
+): SafeAttachmentRef | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== "object") {
+    throw new ConversationAccessError(
+      "invalid-argument",
+      "An attachment must be a storage reference.",
+    );
+  }
+  const data = raw as Record<string, unknown>;
+  const rejected = ["bytes", "data", "base64", "content", "url", "downloadUrl", "file"];
+  const unsafe = Object.keys(data).filter((key) => rejected.includes(key));
+  if (unsafe.length > 0) {
+    throw new ConversationAccessError(
+      "invalid-argument",
+      `Attachments cannot embed file bytes or remote URLs: ${unsafe.join(", ")}.`,
+    );
+  }
+  const storagePath = data.storagePath;
+  const prefix = `conversations/${conversationId}/attachments/`;
+  if (typeof storagePath !== "string" || !storagePath.startsWith(prefix)) {
+    throw new ConversationAccessError(
+      "invalid-argument",
+      "Attachment storagePath must stay inside this conversation.",
+    );
+  }
+  const fileId = storagePath.slice(prefix.length);
+  const fileName = data.fileName;
+  const mimeType = data.mimeType;
+  const sizeBytes = data.sizeBytes;
+  if (
+    !idPattern.test(fileId) ||
+    typeof fileName !== "string" ||
+    fileName.trim().length === 0 ||
+    fileName.includes("/") ||
+    fileName.includes("\\")
+  ) {
+    throw new ConversationAccessError(
+      "invalid-argument",
+      "Attachment file metadata is not valid.",
+    );
+  }
+  if (typeof mimeType !== "string" || !attachmentMimeTypes.has(mimeType)) {
+    throw new ConversationAccessError(
+      "invalid-argument",
+      "This attachment type is not allowed.",
+    );
+  }
+  if (
+    typeof sizeBytes !== "number" ||
+    sizeBytes <= 0 ||
+    sizeBytes > maxAttachmentBytes
+  ) {
+    throw new ConversationAccessError(
+      "invalid-argument",
+      "Attachment size must be between 1 byte and 8 MB.",
+    );
+  }
+  return {
+    storagePath,
+    fileName: fileName.trim(),
+    mimeType,
+    sizeBytes,
+  };
+}
+
+export function compareMessages(a: ScopedMessage, b: ScopedMessage): number {
+  if (a.createdAt < b.createdAt) return -1;
+  if (a.createdAt > b.createdAt) return 1;
+  if (a.id < b.id) return -1;
+  if (a.id > b.id) return 1;
+  return 0;
+}
+
+export function pageMessages(
+  messages: ScopedMessage[],
+  limit: number,
+  before?: { createdAt: string; id: string },
+): ScopedMessage[] {
+  const sorted = [...messages].sort(compareMessages);
+  const eligible = before
+    ? sorted.filter(
+        (message) => compareMessages(message, {
+          ...message,
+          createdAt: before.createdAt,
+          id: before.id,
+        }) < 0,
+      )
+    : sorted;
+  if (eligible.length <= limit) return eligible;
+  return eligible.slice(eligible.length - limit);
+}
+
+export function unreadCount(
+  messages: ScopedMessage[],
+  viewerUid: string,
+  cursor?: { lastReadAt: string; lastReadMessageId: string },
+): number {
+  return messages.filter((message) => {
+    if (message.senderUid === viewerUid) return false;
+    if (!cursor) return true;
+    if (message.createdAt > cursor.lastReadAt) return true;
+    if (message.createdAt < cursor.lastReadAt) return false;
+    return message.id > cursor.lastReadMessageId;
+  }).length;
 }

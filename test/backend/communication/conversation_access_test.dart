@@ -24,7 +24,9 @@ void main() {
     );
   });
 
-  Future<ConversationAccessDenied> denied(Future<void> Function() action) async {
+  Future<ConversationAccessDenied> denied(
+    Future<void> Function() action,
+  ) async {
     try {
       await action();
     } on ConversationAccessDenied catch (error) {

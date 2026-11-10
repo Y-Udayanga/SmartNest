@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
@@ -7,7 +8,9 @@ import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../../data/models/attachment_model.dart';
 import '../../data/models/conversation_model.dart';
 import '../../data/repositories/mock_communication_repository.dart';
+import '../../data/services/conversation_message_feed.dart';
 import '../widgets/conversation_details_sheet.dart';
+import '../widgets/live_message_transcript.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/message_composer.dart';
 import '../widgets/typing_indicator.dart';
@@ -21,11 +24,13 @@ import '../widgets/typing_indicator.dart';
 class ChatDetailScreen extends StatefulWidget {
   final String conversationId;
   final UserRole? forcedViewerRole;
+  final ConversationMessageFeed? liveFeed;
 
   const ChatDetailScreen({
     super.key,
     required this.conversationId,
     this.forcedViewerRole,
+    this.liveFeed,
   });
 
   @override
@@ -60,6 +65,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.liveFeed != null) {
+      widget.liveFeed!.addListener(_onRepoChanged);
+      Future<void>.microtask(() {
+        if (!mounted || widget.liveFeed == null) return;
+        widget.liveFeed!.open(widget.conversationId);
+      });
+      return;
+    }
     _repo.addListener(_onRepoChanged);
     // Automatically mark messages as read for this viewer upon opening
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -70,7 +83,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   @override
   void dispose() {
-    _repo.removeListener(_onRepoChanged);
+    if (widget.liveFeed != null) {
+      widget.liveFeed!.removeListener(_onRepoChanged);
+    } else {
+      _repo.removeListener(_onRepoChanged);
+    }
     _scrollController.dispose();
     super.dispose();
   }
@@ -154,6 +171,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.liveFeed != null) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          title: Text(
+            'Messages',
+            style: AppTextStyles.screenTitle(fontSize: 18),
+          ),
+        ),
+        body: LiveMessageTranscript(feed: widget.liveFeed!),
+      );
+    }
+
     final conversation = _repo.getConversationById(widget.conversationId);
 
     if (conversation == null) {
@@ -181,8 +214,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         leadingWidth: 40,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              size: 20, color: AppColors.primaryText),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 20,
+            color: AppColors.primaryText,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: InkWell(
@@ -242,9 +278,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Text('•',
-                              style: TextStyle(
-                                  fontSize: 10, color: AppColors.textMuted)),
+                          const Text(
+                            '•',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -324,7 +364,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
@@ -362,10 +404,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             child: ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.symmetric(vertical: 12),
-              itemCount: conversation.messages.length + (_isSimulatingReply ? 1 : 0),
+              itemCount:
+                  conversation.messages.length + (_isSimulatingReply ? 1 : 0),
               itemBuilder: (context, index) {
                 // Show typing indicator at the end if simulating
-                if (_isSimulatingReply && index == conversation.messages.length) {
+                if (_isSimulatingReply &&
+                    index == conversation.messages.length) {
                   return TypingIndicator(
                     label: isParentViewing
                         ? 'Teacher is typing (simulated)...'
@@ -374,8 +418,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 }
 
                 final message = conversation.messages[index];
-                final isSentByMe =
-                    message.isSentBy(_currentUserId, _viewerRole);
+                final isSentByMe = message.isSentBy(
+                  _currentUserId,
+                  _viewerRole,
+                );
 
                 // Date separator logic
                 bool showDateSeparator = false;
@@ -395,7 +441,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 4),
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
@@ -435,12 +483,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           ),
 
           // Bottom Message Composer
-          MessageComposer(
-            onSendMessage: _handleSendMessage,
-          ),
+          MessageComposer(onSendMessage: _handleSendMessage),
         ],
       ),
     );
   }
 }
-

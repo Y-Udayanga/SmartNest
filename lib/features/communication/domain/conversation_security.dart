@@ -52,7 +52,15 @@ class ConversationAccessDenied implements Exception {
 }
 
 const conversationClientCreateFields = {'childId', 'counterpartUid'};
-const conversationClientMessageFields = {'conversationId', 'content'};
+const conversationClientMessageFields = {
+  'conversationId',
+  'content',
+  'body',
+  'clientMessageId',
+  'attachment',
+};
+
+const conversationClientReadFields = {'conversationId', 'messageId'};
 
 const privilegedConversationClientFields = {
   'role',
@@ -258,6 +266,63 @@ class ScopedConversation {
   }
 }
 
+class SafeAttachmentRef {
+  const SafeAttachmentRef({
+    required this.storagePath,
+    required this.fileName,
+    required this.mimeType,
+    required this.sizeBytes,
+  });
+
+  static const maxBytes = 8 * 1024 * 1024;
+  static const allowedMimeTypes = {
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'application/pdf',
+  };
+
+  final String storagePath;
+  final String fileName;
+  final String mimeType;
+  final int sizeBytes;
+
+  Map<String, dynamic> toMap() {
+    return {
+      'storagePath': storagePath,
+      'fileName': fileName,
+      'mimeType': mimeType,
+      'sizeBytes': sizeBytes,
+    };
+  }
+}
+
+class MessageReadCursor {
+  const MessageReadCursor({
+    required this.conversationId,
+    required this.uid,
+    required this.lastReadMessageId,
+    required this.lastReadAt,
+    required this.nurseryId,
+  });
+
+  final String conversationId;
+  final String uid;
+  final String lastReadMessageId;
+  final DateTime lastReadAt;
+  final String nurseryId;
+
+  Map<String, dynamic> toMap() {
+    return {
+      'conversationId': conversationId,
+      'uid': uid,
+      'lastReadMessageId': lastReadMessageId,
+      'lastReadAt': lastReadAt.toUtc().toIso8601String(),
+      'nurseryId': nurseryId,
+    };
+  }
+}
+
 class ScopedMessage {
   const ScopedMessage({
     required this.id,
@@ -267,6 +332,8 @@ class ScopedMessage {
     required this.senderUid,
     required this.content,
     required this.createdAt,
+    this.clientMessageId,
+    this.attachment,
   });
 
   final String id;
@@ -274,8 +341,14 @@ class ScopedMessage {
   final String nurseryId;
   final String childId;
   final String senderUid;
+
+  /// Message text. Persisted as `body` so Firestore does not keep a second copy.
   final String content;
   final DateTime createdAt;
+  final String? clientMessageId;
+  final SafeAttachmentRef? attachment;
+
+  String get body => content;
 
   Map<String, dynamic> toMap() {
     return {
@@ -284,22 +357,106 @@ class ScopedMessage {
       'nurseryId': nurseryId,
       'childId': childId,
       'senderUid': senderUid,
-      'content': content,
+      'body': content,
       'createdAt': createdAt.toUtc().toIso8601String(),
+      'clientMessageId': clientMessageId,
+      'attachment': attachment?.toMap(),
     };
   }
 
   factory ScopedMessage.fromMap(Map<String, dynamic> data) {
+    final body = data['body'] ?? data['content'];
+    if (body is! String) {
+      throw const ConversationAccessDenied(
+        'invalid-argument',
+        'body is required.',
+      );
+    }
     return ScopedMessage(
       id: _stringField(data, 'id'),
       conversationId: _stringField(data, 'conversationId'),
       nurseryId: _stringField(data, 'nurseryId'),
       childId: _stringField(data, 'childId'),
       senderUid: _stringField(data, 'senderUid'),
-      content: _stringField(data, 'content'),
+      content: body,
       createdAt: readSecurityTimestamp(data['createdAt']),
+      clientMessageId: data['clientMessageId'] as String?,
+      attachment: _readAttachment(data['attachment']),
     );
   }
+}
+
+SafeAttachmentRef? parseSafeAttachment(
+  Object? raw, {
+  required String conversationId,
+}) {
+  if (raw == null) return null;
+  if (raw is! Map) {
+    throw const ConversationAccessDenied(
+      'invalid-argument',
+      'An attachment must be a storage reference.',
+    );
+  }
+  final data = Map<String, dynamic>.from(raw);
+  const rejected = {
+    'bytes',
+    'data',
+    'base64',
+    'content',
+    'url',
+    'downloadUrl',
+    'file',
+  };
+  final unsafe = data.keys.where(rejected.contains).toList();
+  if (unsafe.isNotEmpty) {
+    throw ConversationAccessDenied(
+      'invalid-argument',
+      'Attachments cannot embed file bytes or remote URLs: ${unsafe.join(', ')}.',
+    );
+  }
+  final storagePath = data['storagePath'];
+  final fileName = data['fileName'];
+  final mimeType = data['mimeType'];
+  final sizeBytes = data['sizeBytes'];
+  final prefix = 'conversations/$conversationId/attachments/';
+  if (storagePath is! String || !storagePath.startsWith(prefix)) {
+    throw const ConversationAccessDenied(
+      'invalid-argument',
+      'Attachment storagePath must stay inside this conversation.',
+    );
+  }
+  final fileId = storagePath.substring(prefix.length);
+  if (!stableSecurityId.hasMatch(fileId) ||
+      fileName is! String ||
+      fileName.trim().isEmpty ||
+      fileName.contains('/') ||
+      fileName.contains(r'\')) {
+    throw const ConversationAccessDenied(
+      'invalid-argument',
+      'Attachment file metadata is not valid.',
+    );
+  }
+  if (mimeType is! String ||
+      !SafeAttachmentRef.allowedMimeTypes.contains(mimeType)) {
+    throw const ConversationAccessDenied(
+      'invalid-argument',
+      'This attachment type is not allowed.',
+    );
+  }
+  if (sizeBytes is! int ||
+      sizeBytes <= 0 ||
+      sizeBytes > SafeAttachmentRef.maxBytes) {
+    throw const ConversationAccessDenied(
+      'invalid-argument',
+      'Attachment size must be between 1 byte and 8 MB.',
+    );
+  }
+  return SafeAttachmentRef(
+    storagePath: storagePath,
+    fileName: fileName.trim(),
+    mimeType: mimeType,
+    sizeBytes: sizeBytes,
+  );
 }
 
 class ConversationAccessPolicy {
@@ -475,6 +632,8 @@ class ConversationAccessPolicy {
     required String content,
     required String messageId,
     required DateTime now,
+    String? clientMessageId,
+    SafeAttachmentRef? attachment,
   }) {
     authorizeRead(
       caller: caller,
@@ -499,6 +658,8 @@ class ConversationAccessPolicy {
       senderUid: caller.uid,
       content: trimmed,
       createdAt: now,
+      clientMessageId: clientMessageId,
+      attachment: attachment,
     );
   }
 
@@ -608,6 +769,23 @@ String _stringField(Map<String, dynamic> data, String field) {
     throw ConversationAccessDenied('invalid-argument', '$field is required.');
   }
   return value;
+}
+
+SafeAttachmentRef? _readAttachment(Object? raw) {
+  if (raw == null) return null;
+  if (raw is! Map) {
+    throw const ConversationAccessDenied(
+      'invalid-argument',
+      'attachment is not a storage reference.',
+    );
+  }
+  final data = Map<String, dynamic>.from(raw);
+  return SafeAttachmentRef(
+    storagePath: _stringField(data, 'storagePath'),
+    fileName: _stringField(data, 'fileName'),
+    mimeType: _stringField(data, 'mimeType'),
+    sizeBytes: data['sizeBytes'] is int ? data['sizeBytes'] as int : 0,
+  );
 }
 
 List<String> _stringList(Object? value, String field) {

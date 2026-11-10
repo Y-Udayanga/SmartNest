@@ -3,8 +3,12 @@ import { describe, it } from "node:test";
 import {
   ConversationAccessError,
   callerFromToken,
+  compareMessages,
   createConversationHandlers,
+  pageMessages,
+  unreadCount,
 } from "../../src/modules/communication/conversation_access.ts";
+import type { ScopedMessage } from "../../src/modules/communication/conversation_access.ts";
 import type {
   ConversationSecurityDirectory,
   ConversationSecurityStore,
@@ -156,8 +160,18 @@ class MemoryStore implements ConversationSecurityStore {
     );
   }
   appendMessage(message: ScopedMessage) {
-    this.messages.push(message);
+    const index = this.messages.findIndex((existing) => existing.id === message.id);
+    if (index >= 0) this.messages[index] = message;
+    else this.messages.push(message);
     return Promise.resolve();
+  }
+  getMessage(conversationId: string, messageId: string) {
+    return Promise.resolve(
+      this.messages.find(
+        (message) =>
+          message.conversationId === conversationId && message.id === messageId,
+      ) ?? null,
+    );
   }
   listMessages(conversationId: string) {
     return Promise.resolve(
@@ -288,4 +302,84 @@ describe("communication conversation access", () => {
     const hidden = await denied(() => api.listMessages(sarah, created.id));
     assert.equal(hidden.code, "unassigned-teacher");
   });
+
+  it("sorts out-of-order timestamps, pages history, and counts unread messages", () => {
+    const later = message("m2", "2026-11-10T12:02:00.000Z", "teacher_nethmi");
+    const earlier = message("m1", "2026-11-10T12:00:00.000Z", "teacher_nethmi");
+    const mine = message("m3", "2026-11-10T12:03:00.000Z", "parent_kasuni");
+    const sorted = [later, earlier, mine].sort(compareMessages);
+    assert.deepEqual(sorted.map((row) => row.id), ["m1", "m2", "m3"]);
+    const newest = pageMessages([later, earlier, mine], 2);
+    assert.deepEqual(newest.map((row) => row.id), ["m2", "m3"]);
+    const older = pageMessages([later, earlier, mine], 2, {
+      createdAt: newest[0].createdAt,
+      id: newest[0].id,
+    });
+    assert.deepEqual(older.map((row) => row.id), ["m1"]);
+    assert.equal(unreadCount([earlier, later, mine], "parent_kasuni"), 2);
+    assert.equal(
+      unreadCount([earlier, later, mine], "parent_kasuni", {
+        lastReadAt: later.createdAt,
+        lastReadMessageId: later.id,
+      }),
+      0,
+    );
+  });
+
+  it("rejects a nonmember send, embedded attachment bytes, and a repeated client id", async () => {
+    const { api } = handlers();
+    const created = await api.create(kasuni, {
+      childId: "student_amaya",
+      counterpartUid: "teacher_nethmi",
+    });
+    const deniedSend = await denied(() =>
+      api.send(sarah, {
+        conversationId: created.id,
+        body: "I should not see this",
+      }),
+    );
+    assert.equal(deniedSend.code, "unassigned-teacher");
+    const bytes = await denied(() =>
+      api.send(kasuni, {
+        conversationId: created.id,
+        body: "photo",
+        attachment: { bytes: "AAAA", storagePath: "conversations/x/attachments/file" },
+      }),
+    );
+    assert.equal(bytes.code, "invalid-argument");
+    const spoofed = await denied(() =>
+      api.send(kasuni, {
+        conversationId: created.id,
+        body: "Hello once",
+        clientMessageId: "retry_1",
+        senderUid: "teacher_nethmi",
+      }),
+    );
+    assert.equal(spoofed.code, "privileged-field");
+    const first = await api.send(kasuni, {
+      conversationId: created.id,
+      body: "Hello once",
+      clientMessageId: "retry_1",
+    });
+    const second = await api.send(kasuni, {
+      conversationId: created.id,
+      body: "Hello once",
+      clientMessageId: "retry_1",
+    });
+    assert.equal(second.id, first.id);
+    assert.equal(second.senderUid, "parent_kasuni");
+  });
 });
+
+function message(id: string, createdAt: string, senderUid: string): ScopedMessage {
+  return {
+    id,
+    conversationId: "conv",
+    nurseryId: "nursery_a",
+    childId: "student_amaya",
+    senderUid,
+    content: id,
+    body: id,
+    createdAt,
+  };
+}
