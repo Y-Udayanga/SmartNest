@@ -25,13 +25,20 @@ abstract class AdminRepository extends ChangeNotifier {
       defaultValue: kDebugMode ? 'mock' : 'firebase',
     ),
     createMock: MockAdminRepository.new,
-    createLive: () => FirestoreAdminRepository(
-      adminClaims: watchFirebaseAdminClaims,
-      source: FirebaseAdminFirestoreSource(() => FirebaseFirestore.instance),
-      studentCallable: callAdminStudentEnrollment,
-      staffCallable: callAdminStaffEmployment,
-      classroomCallable: callAdminClassroomManagement,
-    ),
+    createLive: () {
+      final source = FirebaseAdminFirestoreSource(
+        () => FirebaseFirestore.instance,
+      );
+      return FirestoreAdminRepository(
+        adminClaims: watchFirebaseAdminClaims,
+        source: source,
+        studentCallable: callAdminStudentEnrollment,
+        staffCallable: callAdminStaffEmployment,
+        classroomCallable: callAdminClassroomManagement,
+        billingCallable: callAdminBilling,
+        invoiceLedger: source.watchInvoiceLedger,
+      );
+    },
   );
 
   static AdminRepository select({
@@ -83,6 +90,9 @@ abstract class AdminRepository extends ChangeNotifier {
   bool get usesStaffAccounts => false;
   bool get canManageClassrooms => canWrite;
   bool get usesClassroomArchive => false;
+  bool get canManageBilling => canWrite;
+  bool get usesBillingLedger => false;
+  List<String> get billingPaymentMethods => paymentMethods;
   AdminRepositoryException? get error => null;
   final _changes = StreamController<void>.broadcast();
 
@@ -553,6 +563,34 @@ abstract class AdminRepository extends ChangeNotifier {
   String? addFee(AdminFeeModel fee) => _writeUnavailable.message;
 
   String? updateFee(AdminFeeModel updatedFee) => _writeUnavailable.message;
+
+  Future<String?> saveInvoice(
+    AdminFeeModel invoice, {
+    required bool creating,
+  }) async => creating ? addFee(invoice) : updateFee(invoice);
+
+  Future<String?> recordInvoicePayment(
+    String invoiceId,
+    double amount,
+    String method, {
+    required String idempotencyKey,
+    required DateTime paymentDate,
+    String referenceNumber = '',
+    String notes = '',
+  }) async => recordPayment(
+    invoiceId,
+    amount,
+    method,
+    paymentDate: paymentDate,
+    referenceNumber: referenceNumber,
+    notes: notes,
+  );
+
+  Future<String?> voidInvoice(String invoiceId, String reason) async =>
+      voidFee(invoiceId, reason);
+
+  Stream<List<AdminFeeTransaction>> watchFeeTransactions(String invoiceId) =>
+      _watch(() => getFeeById(invoiceId)?.transactions ?? const []);
 
   static const paymentMethods = [
     'Cash',

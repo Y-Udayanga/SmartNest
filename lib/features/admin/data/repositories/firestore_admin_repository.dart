@@ -14,6 +14,8 @@ class FirestoreAdminRepository extends AdminRepository {
     this._studentCallable,
     this._staffCallable,
     this._classroomCallable,
+    this._billingCallable,
+    this._invoiceLedger,
   }) {
     try {
       _auth = adminClaims().listen(
@@ -34,6 +36,8 @@ class FirestoreAdminRepository extends AdminRepository {
   final AdminStudentCallable? _studentCallable;
   final AdminWriteCallable? _staffCallable;
   final AdminWriteCallable? _classroomCallable;
+  final AdminWriteCallable? _billingCallable;
+  final WatchAdminInvoiceLedger? _invoiceLedger;
   final _reads = <StreamSubscription<List<AdminDocument>>>[];
   final _ready = <AdminCollection>{};
   final _snapshots = <AdminCollection, List<AdminDocument>>{};
@@ -67,6 +71,158 @@ class FirestoreAdminRepository extends AdminRepository {
 
   @override
   bool get usesClassroomArchive => true;
+
+  @override
+  bool get canManageBilling => _billingCallable != null && _canWriteToNursery;
+
+  @override
+  bool get usesBillingLedger => true;
+
+  @override
+  List<String> get billingPaymentMethods => const ['Cash', 'Bank Transfer'];
+
+  @override
+  Future<String?> saveInvoice(
+    AdminFeeModel invoice, {
+    required bool creating,
+  }) async {
+    final includeCharges = creating || invoice.paidAmount == 0;
+    final discount = _minorUnits(invoice.discount);
+    final items = <Map<String, Object>>[];
+    if (includeCharges) {
+      if (discount == null) return 'Enter a valid LKR discount.';
+      for (final item in invoice.lineItems) {
+        final amount = _minorUnits(item.amount);
+        if (amount == null || amount <= 0 || item.isDiscount) {
+          return 'Invoice lines require positive LKR amounts.';
+        }
+        items.add({'title': item.title, 'amountMinor': amount});
+      }
+    }
+    return _writeBilling({
+      'action': creating ? 'create' : 'update',
+      if (!creating) 'invoiceId': invoice.id,
+      'invoice': {
+        'title': invoice.title,
+        'notes': invoice.notes,
+        'dueAt': _calendarDate(invoice.dueDate),
+        if (includeCharges)
+          'charges': {
+            'studentId': invoice.studentId,
+            'feeType': invoice.feeType.name,
+            'billingPeriod': invoice.billingPeriod,
+            'billingMonth': _calendarDate(invoice.effectiveBillingMonth),
+            'lineItems': items,
+            'discountMinor': discount,
+          },
+      },
+    });
+  }
+
+  @override
+  Future<String?> recordInvoicePayment(
+    String invoiceId,
+    double amount,
+    String method, {
+    required String idempotencyKey,
+    required DateTime paymentDate,
+    String referenceNumber = '',
+    String notes = '',
+  }) async {
+    final minor = _minorUnits(amount);
+    if (minor == null || minor <= 0) {
+      return 'Enter a positive LKR payment amount.';
+    }
+    return _writeBilling({
+      'action': 'pay',
+      'invoiceId': invoiceId,
+      'idempotencyKey': idempotencyKey,
+      'amountMinor': minor,
+      'paymentMethod': method,
+      'paymentAt': _calendarDate(paymentDate),
+      'referenceNumber': referenceNumber,
+      'note': notes,
+    });
+  }
+
+  @override
+  Future<String?> voidInvoice(String invoiceId, String reason) => _writeBilling(
+    {'action': 'void', 'invoiceId': invoiceId, 'reason': reason},
+  );
+
+  Future<String?> _writeBilling(Map<String, Object?> data) =>
+      _write(_billingCallable, data, 'Billing service', 'invoice list');
+
+  static int? _minorUnits(double value) {
+    final scaled = value * 100;
+    if (!scaled.isFinite || scaled < 0 || scaled > 1000000000000) return null;
+    final rounded = scaled.round();
+    return (scaled - rounded).abs() < 0.0005 ? rounded : null;
+  }
+
+  @override
+  Stream<List<AdminFeeTransaction>> watchFeeTransactions(
+    String invoiceId,
+  ) => Stream.multi((sink) {
+    final watch = _invoiceLedger;
+    if (!_canWriteToNursery || getFeeById(invoiceId) == null || watch == null) {
+      sink.addError(
+        error ?? const AdminRepositoryException(AdminErrorCode.unavailable),
+      );
+      sink.close();
+      return;
+    }
+    final generation = _generation;
+    final nurseryId = nursery.id;
+    bool visible() => _current(generation) && getFeeById(invoiceId) != null;
+    StreamSubscription<List<AdminDocument>>? ledger;
+    final changes = _changes.stream.listen((_) {
+      if (!visible()) sink.close();
+    }, onDone: sink.close);
+    sink.onCancel = () async {
+      await ledger?.cancel();
+      await changes.cancel();
+    };
+    try {
+      ledger = watch(invoiceId).listen(
+        (rows) {
+          if (!visible()) {
+            sink.close();
+            return;
+          }
+          try {
+            if (rows.any(
+              (row) =>
+                  (row.data['nurseryId'] ?? nurseryId) != nurseryId ||
+                  (row.data['invoiceId'] ?? invoiceId) != invoiceId,
+            )) {
+              throw const AdminRepositoryException(
+                AdminErrorCode.permissionDenied,
+              );
+            }
+            final entries = rows.map(mapAdminFeeTransaction).toList()
+              ..sort((a, b) => b.date.compareTo(a.date));
+            sink.add(List.unmodifiable(entries));
+          } catch (failure) {
+            sink.addError(
+              _translate(failure, collection: AdminCollection.invoices),
+            );
+          }
+        },
+        onError: (Object failure) {
+          if (visible()) {
+            sink.addError(
+              _translate(failure, collection: AdminCollection.invoices),
+            );
+          }
+        },
+        onDone: sink.close,
+      );
+    } catch (failure) {
+      sink.addError(_translate(failure, collection: AdminCollection.invoices));
+      sink.close();
+    }
+  });
 
   @override
   Future<String?> saveClassroom(
@@ -415,7 +571,9 @@ class FirestoreAdminRepository extends AdminRepository {
         for (final student in students) student.id: student,
       };
       final fees = docs(AdminCollection.invoices)
-          .map((doc) => mapAdminInvoice(doc, studentsById))
+          .map(
+            (doc) => mapAdminInvoice(doc, studentsById, classrooms: roomsById),
+          )
           .toList();
       _staff
         ..clear()

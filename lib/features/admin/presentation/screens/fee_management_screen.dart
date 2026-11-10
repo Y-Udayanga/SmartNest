@@ -61,6 +61,10 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
   }
 
   Future<void> _invoice([AdminFeeModel? fee]) async {
+    if (!repo.canManageBilling) {
+      _feedback('Billing is unavailable in this session.', '');
+      return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -74,6 +78,10 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
   }
 
   Future<void> _payment(AdminFeeModel fee) async {
+    if (!repo.canManageBilling) {
+      _feedback('Billing is unavailable in this session.', '');
+      return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -84,15 +92,19 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
   }
 
   Future<void> _remove(AdminFeeModel fee) async {
+    if (!repo.canManageBilling) {
+      _feedback('Billing is unavailable in this session.', '');
+      return;
+    }
     final hasPayments = fee.transactions.isNotEmpty || fee.paidAmount > 0;
-    if (hasPayments) {
+    if (repo.usesBillingLedger || hasPayments) {
       final reason = await showDialog<String>(
         context: context,
         builder: (_) => const VoidInvoiceDialog(),
       );
       if (reason != null) {
         _feedback(
-          repo.voidFee(fee.id, reason),
+          await repo.voidInvoice(fee.id, reason),
           'Invoice voided; payments retained.',
         );
       }
@@ -111,6 +123,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
   }
 
   void _details(AdminFeeModel initial) {
+    final ledger = repo.watchFeeTransactions(initial.id);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -185,25 +198,50 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                     'Mock transaction history',
                     style: AdminTextStyles.sectionHeading(),
                   ),
-                  if (fee.transactions.isEmpty)
-                    const Text('No payments recorded.'),
-                  for (final txn in fee.transactions)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  StreamBuilder<List<AdminFeeTransaction>>(
+                    stream: ledger,
+                    initialData: repo.usesBillingLedger
+                        ? null
+                        : fee.transactions,
+                    builder: (_, snapshot) {
+                      if (snapshot.hasError) {
+                        return const Text(
+                          'Payment history could not be loaded.',
+                        );
+                      }
+                      if (!snapshot.hasData) {
+                        return const LinearProgressIndicator();
+                      }
+                      final entries = snapshot.data!;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _row(formatLkr(txn.amount), txn.paymentMethod),
-                          Text(
-                            '${txn.formattedDate} • ${txn.id}',
-                            style: AdminTextStyles.caption(),
-                          ),
-                          if (txn.referenceNumber.isNotEmpty)
-                            Text('Reference: ${txn.referenceNumber}'),
-                          if (txn.note.isNotEmpty) Text(txn.note),
+                          if (entries.isEmpty)
+                            const Text('No payments recorded.'),
+                          for (final txn in entries)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _row(
+                                    formatLkr(txn.amount),
+                                    txn.paymentMethod,
+                                  ),
+                                  Text(
+                                    '${txn.formattedDate} • ${txn.id}',
+                                    style: AdminTextStyles.caption(),
+                                  ),
+                                  if (txn.referenceNumber.isNotEmpty)
+                                    Text('Reference: ${txn.referenceNumber}'),
+                                  if (txn.note.isNotEmpty) Text(txn.note),
+                                ],
+                              ),
+                            ),
                         ],
-                      ),
-                    ),
+                      );
+                    },
+                  ),
                   Wrap(
                     spacing: 12,
                     runSpacing: 8,
@@ -223,7 +261,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                         TextButton(
                           onPressed: () => _remove(fee),
                           child: Text(
-                            fee.paidAmount > 0
+                            (repo.usesBillingLedger || fee.paidAmount > 0)
                                 ? 'Void Invoice'
                                 : 'Delete Invoice',
                           ),

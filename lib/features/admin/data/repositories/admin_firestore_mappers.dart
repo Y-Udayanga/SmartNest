@@ -134,11 +134,21 @@ AdminClassroomModel mapAdminClassroom(
 
 AdminFeeModel mapAdminInvoice(
   AdminDocument document,
-  Map<String, AdminStudentModel> students,
-) {
+  Map<String, AdminStudentModel> students, {
+  Map<String, String> classrooms = const {},
+}) {
   final data = _Fields(document.data);
   final studentId = data.requiredString('studentId');
   final student = students[studentId];
+  final classroomId = data.string(
+    'classroomId',
+    fallback: student?.classroomId ?? '',
+  );
+  final feeType = data.enumeration(
+    'feeType',
+    AdminFeeType.values,
+    fallback: AdminFeeType.tuition,
+  );
   final amount = data.integer('amountMinor');
   final paid = data.integer('paidMinor');
   if (paid > amount || data.string('currency', fallback: 'LKR') != 'LKR') {
@@ -154,26 +164,63 @@ AdminFeeModel mapAdminInvoice(
     invoiceNumber: data.string('invoiceNumber', fallback: document.id),
     studentId: studentId,
     studentName: student?.fullName ?? '',
-    classroomId: student?.classroomId ?? '',
-    classroomName: student?.classroomName ?? '',
-    feeType: data.enumeration(
-      'feeType',
-      AdminFeeType.values,
-      fallback: AdminFeeType.tuition,
-    ),
+    classroomId: classroomId,
+    classroomName:
+        classrooms[classroomId] ??
+        (classroomId == student?.classroomId
+            ? student?.classroomName ?? ''
+            : ''),
+    feeType: feeType,
     title: data.string('title', fallback: 'Invoice'),
     billingPeriod: data.string('billingPeriod'),
     amount: amount / 100,
     paidAmount: paid / 100,
-    dueDate: data.date('dueAt'),
-    paidDate: data.optionalDate('paidAt'),
-    billingMonth: data.optionalDate('billingMonth'),
+    dueDate: _localBillingDate(data.date('dueAt')),
+    paidDate: _optionalCalendarDate(data.optionalDate('paidAt')),
+    billingMonth: _optionalCalendarDate(data.optionalDate('billingMonth')),
+    discount: data.integer('discountMinor', fallback: 0) / 100,
+    lineItems: List.unmodifiable(
+      data
+          .maps('lineItems')
+          .map(
+            (item) => FeeItem(
+              title: item.requiredString('title'),
+              amount: item.integer('amountMinor') / 100,
+              category: feeType.label,
+            ),
+          ),
+    ),
     status: PaymentStatus
         .pending, // The UI model derives status from totals and due date.
     isVoided: isVoided,
     voidReason: data.string('voidReason'),
     paymentMethod: data.string('paymentMethod'),
     notes: data.string('notes'),
+  );
+}
+
+DateTime _localBillingDate(DateTime value) {
+  final calendar = _calendarDate(value);
+  return calendar.isUtc
+      ? DateTime(calendar.year, calendar.month, calendar.day)
+      : calendar;
+}
+
+DateTime? _optionalCalendarDate(DateTime? value) =>
+    value == null ? null : _localBillingDate(value);
+
+AdminFeeTransaction mapAdminFeeTransaction(AdminDocument document) {
+  final data = _Fields(document.data);
+  return AdminFeeTransaction(
+    id: document.id,
+    amount: data.integer('amountMinor') / 100,
+    date:
+        _optionalCalendarDate(data.optionalDate('paymentAt')) ??
+        data.date('createdAt'),
+    paymentMethod: data.requiredString('paymentMethod'),
+    recordedBy: data.requiredString('recordedBy'),
+    referenceNumber: data.string('referenceNumber'),
+    note: data.string('note'),
   );
 }
 
@@ -189,6 +236,16 @@ class _Fields {
     if (value == null) return const _Fields({});
     if (value is Map<String, dynamic>) return _Fields(value);
     return invalid(key);
+  }
+
+  List<_Fields> maps(String key) {
+    final value = data[key];
+    if (value == null) return const [];
+    if (value is! List ||
+        value.any((entry) => entry is! Map<String, dynamic>)) {
+      return invalid(key);
+    }
+    return value.cast<Map<String, dynamic>>().map(_Fields.new).toList();
   }
 
   String requiredString(String key) {

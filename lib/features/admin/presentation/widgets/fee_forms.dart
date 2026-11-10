@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -15,6 +17,7 @@ String? _money(String? value, {bool allowZero = false}) {
   if (amount == null ||
       !amount.isFinite ||
       amount < 0 ||
+      amount > 10000000000 ||
       (!allowZero && amount == 0) ||
       !RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(value!)) {
     return 'Enter ${allowZero ? 'zero or a positive' : 'a positive'} amount with up to 2 decimal places.';
@@ -94,6 +97,7 @@ class _InvoiceFormState extends State<InvoiceForm> {
   late AdminFeeType type;
   late DateTime dueDate, billingMonth;
   String? error;
+  bool saving = false;
   bool get locked => (widget.fee?.paidAmount ?? 0) > 0;
   @override
   void initState() {
@@ -145,8 +149,8 @@ class _InvoiceFormState extends State<InvoiceForm> {
       ) -
       (double.tryParse(discount.text) ?? 0));
 
-  void _save() {
-    if (!form.currentState!.validate()) return;
+  Future<void> _save() async {
+    if (saving || !form.currentState!.validate()) return;
     final student = repo.getStudentById(studentId ?? '');
     if (student == null) {
       setState(() => error = 'Select an active student.');
@@ -186,9 +190,17 @@ class _InvoiceFormState extends State<InvoiceForm> {
       status: PaymentStatus.pending,
       notes: notes.text.trim(),
     );
-    final result = existing == null ? repo.addFee(fee) : repo.updateFee(fee);
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    final result = await repo.saveInvoice(fee, creating: existing == null);
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     if (result != null) {
-      setState(() => error = result);
+      setState(() {
+        saving = false;
+        error = result;
+      });
       return;
     }
     Navigator.pop(context, true);
@@ -378,7 +390,10 @@ class _InvoiceFormState extends State<InvoiceForm> {
               maxLines: 3,
             ),
             const SizedBox(height: 24),
-            FilledButton(onPressed: _save, child: const Text('Save Invoice')),
+            FilledButton(
+              onPressed: saving ? null : _save,
+              child: Text(saving ? 'Saving…' : 'Save Invoice'),
+            ),
           ],
         ),
       ),
@@ -401,14 +416,27 @@ class _MockPaymentFormState extends State<MockPaymentForm> {
   DateTime date = DateTime.now();
   String method = 'Cash';
   String? error;
+  bool saving = false;
+  late final String idempotencyKey = _paymentKey();
+
+  static String _paymentKey() {
+    final random = Random.secure();
+    return List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+  }
+
   @override
   void initState() {
     super.initState();
     amount = TextEditingController(
-      text: repo
-          .getFeeById(widget.invoiceId)!
-          .outstandingAmount
-          .toStringAsFixed(2),
+      text:
+          repo
+              .getFeeById(widget.invoiceId)
+              ?.outstandingAmount
+              .toStringAsFixed(2) ??
+          '',
     );
   }
 
@@ -451,7 +479,7 @@ class _MockPaymentFormState extends State<MockPaymentForm> {
               ),
               validator: (v) {
                 final invalid = _money(v);
-                if (invalid != null) return invalid;
+                if (invalid != null || repo.usesBillingLedger) return invalid;
                 final current = repo.getFeeById(widget.invoiceId);
                 if (current == null ||
                     double.parse(v!) > current.outstandingAmount) {
@@ -465,7 +493,7 @@ class _MockPaymentFormState extends State<MockPaymentForm> {
               initialValue: method,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Payment method'),
-              items: AdminRepository.paymentMethods
+              items: repo.billingPaymentMethods
                   .map((m) => DropdownMenuItem(value: m, child: Text(m)))
                   .toList(),
               onChanged: (v) => setState(() => method = v!),
@@ -497,23 +525,37 @@ class _MockPaymentFormState extends State<MockPaymentForm> {
             ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: () {
-                if (!form.currentState!.validate()) return;
-                final result = repo.recordPayment(
-                  widget.invoiceId,
-                  double.parse(amount.text),
-                  method,
-                  paymentDate: date,
-                  referenceNumber: reference.text,
-                  notes: note.text,
-                );
-                if (result != null) {
-                  setState(() => error = result);
-                  return;
-                }
-                Navigator.pop(context, true);
-              },
-              child: const Text('Save Mock Payment'),
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (saving || !form.currentState!.validate()) return;
+                      setState(() {
+                        saving = true;
+                        error = null;
+                      });
+                      final result = await repo.recordInvoicePayment(
+                        widget.invoiceId,
+                        double.parse(amount.text),
+                        method,
+                        idempotencyKey: idempotencyKey,
+                        paymentDate: date,
+                        referenceNumber: reference.text,
+                        notes: note.text,
+                      );
+                      if (!context.mounted ||
+                          ModalRoute.of(context)?.isCurrent != true) {
+                        return;
+                      }
+                      if (result != null) {
+                        setState(() {
+                          saving = false;
+                          error = result;
+                        });
+                        return;
+                      }
+                      Navigator.pop(context, true);
+                    },
+              child: Text(saving ? 'Saving…' : 'Save Mock Payment'),
             ),
           ],
         ),

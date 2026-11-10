@@ -60,6 +60,9 @@ enum AdminCollection {
 
 typedef AdminClaims = Map<String, dynamic>;
 typedef WatchAdminClaims = Stream<Future<AdminClaims?>> Function();
+typedef WatchAdminInvoiceLedger = Stream<List<AdminDocument>> Function(
+  String invoiceId,
+);
 
 class AdminDocument {
   const AdminDocument(this.id, this.data);
@@ -78,6 +81,24 @@ class FirebaseAdminFirestoreSource implements AdminFirestoreSource {
   FirebaseAdminFirestoreSource(this._firestore);
 
   final FirebaseFirestore Function() _firestore;
+
+  Stream<List<AdminDocument>> watchInvoiceLedger(String invoiceId) =>
+      _firestore()
+          .collection(AdminCollection.invoices.path)
+          .doc(invoiceId)
+          .collection('transactions')
+          .snapshots(includeMetadataChanges: true)
+          .where(
+            (snapshot) =>
+                !snapshot.metadata.isFromCache &&
+                !snapshot.metadata.hasPendingWrites,
+          )
+          .map(
+            (snapshot) => [
+              for (final doc in snapshot.docs)
+                AdminDocument(doc.id, doc.data()),
+            ],
+          );
 
   @override
   Stream<List<AdminDocument>> watch(

@@ -11,12 +11,14 @@ void main() {
   late _Source source;
   late FirestoreAdminRepository repository;
   late List<Map<String, Object?>> writes;
+  late StreamController<List<AdminDocument>> invoiceLedger;
   String? writeFailure;
 
   setUp(() {
     auth = StreamController();
     source = _Source();
     writes = [];
+    invoiceLedger = StreamController.broadcast();
     writeFailure = null;
     repository = FirestoreAdminRepository(
       adminClaims: () => auth.stream,
@@ -29,6 +31,8 @@ void main() {
       },
       staffCallable: (data) async => writes.add(data),
       classroomCallable: (data) async => writes.add(data),
+      billingCallable: (data) async => writes.add(data),
+      invoiceLedger: (_) => invoiceLedger.stream,
     );
   });
 
@@ -36,12 +40,82 @@ void main() {
     repository.dispose();
     await auth.close();
     await source.close();
+    await invoiceLedger.close();
   });
 
   Future<void> signIn(String nursery, {String role = 'admin'}) async {
     auth.add(Future.value({'role': role, 'nurseryId': nursery}));
     await _flush();
   }
+
+  test('billing maps cents and streams invoice history without local balance edits', () async {
+    await signIn('north');
+    source.seed('north', students: [_student('north')]);
+    final date = Timestamp.fromDate(DateTime.utc(2026, 2, 3));
+    source.emit(AdminCollection.invoices, 'north', [
+      AdminDocument('invoice-1', {
+        'nurseryId': 'north',
+        'studentId': 'student-document',
+        'currency': 'LKR',
+        'amountMinor': 10025,
+        'paidMinor': 0,
+        'status': 'pending',
+        'dueAt': date,
+        'billingMonth': date,
+        'discountMinor': 100,
+        'lineItems': [
+          {'title': 'Tuition', 'amountMinor': 10125},
+        ],
+      }),
+    ]);
+    await _flush();
+    final invoice = repository.fees.single;
+    expect(invoice.amount, 100.25);
+    expect(invoice.lineItems.single.amount, 101.25);
+    expect(invoice.discount, 1.0);
+    expect(await repository.saveInvoice(invoice, creating: true), isNull);
+    final payload = writes.single['invoice'] as Map;
+    expect(payload['dueAt'], '2026-02-03');
+    expect((payload['charges'] as Map)['discountMinor'], 100);
+    expect(writes.single.containsKey('invoiceId'), isFalse);
+    expect(payload.containsKey('paidMinor'), isFalse);
+
+    Future<String?> pay(double amount) => repository.recordInvoicePayment(
+      invoice.id,
+      amount,
+      'Cash',
+      idempotencyKey: 'same-payment-key01',
+      paymentDate: DateTime(2026, 2, 3),
+    );
+    expect(await pay(0.001), isNotNull);
+    expect(await pay(12.34), isNull);
+    expect(await pay(12.34), isNull);
+    expect(writes.last, writes[writes.length - 2]);
+    expect(writes.last['amountMinor'], 1234);
+    expect(repository.fees.single.paidAmount, 0);
+
+    final stream = StreamIterator(repository.watchFeeTransactions(invoice.id));
+    addTearDown(stream.cancel);
+    final next = stream.moveNext();
+    invoiceLedger.add([
+      AdminDocument('transaction-1', {
+        'nurseryId': 'north',
+        'invoiceId': invoice.id,
+        'amountMinor': 1234,
+        'paymentAt': date,
+        'paymentMethod': 'Cash',
+        'recordedBy': 'admin-uid',
+      }),
+    ]);
+    expect(await next, isTrue);
+    expect(stream.current.single.amount, 12.34);
+    expect(stream.current.single.recordedBy, 'admin-uid');
+
+    auth.add(Future.value(null));
+    await _flush();
+    expect(await stream.moveNext(), isFalse);
+    expect(repository.canManageBilling, isFalse);
+  });
 
   test('classroom writes send staff references and occupancy follows student snapshots', () async {
     await signIn('north');
