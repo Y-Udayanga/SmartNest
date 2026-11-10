@@ -154,32 +154,40 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       onViewRoster: () => _showClassroomRoster(context, cls),
                       onEdit: () => _openClassroomForm(context, classroom: cls),
                       onManageTeacher: () => _openTeacherAssignmentModal(context, cls),
-                      onToggleStatus: () {
-                        if (!repo.canWrite) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                const AdminRepositoryException(
-                                  AdminErrorCode.writeUnavailable,
-                                ).message,
-                              ),
-                            ),
-                          );
+                      onToggleStatus: () async {
+                        if (repo.usesClassroomArchive &&
+                            cls.status == ClassroomStatus.active) {
+                          _confirmDeleteClassroom(context, cls);
                           return;
                         }
-                        repo.toggleClassroomStatus(cls.id);
+                        final status = cls.status == ClassroomStatus.active
+                            ? ClassroomStatus.archived
+                            : ClassroomStatus.active;
+                        final error = await repo.changeClassroomStatus(
+                          cls.id,
+                          status,
+                        );
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              cls.status == ClassroomStatus.active
-                                  ? 'Archived ${cls.name}.'
-                                  : 'Activated ${cls.name}.',
+                              error ??
+                                  (status == ClassroomStatus.archived
+                                      ? 'Archived ${cls.name}.'
+                                      : 'Activated ${cls.name}.'),
                             ),
-                            backgroundColor: AppColors.success,
+                            backgroundColor: error == null
+                                ? AppColors.success
+                                : AppColors.error,
                           ),
                         );
                       },
-                      onDelete: () => _confirmDeleteClassroom(context, cls),
+                      archiveOnly: repo.usesClassroomArchive,
+                      onDelete:
+                          repo.usesClassroomArchive &&
+                              cls.status == ClassroomStatus.archived
+                          ? null
+                          : () => _confirmDeleteClassroom(context, cls),
                     );
                   },
                 ),
@@ -1321,7 +1329,11 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
   // --- 8. ADD / EDIT CLASSROOM FORM MODAL ---
   void _openClassroomForm(BuildContext context, {AdminClassroomModel? classroom}) {
+    if (!repo.canManageClassrooms) return;
     final isEditing = classroom != null;
+    final live = repo.usesClassroomArchive;
+    final nurseryId = repo.nursery.id;
+    var saving = false;
     final formKey = GlobalKey<FormState>();
 
     final nameController = TextEditingController(text: classroom?.name ?? '');
@@ -1334,6 +1346,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
     String selectedEmoji = classroom?.emoji ?? '🌱';
     String selectedAgeGroup = classroom?.ageGroup ?? '3 - 4 Years';
     String selectedLeadTeacherId = classroom?.leadTeacherId ?? '';
+    String selectedAssistantTeacherId = classroom?.assistantTeacherId ?? '';
     ClassroomStatus selectedStatus = classroom?.status ?? ClassroomStatus.active;
     String? formError;
 
@@ -1346,6 +1359,145 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
       builder: (bottomSheetCtx) {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
+            final teachers = repo.staff
+                .where(
+                  (staff) =>
+                      !live ||
+                      (staff.authUid != null &&
+                          staff.jobRole.isTeacherRole &&
+                          staff.employmentStatus ==
+                              StaffEmploymentStatus.active),
+                )
+                .toList();
+
+            Widget teacherField(
+              String label,
+              String selected,
+              ValueChanged<String> select,
+            ) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: selected,
+                    style: AdminTextStyles.formText(),
+                    decoration: InputDecoration(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: AppColors.cardBorder,
+                        ),
+                      ),
+                    ),
+                    items: [
+                      const DropdownMenuItem(
+                        value: '',
+                        child: Text('Unassigned (Select later)'),
+                      ),
+                      if (selected.isNotEmpty &&
+                          !teachers.any((staff) => staff.id == selected))
+                        DropdownMenuItem(
+                          value: selected,
+                          child: const Text('Current assignment'),
+                        ),
+                      for (final staff in teachers)
+                        DropdownMenuItem(
+                          value: staff.id,
+                          child: Text(
+                            '${staff.title} ${staff.fullName} (${staff.jobRole.label})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: live && selectedStatus != ClassroomStatus.active
+                        ? null
+                        : (value) {
+                            if (value != null) {
+                              setModalState(() => select(value));
+                            }
+                          },
+                  ),
+                ],
+              );
+            }
+
+            Future<void> submit() async {
+              if (saving || !formKey.currentState!.validate()) return;
+              if (repo.nursery.id != nurseryId || !repo.canManageClassrooms) {
+                setModalState(
+                  () => formError =
+                      'The admin session changed. Reopen this form.',
+                );
+                return;
+              }
+              final lead = repo.getStaffById(selectedLeadTeacherId);
+              final draft = AdminClassroomModel(
+                id:
+                    classroom?.id ??
+                    (live
+                        ? ''
+                        : 'class_${DateTime.now().millisecondsSinceEpoch}'),
+                name: nameController.text.trim(),
+                roomNumber: roomNumberController.text.trim(),
+                capacity: int.parse(capacityController.text.trim()),
+                ageGroup: selectedAgeGroup,
+                emoji: selectedEmoji,
+                assignedTeacherIds: classroom?.assignedTeacherIds ?? const [],
+                leadTeacherId: selectedLeadTeacherId,
+                leadTeacherName: lead != null
+                    ? '${lead.title} ${lead.fullName}'
+                    : selectedLeadTeacherId.isEmpty
+                    ? 'Unassigned'
+                    : classroom?.leadTeacherName ?? '',
+                assistantTeacherId: selectedAssistantTeacherId,
+                assistantTeacherName: assistantController.text.trim(),
+                schedule: scheduleController.text.trim(),
+                description: descController.text.trim(),
+                status: selectedStatus,
+              );
+              setModalState(() {
+                saving = true;
+                formError = null;
+              });
+              final error = await repo.saveClassroom(
+                draft,
+                creating: !isEditing,
+                updateLead: classroom?.leadTeacherId != selectedLeadTeacherId,
+                updateAssistant:
+                    classroom?.assistantTeacherId != selectedAssistantTeacherId,
+              );
+              if (!ctx.mounted ||
+                  !context.mounted ||
+                  ModalRoute.of(ctx)?.isCurrent != true) {
+                return;
+              }
+              if (error != null) {
+                setModalState(() {
+                  saving = false;
+                  formError = error;
+                });
+                return;
+              }
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isEditing
+                        ? 'Updated ${draft.name}.'
+                        : 'Created ${draft.name} successfully.',
+                  ),
+                  backgroundColor: AppColors.success,
+                ),
+              );
+            }
+
             return Container(
               height: MediaQuery.of(context).size.height * 0.9,
               decoration: const BoxDecoration(
@@ -1471,7 +1623,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                       if (val == null || val.trim().isEmpty) return 'Capacity required.';
                                       final num = int.tryParse(val.trim());
                                       if (num == null || num <= 0) return 'Must be > 0.';
-                                      if (isEditing) {
+                                      if (isEditing && !live) {
                                         final enrolled = repo.getStudentCountInClassroom(classroom.id);
                                         if (num < enrolled) {
                                           return 'Min $enrolled (currently enrolled).';
@@ -1490,33 +1642,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              initialValue: selectedAgeGroup,
-                              style: AdminTextStyles.formText(),
-                              decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.cardBorder),
-                                ),
-                              ),
-                              items: const [
-                                DropdownMenuItem(value: '18 - 24 Months', child: Text('18 - 24 Months', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem(value: '2 - 3 Years', child: Text('2 - 3 Years (Toddlers)', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem(value: '3 - 4 Years', child: Text('3 - 4 Years (Preschool 1)', overflow: TextOverflow.ellipsis)),
-                                DropdownMenuItem(value: '4 - 5 Years', child: Text('4 - 5 Years (Kindergarten / Ready)', overflow: TextOverflow.ellipsis)),
-                              ],
-                              onChanged: (val) {
-                                if (val != null) setModalState(() => selectedAgeGroup = val);
-                              },
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            Text('Lead Teacher', style: AdminTextStyles.formLabel(fontSize: 13.5)),
-                            const SizedBox(height: 6),
-                            DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              initialValue: selectedLeadTeacherId,
+                              initialValue: selectedAgeGroup.isEmpty
+                                  ? null
+                                  : selectedAgeGroup,
                               style: AdminTextStyles.formText(),
                               decoration: InputDecoration(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1526,30 +1654,73 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                 ),
                               ),
                               items: [
+                                if (selectedAgeGroup.isNotEmpty &&
+                                    !const [
+                                      '18 - 24 Months',
+                                      '2 - 3 Years',
+                                      '3 - 4 Years',
+                                      '4 - 5 Years',
+                                    ].contains(selectedAgeGroup))
+                                  DropdownMenuItem(
+                                    value: selectedAgeGroup,
+                                    child: Text(selectedAgeGroup),
+                                  ),
                                 const DropdownMenuItem(
-                                  value: '',
-                                  child: Text('Unassigned (Select later)', overflow: TextOverflow.ellipsis),
+                                  value: '18 - 24 Months',
+                                  child: Text(
+                                    '18 - 24 Months',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                                ...repo.staff.map((s) {
-                                  return DropdownMenuItem(
-                                    value: s.id,
-                                    child: Text('${s.title} ${s.fullName} (${s.jobRole.label})', overflow: TextOverflow.ellipsis),
-                                  );
-                                }),
+                                const DropdownMenuItem(
+                                  value: '2 - 3 Years',
+                                  child: Text(
+                                    '2 - 3 Years (Toddlers)',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const DropdownMenuItem(
+                                  value: '3 - 4 Years',
+                                  child: Text(
+                                    '3 - 4 Years (Preschool 1)',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const DropdownMenuItem(
+                                  value: '4 - 5 Years',
+                                  child: Text(
+                                    '4 - 5 Years (Kindergarten / Ready)',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ],
                               onChanged: (val) {
-                                if (val != null) setModalState(() => selectedLeadTeacherId = val);
+                                if (val != null) {
+                                  setModalState(() => selectedAgeGroup = val);
+                                }
                               },
                             ),
 
                             const SizedBox(height: 14),
 
-                            FormTextField(
-                              label: 'Assistant Teacher Name',
-                              hint: 'e.g. Ms. Kavindi Silva',
-                              controller: assistantController,
+                            teacherField(
+                              'Lead Teacher',
+                              selectedLeadTeacherId,
+                              (id) => selectedLeadTeacherId = id,
                             ),
-
+                            const SizedBox(height: 14),
+                            if (live)
+                              teacherField(
+                                'Assistant Teacher',
+                                selectedAssistantTeacherId,
+                                (id) => selectedAssistantTeacherId = id,
+                              )
+                            else
+                              FormTextField(
+                                label: 'Assistant Teacher Name',
+                                hint: 'e.g. Ms. Kavindi Silva',
+                                controller: assistantController,
+                              ),
                             const SizedBox(height: 14),
 
                             FormTextField(
@@ -1616,77 +1787,17 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                   ),
                                   elevation: 0,
                                 ),
-                                onPressed: () {
-                                  if (!formKey.currentState!.validate()) return;
-
-                                  final leadStaff = selectedLeadTeacherId.isNotEmpty
-                                      ? repo.getStaffById(selectedLeadTeacherId)
-                                      : null;
-                                  final cap = int.tryParse(capacityController.text.trim()) ?? 20;
-
-                                  if (isEditing) {
-                                    final updated = classroom.copyWith(
-                                      name: nameController.text.trim(),
-                                      roomNumber: roomNumberController.text.trim(),
-                                      capacity: cap,
-                                      ageGroup: selectedAgeGroup,
-                                      emoji: selectedEmoji,
-                                      leadTeacherId: selectedLeadTeacherId,
-                                      leadTeacherName: leadStaff != null
-                                          ? '${leadStaff.title} ${leadStaff.fullName}'
-                                          : (selectedLeadTeacherId.isEmpty ? 'Unassigned' : classroom.leadTeacherName),
-                                      assistantTeacherName: assistantController.text.trim(),
-                                      schedule: scheduleController.text.trim(),
-                                      description: descController.text.trim(),
-                                      status: selectedStatus,
-                                    );
-
-                                    final err = repo.updateClassroom(updated);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  } else {
-                                    final newId = 'class_${DateTime.now().millisecondsSinceEpoch}';
-                                    final newClass = AdminClassroomModel(
-                                      id: newId,
-                                      name: nameController.text.trim(),
-                                      roomNumber: roomNumberController.text.trim(),
-                                      capacity: cap,
-                                      ageGroup: selectedAgeGroup,
-                                      emoji: selectedEmoji,
-                                      leadTeacherId: selectedLeadTeacherId,
-                                      leadTeacherName: leadStaff != null
-                                          ? '${leadStaff.title} ${leadStaff.fullName}'
-                                          : (selectedLeadTeacherId.isEmpty ? 'Unassigned' : 'Staff Assigned'),
-                                      assistantTeacherName: assistantController.text.trim(),
-                                      schedule: scheduleController.text.trim(),
-                                      description: descController.text.trim(),
-                                      status: selectedStatus,
-                                    );
-
-                                    final err = repo.addClassroom(newClass);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  }
-
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        isEditing
-                                            ? 'Updated ${nameController.text}.'
-                                            : 'Created ${nameController.text} successfully.',
-                                      ),
-                                      backgroundColor: AppColors.success,
-                                    ),
-                                  );
-                                },
+                                onPressed: saving ? null : submit,
                                 child: Text(
-                                  isEditing ? 'Save Changes' : 'Create Classroom',
-                                  style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 15),
+                                  saving
+                                      ? 'Saving…'
+                                      : (isEditing
+                                            ? 'Save Changes'
+                                            : 'Create Classroom'),
+                                  style: AdminTextStyles.button(
+                                    color: AppColors.primaryText,
+                                    fontSize: 15,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1707,6 +1818,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
   // --- 9. DELETE CONFIRMATION ---
   void _confirmDeleteClassroom(BuildContext context, AdminClassroomModel classroom) async {
     final messenger = ScaffoldMessenger.of(context);
+    final live = repo.usesClassroomArchive;
     final enrolled = repo.getStudentCountInClassroom(classroom.id);
 
     if (enrolled > 0) {
@@ -1714,15 +1826,19 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.block, color: AppColors.error),
-              SizedBox(width: 8),
-              Text('Cannot Delete Classroom'),
+              const Icon(Icons.block, color: AppColors.error),
+              const SizedBox(width: 8),
+              Text(
+                live ? 'Cannot Archive Classroom' : 'Cannot Delete Classroom',
+              ),
             ],
           ),
           content: Text(
-            'Cannot delete "${classroom.name}" because it currently has $enrolled student(s) enrolled. Please reassign or transfer the students before deleting this classroom.',
+            live
+                ? 'Transfer the $enrolled active student(s) before archiving "${classroom.name}".'
+                : 'Cannot delete "${classroom.name}" because it currently has $enrolled student(s) enrolled. Please reassign or transfer the students before deleting this classroom.',
             style: AdminTextStyles.body(color: AppColors.textSecondary),
           ),
           actions: [
@@ -1750,14 +1866,17 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
     final result = await ConfirmationDialog.show(
       context,
-      title: 'Delete Classroom?',
-      message: 'Are you sure you want to permanently delete "${classroom.name}" (${classroom.roomNumber})?',
-      confirmLabel: 'Delete Room',
+      title: live ? 'Archive Classroom?' : 'Delete Classroom?',
+      message: live
+          ? 'Archive "${classroom.name}"? Its record and history will be retained.'
+          : 'Are you sure you want to permanently delete "${classroom.name}" (${classroom.roomNumber})?',
+      confirmLabel: live ? 'Archive Room' : 'Delete Room',
       confirmColor: AppColors.error,
     );
 
     if (result == true && mounted) {
-      final err = repo.deleteClassroom(classroom.id);
+      final err = await repo.archiveClassroom(classroom.id);
+      if (!mounted) return;
       if (err != null) {
         messenger.showSnackBar(
           SnackBar(content: Text(err), backgroundColor: AppColors.error),
@@ -1765,7 +1884,11 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
       } else {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Deleted ${classroom.name}.'),
+            content: Text(
+              live
+                  ? 'Archived ${classroom.name}.'
+                  : 'Deleted ${classroom.name}.',
+            ),
             backgroundColor: AppColors.success,
           ),
         );

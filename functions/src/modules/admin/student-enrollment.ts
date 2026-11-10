@@ -1,6 +1,7 @@
 import { getAuth, type Auth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
+import { activeClassroomStudents } from './classroom-occupancy.js';
 
 type Fields = Record<string, unknown>;
 type Status = 'active' | 'pending' | 'inactive';
@@ -191,8 +192,7 @@ export async function handleAdminStudentEnrollment(
           throw new HttpsError('failed-precondition', 'Select an active classroom at this nursery.');
         }
         if (takingSeat) {
-          const occupants = await tx.get(students.where('nurseryId', '==', nurseryId)
-            .where('classroomId', '==', classroomId).where('status', '==', 'active')
+          const occupants = await tx.get(activeClassroomStudents(db, nurseryId, classroomId)
             .limit(room.capacity));
           if (occupants.size >= room.capacity) {
             throw new HttpsError('failed-precondition', 'The selected classroom is full.');

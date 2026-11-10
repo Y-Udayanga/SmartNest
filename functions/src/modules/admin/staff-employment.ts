@@ -250,6 +250,21 @@ async function changeStaff(
   return { staffId: ref.id };
 }
 
+export async function loadClassroomTeacher(
+  tx: Transaction, db: Firestore, auth: Auth, nurseryId: string, roomId: string, staffId: string,
+) {
+  const ref = db.collection('staff').doc(staffId);
+  const member = (await tx.get(ref)).data();
+  if (member?.nurseryId !== nurseryId) {
+    throw new HttpsError('not-found', 'Staff record was not found in this nursery.');
+  }
+  const account = member.authUid ? await verifiedStaff(auth, member.authUid, nurseryId) : undefined;
+  requireTeacher(account, member.jobRole, member.status);
+  const rooms: string[] = member.assignedClassroomIds ?? [];
+  if (!rooms.includes(roomId) && rooms.length >= 30) return invalid('Select at most 30 classrooms.');
+  return { ref, uid: account!.uid, rooms: [...new Set([...rooms, roomId])] };
+}
+
 async function setLead(
   db: Firestore, auth: Auth, nurseryId: string, actorUid: string, roomId: string, staffId: string | null,
 ) {
@@ -264,15 +279,12 @@ async function setLead(
       tx.update(room, { ...audit, leadTeacherUid: FieldValue.delete() });
       return;
     }
-    const staff = db.collection('staff').doc(staffId);
-    const member = (await tx.get(staff)).data();
-    if (member?.nurseryId !== nurseryId) throw new HttpsError('not-found', 'Staff record was not found in this nursery.');
-    const account = member.authUid ? await verifiedStaff(auth, member.authUid, nurseryId) : undefined;
-    requireTeacher(account, member.jobRole, member.status);
-    const rooms: string[] = member.assignedClassroomIds ?? [];
-    if (!rooms.includes(roomId) && rooms.length >= 30) return invalid('Select at most 30 classrooms.');
-    tx.update(staff, { ...audit, assignedClassroomIds: [...new Set([...rooms, roomId])] });
-    tx.update(room, { ...audit, leadTeacherUid: member.authUid, staffUids: FieldValue.arrayUnion(member.authUid) });
+    const teacher = await loadClassroomTeacher(tx, db, auth, nurseryId, roomId, staffId);
+    if (teacher.uid === target.assistantTeacherUid) {
+      return invalid('Choose different staff members for lead and assistant.');
+    }
+    tx.update(teacher.ref, { ...audit, assignedClassroomIds: teacher.rooms });
+    tx.update(room, { ...audit, leadTeacherUid: teacher.uid, staffUids: FieldValue.arrayUnion(teacher.uid) });
   });
   return { staffId: staffId ?? '' };
 }

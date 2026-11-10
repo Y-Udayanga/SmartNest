@@ -108,6 +108,10 @@ AdminClassroomModel mapAdminClassroom(
   String staffId(String uid) => staffByUid[uid] ?? '';
   final leadUid = data.string('leadTeacherUid');
   final leadId = staffUids.contains(leadUid) ? staffId(leadUid) : '';
+  final assistantUid = data.string('assistantTeacherUid');
+  final assistantId = staffUids.contains(assistantUid)
+      ? staffId(assistantUid)
+      : '';
   return AdminClassroomModel(
     id: document.id,
     name: data.requiredString('name'),
@@ -119,10 +123,11 @@ AdminClassroomModel mapAdminClassroom(
     ),
     leadTeacherId: leadId,
     leadTeacherName: namesByStaffId[leadId] ?? '',
-    assistantTeacherName:
-        namesByStaffId[staffId(data.string('assistantTeacherUid'))] ?? '',
+    assistantTeacherId: assistantId,
+    assistantTeacherName: namesByStaffId[assistantId] ?? '',
     schedule: data.string('schedule'),
     status: data.enumeration('status', ClassroomStatus.values),
+    emoji: data.string('emoji', fallback: '🌱'),
     description: data.string('description'),
   );
 }

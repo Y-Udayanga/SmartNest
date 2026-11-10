@@ -28,6 +28,14 @@ Future<void> callAdminStaffEmployment(Map<String, Object?> data) =>
       data,
     );
 
+Future<void> callAdminClassroomManagement(Map<String, Object?> data) =>
+    _callAdminWrite(
+      'adminClassroomManagement',
+      'classroomId',
+      'classroom management',
+      data,
+    );
+
 /// Uses Firebase's callable wire protocol until the shared SDK is available.
 Future<void> _callAdminWrite(
   String callable,

@@ -28,6 +28,7 @@ void main() {
         }
       },
       staffCallable: (data) async => writes.add(data),
+      classroomCallable: (data) async => writes.add(data),
     );
   });
 
@@ -41,6 +42,72 @@ void main() {
     auth.add(Future.value({'role': role, 'nurseryId': nursery}));
     await _flush();
   }
+
+  test('classroom writes send staff references and occupancy follows student snapshots', () async {
+    await signIn('north');
+    final active = _student('north');
+    source.seed(
+      'north',
+      students: [
+        active,
+        AdminDocument('pending', {...active.data, 'status': 'pending'}),
+      ],
+      classrooms: [
+        const AdminDocument('room-id', {
+          'nurseryId': 'north',
+          'name': 'Oak',
+          'capacity': 2,
+          'status': 'active',
+          'emoji': '🌈',
+        }),
+      ],
+    );
+    await _flush();
+    final room = repository.classrooms.single;
+    expect(room.emoji, '🌈');
+    expect(repository.getStudentCountInClassroom(room.id), 1);
+    expect(repository.canManageClassrooms, isTrue);
+    expect(
+      await repository.saveClassroom(
+        room.copyWith(
+          leadTeacherId: 'lead-doc',
+          assistantTeacherId: 'assistant-doc',
+        ),
+        creating: true,
+      ),
+      isNull,
+    );
+    expect(writes.single['leadStaffId'], 'lead-doc');
+    expect(writes.single['assistantStaffId'], 'assistant-doc');
+    expect(writes.single.containsKey('classroomId'), isFalse);
+    final profile = writes.single['classroom'] as Map;
+    expect(profile.containsKey('nurseryId'), isFalse);
+    expect(profile.containsKey('staffUids'), isFalse);
+    expect(profile.containsKey('enrolledCount'), isFalse);
+
+    expect(
+      await repository.saveClassroom(
+        room.copyWith(capacity: 3),
+        creating: false,
+      ),
+      isNull,
+    );
+    expect(writes.last['classroomId'], room.id);
+    expect(writes.last.containsKey('leadStaffId'), isFalse);
+    expect(repository.classrooms.single.capacity, 2);
+    expect(await repository.archiveClassroom(room.id), isNull);
+    expect(writes.last, {
+      'action': 'setStatus',
+      'classroomId': room.id,
+      'status': 'archived',
+    });
+
+    source.emit(AdminCollection.students, 'north', [
+      AdminDocument(active.id, {...active.data, 'classroomId': 'another-room'}),
+    ]);
+    await _flush();
+    expect(repository.getStudentCountInClassroom(room.id), 0);
+  });
 
   test(
     'staff assignments and account links load from canonical snapshots',

@@ -434,6 +434,7 @@ class AdminClassroomModel {
   final String leadTeacherId;
   final String leadTeacherName;
   final String assistantTeacherName;
+  final String assistantTeacherId;
   final String schedule;
   final ClassroomStatus status;
   final String emoji;
@@ -449,6 +450,7 @@ class AdminClassroomModel {
     required this.leadTeacherId,
     required this.leadTeacherName,
     required this.assistantTeacherName,
+    this.assistantTeacherId = '',
     this.schedule = 'Mon - Fri, 8:00 AM - 1:00 PM',
     this.status = ClassroomStatus.active,
     this.emoji = '🌱',
@@ -480,6 +482,7 @@ class AdminClassroomModel {
     String? leadTeacherId,
     String? leadTeacherName,
     String? assistantTeacherName,
+    String? assistantTeacherId,
     String? schedule,
     ClassroomStatus? status,
     String? emoji,
@@ -495,6 +498,7 @@ class AdminClassroomModel {
       leadTeacherId: leadTeacherId ?? this.leadTeacherId,
       leadTeacherName: leadTeacherName ?? this.leadTeacherName,
       assistantTeacherName: assistantTeacherName ?? this.assistantTeacherName,
+      assistantTeacherId: assistantTeacherId ?? this.assistantTeacherId,
       schedule: schedule ?? this.schedule,
       status: status ?? this.status,
       emoji: emoji ?? this.emoji,

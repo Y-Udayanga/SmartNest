@@ -13,6 +13,7 @@ class FirestoreAdminRepository extends AdminRepository {
     required this._source,
     this._studentCallable,
     this._staffCallable,
+    this._classroomCallable,
   }) {
     try {
       _auth = adminClaims().listen(
@@ -32,6 +33,7 @@ class FirestoreAdminRepository extends AdminRepository {
   final AdminFirestoreSource _source;
   final AdminStudentCallable? _studentCallable;
   final AdminWriteCallable? _staffCallable;
+  final AdminWriteCallable? _classroomCallable;
   final _reads = <StreamSubscription<List<AdminDocument>>>[];
   final _ready = <AdminCollection>{};
   final _snapshots = <AdminCollection, List<AdminDocument>>{};
@@ -58,6 +60,61 @@ class FirestoreAdminRepository extends AdminRepository {
 
   @override
   bool get canManageStaff => _staffCallable != null && _canWriteToNursery;
+
+  @override
+  bool get canManageClassrooms =>
+      _classroomCallable != null && _canWriteToNursery;
+
+  @override
+  bool get usesClassroomArchive => true;
+
+  @override
+  Future<String?> saveClassroom(
+    AdminClassroomModel classroom, {
+    required bool creating,
+    bool updateLead = false,
+    bool updateAssistant = false,
+  }) => _writeClassroom({
+    'action': creating ? 'create' : 'update',
+    if (!creating) 'classroomId': classroom.id,
+    if (classroom.status == ClassroomStatus.active) ...{
+      if (creating || updateLead)
+        'leadStaffId': classroom.leadTeacherId.isEmpty
+            ? null
+            : classroom.leadTeacherId,
+      if (creating || updateAssistant)
+        'assistantStaffId': classroom.assistantTeacherId.isEmpty
+            ? null
+            : classroom.assistantTeacherId,
+    },
+    'classroom': {
+      'name': classroom.name,
+      'roomNumber': classroom.roomNumber,
+      'capacity': classroom.capacity,
+      'ageGroup': classroom.ageGroup,
+      'status': classroom.status.name,
+      'emoji': classroom.emoji,
+      'schedule': classroom.schedule,
+      'description': classroom.description,
+    },
+  });
+
+  @override
+  Future<String?> changeClassroomStatus(
+    String classroomId,
+    ClassroomStatus status,
+  ) => _writeClassroom({
+    'action': 'setStatus',
+    'classroomId': classroomId,
+    'status': status.name,
+  });
+
+  @override
+  Future<String?> archiveClassroom(String classroomId) =>
+      changeClassroomStatus(classroomId, ClassroomStatus.archived);
+
+  Future<String?> _writeClassroom(Map<String, Object?> data) =>
+      _write(_classroomCallable, data, 'Classroom service', 'classroom list');
 
   bool get _canWriteToNursery =>
       !_disposed && !isLoading && error == null && nursery.id.isNotEmpty;
