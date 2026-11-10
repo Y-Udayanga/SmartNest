@@ -1,0 +1,85 @@
+rules_version = '2';
+
+// Module-owned proposal. Do not replace the root firestore.rules with this
+// file. The coordinator merges the conversations match into the foundation
+// ruleset, which must keep default deny for every other path.
+//
+// Shared contract required before these rules can be deployed:
+// - Auth tokens carry server-assigned role (parent|teacher|admin) and nurseryId.
+// - users/{uid}.linkedStudentIds and students/{studentId}.guardianUids are
+//   server-controlled.
+// - classrooms/{classroomId}.staffUids stores Auth UIDs.
+// - staff/{authUid} document id equals staff.authUid.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.role is string
+        && request.auth.token.nurseryId is string;
+    }
+
+    function claimRole() {
+      return request.auth.token.role;
+    }
+
+    function claimNursery() {
+      return request.auth.token.nurseryId;
+    }
+
+    function studentPath(studentId) {
+      return /databases/$(database)/documents/students/$(studentId);
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function classroomPath(classroomId) {
+      return /databases/$(database)/documents/classrooms/$(classroomId);
+    }
+
+    function staffPath(uid) {
+      return /databases/$(database)/documents/staff/$(uid);
+    }
+
+    function conversationAllows(data) {
+      let student = get(studentPath(data.childId)).data;
+      let classroom = get(classroomPath(student.classroomId)).data;
+      let profile = get(userPath(request.auth.uid)).data;
+      let sameNursery = data.nurseryId == claimNursery()
+        && student.nurseryId == data.nurseryId
+        && profile.nurseryId == data.nurseryId
+        && student.status == 'active'
+        && profile.status == 'active';
+      let parentAllowed = claimRole() == 'parent'
+        && request.auth.uid == data.guardianUid
+        && request.auth.uid in data.participantUids
+        && request.auth.uid in student.guardianUids
+        && data.childId in profile.linkedStudentIds;
+      let teacherAllowed = claimRole() == 'teacher'
+        && request.auth.uid == data.teacherUid
+        && request.auth.uid in data.participantUids
+        && request.auth.uid in classroom.staffUids
+        && student.classroomId in get(staffPath(request.auth.uid)).data.assignedClassroomIds
+        && get(staffPath(request.auth.uid)).data.nurseryId == data.nurseryId
+        && get(staffPath(request.auth.uid)).data.status == 'active';
+      return signedIn() && sameNursery && (parentAllowed || teacherAllowed);
+    }
+
+    match /conversations/{conversationId} {
+      allow read: if conversationAllows(resource.data);
+      allow create, update, delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if conversationAllows(
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data
+        );
+        allow create, update, delete: if false;
+      }
+    }
+  }
+}
