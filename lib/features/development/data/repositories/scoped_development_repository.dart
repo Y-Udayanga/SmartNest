@@ -1,0 +1,322 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../../../data/models/child_model.dart';
+import '../../../../data/models/child_observation_model.dart';
+
+enum DevelopmentAccessRole { parent, teacher }
+
+/// Authorization data obtained from a verified Firebase identity.
+///
+/// The values in this object are not request parameters. Production callers
+/// must obtain them from [FirebaseDevelopmentIdentityProvider], which reads
+/// Firebase Auth custom claims.
+class VerifiedDevelopmentIdentity {
+  final String uid;
+  final DevelopmentAccessRole role;
+  final String nurseryId;
+  final List<String> assignedClassroomIds;
+
+  const VerifiedDevelopmentIdentity({
+    required this.uid,
+    required this.role,
+    required this.nurseryId,
+    this.assignedClassroomIds = const [],
+  });
+}
+
+abstract interface class DevelopmentIdentityProvider {
+  Future<VerifiedDevelopmentIdentity> verifiedIdentity();
+}
+
+class FirebaseDevelopmentIdentityProvider
+    implements DevelopmentIdentityProvider {
+  final FirebaseAuth _auth;
+
+  FirebaseDevelopmentIdentityProvider({FirebaseAuth? auth})
+    : _auth = auth ?? FirebaseAuth.instance;
+
+  @override
+  Future<VerifiedDevelopmentIdentity> verifiedIdentity() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError('A signed-in Firebase user is required.');
+    }
+
+    final token = await user.getIdTokenResult(true);
+    final claims = token.claims ?? const <String, dynamic>{};
+    final role = claims['role'];
+    final nurseryId = claims['nurseryId'];
+    if (role != 'parent' && role != 'teacher') {
+      throw StateError(
+        'Development access requires a verified parent or teacher role.',
+      );
+    }
+    if (nurseryId is! String || nurseryId.isEmpty) {
+      throw StateError('The signed-in user has no verified nursery scope.');
+    }
+
+    return VerifiedDevelopmentIdentity(
+      uid: user.uid,
+      role: role == 'parent'
+          ? DevelopmentAccessRole.parent
+          : DevelopmentAccessRole.teacher,
+      nurseryId: nurseryId,
+      assignedClassroomIds: _stringList(claims['assignedClassroomIds']),
+    );
+  }
+}
+
+abstract interface class DevelopmentDocumentStore {
+  Future<List<Map<String, dynamic>>> readAuthorizedStudents(
+    VerifiedDevelopmentIdentity identity,
+  );
+
+  Future<List<Map<String, dynamic>>> readAuthorizedObservations(
+    VerifiedDevelopmentIdentity identity,
+    String studentId,
+  );
+}
+
+/// Firestore adapter whose queries mirror the v1 security-rule predicates.
+class FirestoreDevelopmentDocumentStore implements DevelopmentDocumentStore {
+  final FirebaseFirestore _firestore;
+
+  FirestoreDevelopmentDocumentStore({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  @override
+  Future<List<Map<String, dynamic>>> readAuthorizedStudents(
+    VerifiedDevelopmentIdentity identity,
+  ) async {
+    Query<Map<String, dynamic>> query = _firestore
+        .collection('students')
+        .where('nurseryId', isEqualTo: identity.nurseryId);
+
+    if (identity.role == DevelopmentAccessRole.parent) {
+      query = query.where('guardianUids', arrayContains: identity.uid);
+    } else {
+      if (identity.assignedClassroomIds.isEmpty) return const [];
+      query = query.where(
+        'classroomId',
+        whereIn: identity.assignedClassroomIds.take(30).toList(),
+      );
+    }
+
+    final snapshot = await query.get();
+    return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> readAuthorizedObservations(
+    VerifiedDevelopmentIdentity identity,
+    String studentId,
+  ) async {
+    Query<Map<String, dynamic>> query = _firestore
+        .collection('observations')
+        .where('nurseryId', isEqualTo: identity.nurseryId)
+        .where('studentId', isEqualTo: studentId);
+
+    if (identity.role == DevelopmentAccessRole.parent) {
+      // Publication is enforced in the query as well as by Firestore rules.
+      query = query.where('reviewStatus', isEqualTo: 'published');
+    } else {
+      query = query.where(
+        'classId',
+        whereIn: identity.assignedClassroomIds.take(30).toList(),
+      );
+    }
+
+    final snapshot = await query.get();
+    return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+  }
+}
+
+/// Parent/teacher-scoped development reads with stable student identity mapping.
+class ScopedDevelopmentRepository {
+  final DevelopmentIdentityProvider _identityProvider;
+  final DevelopmentDocumentStore _documentStore;
+
+  ScopedDevelopmentRepository({
+    required this._identityProvider,
+    required this._documentStore,
+  });
+
+  factory ScopedDevelopmentRepository.firebase({
+    FirebaseAuth? auth,
+    FirebaseFirestore? firestore,
+  }) {
+    return ScopedDevelopmentRepository(
+      identityProvider: FirebaseDevelopmentIdentityProvider(auth: auth),
+      documentStore: FirestoreDevelopmentDocumentStore(firestore: firestore),
+    );
+  }
+
+  Future<List<ChildModel>> loadChildren() async {
+    final identity = await _identityProvider.verifiedIdentity();
+    final records = await _documentStore.readAuthorizedStudents(identity);
+    return records.map(_mapStudent).toList();
+  }
+
+  Future<List<ChildObservationModel>> loadObservations(String studentId) async {
+    if (studentId.trim().isEmpty) {
+      throw ArgumentError.value(studentId, 'studentId', 'must not be empty');
+    }
+    final identity = await _identityProvider.verifiedIdentity();
+    final students = await _documentStore.readAuthorizedStudents(identity);
+    if (!students.any((student) => student['id'] == studentId)) {
+      throw StateError(
+        'The signed-in user is not authorized for student $studentId.',
+      );
+    }
+
+    final records = await _documentStore.readAuthorizedObservations(
+      identity,
+      studentId,
+    );
+    return records
+        .map((record) => _mapObservation(record, identity.role))
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+  }
+
+  Future<ScopedDevelopmentChild> loadChild(String studentId) async {
+    final children = await loadChildren();
+    final child = children
+        .where((candidate) => candidate.id == studentId)
+        .firstOrNull;
+    if (child == null) {
+      throw StateError(
+        'The signed-in user is not authorized for student $studentId.',
+      );
+    }
+    return ScopedDevelopmentChild(
+      student: child,
+      observations: await loadObservations(studentId),
+    );
+  }
+
+  ChildModel _mapStudent(Map<String, dynamic> record) {
+    final profile = _map(record['profile']);
+    final studentId = _string(record['id']);
+    final name = _string(
+      profile['fullName'] ?? record['fullName'],
+      fallback: 'Student',
+    );
+    return ChildModel(
+      id: studentId,
+      studentId: studentId,
+      name: name,
+      age: _int(profile['age'] ?? record['age']),
+      birthDate: _dateText(profile['birthDate'] ?? record['birthDate']),
+      className: _string(record['classroomName'] ?? record['classId']),
+      teacherName: _string(record['teacherName']),
+      nurseryName: _string(record['nurseryName'] ?? record['nurseryId']),
+      avatarEmoji: _string(profile['avatarEmoji'], fallback: '👧'),
+      bloodGroup: _string(profile['bloodGroup']),
+      allergies: _stringList(profile['allergies']),
+      emergencyContact: _string(profile['emergencyContact']),
+      parentName: _string(profile['parentName']),
+      enrollmentDate: _dateText(record['enrollmentDate']),
+      interests: _stringList(profile['interests']),
+      favoriteActivities: _stringList(profile['favoriteActivities']),
+    );
+  }
+
+  ChildObservationModel _mapObservation(
+    Map<String, dynamic> record,
+    DevelopmentAccessRole role,
+  ) {
+    final categories = _stringList(record['categories']);
+    final primaryCategory = _string(
+      record['category'] ?? (categories.isNotEmpty ? categories.first : null),
+      fallback: 'Development',
+    );
+    final observationDate = _timestamp(record['observedAt'] ?? record['date']);
+    final status = _string(record['reviewStatus']).toLowerCase();
+    final parentVisible =
+        role == DevelopmentAccessRole.parent || status == 'published';
+    return ChildObservationModel(
+      id: _string(record['id']),
+      studentId: _string(record['studentId']),
+      studentName: _string(record['studentName'], fallback: 'Student'),
+      studentAvatar: _string(record['studentAvatar'], fallback: '👧'),
+      date: observationDate,
+      domain: primaryCategory,
+      title: _string(record['title'], fallback: primaryCategory),
+      description: _string(record['description'] ?? record['observationNotes']),
+      observationNotes: _string(record['observationNotes'] ?? record['notes']),
+      aiSuggestedSummary: _string(record['aiSuggestedSummary']),
+      isParentVisible: parentVisible,
+      tags: _stringList(record['tags']),
+      learningMilestone: _string(record['learningMilestone']),
+      teacherRecommendation: _string(record['teacherRecommendation']),
+      indicator: _indicator(record['indicator']),
+      categories: categories.isEmpty ? [primaryCategory] : categories,
+      associatedActivityId: _nullableString(record['associatedActivityId']),
+      associatedActivityTitle: _nullableString(
+        record['associatedActivityTitle'],
+      ),
+      homeActivitySuggestions: _stringList(record['homeActivitySuggestions']),
+      observedInterests: _stringList(record['observedInterests']),
+      isDraft: status == 'draft',
+    );
+  }
+}
+
+class ScopedDevelopmentChild {
+  final ChildModel student;
+  final List<ChildObservationModel> observations;
+
+  const ScopedDevelopmentChild({
+    required this.student,
+    required this.observations,
+  });
+}
+
+Map<String, dynamic> _map(Object? value) =>
+    value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+
+String _string(Object? value, {String fallback = ''}) =>
+    value is String && value.trim().isNotEmpty ? value : fallback;
+
+String? _nullableString(Object? value) =>
+    value is String && value.trim().isNotEmpty ? value : null;
+
+List<String> _stringList(Object? value) => value is Iterable
+    ? value.whereType<String>().where((item) => item.isNotEmpty).toList()
+    : const [];
+
+int _int(Object? value) =>
+    value is int ? value : (value is num ? value.toInt() : 0);
+
+String _dateText(Object? value) {
+  if (value is Timestamp) return value.toDate().toIso8601String();
+  if (value is DateTime) return value.toIso8601String();
+  return _string(value);
+}
+
+DateTime _timestamp(Object? value) {
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  if (value is String) {
+    return DateTime.tryParse(value) ?? DateTime.fromMillisecondsSinceEpoch(0);
+  }
+  return DateTime.fromMillisecondsSinceEpoch(0);
+}
+
+LearningObservationIndicator _indicator(Object? value) {
+  switch (_string(value)
+      .toLowerCase()
+      .replaceAll('-', '')
+      .replaceAll('_', '')) {
+    case 'exploring':
+      return LearningObservationIndicator.exploring;
+    case 'practicing':
+      return LearningObservationIndicator.practicing;
+    case 'showingconfidence':
+      return LearningObservationIndicator.showingConfidence;
+    default:
+      return LearningObservationIndicator.notObserved;
+  }
+}
