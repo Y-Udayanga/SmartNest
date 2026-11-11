@@ -3,12 +3,19 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/child_model.dart';
+import '../../data/firebase_teacher_attendance_repository.dart';
 import '../../data/firebase_teacher_repository.dart';
+import 'teacher_attendance_marking_screen.dart';
 
 class FirebaseTeacherRosterScreen extends StatefulWidget {
-  const FirebaseTeacherRosterScreen({super.key, required this.repository});
+  const FirebaseTeacherRosterScreen({
+    super.key,
+    required this.repository,
+    this.attendanceRepository,
+  });
 
   final FirebaseTeacherRepository repository;
+  final FirebaseTeacherAttendanceRepository? attendanceRepository;
 
   @override
   State<FirebaseTeacherRosterScreen> createState() =>
@@ -19,6 +26,7 @@ class _FirebaseTeacherRosterScreenState
     extends State<FirebaseTeacherRosterScreen> {
   late Stream<TeacherRoster> _roster;
   String _query = '';
+  ({TeacherIdentity? identity, String classroomId})? _selectedRegister;
 
   @override
   void initState() {
@@ -36,18 +44,36 @@ class _FirebaseTeacherRosterScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
-      appBar: AppBar(
-        title: Text('My Classroom', style: TeacherTextStyles.sectionHeading()),
-      ),
-      body: StreamBuilder<TeacherRoster>(
-        key: ObjectKey(_roster),
-        stream: _roster,
-        initialData: const TeacherRoster(TeacherRosterStatus.loading),
-        builder: (context, snapshot) {
-          final roster = snapshot.data!;
-          return switch (roster.status) {
+    return StreamBuilder<TeacherRoster>(
+      key: ObjectKey(_roster),
+      stream: _roster,
+      initialData: const TeacherRoster(TeacherRosterStatus.loading),
+      builder: (context, snapshot) {
+        final roster = snapshot.data!;
+        final selection = _selectedRegister;
+        final attendance = widget.attendanceRepository;
+        if (attendance != null &&
+            selection != null &&
+            roster.status == TeacherRosterStatus.ready &&
+            roster.identity == selection.identity) {
+          final students = roster.classrooms[selection.classroomId];
+          if (students != null) {
+            return _buildAttendance(
+              attendance,
+              selection.classroomId,
+              students,
+            );
+          }
+        }
+        return Scaffold(
+          backgroundColor: AppColors.backgroundCream,
+          appBar: AppBar(
+            title: Text(
+              'My Classroom',
+              style: TeacherTextStyles.sectionHeading(),
+            ),
+          ),
+          body: switch (roster.status) {
             TeacherRosterStatus.loading => const Center(
               child: CircularProgressIndicator(
                 semanticsLabel: 'Loading classrooms',
@@ -74,9 +100,30 @@ class _FirebaseTeacherRosterScreenState
               ),
             ),
             TeacherRosterStatus.ready => _buildRoster(roster),
-          };
-        },
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildAttendance(
+    FirebaseTeacherAttendanceRepository repository,
+    String classroomId,
+    List<ChildModel> students,
+  ) {
+    final studentIds = students.map((student) => student.id).toList()..sort();
+    // The register and its dialogs belong to this roster scope.
+    return _AttendanceNavigator(
+      key: ValueKey((_selectedRegister, studentIds.join('/'))),
+      register: (
+        repository: repository,
+        classroomId: classroomId,
+        classroomName: students.isEmpty
+            ? classroomId
+            : students.first.className,
+        students: students,
       ),
+      onBack: () => setState(() => _selectedRegister = null),
     );
   }
 
@@ -99,7 +146,7 @@ class _FirebaseTeacherRosterScreenState
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: [
               for (final entry in roster.classrooms.entries)
-                _buildClassroom(entry),
+                _buildClassroom(entry, roster.identity),
             ],
           ),
         ),
@@ -107,7 +154,10 @@ class _FirebaseTeacherRosterScreenState
     );
   }
 
-  Widget _buildClassroom(MapEntry<String, List<ChildModel>> classroom) {
+  Widget _buildClassroom(
+    MapEntry<String, List<ChildModel>> classroom,
+    TeacherIdentity? identity,
+  ) {
     final students = classroom.value;
     final query = _query.trim().toLowerCase();
     final matches = students.where(
@@ -127,6 +177,18 @@ class _FirebaseTeacherRosterScreenState
               style: TeacherTextStyles.cardTitle(),
             ),
             subtitle: Text('${students.length} Students Enrolled'),
+            trailing: widget.attendanceRepository == null
+                ? null
+                : IconButton(
+                    tooltip: 'Mark Attendance',
+                    icon: const Icon(Icons.fact_check_outlined),
+                    onPressed: () => setState(() {
+                      _selectedRegister = (
+                        identity: identity,
+                        classroomId: classroom.key,
+                      );
+                    }),
+                  ),
           ),
           if (matches.isEmpty)
             ListTile(
@@ -142,6 +204,45 @@ class _FirebaseTeacherRosterScreenState
               subtitle: Text(student.studentDisplayId),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _AttendanceNavigator extends StatefulWidget {
+  const _AttendanceNavigator({
+    super.key,
+    required this.register,
+    required this.onBack,
+  });
+
+  final LiveAttendanceRegister register;
+  final VoidCallback onBack;
+
+  @override
+  State<_AttendanceNavigator> createState() => _AttendanceNavigatorState();
+}
+
+class _AttendanceNavigatorState extends State<_AttendanceNavigator> {
+  final _navigator = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return NavigatorPopHandler(
+      onPopWithResult: (_) => _navigator.currentState?.maybePop(),
+      child: ScaffoldMessenger(
+        child: Navigator(
+          key: _navigator,
+          pages: [
+            MaterialPage<void>(
+              child: TeacherAttendanceMarkingScreen(
+                liveRegister: widget.register,
+                onBack: widget.onBack,
+              ),
+            ),
+          ],
+          onDidRemovePage: (_) {},
+        ),
       ),
     );
   }

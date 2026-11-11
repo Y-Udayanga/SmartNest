@@ -21,10 +21,11 @@ abstract interface class TeacherRosterSource {
 enum TeacherRosterStatus { loading, denied, unassigned, ready, unavailable }
 
 class TeacherRoster {
-  const TeacherRoster(this.status, {this.classrooms = const {}});
+  const TeacherRoster(this.status, {this.classrooms = const {}, this.identity});
 
   final TeacherRosterStatus status;
   final Map<String, List<ChildModel>> classrooms;
+  final TeacherIdentity? identity;
 }
 
 class FirebaseTeacherRepository {
@@ -63,11 +64,12 @@ class FirebaseTeacherRepository {
           const TeacherRoster(TeacherRosterStatus.unassigned),
         );
       }
-      return _watchClassrooms(nurseryId, ids.toSet());
+      return _watchClassrooms(identity, nurseryId, ids.toSet());
     });
   }
 
   Stream<TeacherRoster> _watchClassrooms(
+    TeacherIdentity identity,
     String nurseryId,
     Set<String> classroomIds,
   ) {
@@ -85,6 +87,7 @@ class FirebaseTeacherRepository {
                 controller.add(
                   TeacherRoster(
                     TeacherRosterStatus.ready,
+                    identity: identity,
                     classrooms: Map.unmodifiable({
                       for (final id in classroomIds) id: classrooms[id]!,
                     }),

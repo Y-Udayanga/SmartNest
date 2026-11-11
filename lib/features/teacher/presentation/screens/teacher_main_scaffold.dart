@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../data/firebase_teacher_attendance_repository.dart';
 import '../../data/firebase_teacher_repository.dart';
+import '../../data/firestore_teacher_attendance_store.dart';
 import '../../data/firestore_teacher_roster_source.dart';
 import 'firebase_teacher_roster_screen.dart';
 import 'teacher_home_dashboard_screen.dart';
@@ -18,11 +20,13 @@ import 'teacher_reports_screen.dart';
 class TeacherMainScaffold extends StatefulWidget {
   final int initialIndex;
   final FirebaseTeacherRepository? rosterRepository;
+  final FirebaseTeacherAttendanceRepository? attendanceRepository;
 
   const TeacherMainScaffold({
     super.key,
     this.initialIndex = 0,
     this.rosterRepository,
+    this.attendanceRepository,
   });
 
   @override
@@ -32,6 +36,7 @@ class TeacherMainScaffold extends StatefulWidget {
 class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   late int _currentIndex;
   FirebaseTeacherRepository? _defaultRosterRepository;
+  FirebaseTeacherAttendanceRepository? _defaultAttendanceRepository;
   late final bool _firebaseMode;
 
   @override
@@ -43,8 +48,12 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
     _firebaseMode =
         kReleaseMode || dataMode == 'firebase' || auth?.currentUser != null;
     if (_firebaseMode && auth != null) {
+      final firestore = FirebaseFirestore.instance;
       _defaultRosterRepository = FirebaseTeacherRepository(
-        FirestoreTeacherRosterSource(auth, FirebaseFirestore.instance),
+        FirestoreTeacherRosterSource(auth, firestore),
+      );
+      _defaultAttendanceRepository = FirebaseTeacherAttendanceRepository(
+        FirestoreTeacherAttendanceStore(auth, firestore),
       );
     }
   }
@@ -60,7 +69,11 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
     final rosterRepository =
         widget.rosterRepository ?? _defaultRosterRepository;
     if (rosterRepository != null) {
-      return FirebaseTeacherRosterScreen(repository: rosterRepository);
+      return FirebaseTeacherRosterScreen(
+        repository: rosterRepository,
+        attendanceRepository:
+            widget.attendanceRepository ?? _defaultAttendanceRepository,
+      );
     }
     if (_firebaseMode) {
       return Scaffold(
