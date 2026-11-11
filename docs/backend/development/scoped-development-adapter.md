@@ -60,3 +60,23 @@ at most the configured observation/activity page budget for a chart. If that
 budget is exceeded, move these same counts to a callable or materialized
 monthly summary keyed by `studentId` and month, retaining source record IDs for
 traceability rather than silently increasing an unbounded client read.
+
+## Growth passport
+
+`GrowthPassportRepository` persists `growth_passports/{id}` records with
+`nurseryId`, canonical `studentId`, `sourceObservationId`, category, caption,
+`assetRef`, publication state, and server-authored audit fields. Creation
+requires a verified teacher, an authorized student, and an accessible source
+observation. Source links are not editable. Edit, publish, and retract also
+require the verified teacher scope.
+
+Parent reads add `publicationState == "published"` to the Firestore query.
+Drafts and retracted records therefore cannot be exposed by guessing a
+document ID. Until Storage permissions and consent workflows exist, the
+repository accepts only sample icon references under
+`assets/development/`; private `gs://` or photo references are rejected.
+
+The root rules owner must enforce the same invariants, including immutable
+`nurseryId`, `studentId`, `sourceObservationId`, and `authorUid` fields and
+teacher-only state changes. A composite index on
+`(nurseryId, studentId, publicationState)` supports parent reads.
