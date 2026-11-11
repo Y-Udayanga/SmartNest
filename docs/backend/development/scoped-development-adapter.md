@@ -44,3 +44,19 @@ date constraints may require additional composite indexes depending on which
 filter combinations are enabled. Firestore indexes should be added by the
 shared foundation owner rather than changing the root index file from this
 module.
+
+## Chart aggregation
+
+`DevelopmentChartAnalytics` accepts only authorized, student-scoped
+observations and activity records. It applies an inclusive UTC period, groups
+observations by month/category/qualitative indicator, and groups activities by
+their stored category. Empty categories and periods remain zero-valued; the
+analytics layer does not infer a developmental score or diagnosis. Calendar
+labels use the explicit nursery `timeZoneOffset`, while inclusion remains based
+on the original UTC timestamp.
+
+The initial implementation is bounded client aggregation: callers should load
+at most the configured observation/activity page budget for a chart. If that
+budget is exceeded, move these same counts to a callable or materialized
+monthly summary keyed by `studentId` and month, retaining source record IDs for
+traceability rather than silently increasing an unbounded client read.
