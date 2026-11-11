@@ -1,6 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../data/firebase_teacher_repository.dart';
+import '../../data/firestore_teacher_roster_source.dart';
+import 'firebase_teacher_roster_screen.dart';
 import 'teacher_home_dashboard_screen.dart';
 import 'teacher_student_list_screen.dart';
 import 'teacher_daily_activities_screen.dart';
@@ -9,10 +17,12 @@ import 'teacher_reports_screen.dart';
 
 class TeacherMainScaffold extends StatefulWidget {
   final int initialIndex;
+  final FirebaseTeacherRepository? rosterRepository;
 
   const TeacherMainScaffold({
     super.key,
     this.initialIndex = 0,
+    this.rosterRepository,
   });
 
   @override
@@ -21,11 +31,22 @@ class TeacherMainScaffold extends StatefulWidget {
 
 class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   late int _currentIndex;
+  FirebaseTeacherRepository? _defaultRosterRepository;
+  late final bool _firebaseMode;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    final auth = Firebase.apps.isEmpty ? null : FirebaseAuth.instance;
+    const dataMode = String.fromEnvironment('SMARTNEST_DATA_MODE');
+    _firebaseMode =
+        kReleaseMode || dataMode == 'firebase' || auth?.currentUser != null;
+    if (_firebaseMode && auth != null) {
+      _defaultRosterRepository = FirebaseTeacherRepository(
+        FirestoreTeacherRosterSource(auth, FirebaseFirestore.instance),
+      );
+    }
   }
 
   void _onTabTapped(int index) {
@@ -36,6 +57,18 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    final rosterRepository =
+        widget.rosterRepository ?? _defaultRosterRepository;
+    if (rosterRepository != null) {
+      return FirebaseTeacherRosterScreen(repository: rosterRepository);
+    }
+    if (_firebaseMode) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('My Classroom')),
+        body: const Center(child: Text('Unable to connect to Firebase.')),
+      );
+    }
+
     final List<Widget> screens = [
       TeacherHomeDashboardScreen(onNavigateTab: _onTabTapped),
       const TeacherStudentListScreen(showAppBarBackButton: false),
@@ -45,10 +78,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: screens,
-      ),
+      body: IndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
