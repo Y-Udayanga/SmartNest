@@ -1,0 +1,93 @@
+/**
+ * Shared limits for the AI callable. Keep the Dart contract in
+ * lib/features/ai/data/contracts/ai_callable_contract.dart aligned with this file.
+ */
+
+export const GEMINI_SECRET_NAME = "GEMINI_API_KEY";
+
+export const MAX_PROMPT_LENGTH = 800;
+export const MIN_MEANINGFUL_CHARACTERS = 3;
+export const MAX_OUTPUT_LENGTH = 8000;
+
+export const ALLOWED_REQUEST_FIELDS = ["feature", "prompt", "ageBand"] as const;
+
+export const AI_FEATURES = [
+  "teacherCopilot",
+  "activityGeneration",
+  "storyGeneration",
+  "parentCoaching",
+] as const;
+
+export type AiFeature = (typeof AI_FEATURES)[number];
+
+export type AiRole = "parent" | "teacher" | "admin";
+
+/**
+ * Mirrors AIFeatureAccess. Administrators are authenticated but have no
+ * assistant feature. A missing or unknown claim is not treated as parent.
+ */
+export const FEATURES_BY_ROLE: Record<AiRole, readonly AiFeature[]> = {
+  parent: ["activityGeneration", "storyGeneration", "parentCoaching"],
+  teacher: ["teacherCopilot", "activityGeneration", "storyGeneration"],
+  admin: [],
+};
+
+/** Closed age-band set used by the assistant screens, en dash form. */
+export const AGE_BANDS = [
+  "2\u20133 years",
+  "3\u20134 years",
+  "3\u20135 years",
+  "4\u20135 years",
+  "4\u20136 years",
+  "5\u20136 years",
+] as const;
+
+/**
+ * Team model chain. The retired client flash default and the bare third-generation
+ * flash id (without the preview suffix) are intentionally absent.
+ * Fallback execution is a later task; this list only approves modelUsed.
+ */
+export const APPROVED_MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-2.5-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-3.1-flash-lite",
+] as const;
+
+export type ApprovedModel = (typeof APPROVED_MODELS)[number];
+
+export const HEALTH_TERMS = [
+  "diagnos",
+  "disorder",
+  "adhd",
+  "autism",
+  "syndrome",
+  "medication",
+  "medicine",
+  "therapy",
+  "allergy",
+  "allergies",
+  "fever",
+  "symptom",
+  "vaccine",
+  "prescription",
+  "dosage",
+  "hospital",
+  "asthma",
+  "seizure",
+  "epilepsy",
+  "medical",
+  "illness",
+] as const;
+
+export type AiErrorCode =
+  | "invalid-argument"
+  | "unauthenticated"
+  | "permission-denied"
+  | "failed-precondition";
+
+export type AiGenerationState = "completed" | "unavailable";

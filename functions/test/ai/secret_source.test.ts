@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const moduleDir = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../src/modules/ai",
+);
+
+function source(name: string): string {
+  return readFileSync(path.join(moduleDir, name), "utf8");
+}
+
+test("the Gemini credential is a Functions secret, not a client define", () => {
+  const secret = source("gemini_secret.ts");
+  const constants = source("constants.ts");
+  const callable = source("generate_callable.ts");
+  const handler = source("generate_handler.ts");
+  const combined = [secret, constants, callable, handler, source("contract.ts")].join(
+    "\n",
+  );
+
+  assert.match(secret, /defineSecret\(GEMINI_SECRET_NAME\)/);
+  assert.match(constants, /GEMINI_API_KEY/);
+  assert.match(callable, /secrets:\s*\[geminiApiKey\]/);
+  assert.match(secret, /functions\/\.secret\.local/);
+  assert.equal(combined.includes("--dart-define"), false);
+  assert.equal(combined.includes("fromEnvironment"), false);
+  assert.equal(combined.includes("google_generative_ai"), false);
+  assert.equal(combined.includes("gemini-1.5-flash"), false);
+  assert.equal(/AIza[0-9A-Za-z_-]{10,}/.test(combined), false);
+  assert.equal(/AQ\.[0-9A-Za-z_-]{10,}/.test(combined), false);
+});
+
+test("the callable does not read role or tenant from the request body", () => {
+  const callable = source("generate_callable.ts");
+  assert.match(callable, /callerFromAuthToken\(request\.auth\?\.uid/);
+  assert.equal(callable.includes("request.data.role"), false);
+  assert.equal(callable.includes("request.data.nurseryId"), false);
+  assert.equal(callable.includes("request.data.studentId"), false);
+});

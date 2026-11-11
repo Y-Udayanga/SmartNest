@@ -13,9 +13,9 @@ class AIServiceException implements Exception {
 
 /// Replaceable assistant contract.
 ///
-/// [MockAIService] implements this today. A future client can implement the
-/// same method and call a backend with [AIRequest.toIntegrationPayload].
-/// Do not add API keys or send child profiles from this interface.
+/// MockAIService is the local demo and test path. GeminiAiService is the
+/// live path: it sends feature, prompt, and age band to Cloud Functions and
+/// never holds a Gemini API key. Do not send child profiles from this interface.
 abstract class AIService {
   Future<AIResult> generate(AIRequest request);
 }
