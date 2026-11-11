@@ -2,21 +2,25 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../../../../data/models/child_model.dart';
 
 class ChildSwitcherSheet extends StatelessWidget {
   final String selectedChildId;
   final ValueChanged<String> onSelect;
+  final List<ChildModel>? children;
 
   const ChildSwitcherSheet({
     super.key,
     required this.selectedChildId,
     required this.onSelect,
+    this.children,
   });
 
   static void show(
     BuildContext context, {
     required String selectedChildId,
     required ValueChanged<String> onSelect,
+    List<ChildModel>? children,
   }) {
     showModalBottomSheet(
       context: context,
@@ -25,13 +29,14 @@ class ChildSwitcherSheet extends StatelessWidget {
       builder: (context) => ChildSwitcherSheet(
         selectedChildId: selectedChildId,
         onSelect: onSelect,
+        children: children,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final children = MockParentRepository.instance.children;
+    final children = this.children ?? MockParentRepository.instance.children;
 
     return Container(
       decoration: const BoxDecoration(

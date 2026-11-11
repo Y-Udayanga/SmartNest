@@ -5,6 +5,8 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../session/parent_child_selection.dart';
+import '../session/parent_child_view_sync.dart';
 import '../widgets/welcome_header.dart';
 import '../widgets/today_snapshot_card.dart';
 import '../widgets/today_overview_section.dart';
@@ -36,7 +38,8 @@ class ParentHomeDashboardScreen extends StatefulWidget {
       _ParentHomeDashboardScreenState();
 }
 
-class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
+class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
+    with ParentChildViewSync {
   final repo = MockParentRepository.instance;
   int _unreadNotifications = 2;
 
@@ -62,8 +65,12 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currentChild = repo.currentChild;
-    final activities = repo.dailyActivities;
+    final currentChild = ParentChildSelection.childOf(context);
+    final activities = ParentChildSelection.isDemoCatalogChild(currentChild.id)
+        ? repo.dailyActivities
+        : repo.dailyActivities
+              .where((activity) => activity.childId == currentChild.id)
+              .toList();
     final topInsight = repo.aiInsights.first;
     final events = repo.upcomingEvents;
 
@@ -168,9 +175,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => const ConversationInboxScreen(
-                initialRole: UserRole.parent,
-              ),
+              builder: (_) =>
+                  const ConversationInboxScreen(initialRole: UserRole.parent),
             ),
           );
         },
@@ -433,7 +439,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                 TeacherNoteCard(
                   teacherName: currentChild.teacherName,
                   className: currentChild.className,
-                  note: repo.todayTeacherNote,
+                  note: ParentChildSelection.isDemoCatalogChild(currentChild.id)
+                      ? repo.todayTeacherNote
+                      : 'Teacher updates will appear here when the nursery publishes them.',
                 ),
 
                 const SizedBox(height: 24),
@@ -640,48 +648,48 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundCream,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-            child: Icon(icon, size: 18, color: iconColor),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.dashboardLabel(fontSize: 13),
-                    ),
-                    Text(time, style: AppTextStyles.caption(fontSize: 11)),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  message,
-                  style: AppTextStyles.caption(color: AppColors.primaryText),
-                ),
-              ],
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.backgroundCream,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.cardBorder),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+              child: Icon(icon, size: 18, color: iconColor),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTextStyles.dashboardLabel(fontSize: 13),
+                      ),
+                      Text(time, style: AppTextStyles.caption(fontSize: 11)),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    message,
+                    style: AppTextStyles.caption(color: AppColors.primaryText),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   void _showAllInsightsDialog() {
     showModalBottomSheet(

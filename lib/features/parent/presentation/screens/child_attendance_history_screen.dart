@@ -1,15 +1,18 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../session/parent_child_selection.dart';
+import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
-import '../widgets/child_switcher_sheet.dart';
 
 class ChildAttendanceHistoryScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -26,7 +29,7 @@ class ChildAttendanceHistoryScreen extends StatefulWidget {
 
 class _ChildAttendanceHistoryScreenState
     extends State<ChildAttendanceHistoryScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ParentChildViewSync {
   late DateTime _selectedMonth;
   late DateTime _selectedDate;
   String _selectedFilter = 'All'; // 'All', 'Present', 'Absent', 'Late'
@@ -86,22 +89,16 @@ class _ChildAttendanceHistoryScreenState
   }
 
   void _openChildSwitcher(BuildContext context) {
-    final repo = MockParentRepository.instance;
-    ChildSwitcherSheet.show(
+    ParentChildSelection.openSwitcher(
       context,
-      selectedChildId: repo.currentChild.id,
-      onSelect: (newId) {
-        setState(() {
-          repo.selectChild(newId);
-        });
-      },
+      onChanged: () => setState(() {}),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final repo = MockParentRepository.instance;
-    final child = repo.currentChild;
+    final child = ParentChildSelection.childOf(context);
     final monthlyStats = repo.getMonthlyStats(_selectedMonth, child.id);
     final monthRecords = repo.getAttendanceForMonth(_selectedMonth, child.id);
     final selectedRecord = repo.getAttendanceForDate(_selectedDate, child.id);
@@ -170,11 +167,7 @@ class _ChildAttendanceHistoryScreenState
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFFE8F4FD),
-            Color(0xFFEFFBEF),
-            Color(0xFFFFF9F2),
-          ],
+          colors: [Color(0xFFE8F4FD), Color(0xFFEFFBEF), Color(0xFFFFF9F2)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -197,9 +190,7 @@ class _ChildAttendanceHistoryScreenState
           children: [
             // Calendar-themed playful illustration doodles
             Positioned.fill(
-              child: CustomPaint(
-                painter: _CalendarHeaderDoodlePainter(),
-              ),
+              child: CustomPaint(painter: _CalendarHeaderDoodlePainter()),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -208,7 +199,8 @@ class _ChildAttendanceHistoryScreenState
                 children: [
                   Row(
                     children: [
-                      if (widget.showAppBarBackButton || Navigator.canPop(context)) ...[
+                      if (widget.showAppBarBackButton ||
+                          Navigator.canPop(context)) ...[
                         InkWell(
                           onTap: () => Navigator.pop(context),
                           borderRadius: BorderRadius.circular(12),
@@ -277,7 +269,10 @@ class _ChildAttendanceHistoryScreenState
                     onTap: () => _openChildSwitcher(context),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(14),
@@ -336,10 +331,7 @@ class _ChildAttendanceHistoryScreenState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Attendance Overview',
-              style: AppTextStyles.sectionHeading(),
-            ),
+            Text('Attendance Overview', style: AppTextStyles.sectionHeading()),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -487,9 +479,8 @@ class _ChildAttendanceHistoryScreenState
           const SizedBox(height: 2),
           Text(
             title,
-            style: AppTextStyles.caption(
-              color: AppColors.primaryText,
-            ).copyWith(fontWeight: FontWeight.w600, fontSize: 12),
+            style: AppTextStyles.caption(color: AppColors.primaryText)
+                .copyWith(fontWeight: FontWeight.w600, fontSize: 12),
           ),
         ],
       ),
@@ -505,10 +496,17 @@ class _ChildAttendanceHistoryScreenState
   ) {
     final now = DateTime.now();
     final monthTitle = DateFormat('MMMM yyyy').format(_selectedMonth);
-    final daysInMonth =
-        DateTime(_selectedMonth.year, _selectedMonth.month + 1, 0).day;
+    final daysInMonth = DateTime(
+      _selectedMonth.year,
+      _selectedMonth.month + 1,
+      0,
+    ).day;
     // Weekday of the 1st day of month (Monday=1, Sunday=7)
-    final firstWeekday = DateTime(_selectedMonth.year, _selectedMonth.month, 1).weekday;
+    final firstWeekday = DateTime(
+      _selectedMonth.year,
+      _selectedMonth.month,
+      1,
+    ).weekday;
 
     return CustomCard(
       padding: const EdgeInsets.all(18),
@@ -643,25 +641,28 @@ class _ChildAttendanceHistoryScreenState
                 dayNumber,
               );
 
-              final isToday = cellDate.year == now.year &&
+              final isToday =
+                  cellDate.year == now.year &&
                   cellDate.month == now.month &&
                   cellDate.day == now.day;
 
-              final isSelected = cellDate.year == _selectedDate.year &&
+              final isSelected =
+                  cellDate.year == _selectedDate.year &&
                   cellDate.month == _selectedDate.month &&
                   cellDate.day == _selectedDate.day;
 
-              final isWeekend = cellDate.weekday == DateTime.saturday ||
+              final isWeekend =
+                  cellDate.weekday == DateTime.saturday ||
                   cellDate.weekday == DateTime.sunday;
 
               // Find record if any
               final record = monthRecords.cast<AttendanceRecord?>().firstWhere(
-                    (r) =>
-                        r?.date.year == cellDate.year &&
-                        r?.date.month == cellDate.month &&
-                        r?.date.day == cellDate.day,
-                    orElse: () => null,
-                  );
+                (r) =>
+                    r?.date.year == cellDate.year &&
+                    r?.date.month == cellDate.month &&
+                    r?.date.day == cellDate.day,
+                orElse: () => null,
+              );
 
               return _buildCalendarDayCell(
                 cellDate: cellDate,
@@ -688,7 +689,9 @@ class _ChildAttendanceHistoryScreenState
   }) {
     // Determine cell styling
     Color bgColor = Colors.transparent;
-    Color textColor = isWeekend ? AppColors.textSecondary : AppColors.primaryText;
+    Color textColor = isWeekend
+        ? AppColors.textSecondary
+        : AppColors.primaryText;
     Color indicatorColor = Colors.transparent;
     IconData? indicatorIcon;
 
@@ -773,11 +776,7 @@ class _ChildAttendanceHistoryScreenState
             ),
             const SizedBox(height: 2),
             if (indicatorIcon != null)
-              Icon(
-                indicatorIcon,
-                size: 11,
-                color: indicatorColor,
-              )
+              Icon(indicatorIcon, size: 11, color: indicatorColor)
             else if (isToday)
               Container(
                 width: 4,
@@ -834,8 +833,10 @@ class _ChildAttendanceHistoryScreenState
   // 4. ATTENDANCE DETAILS CARD (FOR SELECTED DATE)
   // ===========================================================================
   Widget _buildSelectedDateDetailsCard(AttendanceRecord? record) {
-    final formattedDate = DateFormat('EEEE, MMMM d, yyyy').format(_selectedDate);
-    final isWeekend = _selectedDate.weekday == DateTime.saturday ||
+    final formattedDate = DateFormat('EEEE, MMMM d, yyyy')
+        .format(_selectedDate);
+    final isWeekend =
+        _selectedDate.weekday == DateTime.saturday ||
         _selectedDate.weekday == DateTime.sunday;
 
     return CustomCard(
@@ -859,7 +860,9 @@ class _ChildAttendanceHistoryScreenState
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      record != null ? record.statusIcon : Icons.calendar_today_rounded,
+                      record != null
+                          ? record.statusIcon
+                          : Icons.calendar_today_rounded,
                       size: 18,
                       color: record != null
                           ? record.statusColor
@@ -876,7 +879,9 @@ class _ChildAttendanceHistoryScreenState
                       ),
                       Text(
                         formattedDate,
-                        style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+                        style: AppTextStyles.caption().copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
@@ -916,8 +921,11 @@ class _ChildAttendanceHistoryScreenState
                 Expanded(
                   child: _buildDetailField(
                     label: 'Check-Out Time',
-                    value: record.checkOutTime ??
-                        (record.status == AttendanceStatus.absent ? 'N/A' : 'Pending (Active day)'),
+                    value:
+                        record.checkOutTime ??
+                        (record.status == AttendanceStatus.absent
+                            ? 'N/A'
+                            : 'Pending (Active day)'),
                     icon: Icons.logout_rounded,
                     iconColor: AppColors.skyBlueDark,
                   ),
@@ -941,7 +949,11 @@ class _ChildAttendanceHistoryScreenState
                 Expanded(
                   child: _buildDetailField(
                     label: 'Checked In By',
-                    value: record.checkedInBy ?? (record.status == AttendanceStatus.absent ? 'Parent Excused' : 'Preschool Staff'),
+                    value:
+                        record.checkedInBy ??
+                        (record.status == AttendanceStatus.absent
+                            ? 'Parent Excused'
+                            : 'Preschool Staff'),
                     icon: Icons.how_to_reg_rounded,
                     iconColor: AppColors.mintGreenDark,
                   ),
@@ -962,7 +974,8 @@ class _ChildAttendanceHistoryScreenState
             ],
 
             // Absence Reason
-            if (record.absenceReason != null && record.absenceReason!.isNotEmpty) ...[
+            if (record.absenceReason != null &&
+                record.absenceReason!.isNotEmpty) ...[
               const SizedBox(height: 12),
               _buildNoteCard(
                 title: 'Absence Reason',
@@ -974,7 +987,8 @@ class _ChildAttendanceHistoryScreenState
             ],
 
             // Teacher Note
-            if (record.teacherNote != null && record.teacherNote!.isNotEmpty) ...[
+            if (record.teacherNote != null &&
+                record.teacherNote!.isNotEmpty) ...[
               const SizedBox(height: 12),
               _buildNoteCard(
                 title: 'Teacher Communication Note',
@@ -1013,8 +1027,12 @@ class _ChildAttendanceHistoryScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isWeekend ? 'Nursery Weekend Break' : 'Scheduled Recess / Holiday',
-                          style: AppTextStyles.cardTitle().copyWith(fontSize: 14),
+                          isWeekend
+                              ? 'Nursery Weekend Break'
+                              : 'Scheduled Recess / Holiday',
+                          style: AppTextStyles.cardTitle().copyWith(
+                            fontSize: 14,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -1055,7 +1073,10 @@ class _ChildAttendanceHistoryScreenState
             children: [
               Icon(icon, size: 14, color: iconColor),
               const SizedBox(width: 6),
-              Text(label, style: AppTextStyles.caption().copyWith(fontSize: 11)),
+              Text(
+                label,
+                style: AppTextStyles.caption().copyWith(fontSize: 11),
+              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -1094,18 +1115,14 @@ class _ChildAttendanceHistoryScreenState
               children: [
                 Text(
                   title,
-                  style: AppTextStyles.caption(color: textColor).copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
-                  ),
+                  style: AppTextStyles.caption(color: textColor)
+                      .copyWith(fontWeight: FontWeight.w700, fontSize: 11),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   content,
-                  style: AppTextStyles.caption(color: textColor).copyWith(
-                    fontSize: 12,
-                    height: 1.3,
-                  ),
+                  style: AppTextStyles.caption(color: textColor)
+                      .copyWith(fontSize: 12, height: 1.3),
                 ),
               ],
             ),
@@ -1160,7 +1177,10 @@ class _ChildAttendanceHistoryScreenState
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -1234,9 +1254,8 @@ class _ChildAttendanceHistoryScreenState
                     const SizedBox(height: 4),
                     Text(
                       stats.encouragementMessage,
-                      style: AppTextStyles.caption(
-                        color: AppColors.primaryText,
-                      ).copyWith(height: 1.35, fontSize: 12),
+                      style: AppTextStyles.caption(color: AppColors.primaryText)
+                          .copyWith(height: 1.35, fontSize: 12),
                     ),
                   ],
                 ),
@@ -1262,9 +1281,8 @@ class _ChildAttendanceHistoryScreenState
                 Expanded(
                   child: Text(
                     'Numerical statistics reflect confirmed preschool check-in scans.',
-                    style: AppTextStyles.caption(
-                      color: AppColors.textSecondary,
-                    ).copyWith(fontSize: 11),
+                    style: AppTextStyles.caption(color: AppColors.textSecondary)
+                        .copyWith(fontSize: 11),
                   ),
                 ),
               ],
@@ -1288,13 +1306,12 @@ class _ChildAttendanceHistoryScreenState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Monthly Records List',
-              style: AppTextStyles.sectionHeading(),
-            ),
+            Text('Monthly Records List', style: AppTextStyles.sectionHeading()),
             Text(
               '${records.length} logs',
-              style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+              style: AppTextStyles.caption().copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -1325,8 +1342,10 @@ class _ChildAttendanceHistoryScreenState
               ? _buildEmptyState()
               : Column(
                   children: records.map((record) {
-                    final dateStr = DateFormat('EEE, MMM d').format(record.date);
-                    final isSelected = record.date.year == _selectedDate.year &&
+                    final dateStr = DateFormat('EEE, MMM d')
+                        .format(record.date);
+                    final isSelected =
+                        record.date.year == _selectedDate.year &&
                         record.date.month == _selectedDate.month &&
                         record.date.day == _selectedDate.day;
 
@@ -1337,7 +1356,9 @@ class _ChildAttendanceHistoryScreenState
                         borderRadius: BorderRadius.circular(20),
                         child: CustomCard(
                           padding: const EdgeInsets.all(14),
-                          borderColor: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                          borderColor: isSelected
+                              ? AppColors.skyBlueDark
+                              : AppColors.cardBorder,
                           child: Row(
                             children: [
                               // Status icon circle
@@ -1363,9 +1384,8 @@ class _ChildAttendanceHistoryScreenState
                                       children: [
                                         Text(
                                           dateStr,
-                                          style: AppTextStyles.cardTitle().copyWith(
-                                            fontSize: 14,
-                                          ),
+                                          style: AppTextStyles.cardTitle()
+                                              .copyWith(fontSize: 14),
                                         ),
                                         if (isSelected) ...[
                                           const SizedBox(width: 6),
@@ -1376,13 +1396,19 @@ class _ChildAttendanceHistoryScreenState
                                             ),
                                             decoration: BoxDecoration(
                                               color: AppColors.skyBlueLight,
-                                              borderRadius: BorderRadius.circular(8),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
                                             ),
                                             child: Text(
                                               'Selected',
-                                              style: AppTextStyles.caption(
-                                                color: AppColors.skyBlueDark,
-                                              ).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+                                              style:
+                                                  AppTextStyles.caption(
+                                                    color:
+                                                        AppColors.skyBlueDark,
+                                                  ).copyWith(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
                                             ),
                                           ),
                                         ],
@@ -1391,14 +1417,16 @@ class _ChildAttendanceHistoryScreenState
                                     const SizedBox(height: 4),
                                     Text(
                                       record.status == AttendanceStatus.absent
-                                          ? (record.absenceReason ?? 'Excused Absence')
+                                          ? (record.absenceReason ??
+                                                'Excused Absence')
                                           : 'In: ${record.checkInTime ?? "--"} • Out: ${record.checkOutTime ?? "Pending"}',
                                       style: AppTextStyles.caption(),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     if (record.remarks != null &&
-                                        record.status != AttendanceStatus.absent) ...[
+                                        record.status !=
+                                            AttendanceStatus.absent) ...[
                                       const SizedBox(height: 3),
                                       Text(
                                         record.remarks!,
@@ -1557,10 +1585,7 @@ class _LegendItem extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: bgColor,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
           child: Icon(icon, size: 12, color: color),
         ),
         const SizedBox(width: 5),
@@ -1592,16 +1617,8 @@ class _CalendarHeaderDoodlePainter extends CustomPainter {
     // Mini cute cloud at top right
     final path = Path();
     path.moveTo(size.width - 70, 20);
-    path.cubicTo(
-      size.width - 75, 10,
-      size.width - 50, 8,
-      size.width - 45, 18,
-    );
-    path.cubicTo(
-      size.width - 40, 10,
-      size.width - 25, 12,
-      size.width - 25, 22,
-    );
+    path.cubicTo(size.width - 75, 10, size.width - 50, 8, size.width - 45, 18);
+    path.cubicTo(size.width - 40, 10, size.width - 25, 12, size.width - 25, 22);
     path.close();
     canvas.drawPath(path, fillPaint);
     canvas.drawPath(path, paint);

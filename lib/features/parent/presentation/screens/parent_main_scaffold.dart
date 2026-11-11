@@ -1,6 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/dashboard_states.dart';
+import '../../data/parent_repository_factory.dart';
+import '../../data/repositories/parent_child_repository.dart';
+import '../session/parent_child_scope.dart';
 import 'parent_home_dashboard_screen.dart';
 import 'child_daily_activity_screen.dart';
 import 'parent_events_calendar_screen.dart';
@@ -9,11 +16,9 @@ import 'parent_profile_screen.dart';
 
 class ParentMainScaffold extends StatefulWidget {
   final int initialIndex;
+  final ParentChildRepository? repository;
 
-  const ParentMainScaffold({
-    super.key,
-    this.initialIndex = 0,
-  });
+  const ParentMainScaffold({super.key, this.initialIndex = 0, this.repository});
 
   @override
   State<ParentMainScaffold> createState() => _ParentMainScaffoldState();
@@ -21,11 +26,28 @@ class ParentMainScaffold extends StatefulWidget {
 
 class _ParentMainScaffoldState extends State<ParentMainScaffold> {
   late int _currentIndex;
+  late final ParentChildRepository _repository;
+  late final bool _ownsRepository;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _ownsRepository = widget.repository == null;
+    _repository = widget.repository ?? ParentRepositoryFactory.create();
+    ParentChildSessionBinding.attach(_repository);
+    if (_repository.state.isLoading) {
+      unawaited(_repository.loadAuthorizedChildren());
+    }
+  }
+
+  @override
+  void dispose() {
+    ParentChildSessionBinding.detach(_repository);
+    if (_ownsRepository) {
+      _repository.dispose();
+    }
+    super.dispose();
   }
 
   void _onTabTapped(int index) {
@@ -36,6 +58,63 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    return ParentChildScope(
+      repository: _repository,
+      child: AnimatedBuilder(
+        animation: _repository,
+        builder: (context, _) {
+          final state = _repository.state;
+          if (state.isLoading) {
+            return const Scaffold(
+              backgroundColor: AppColors.backgroundCream,
+              body: AppLoadingIndicator(
+                key: Key('parent_children_loading'),
+                message: 'Loading linked children',
+              ),
+            );
+          }
+          if (state.isPermissionDenied) {
+            return Scaffold(
+              backgroundColor: AppColors.backgroundCream,
+              body: AppErrorState(
+                key: const Key('parent_children_denied'),
+                title: 'Access denied',
+                message: state.message,
+                onRetry: _repository.loadAuthorizedChildren,
+              ),
+            );
+          }
+          if (state.isEmpty) {
+            return Scaffold(
+              backgroundColor: AppColors.backgroundCream,
+              body: AppEmptyState(
+                key: const Key('parent_children_empty'),
+                title: 'No linked children',
+                message: state.message,
+                icon: Icons.family_restroom_rounded,
+                actionLabel: 'Refresh',
+                onAction: _repository.loadAuthorizedChildren,
+              ),
+            );
+          }
+          if (state.isFailure) {
+            return Scaffold(
+              backgroundColor: AppColors.backgroundCream,
+              body: AppErrorState(
+                key: const Key('parent_children_failure'),
+                title: 'Could not load children',
+                message: state.message,
+                onRetry: _repository.loadAuthorizedChildren,
+              ),
+            );
+          }
+          return _readyScaffold();
+        },
+      ),
+    );
+  }
+
+  Widget _readyScaffold() {
     final List<Widget> screens = [
       ParentHomeDashboardScreen(onNavigateTab: _onTabTapped),
       const ChildDailyActivityScreen(showAppBarBackButton: false),
@@ -45,10 +124,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: screens,
-      ),
+      body: IndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,

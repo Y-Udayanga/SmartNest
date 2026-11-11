@@ -7,9 +7,10 @@ import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../session/parent_child_selection.dart';
+import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../../../data/models/child_model.dart';
-import '../widgets/child_switcher_sheet.dart';
 
 class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -32,7 +33,7 @@ class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
 
 class _ParentHomeActivitySuggestionsScreenState
     extends State<ParentHomeActivitySuggestionsScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ParentChildViewSync {
   String _selectedCategory = 'All';
   final Set<String> _completedIds = {
     'ha_1',
@@ -134,15 +135,9 @@ class _ParentHomeActivitySuggestionsScreenState
   }
 
   void _openChildSwitcher(BuildContext context) {
-    final repo = MockParentRepository.instance;
-    ChildSwitcherSheet.show(
+    ParentChildSelection.openSwitcher(
       context,
-      selectedChildId: repo.currentChild.id,
-      onSelect: (newId) {
-        setState(() {
-          repo.selectChild(newId);
-        });
-      },
+      onChanged: () => setState(() {}),
     );
   }
 
@@ -519,7 +514,7 @@ class _ParentHomeActivitySuggestionsScreenState
   @override
   Widget build(BuildContext context) {
     final repo = MockParentRepository.instance;
-    final child = repo.currentChild;
+    final child = ParentChildSelection.childOf(context);
     final allActivities = repo.homeActivities;
     final featuredActivity = repo.getFeaturedAiRecommendation(child.id);
 

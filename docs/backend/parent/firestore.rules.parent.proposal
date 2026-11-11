@@ -1,0 +1,68 @@
+// Parent-module rules fragment. The coordinator merges this into root
+// firestore.rules with OR against teacher and admin rules. Do not replace
+// those modules' match blocks with this fragment alone.
+//
+// Parent reads are document gets. Listing students, users, classrooms,
+// nurseries, or staff is denied here.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function parentClaim() {
+      return signedIn()
+        && request.auth.token.role == 'parent'
+        && request.auth.token.nurseryId is string;
+    }
+
+    function ownUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function parentLinkedTo(studentId) {
+      return parentClaim()
+        && studentId in ownUser().linkedStudentIds
+        && request.auth.uid in resource.data.guardianUids
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && ownUser().nurseryId == request.auth.token.nurseryId;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      // linkedStudentIds, role, and nurseryId are server-maintained.
+      // The auth module may still own unrelated profile fields; do not grant
+      // parents an update that can change linkedStudentIds.
+      allow create, update, delete: if false;
+    }
+
+    match /students/{studentId} {
+      allow get: if parentLinkedTo(studentId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /classrooms/{classroomId} {
+      allow get: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId;
+      allow list: if false;
+      allow write: if false;
+    }
+
+    match /nurseries/{nurseryId} {
+      allow get: if parentClaim()
+        && nurseryId == request.auth.token.nurseryId;
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // Staff documents expose authUid. Parents should read teacher display
+    // names from students/{id}.profile.teacherName instead of this collection.
+    match /staff/{staffId} {
+      allow read, write: if false;
+    }
+  }
+}
