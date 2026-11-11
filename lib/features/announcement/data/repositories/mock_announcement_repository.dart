@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/announcement_model.dart';
@@ -12,7 +11,8 @@ import '../../../notification/data/repositories/mock_notification_repository.dar
 
 class MockAnnouncementRepository {
   MockAnnouncementRepository._privateConstructor();
-  static final MockAnnouncementRepository instance = MockAnnouncementRepository._privateConstructor();
+  static final MockAnnouncementRepository instance =
+      MockAnnouncementRepository._privateConstructor();
 
   final List<AnnouncementModel> _announcements = [];
   final ValueNotifier<List<AnnouncementModel>> notifier = ValueNotifier([]);
@@ -26,7 +26,8 @@ class MockAnnouncementRepository {
       AnnouncementModel(
         id: 'a1',
         title: 'Welcome to the new term!',
-        description: 'We are excited to start a new term with fresh activities.',
+        description:
+            'We are excited to start a new term with fresh activities.',
         category: AnnouncementCategory.general,
         audience: AnnouncementAudience.everyone,
         state: AnnouncementState.published,
@@ -37,7 +38,8 @@ class MockAnnouncementRepository {
       AnnouncementModel(
         id: 'a2',
         title: 'Parent‑Teacher Meeting',
-        description: 'Meeting scheduled for 15th Nov at 3 pm in the main hall.',
+        description:
+            'Meeting scheduled for 15th Nov at 3 pm in the main hall.',
         category: AnnouncementCategory.events,
         audience: AnnouncementAudience.allParents,
         state: AnnouncementState.published,
@@ -73,9 +75,11 @@ class MockAnnouncementRepository {
         case AnnouncementAudience.allTeachers:
           return user.role == UserRole.teacher;
         case AnnouncementAudience.classroomParents:
-          return user.role == UserRole.parent && classroomIds.contains(a.classroomId);
+          return user.role == UserRole.parent &&
+              classroomIds.contains(a.classroomId);
         case AnnouncementAudience.classroomTeachers:
-          return user.role == UserRole.teacher && classroomIds.contains(a.classroomId);
+          return user.role == UserRole.teacher &&
+              classroomIds.contains(a.classroomId);
         case AnnouncementAudience.everyone:
           return true;
       }
@@ -100,7 +104,10 @@ class MockAnnouncementRepository {
     final idx = _announcements.indexWhere((a) => a.id == id);
     if (idx != -1) {
       final ann = _announcements[idx];
-      _announcements[idx] = ann.copyWith(state: AnnouncementState.published, publicationDate: DateTime.now());
+      _announcements[idx] = ann.copyWith(
+        state: AnnouncementState.published,
+        publicationDate: DateTime.now(),
+      );
       _notify();
       // Generate mock notifications for intended audience
       _generateNotifications(_announcements[idx]);
@@ -110,7 +117,8 @@ class MockAnnouncementRepository {
   void archive(String id) {
     final idx = _announcements.indexWhere((a) => a.id == id);
     if (idx != -1) {
-      _announcements[idx] = _announcements[idx].copyWith(state: AnnouncementState.archived);
+      _announcements[idx] =
+          _announcements[idx].copyWith(state: AnnouncementState.archived);
       _notify();
     }
   }
@@ -125,7 +133,8 @@ class MockAnnouncementRepository {
     // This demo creates a single notification per audience type; in a real app you would expand to each user.
     final notif = NotificationModel(
       id: 'notif_${announcement.id}_${DateTime.now().millisecondsSinceEpoch}',
-      recipientId: 'mock_recipient', // placeholder – the UI will filter by audience later
+      recipientId:
+          'mock_recipient', // placeholder – the UI will filter by audience later
       category: NotificationCategory.announcements,
       title: announcement.title,
       body: announcement.description,
@@ -142,4 +151,3 @@ class MockAnnouncementRepository {
     notifier.value = List.unmodifiable(_announcements);
   }
 }
-

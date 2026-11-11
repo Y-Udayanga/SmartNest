@@ -1,8 +1,8 @@
 rules_version = '2';
 
 // Module-owned proposal. Do not replace the root firestore.rules with this
-// file. The coordinator merges the conversations match into the foundation
-// ruleset, which must keep default deny for every other path.
+// file. The coordinator merges the conversations and announcements matches
+// into the foundation ruleset, which must keep default deny for every other path.
 //
 // Shared contract required before these rules can be deployed:
 // - Auth tokens carry server-assigned role (parent|teacher|admin) and nurseryId.
@@ -10,6 +10,7 @@ rules_version = '2';
 //   server-controlled.
 // - classrooms/{classroomId}.staffUids stores Auth UIDs.
 // - staff/{authUid} document id equals staff.authUid.
+// - announcements mutations are handled exclusively through server callables.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {
@@ -87,6 +88,36 @@ service cloud.firestore {
         );
         allow create, update, delete: if false;
       }
+    }
+
+    function announcementAllows(data) {
+      let sameNursery = data.nurseryId == claimNursery();
+      let isAdmin = claimRole() == 'admin';
+      let isTeacher = claimRole() == 'teacher'
+        && (
+          (data.publicationStatus == 'published' && data.audience in ['everyone', 'allTeachers'])
+          || (
+            (data.audience in ['classroomTeachers', 'classroomParents'])
+            && (data.classroomId in get(staffPath(request.auth.uid)).data.assignedClassroomIds)
+            && (data.publicationStatus == 'published' || data.authorUid == request.auth.uid)
+          )
+        );
+      let isParent = claimRole() == 'parent'
+        && data.publicationStatus == 'published'
+        && (
+          data.audience in ['everyone', 'allParents']
+          || (
+            data.audience == 'classroomParents'
+            && data.classroomId != null
+            && (data.classroomId in get(userPath(request.auth.uid)).data.linkedStudentClassroomIds)
+          )
+        );
+      return signedIn() && sameNursery && (isAdmin || isTeacher || isParent);
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if announcementAllows(resource.data);
+      allow create, update, delete: if false;
     }
   }
 }
