@@ -3,8 +3,49 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
+import '../models/development_models.dart';
 
 enum DevelopmentAccessRole { parent, teacher }
+
+enum DevelopmentObservationVisibility { published, all }
+
+class DevelopmentObservationQuery {
+  final String studentId;
+  final DevelopmentCategoryType? category;
+  final DateTime? from;
+  final DateTime? to;
+  final LearningObservationIndicator? indicator;
+  final DevelopmentObservationVisibility visibility;
+  final int pageSize;
+  final DevelopmentObservationCursor? cursor;
+
+  const DevelopmentObservationQuery({
+    required this.studentId,
+    this.category,
+    this.from,
+    this.to,
+    this.indicator,
+    this.visibility = DevelopmentObservationVisibility.published,
+    this.pageSize = 20,
+    this.cursor,
+  }) : assert(pageSize > 0 && pageSize <= 100);
+}
+
+class DevelopmentObservationCursor {
+  final Object value;
+
+  const DevelopmentObservationCursor(this.value);
+}
+
+class DevelopmentObservationPage {
+  final List<Map<String, dynamic>> records;
+  final DevelopmentObservationCursor? nextCursor;
+
+  const DevelopmentObservationPage({
+    required this.records,
+    required this.nextCursor,
+  });
+}
 
 /// Authorization data obtained from a verified Firebase identity.
 ///
@@ -76,6 +117,11 @@ abstract interface class DevelopmentDocumentStore {
     VerifiedDevelopmentIdentity identity,
     String studentId,
   );
+
+  Future<DevelopmentObservationPage> readObservationPage(
+    VerifiedDevelopmentIdentity identity,
+    DevelopmentObservationQuery query,
+  );
 }
 
 /// Firestore adapter whose queries mirror the v1 security-rule predicates.
@@ -130,6 +176,74 @@ class FirestoreDevelopmentDocumentStore implements DevelopmentDocumentStore {
     final snapshot = await query.get();
     return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
   }
+
+  @override
+  Future<DevelopmentObservationPage> readObservationPage(
+    VerifiedDevelopmentIdentity identity,
+    DevelopmentObservationQuery observationQuery,
+  ) async {
+    if (identity.role == DevelopmentAccessRole.teacher &&
+        identity.assignedClassroomIds.isEmpty) {
+      return const DevelopmentObservationPage(records: [], nextCursor: null);
+    }
+
+    Query<Map<String, dynamic>> query = _firestore
+        .collection('observations')
+        .where('nurseryId', isEqualTo: identity.nurseryId)
+        .where('studentId', isEqualTo: observationQuery.studentId);
+
+    if (identity.role == DevelopmentAccessRole.parent ||
+        observationQuery.visibility ==
+            DevelopmentObservationVisibility.published) {
+      query = query.where('reviewStatus', isEqualTo: 'published');
+    }
+    if (identity.role == DevelopmentAccessRole.teacher) {
+      query = query.where(
+        'classId',
+        whereIn: identity.assignedClassroomIds.take(30).toList(),
+      );
+    }
+    if (observationQuery.category != null) {
+      query = query.where(
+        'categories',
+        arrayContains: observationQuery.category!.displayName,
+      );
+    }
+    if (observationQuery.indicator != null) {
+      query = query.where(
+        'indicator',
+        isEqualTo: observationQuery.indicator!.name,
+      );
+    }
+    if (observationQuery.from != null) {
+      query = query.where(
+        'observedAt',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(observationQuery.from!),
+      );
+    }
+    if (observationQuery.to != null) {
+      query = query.where(
+        'observedAt',
+        isLessThanOrEqualTo: Timestamp.fromDate(observationQuery.to!),
+      );
+    }
+
+    query = query
+        .orderBy('observedAt', descending: true)
+        .limit(observationQuery.pageSize);
+    final cursor = observationQuery.cursor?.value;
+    if (cursor is DocumentSnapshot<Map<String, dynamic>>) {
+      query = query.startAfterDocument(cursor);
+    }
+
+    final snapshot = await query.get();
+    return DevelopmentObservationPage(
+      records: snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList(),
+      nextCursor: snapshot.docs.length < observationQuery.pageSize
+          ? null
+          : DevelopmentObservationCursor(snapshot.docs.last),
+    );
+  }
 }
 
 /// Parent/teacher-scoped development reads with stable student identity mapping.
@@ -178,6 +292,33 @@ class ScopedDevelopmentRepository {
         .map((record) => _mapObservation(record, identity.role))
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
+  }
+
+  Future<DevelopmentObservationPageModel> loadObservationPage(
+    DevelopmentObservationQuery query,
+  ) async {
+    if (query.studentId.trim().isEmpty) {
+      throw ArgumentError.value(
+        query.studentId,
+        'studentId',
+        'must not be empty',
+      );
+    }
+    final identity = await _identityProvider.verifiedIdentity();
+    final students = await _documentStore.readAuthorizedStudents(identity);
+    if (!students.any((student) => student['id'] == query.studentId)) {
+      throw StateError(
+        'The signed-in user is not authorized for student ${query.studentId}.',
+      );
+    }
+
+    final page = await _documentStore.readObservationPage(identity, query);
+    return DevelopmentObservationPageModel(
+      observations: page.records
+          .map((record) => _mapObservation(record, identity.role))
+          .toList(),
+      nextCursor: page.nextCursor,
+    );
   }
 
   Future<ScopedDevelopmentChild> loadChild(String studentId) async {
@@ -271,6 +412,16 @@ class ScopedDevelopmentChild {
   const ScopedDevelopmentChild({
     required this.student,
     required this.observations,
+  });
+}
+
+class DevelopmentObservationPageModel {
+  final List<ChildObservationModel> observations;
+  final DevelopmentObservationCursor? nextCursor;
+
+  const DevelopmentObservationPageModel({
+    required this.observations,
+    required this.nextCursor,
   });
 }
 

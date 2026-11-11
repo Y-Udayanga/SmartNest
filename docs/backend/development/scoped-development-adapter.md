@@ -18,6 +18,13 @@ passing it to the feature state layer. The document store and identity provider
 are interfaces so unit tests can exercise wrong-family, wrong-classroom, valid
 selection, and missing-record cases without Firebase singletons.
 
+`loadObservationPage` is the production history API. It accepts category,
+inclusive date range, qualitative indicator, visibility, page size, and an
+opaque cursor. Firestore applies these filters, orders by `observedAt`, and
+limits the page before returning it; the repository never fetches a nursery's
+observations and filters them locally. Parent requests are always constrained
+to published records even if a caller requests another visibility.
+
 Required shared contract:
 
 - Auth custom claims must be server-controlled (`role`, `nurseryId`, and
@@ -30,6 +37,10 @@ Required shared contract:
 
 Suggested composite indexes are `(nurseryId, guardianUids, classroomId)` for
 student discovery only if the rules/query design requires it, and
-`(nurseryId, studentId, reviewStatus)` for parent observations. Firestore
-indexes should be added by the shared foundation owner rather than changing the
-root index file from this module.
+`(nurseryId, studentId, reviewStatus, observedAt)` for parent observations.
+Teacher history additionally needs the equivalent
+`(nurseryId, studentId, classId, observedAt)` index; category, indicator, and
+date constraints may require additional composite indexes depending on which
+filter combinations are enabled. Firestore indexes should be added by the
+shared foundation owner rather than changing the root index file from this
+module.
