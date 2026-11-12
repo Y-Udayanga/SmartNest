@@ -37,6 +37,8 @@ test("the Gemini credential is a Functions secret, not a client define", () => {
     source("parent_guidance.ts"),
     source("observation_summary.ts"),
     source("summarize_observation_callable.ts"),
+    source("ai_result_store.ts"),
+    source("ai_result_callable.ts"),
   ].join("\n");
 
   assert.match(secret, /defineSecret\(GEMINI_SECRET_NAME\)/);

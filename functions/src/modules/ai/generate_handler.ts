@@ -12,7 +12,8 @@ import {
   evaluate,
   type VerifiedAiCaller,
 } from "./contract";
-import { type AiQuota, MemoryAiQuota } from "./quota";
+import { type AiQuota, MemoryAiBudget, MemoryAiQuota, type MemoryCancellation, type UsageLedger } from "./quota";
+import { type AiResultStore, buildStoredResult, outputIsStorable, recordUsage, usageEvent } from "./ai_result_store";
 import {
   ActivityStoryRejected,
   activityStoryFailureMessage,
@@ -85,8 +86,13 @@ export interface GenerateHandlerInput {
   secretPresent: boolean;
   generator?: AiGenerator;
   quota?: AiQuota;
+  budget?: MemoryAiBudget;
+  cancellation?: MemoryCancellation;
+  results?: AiResultStore;
+  usage?: UsageLedger;
   nowMs?: number;
   createRequestId?: () => string;
+  createResultId?: () => string;
 }
 
 export interface ClientSuccessView {
@@ -174,9 +180,75 @@ export function handleGenerateAi(input: GenerateHandlerInput): Promise<GenerateH
     );
   }
 
+  const nowMs = input.nowMs ?? Date.now();
+  if (input.cancellation?.isCancelled(requestId)) {
+    recordUsage(
+      input.usage,
+      usageEvent({
+        requestId,
+        caller,
+        sourceFeature: decision.value.feature,
+        modelUsed: "",
+        promptChars: decision.value.prompt.length,
+        outputChars: 0,
+        outcome: "cancelled",
+        nowMs,
+      }),
+    );
+    return Promise.resolve(
+      fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: "cancelled",
+        message: "That request was cancelled.",
+      }),
+    );
+  }
+
+  const reserved = input.budget?.tryReserve(caller.uid, nowMs, decision.value.prompt.length);
+  if (reserved && !reserved.allowed) {
+    recordUsage(
+      input.usage,
+      usageEvent({
+        requestId,
+        caller,
+        sourceFeature: decision.value.feature,
+        modelUsed: "",
+        promptChars: decision.value.prompt.length,
+        outputChars: 0,
+        outcome: "quota",
+        nowMs,
+      }),
+    );
+    return Promise.resolve(
+      fail(requestId, {
+        ok: false,
+        code: "resource-exhausted",
+        reason: reserved.reason ?? "daily_quota",
+        message:
+          reserved.reason === "output_budget"
+            ? "The assistant has reached today's size limit. Please try a shorter request tomorrow."
+            : "The assistant has reached today's limit. Please try again tomorrow.",
+      }),
+    );
+  }
+
   const quota = input.quota ?? new MemoryAiQuota();
-  const slot = quota.tryConsume(caller.uid, input.nowMs ?? Date.now());
+  const slot = quota.tryConsume(caller.uid, nowMs);
   if (!slot.allowed) {
+    recordUsage(
+      input.usage,
+      usageEvent({
+        requestId,
+        caller,
+        sourceFeature: decision.value.feature,
+        modelUsed: "",
+        promptChars: decision.value.prompt.length,
+        outputChars: 0,
+        outcome: "quota",
+        nowMs,
+      }),
+    );
     return Promise.resolve(
       fail(requestId, {
         ok: false,
@@ -187,7 +259,8 @@ export function handleGenerateAi(input: GenerateHandlerInput): Promise<GenerateH
     );
   }
 
-  return completeWithGenerator(input.generator, decision.value, requestId);
+  input.cancellation?.register(requestId, caller.uid);
+  return completeWithGenerator(input, decision.value, requestId, caller, nowMs);
 }
 
 /** Maps a handler result to the callable body or a redacted HttpsError detail. */
@@ -208,10 +281,21 @@ export function clientView(result: GenerateHandlerResult): ClientSuccessView | C
 }
 
 async function completeWithGenerator(
-  generator: AiGenerator,
+  input: GenerateHandlerInput,
   value: { feature: string; prompt: string; ageBand: string },
   requestId: string,
+  caller: VerifiedAiCaller,
+  nowMs: number,
 ): Promise<GenerateHandlerResult> {
+  const generator = input.generator;
+  if (generator == null) {
+    return fail(requestId, {
+      ok: false,
+      code: "failed-precondition",
+      reason: "missing_secret",
+      message: "The assistant is not available right now.",
+    });
+  }
   let generated: AiGeneratorResult;
   try {
     generated = await generator.generate({
@@ -273,6 +357,50 @@ async function completeWithGenerator(
       message: "The assistant could not finish that request.",
     });
   }
+  if (input.cancellation?.isCancelled(requestId)) {
+    input.budget?.commit(caller.uid, nowMs, value.prompt.length, output.length);
+    recordUsage(
+      input.usage,
+      usageEvent({
+        requestId,
+        caller,
+        sourceFeature: value.feature,
+        modelUsed,
+        promptChars: value.prompt.length,
+        outputChars: output.length,
+        outcome: "cancelled",
+        nowMs,
+      }),
+    );
+    return fail(requestId, {
+      ok: false,
+      code: "failed-precondition",
+      reason: "cancelled",
+      message: "That request was cancelled.",
+    });
+  }
+  if (!outputIsStorable(output)) {
+    input.budget?.commit(caller.uid, nowMs, value.prompt.length, output.length);
+    recordUsage(
+      input.usage,
+      usageEvent({
+        requestId,
+        caller,
+        sourceFeature: value.feature,
+        modelUsed,
+        promptChars: value.prompt.length,
+        outputChars: output.length,
+        outcome: "filtered",
+        nowMs,
+      }),
+    );
+    return fail(requestId, {
+      ok: false,
+      code: "failed-precondition",
+      reason: "sensitive_output",
+      message: "The assistant could not finish that request.",
+    });
+  }
 
   let returned = output;
   if (value.feature === "teacherCopilot") {
@@ -312,6 +440,90 @@ async function completeWithGenerator(
     }
     returned = guidance.canonical;
   }
+
+  if (!outputIsStorable(returned)) {
+    input.budget?.commit(caller.uid, nowMs, value.prompt.length, returned.length);
+    recordUsage(
+      input.usage,
+      usageEvent({
+        requestId,
+        caller,
+        sourceFeature: value.feature,
+        modelUsed,
+        promptChars: value.prompt.length,
+        outputChars: returned.length,
+        outcome: "filtered",
+        nowMs,
+      }),
+    );
+    return fail(requestId, {
+      ok: false,
+      code: "failed-precondition",
+      reason: "sensitive_output",
+      message: "The assistant could not finish that request.",
+    });
+  }
+
+  if (input.results != null) {
+    const record = buildStoredResult({
+      ownerUid: caller.uid,
+      nurseryId: caller.nurseryId ?? "",
+      sourceFeature: value.feature,
+      prompt: value.prompt,
+      output: returned,
+      modelUsed,
+      requestId,
+      nowMs,
+      createId: input.createResultId,
+    });
+    if (record == null) {
+      return fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: "sensitive_output",
+        message: "The assistant could not finish that request.",
+      });
+    }
+    try {
+      await input.results.save(record);
+    } catch {
+      input.budget?.commit(caller.uid, nowMs, value.prompt.length, returned.length);
+      recordUsage(
+        input.usage,
+        usageEvent({
+          requestId,
+          caller,
+          sourceFeature: value.feature,
+          modelUsed,
+          promptChars: value.prompt.length,
+          outputChars: returned.length,
+          outcome: "store_failed",
+          nowMs,
+        }),
+      );
+      return fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: "result_unavailable",
+        message: "The assistant could not save that result.",
+      });
+    }
+  }
+
+  input.budget?.commit(caller.uid, nowMs, value.prompt.length, returned.length);
+  recordUsage(
+    input.usage,
+    usageEvent({
+      requestId,
+      caller,
+      sourceFeature: value.feature,
+      modelUsed,
+      promptChars: value.prompt.length,
+      outputChars: returned.length,
+      outcome: "completed",
+      nowMs,
+    }),
+  );
 
   return {
     ok: true,

@@ -71,9 +71,12 @@ export const FALLBACK_MAX_CALLS = APPROVED_MODELS.length;
 export const CIRCUIT_FAILURE_THRESHOLD = 3;
 export const CIRCUIT_OPEN_MS = 60_000;
 
-/** Per signed-in user. A shared store across instances is a later persistence task. */
+/** Per signed-in user, inside one function instance until a shared store is configured. */
 export const QUOTA_MAX_REQUESTS = 8;
 export const QUOTA_WINDOW_MS = 60_000;
+export const QUOTA_DAILY_MAX = 40;
+export const QUOTA_DAILY_CHAR_BUDGET = 80_000;
+export const PROMPT_SUMMARY_LENGTH = 80;
 
 export const HEALTH_TERMS = [
   "diagnos",

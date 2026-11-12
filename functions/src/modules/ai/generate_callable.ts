@@ -4,10 +4,14 @@ import { callerFromAuthToken } from "./contract";
 import { createGoogleGenAiGenerator } from "./gemini_client";
 import { geminiApiKey } from "./gemini_secret";
 import { type AiGenerator, clientView, handleGenerateAi } from "./generate_handler";
+import { aiResultCancellation } from "./ai_result_callable";
+import { aiResultStoreFromAdmin } from "./ai_result_store";
 import { ModelCircuitBreaker } from "./model_fallback";
-import { MemoryAiQuota } from "./quota";
+import { MemoryAiBudget, MemoryAiQuota, MemoryUsageLedger } from "./quota";
 
 const quota = new MemoryAiQuota();
+const budget = new MemoryAiBudget();
+const usage = new MemoryUsageLedger();
 const modelBreaker = new ModelCircuitBreaker();
 
 /**
@@ -40,6 +44,7 @@ export const generateAi = onCall(
       }
     }
 
+    const results = await aiResultStoreFromAdmin();
     const result = await handleGenerateAi({
       data: request.data,
       caller: callerFromAuthToken(request.auth?.uid, request.auth?.token),
@@ -47,6 +52,10 @@ export const generateAi = onCall(
       secretPresent: secret != null,
       generator,
       quota,
+      budget,
+      cancellation: aiResultCancellation,
+      results: results ?? undefined,
+      usage,
       nowMs: Date.now(),
     });
     const view = clientView(result);
