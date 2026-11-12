@@ -2,6 +2,7 @@ part of 'admin_repository.dart';
 
 /// The original local demo repository and mock synchronization.
 class MockAdminRepository extends AdminRepository {
+  final List<AdminEventModel> demoEvents = [];
   MockAdminRepository() {
     _initializeSeedData();
   }
@@ -10,6 +11,7 @@ class MockAdminRepository extends AdminRepository {
   bool get canWrite => true;
 
   void _initializeSeedData() {
+    demoEvents.clear();
     _nursery = const NurseryModel(
       id: 'nursery_1',
       name: 'SmartNest Early Learning Centre',

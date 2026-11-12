@@ -5,6 +5,7 @@ import '../../data/repositories/admin_repository.dart';
 import '../widgets/admin_app_bar.dart';
 import '../widgets/admin_bottom_navigation.dart';
 import 'admin_dashboard_screen.dart';
+import 'admin_events_screen.dart';
 import 'admin_reports_screen.dart';
 import 'classroom_management_screen.dart';
 import 'fee_management_screen.dart';
@@ -70,6 +71,16 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
       appBar: AdminAppBar(
         title: _currentTitle,
         actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.event_available_rounded,
+              color: AppColors.skyBlueDark,
+            ),
+            tooltip: 'Nursery Events',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AdminEventsScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(
               Icons.receipt_long_rounded,
