@@ -64,5 +64,42 @@ service cloud.firestore {
     match /staff/{staffId} {
       allow read, write: if false;
     }
+
+    // Today's attendance is a single deterministic document:
+    // attendance/{studentId}_{yyyy-MM-dd}. Parents cannot list the collection.
+    match /attendance/{attendanceId} {
+      allow get: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.studentId is string
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow list: if false;
+      allow write: if false;
+    }
+
+    match /daily_activities/{activityId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && resource.data.studentIds.hasAny(ownUser().linkedStudentIds);
+      allow write: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && resource.data.audience in ['parent', 'all', 'classroom'];
+      allow write: if false;
+    }
+
+    match /events/{eventId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.published == true;
+      allow write: if false;
+    }
   }
 }

@@ -2,11 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/services/firebase_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/dashboard_states.dart';
+import '../../data/dashboard/firestore_parent_dashboard_gateway.dart';
+import '../../data/dashboard/parent_dashboard_controller.dart';
 import '../../data/parent_repository_factory.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
 import '../../data/repositories/parent_child_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
 import '../session/parent_child_scope.dart';
 import 'parent_home_dashboard_screen.dart';
 import 'child_daily_activity_screen.dart';
@@ -28,6 +33,8 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
   late int _currentIndex;
   late final ParentChildRepository _repository;
   late final bool _ownsRepository;
+  ParentDashboardController? _dashboard;
+  bool _ownsDashboard = false;
 
   @override
   void initState() {
@@ -39,11 +46,22 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
     if (_repository.state.isLoading) {
       unawaited(_repository.loadAuthorizedChildren());
     }
+    if (FirebaseService.isInitialized &&
+        _repository is FirebaseParentRepository) {
+      _dashboard = ParentDashboardController(
+        gateway: FirestoreParentDashboardGateway(),
+        authSession: FirebaseParentAuthSession(),
+      );
+      _ownsDashboard = true;
+    }
   }
 
   @override
   void dispose() {
     ParentChildSessionBinding.detach(_repository);
+    if (_ownsDashboard) {
+      _dashboard?.dispose();
+    }
     if (_ownsRepository) {
       _repository.dispose();
     }
@@ -116,7 +134,10 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
 
   Widget _readyScaffold() {
     final List<Widget> screens = [
-      ParentHomeDashboardScreen(onNavigateTab: _onTabTapped),
+      ParentHomeDashboardScreen(
+        onNavigateTab: _onTabTapped,
+        dashboard: _dashboard,
+      ),
       const ChildDailyActivityScreen(showAppBarBackButton: false),
       const ParentEventsCalendarScreen(showAppBarBackButton: false),
       const ParentChildSummaryScreen(showAppBarBackButton: false),

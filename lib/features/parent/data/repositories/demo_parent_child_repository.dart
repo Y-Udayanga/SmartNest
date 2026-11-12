@@ -1,6 +1,7 @@
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/models/child_model.dart';
 import '../models/parent_child_load_state.dart';
+import '../models/parent_dashboard_subject.dart';
 import 'parent_child_repository.dart';
 
 /// Local demo and widget-test catalog.
@@ -30,6 +31,9 @@ class DemoParentChildRepository extends ParentChildRepository {
 
   @override
   String? get selectedStudentId => selectedChild?.id;
+
+  @override
+  ParentDashboardSubject? get dashboardSubject => null;
 
   @override
   ChildModel? get selectedChild {

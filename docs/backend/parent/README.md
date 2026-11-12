@@ -32,11 +32,54 @@ parents do not need broad staff reads.
 
 ## Indexes
 
-No composite index is required. Every read is a document get.
+Child reads are document gets and need no composite index.
+
+The dashboard adds bounded queries. Deploy
+`firestore.indexes.parent.json` with the root index file. This module cannot
+edit that root file.
+
+- `daily_activities`: nurseryId, classId, publicationStatus, date,
+  studentIds (array contains)
+- `announcements`: nurseryId, publicationStatus, audience
+- `announcements`: nurseryId, publicationStatus, audience, classroomIds
+  (array contains)
+- `events`: nurseryId, published, startsAt
+- `events`: nurseryId, published, classroomIds (array contains), startsAt
+
+Attendance for today is `attendance/{studentId}_{yyyy-MM-dd}` and is a
+document get.
+
+## Dashboard reads
+
+Task 2 listens only to the selected child's attendance for the local day,
+published `daily_activities` for that child and classroom, published
+announcements (`parent`, `all`, and this classroom), and published events
+whose `startsAt` is today or later. Each listener is cancelled when the
+selected child or the Firebase Auth user changes. A missing attendance
+document stays empty. A missing teacher note stays empty. Meals, mood,
+hydration, and the AI insight stay on the demo catalog.
+
+Teachers must write:
+
+- `attendance/{studentId}_{yyyy-MM-dd}` with `studentId`, `nurseryId`, `date`
+  (`yyyy-MM-dd`), and `status` (`present`, `lateArrival`, `absent`,
+  `excused`, or `unmarked`). `checkInTime`, `morningTemperatureCelsius`, and
+  `teacherNote` are optional.
+- `daily_activities` with `nurseryId`, `classId`, `studentIds`, `date`
+  (`yyyy-MM-dd`), and `publicationStatus: published`.
+- `announcements` with `nurseryId`, `audience` (`parent`, `all`, or
+  `classroom`), `classroomIds` when the audience is a classroom, and
+  `publicationStatus: published`.
+- `events` with `nurseryId`, `published: true`, and `startsAt` as a
+  timestamp. Leave `classroomIds` empty for a nursery-wide event.
 
 ## Coordinator follow-up
 
 Merge the rules fragment in `firestore.rules.parent.proposal` into the root
 `firestore.rules` file. This module cannot edit that file. Production tokens
 need `role: parent` and `nurseryId` custom claims. Until those rules are
-deployed, a client-side check can be bypassed by a modified app.
+deployed, a client-side check can be bypassed by a modified app. Announcement
+rules allow a published classroom notice inside the parent's nursery; the
+client query also constrains `classroomIds`. A later claim can store the
+linked classrooms on the user document if that list must be enforced in rules.
+

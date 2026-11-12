@@ -4,5 +4,10 @@ import '../models/parent_auth_claims.dart';
 abstract class ParentAuthSession {
   String? get uid;
 
+  /// Emits the signed-in uid. A later event means the previous listeners must
+  /// be dropped. The default emits the current uid once for fakes that do not
+  /// track auth changes.
+  Stream<String?> get uidChanges => Stream<String?>.value(uid);
+
   Future<ParentAuthClaims> readClaims();
 }

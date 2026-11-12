@@ -14,6 +14,10 @@ class FirebaseParentAuthSession implements ParentAuthSession {
   String? get uid => _auth.currentUser?.uid;
 
   @override
+  Stream<String?> get uidChanges =>
+      _auth.authStateChanges().map((user) => user?.uid);
+
+  @override
   Future<ParentAuthClaims> readClaims() async {
     final user = _auth.currentUser;
     if (user == null) return const ParentAuthClaims.unverified();

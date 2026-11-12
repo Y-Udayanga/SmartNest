@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/child_avatar.dart';
+import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../session/parent_child_selection.dart';
@@ -12,20 +13,44 @@ import '../screens/child_attendance_history_screen.dart';
 class TodaySnapshotCard extends StatelessWidget {
   final ChildModel child;
   final VoidCallback onChildChanged;
+  final bool useLiveSummaries;
+  final AttendanceRecord? liveAttendance;
 
   const TodaySnapshotCard({
     super.key,
     required this.child,
     required this.onChildChanged,
+    this.useLiveSummaries = false,
+    this.liveAttendance,
   });
 
   @override
   Widget build(BuildContext context) {
     final repo = MockParentRepository.instance;
     final demoChild = ParentChildSelection.isDemoCatalogChild(child.id);
-    final attendanceRate = demoChild
+    final live = useLiveSummaries;
+    final record = liveAttendance;
+    final attendanceRate = !live && demoChild
         ? repo.attendanceRatePercentage.toStringAsFixed(0)
         : null;
+    final bannerTitle = !live
+        ? (demoChild ? 'Present Today' : 'Attendance')
+        : (record == null ? 'Attendance' : record.statusLabel);
+    final bannerDetail = !live
+        ? (demoChild
+              ? repo.currentAttendanceStatus
+              : 'Opens when the nursery publishes today\'s record.')
+        : (record == null
+              ? 'Not recorded today'
+              : (record.checkInTime == null || record.checkInTime!.isEmpty
+                    ? 'No check-in time recorded'
+                    : 'Checked in at ${record.checkInTime}'));
+    final temperature = record?.morningTemperatureCelsius;
+    final bannerTemperature = !live
+        ? (demoChild ? '36.6 °C Normal' : 'Nursery record')
+        : (temperature == null
+              ? 'Not recorded'
+              : '${temperature.toStringAsFixed(1)} °C');
 
     return CustomCard(
       padding: const EdgeInsets.all(20),
@@ -44,7 +69,11 @@ class TodaySnapshotCard extends StatelessWidget {
               ChildAvatar(
                 emoji: child.avatarEmoji,
                 radius: 28,
-                isPresent: true,
+                isPresent: live
+                    ? record != null &&
+                          (record.status == AttendanceStatus.present ||
+                              record.status == AttendanceStatus.lateArrival)
+                    : true,
                 onTap: () {
                   ParentChildSelection.openSwitcher(
                     context,
@@ -174,7 +203,8 @@ class TodaySnapshotCard extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              demoChild ? 'Present Today' : 'Attendance',
+                              bannerTitle,
+                              key: const Key('parent_attendance_banner_title'),
                               style: AppTextStyles.dashboardLabel(
                                 color: AppColors.mintGreenDark,
                                 fontWeight: FontWeight.w700,
@@ -192,7 +222,7 @@ class TodaySnapshotCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              demoChild ? '36.6 °C Normal' : 'Nursery record',
+                              bannerTemperature,
                               style: AppTextStyles.caption(
                                 color: AppColors.textSecondary,
                               ).copyWith(fontSize: 11.5),
@@ -200,7 +230,8 @@ class TodaySnapshotCard extends StatelessWidget {
                           ],
                         ),
                         Text(
-                          demoChild ? repo.currentAttendanceStatus : 'Opens when the nursery publishes today\'s record.',
+                          bannerDetail,
+                          key: const Key('parent_attendance_banner_detail'),
                           style: AppTextStyles.caption(
                             color: AppColors.textSecondary,
                           ),
@@ -229,7 +260,7 @@ class TodaySnapshotCard extends StatelessWidget {
                   iconColor: AppColors.yellowDark,
                   iconBg: AppColors.softYellow.withValues(alpha: 0.4),
                   label: "Today's Mood",
-                  value: demoChild ? 'Cheerful ☀️' : '—',
+                  value: live ? '—' : (demoChild ? 'Cheerful ☀️' : '—'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -239,7 +270,11 @@ class TodaySnapshotCard extends StatelessWidget {
                   iconColor: AppColors.skyBlueDark,
                   iconBg: AppColors.primarySkyBlue.withValues(alpha: 0.4),
                   label: 'Attendance',
-                  value: attendanceRate == null ? '—' : '$attendanceRate% Rate',
+                  value: live
+                      ? (record?.statusLabel ?? '—')
+                      : (attendanceRate == null
+                            ? '—'
+                            : '$attendanceRate% Rate'),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -259,7 +294,7 @@ class TodaySnapshotCard extends StatelessWidget {
                   iconColor: AppColors.skyBlueDark,
                   iconBg: AppColors.skyBlueLight,
                   label: 'Hydration',
-                  value: demoChild ? '710 ml' : '—',
+                  value: live ? '—' : (demoChild ? '710 ml' : '—'),
                 ),
               ),
             ],
@@ -321,7 +356,26 @@ class TodaySnapshotCard extends StatelessWidget {
   }
 
   void _showAttendanceDetailsModal(BuildContext context) {
-    final demoChild = ParentChildSelection.isDemoCatalogChild(child.id);
+    final demoChild =
+        !useLiveSummaries && ParentChildSelection.isDemoCatalogChild(child.id);
+    final record = liveAttendance;
+    final temperature = record?.morningTemperatureCelsius;
+    final status = !useLiveSummaries
+        ? (demoChild ? 'Present (On Time)' : 'Not published')
+        : (record?.statusLabel ?? 'Not recorded');
+    final checkIn = !useLiveSummaries
+        ? (demoChild ? '08:15 AM' : 'Not published')
+        : (record?.checkInTime?.trim().isNotEmpty == true
+              ? record!.checkInTime!
+              : 'Not recorded');
+    final temperatureText = !useLiveSummaries
+        ? (demoChild ? '36.6 °C (Normal)' : 'Not published')
+        : (temperature == null
+              ? 'Not recorded'
+              : '${temperature.toStringAsFixed(1)} °C');
+    final checkedInBy = !useLiveSummaries
+        ? (demoChild ? 'Mrs. Perera (Mother)' : child.parentName)
+        : (record?.checkedInBy ?? 'Not recorded');
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -362,19 +416,10 @@ class TodaySnapshotCard extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             _infoRow('Student', child.name),
-            _infoRow(
-              'Status',
-              demoChild ? 'Present (On Time)' : 'Not published',
-            ),
-            _infoRow('Check-in Time', demoChild ? '08:15 AM' : 'Not published'),
-            _infoRow(
-              'Morning Temperature',
-              demoChild ? '36.6 °C (Normal)' : 'Not published',
-            ),
-            _infoRow(
-              'Checked In By',
-              demoChild ? 'Mrs. Perera (Mother)' : child.parentName,
-            ),
+            _infoRow('Status', status),
+            _infoRow('Check-in Time', checkIn),
+            _infoRow('Morning Temperature', temperatureText),
+            _infoRow('Checked In By', checkedInBy),
             _infoRow('Receiving Teacher', child.teacherName),
             const SizedBox(height: 18),
             SizedBox(

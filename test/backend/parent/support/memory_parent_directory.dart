@@ -15,6 +15,10 @@ class FakeParentAuthSession implements ParentAuthSession {
 
   @override
   final String? uid;
+
+  @override
+  Stream<String?> get uidChanges => Stream<String?>.value(uid);
+
   final ParentAuthClaims claims;
   int claimReads = 0;
 

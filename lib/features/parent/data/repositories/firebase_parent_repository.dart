@@ -1,6 +1,7 @@
 import '../../../../data/models/child_model.dart';
 import '../mapping/parent_child_mapper.dart';
 import '../models/parent_child_load_state.dart';
+import '../models/parent_dashboard_subject.dart';
 import '../models/parent_directory_record.dart';
 import '../policy/parent_child_access_policy.dart';
 import '../sources/directory_read.dart';
@@ -31,6 +32,7 @@ class FirebaseParentRepository extends ParentChildRepository {
 
   ParentChildLoadState _state = const ParentChildLoadState.loading();
   List<ChildModel> _children = const [];
+  Map<String, ParentDashboardSubject> _subjects = const {};
   String? _selectedStudentId;
   int _generation = 0;
 
@@ -54,12 +56,20 @@ class FirebaseParentRepository extends ParentChildRepository {
   }
 
   @override
+  ParentDashboardSubject? get dashboardSubject {
+    final id = _selectedStudentId;
+    if (id == null) return null;
+    return _subjects[id];
+  }
+
+  @override
   Future<ParentChildLoadState> loadAuthorizedChildren() async {
     final generation = ++_generation;
     _publish(
       const ParentChildLoadState.loading(),
       _children,
       _selectedStudentId,
+      const {},
     );
 
     final uid = _auth.uid?.trim();
@@ -118,6 +128,7 @@ class FirebaseParentRepository extends ParentChildRepository {
     }
 
     final children = <ChildModel>[];
+    final subjects = <String, ParentDashboardSubject>{};
     var rejected = 0;
     for (final studentId in user.linkedStudentIds) {
       final DirectoryRead<ParentStudentRecord> studentRead;
@@ -150,6 +161,11 @@ class FirebaseParentRepository extends ParentChildRepository {
             continue;
           }
           children.add(await _hydrate(student, user.fullName));
+          subjects[student.id] = ParentDashboardSubject(
+            studentId: student.id,
+            nurseryId: student.nurseryId,
+            classroomId: student.classroomId,
+          );
       }
     }
 
@@ -176,6 +192,7 @@ class FirebaseParentRepository extends ParentChildRepository {
       ),
       children: children,
       selectedStudentId: retained,
+      subjects: subjects,
     );
   }
 
@@ -306,9 +323,10 @@ class FirebaseParentRepository extends ParentChildRepository {
     ParentChildLoadState next, {
     List<ChildModel> children = const [],
     String? selectedStudentId,
+    Map<String, ParentDashboardSubject> subjects = const {},
   }) {
     if (generation != _generation) return _state;
-    _publish(next, children, selectedStudentId);
+    _publish(next, children, selectedStudentId, subjects);
     return _state;
   }
 
@@ -316,9 +334,13 @@ class FirebaseParentRepository extends ParentChildRepository {
     ParentChildLoadState next,
     List<ChildModel> children,
     String? selectedStudentId,
+    Map<String, ParentDashboardSubject> subjects,
   ) {
     _children = List<ChildModel>.unmodifiable(children);
     _selectedStudentId = selectedStudentId;
+    _subjects = next.isReady
+        ? Map<String, ParentDashboardSubject>.unmodifiable(subjects)
+        : const {};
     _state = next;
     notifyListeners();
   }

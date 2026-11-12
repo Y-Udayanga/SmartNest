@@ -21,7 +21,13 @@ mixin ParentChildViewSync<T extends StatefulWidget> on State<T> {
     _childRepository?.addListener(_onSelectedChildChanged);
   }
 
-  void _onSelectedChildChanged() {
+  void _onSelectedChildChanged() => onParentChildChanged();
+
+  /// Called when the shared selected child changes.
+  ///
+  /// Screens that listen to scoped data should rebind here, then call super
+  /// so the view rebuilds.
+  void onParentChildChanged() {
     if (mounted) setState(() {});
   }
 

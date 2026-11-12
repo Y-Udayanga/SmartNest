@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../data/dashboard/parent_dashboard_controller.dart';
+import '../../data/models/parent_dashboard_snapshot.dart';
+import '../session/parent_child_scope.dart';
 import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../widgets/welcome_header.dart';
@@ -30,8 +34,13 @@ import '../../../communication/presentation/screens/chat_detail_screen.dart';
 
 class ParentHomeDashboardScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
+  final ParentDashboardController? dashboard;
 
-  const ParentHomeDashboardScreen({super.key, this.onNavigateTab});
+  const ParentHomeDashboardScreen({
+    super.key,
+    this.onNavigateTab,
+    this.dashboard,
+  });
 
   @override
   State<ParentHomeDashboardScreen> createState() =>
@@ -64,21 +73,89 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindDashboard();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindDashboard();
+    super.onParentChildChanged();
+  }
+
+  void _bindDashboard() {
+    final dashboard = widget.dashboard;
+    if (dashboard == null || !mounted) return;
+    dashboard.watch(ParentChildScope.readOf(context)?.dashboardSubject);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final dashboard = widget.dashboard;
+    if (dashboard == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: dashboard,
+      builder: (context, _) => _buildLive(context, dashboard.snapshot),
+    );
+  }
+
+  Widget _buildLive(BuildContext context, ParentDashboardSnapshot snapshot) {
+    if (snapshot.isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppLoadingIndicator(
+          key: Key('parent_dashboard_loading'),
+          message: 'Loading today’s records',
+        ),
+      );
+    }
+    if (snapshot.isPermissionDenied) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppErrorState(
+          key: const Key('parent_dashboard_denied'),
+          title: 'Dashboard unavailable',
+          message: snapshot.message,
+        ),
+      );
+    }
+    if (snapshot.isFailure) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppErrorState(
+          key: const Key('parent_dashboard_failure'),
+          title: 'Dashboard unavailable',
+          message: snapshot.message,
+          onRetry: () => widget.dashboard?.watch(
+            ParentChildScope.readOf(context)?.dashboardSubject,
+            force: true,
+          ),
+        ),
+      );
+    }
+    return _buildReady(context, snapshot);
+  }
+
+  Widget _buildReady(BuildContext context, ParentDashboardSnapshot? live) {
     final currentChild = ParentChildSelection.childOf(context);
-    final activities = ParentChildSelection.isDemoCatalogChild(currentChild.id)
+    final activities = live != null
+        ? live.activities
+        : ParentChildSelection.isDemoCatalogChild(currentChild.id)
         ? repo.dailyActivities
         : repo.dailyActivities
               .where((activity) => activity.childId == currentChild.id)
               .toList();
     final topInsight = repo.aiInsights.first;
-    final events = repo.upcomingEvents;
+    final events = live != null ? live.events : repo.upcomingEvents;
 
     // 4 Overview Cards for Section C
     final todayOverviewCards = [
       OverviewCardData(
         title: 'Attendance',
-        summary: 'Present • In at 8:15 AM (36.6°C)',
+        summary: live == null
+            ? 'Present • In at 8:15 AM (36.6°C)'
+            : live.attendanceSummary,
         actionLabel: 'Log',
         icon: Icons.how_to_reg_rounded,
         iconColor: AppColors.mintGreenDark,
@@ -97,7 +174,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
       OverviewCardData(
         title: "Today's Meals",
-        summary: 'Lunch 100% finished • 710ml water',
+        summary: live == null
+            ? 'Lunch 100% finished • 710ml water'
+            : 'Published meals open from the menu',
         actionLabel: 'Menu',
         icon: Icons.restaurant_rounded,
         iconColor: AppColors.yellowDark,
@@ -116,7 +195,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
       OverviewCardData(
         title: 'Activities',
-        summary: '5 sessions • Next: Afternoon Rest',
+        summary: live == null
+            ? '5 sessions • Next: Afternoon Rest'
+            : live.activitySummary,
         actionLabel: 'Timeline',
         icon: Icons.palette_rounded,
         iconColor: AppColors.skyBlueDark,
@@ -138,7 +219,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
       OverviewCardData(
         title: 'Preschool Events',
-        summary: 'Spring Garden Day • In 2 days',
+        summary: live == null
+            ? 'Spring Garden Day • In 2 days'
+            : live.eventSummary,
         actionLabel: 'Calendar',
         icon: Icons.event_note_rounded,
         iconColor: AppColors.lavenderDark,
@@ -341,6 +424,14 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         child: RefreshIndicator(
           color: AppColors.skyBlueDark,
           onRefresh: () async {
+            final dashboard = widget.dashboard;
+            if (dashboard != null) {
+              dashboard.watch(
+                ParentChildScope.readOf(context)?.dashboardSubject,
+                force: true,
+              );
+              return;
+            }
             await Future.delayed(const Duration(milliseconds: 600));
             _refreshDashboard();
           },
@@ -379,6 +470,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
                 TodaySnapshotCard(
                   child: currentChild,
                   onChildChanged: _refreshDashboard,
+                  useLiveSummaries: live != null,
+                  liveAttendance: live?.todayAttendance,
                 ),
 
                 const SizedBox(height: 24),
@@ -407,25 +500,25 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
                 const SizedBox(height: 24),
 
-                // G. SmartNest AI Insight Preview
-                SectionHeader(
-                  title: 'SmartNest AI Insight',
-                  subtitle: 'Simulated developmental observation & home tip',
-                  icon: Icons.auto_awesome_rounded,
-                  iconColor: AppColors.lavenderDark,
-                ),
-                const SizedBox(height: 8),
-                AiInsightCard(
-                  insight: topInsight,
-                  onFavoriteToggle: () {
-                    setState(() {
-                      repo.toggleInsightFavorite(topInsight.id);
-                    });
-                  },
-                  onViewAll: _showAllInsightsDialog,
-                ),
-
-                const SizedBox(height: 24),
+                if (live == null) ...[
+                  SectionHeader(
+                    title: 'SmartNest AI Insight',
+                    subtitle: 'Simulated developmental observation & home tip',
+                    icon: Icons.auto_awesome_rounded,
+                    iconColor: AppColors.lavenderDark,
+                  ),
+                  const SizedBox(height: 8),
+                  AiInsightCard(
+                    insight: topInsight,
+                    onFavoriteToggle: () {
+                      setState(() {
+                        repo.toggleInsightFavorite(topInsight.id);
+                      });
+                    },
+                    onViewAll: _showAllInsightsDialog,
+                  ),
+                  const SizedBox(height: 24),
+                ],
 
                 // F. Teacher Updates
                 SectionHeader(
@@ -439,7 +532,10 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
                 TeacherNoteCard(
                   teacherName: currentChild.teacherName,
                   className: currentChild.className,
-                  note: ParentChildSelection.isDemoCatalogChild(currentChild.id)
+                  note: live != null
+                      ? (live.teacherNote ??
+                            'No teacher note has been published today.')
+                      : ParentChildSelection.isDemoCatalogChild(currentChild.id)
                       ? repo.todayTeacherNote
                       : 'Teacher updates will appear here when the nursery publishes them.',
                 ),
@@ -449,8 +545,11 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
                 // D. Today's Activity Preview Timeline
                 SectionHeader(
                   title: 'Today’s Activity Timeline',
-                  subtitle:
-                      '${activities.length} planned preschool sessions today',
+                  subtitle: live != null
+                      ? (activities.isEmpty
+                            ? 'No published activities today'
+                            : '${activities.length} published sessions today')
+                      : '${activities.length} planned preschool sessions today',
                   actionText: 'View All Activities',
                   icon: Icons.timeline_rounded,
                   onActionTap: () {
@@ -469,6 +568,11 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
                   },
                 ),
                 const SizedBox(height: 8),
+                if (live != null && activities.isEmpty)
+                  const Text(
+                    'No published activities today.',
+                    key: Key('parent_dashboard_activities_empty'),
+                  ),
                 LiveActivityTimeline(
                   activities: activities,
                   onViewAll: () {
@@ -510,6 +614,29 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
                     }
                   },
                 ),
+                if (live != null) ...[
+                  const SizedBox(height: 24),
+                  const SectionHeader(
+                    title: 'Announcements',
+                    subtitle: 'Published notices for this classroom',
+                    icon: Icons.campaign_outlined,
+                  ),
+                  const SizedBox(height: 8),
+                  if (live.announcements.isEmpty)
+                    const Text(
+                      'No published announcements.',
+                      key: Key('parent_dashboard_announcements_empty'),
+                    )
+                  else
+                    for (final item in live.announcements)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          item.title,
+                          key: Key('parent_announcement_${item.id}'),
+                        ),
+                      ),
+                ],
 
                 const SizedBox(height: 24),
               ],
