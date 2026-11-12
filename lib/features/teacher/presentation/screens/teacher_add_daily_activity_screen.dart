@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
@@ -7,6 +11,15 @@ import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/classroom_activity_model.dart';
 import '../../../../data/models/classroom_model.dart';
+
+import '../../data/firebase_daily_activity_repository.dart';
+
+typedef LiveDailyActivities = ({
+  FirebaseDailyActivityRepository repository,
+  String classroomId,
+  String classroomName,
+  List<ChildModel> students,
+});
 
 /// Complete Teacher Add Daily Activity Screen.
 /// Allows nursery teachers to record classroom activities, attach photos,
@@ -16,12 +29,18 @@ class TeacherAddDailyActivityScreen extends StatefulWidget {
   final ClassroomActivityRecord? initialActivityToEdit;
   final PlannedClassroomActivity? prefilledFromPlannedActivity;
   final bool showAppBarBackButton;
+  final LiveDailyActivities? liveActivities;
+  final DailyActivityVersion? initialLiveActivity;
+  final VoidCallback? onBack;
 
   const TeacherAddDailyActivityScreen({
     super.key,
     this.initialActivityToEdit,
     this.prefilledFromPlannedActivity,
     this.showAppBarBackButton = true,
+    this.liveActivities,
+    this.initialLiveActivity,
+    this.onBack,
   });
 
   @override
@@ -30,8 +49,28 @@ class TeacherAddDailyActivityScreen extends StatefulWidget {
 }
 
 class _TeacherAddDailyActivityScreenState
-    extends State<TeacherAddDailyActivityScreen> with SingleTickerProviderStateMixin {
-  final MockTeacherRepository repo = MockTeacherRepository.instance;
+    extends State<TeacherAddDailyActivityScreen>
+    with SingleTickerProviderStateMixin {
+  late final _demo = widget.liveActivities == null
+      ? MockTeacherRepository.instance
+      : null;
+  final _versions = <String, DailyActivityVersion>{};
+  bool _loadingRecent = false;
+  bool _saving = false;
+  String? _recentError;
+  String? _pendingId;
+  int _editingRevision = 0;
+  StreamSubscription<List<DailyActivityVersion>>? _recentSubscription;
+
+  List<ClassroomActivityRecord> get _recent =>
+      _demo?.classroomActivities ??
+      _versions.values.map((version) => version.record).toList();
+
+  DateTime get _today {
+    final now = DateTime.now();
+    final date = _demo == null ? dailyActivityWallTime(now) : now;
+    return DateTime(date.year, date.month, date.day);
+  }
 
   // Form Controllers
   final _formKey = GlobalKey<FormState>();
@@ -54,7 +93,8 @@ class _TeacherAddDailyActivityScreenState
 
   // Filter & Search
   String _studentSearchQuery = '';
-  String _studentFilter = 'All'; // All, Participated, Partial, Did Not Join, Not Recorded
+  String _studentFilter =
+      'All'; // All, Participated, Partial, Did Not Join, Not Recorded
 
   // Active Tab: 0 = Activity Form, 1 = Recent Activities
   late TabController _tabController;
@@ -137,8 +177,20 @@ class _TeacherAddDailyActivityScreenState
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _selectedClassroom = repo.classrooms.first;
-    _selectedDate = DateTime.now();
+    final live = widget.liveActivities;
+    _selectedClassroom = live == null
+        ? _demo!.classrooms.first
+        : ClassroomModel(
+            id: live.classroomId,
+            name: live.classroomName,
+            ageGroup: '',
+            roomNumber: '',
+            totalCapacity: live.students.length,
+            leadTeacherId: '',
+            leadTeacherName: '',
+            assistantTeacherName: '',
+          );
+    _selectedDate = _today;
 
     _titleController = TextEditingController();
     _descController = TextEditingController();
@@ -146,7 +198,28 @@ class _TeacherAddDailyActivityScreenState
     _notesController = TextEditingController();
     _searchStudentController = TextEditingController();
 
-    if (widget.initialActivityToEdit != null) {
+    if (live != null) {
+      _resetFormDefaults();
+      final initial = widget.initialLiveActivity;
+      if (initial != null) {
+        _versions[initial.record.id] = initial;
+        if (initial.publication == DailyActivityPublication.published) {
+          _tabController.index = 1;
+        } else {
+          _loadActivityForEditing(initial.record);
+        }
+      }
+      final stream = live.repository.watchClassroom(
+        live.classroomId, classroomName: live.classroomName,
+        studentNames: {for (final student in live.students) student.id: student.name},
+      );
+      if (stream == null) {
+        _loadRecent();
+      } else {
+        _loadingRecent = true;
+        _recentSubscription = stream.listen(_applyRecent, onError: _recentFailed);
+      }
+    } else if (widget.initialActivityToEdit != null) {
       _loadActivityForEditing(widget.initialActivityToEdit!);
     } else if (widget.prefilledFromPlannedActivity != null) {
       _loadFromPlannedActivity(widget.prefilledFromPlannedActivity!);
@@ -165,15 +238,17 @@ class _TeacherAddDailyActivityScreenState
     _selectedCategory = plan.category;
     _selectedObjectives = List.from(plan.learningObjectives);
     _attachedPhotos = [];
-    _startTime = _parseTimeOfDay(plan.startTime) ?? const TimeOfDay(hour: 9, minute: 30);
-    _endTime = _parseTimeOfDay(plan.endTime) ?? const TimeOfDay(hour: 10, minute: 15);
+    _startTime =
+        _parseTimeOfDay(plan.startTime) ?? const TimeOfDay(hour: 9, minute: 30);
+    _endTime =
+        _parseTimeOfDay(plan.endTime) ?? const TimeOfDay(hour: 10, minute: 15);
     _participations = {};
     _validationErrorMessage = null;
     _isFormDirty = true;
 
-    final matchedClass = repo.classrooms.firstWhere(
+    final matchedClass = _demo!.classrooms.firstWhere(
       (c) => c.id == plan.classroomId,
-      orElse: () => repo.classrooms.first,
+      orElse: () => _demo.classrooms.first,
     );
     _selectedClassroom = matchedClass;
     _initializeStudentParticipations();
@@ -181,6 +256,7 @@ class _TeacherAddDailyActivityScreenState
 
   @override
   void dispose() {
+    unawaited(_recentSubscription?.cancel());
     _tabController.dispose();
     _titleController.dispose();
     _descController.dispose();
@@ -192,13 +268,15 @@ class _TeacherAddDailyActivityScreenState
 
   void _resetFormDefaults() {
     _editingActivityId = null;
+    _editingRevision = 0;
+    _pendingId = null;
     _titleController.clear();
     _descController.clear();
     _materialsController.clear();
     _notesController.clear();
     _searchStudentController.clear();
 
-    _selectedDate = DateTime.now();
+    _selectedDate = _today;
     _startTime = const TimeOfDay(hour: 9, minute: 30);
     _endTime = const TimeOfDay(hour: 10, minute: 15);
     _selectedCategory = 'Learning';
@@ -213,6 +291,8 @@ class _TeacherAddDailyActivityScreenState
 
   void _loadActivityForEditing(ClassroomActivityRecord act) {
     _editingActivityId = act.id;
+    _editingRevision = _versions[act.id]?.revision ?? 0;
+    _pendingId = null;
     _titleController.text = act.title;
     _descController.text = act.description;
     _materialsController.text = act.materialsUsed ?? '';
@@ -221,14 +301,20 @@ class _TeacherAddDailyActivityScreenState
     _selectedCategory = act.category;
     _selectedObjectives = List.from(act.learningObjectives);
     _attachedPhotos = List.from(act.photos);
-    _startTime = _parseTimeOfDay(act.startTime) ?? const TimeOfDay(hour: 9, minute: 30);
-    _endTime = _parseTimeOfDay(act.endTime) ?? const TimeOfDay(hour: 10, minute: 15);
+    _startTime =
+        _parseTimeOfDay(act.startTime) ?? const TimeOfDay(hour: 9, minute: 30);
+    _endTime =
+        _parseTimeOfDay(act.endTime) ?? const TimeOfDay(hour: 10, minute: 15);
     _participations = Map.from(act.studentParticipations);
     _validationErrorMessage = null;
     _isFormDirty = false;
 
     // Fill missing students if any
     final students = _getClassroomStudents();
+    if (_demo == null) {
+      final rosterIds = students.map((student) => student.id).toSet();
+      _participations.removeWhere((id, _) => !rosterIds.contains(id));
+    }
     for (final s in students) {
       if (!_participations.containsKey(s.id)) {
         final isAbsent = _isStudentAbsentToday(s.id);
@@ -265,13 +351,19 @@ class _TeacherAddDailyActivityScreenState
   }
 
   List<ChildModel> _getClassroomStudents() {
-    return repo.allStudents
-        .where((s) => s.className.toLowerCase() == _selectedClassroom.name.toLowerCase())
+    final live = widget.liveActivities;
+    if (live != null) return live.students;
+    return _demo!.allStudents
+        .where(
+          (s) =>
+              s.className.toLowerCase() ==
+              _selectedClassroom.name.toLowerCase(),
+        )
         .toList();
   }
 
   bool _isStudentAbsentToday(String studentId) {
-    final attMap = repo.getAttendanceForDate(_selectedDate);
+    final attMap = _demo?.getAttendanceForDate(_selectedDate) ?? {};
     final record = attMap[studentId];
     return record?.status == AttendanceStatus.absent;
   }
@@ -284,7 +376,7 @@ class _TeacherAddDailyActivityScreenState
       newMap[s.id] = StudentParticipationEntry(
         studentId: s.id,
         studentName: s.name,
-        status: isAbsent
+        status: isAbsent || _demo == null
             ? StudentParticipationStatus.notRecorded
             : StudentParticipationStatus.participated,
         wasAbsentToday: isAbsent,
@@ -319,7 +411,10 @@ class _TeacherAddDailyActivityScreenState
             Expanded(
               child: Text(
                 'Template applied: "${tmpl.templateName}". Customize details below.',
-                style: TeacherTextStyles.bodyText(color: Colors.white, fontSize: 13),
+                style: TeacherTextStyles.bodyText(
+                  color: Colors.white,
+                  fontSize: 13,
+                ),
               ),
             ),
           ],
@@ -337,12 +432,17 @@ class _TeacherAddDailyActivityScreenState
     final desc = _descController.text.trim();
 
     if (title.isEmpty) {
-      setState(() => _validationErrorMessage = 'Please enter an Activity Title.');
+      setState(
+        () => _validationErrorMessage = 'Please enter an Activity Title.',
+      );
       return false;
     }
 
     if (desc.isEmpty) {
-      setState(() => _validationErrorMessage = 'Please provide an Activity Description.');
+      setState(
+        () =>
+            _validationErrorMessage = 'Please provide an Activity Description.',
+      );
       return false;
     }
 
@@ -350,8 +450,10 @@ class _TeacherAddDailyActivityScreenState
     final startMinutes = _startTime.hour * 60 + _startTime.minute;
     final endMinutes = _endTime.hour * 60 + _endTime.minute;
     if (endMinutes <= startMinutes) {
-      setState(() => _validationErrorMessage =
-          'End time (${_formatTimeOfDay(_endTime)}) must be after start time (${_formatTimeOfDay(_startTime)}).');
+      setState(
+        () => _validationErrorMessage =
+            'End time (${_formatTimeOfDay(_endTime)}) must be after start time (${_formatTimeOfDay(_startTime)}).',
+      );
       return false;
     }
 
@@ -360,12 +462,17 @@ class _TeacherAddDailyActivityScreenState
   }
 
   // Save Record (Draft or Publish)
-  void _saveActivity({required bool isPublished}) {
-    if (!_validateActivityForm()) {
+  Future<void> _saveActivity({required bool isPublished}) async {
+    if (_saving || _loadingRecent || !_validateActivityForm()) {
       return;
     }
 
-    final id = _editingActivityId ?? 'act_rec_${DateTime.now().millisecondsSinceEpoch}';
+    final live = widget.liveActivities;
+    final id =
+        _editingActivityId ??
+        (live == null
+            ? 'act_rec_${DateTime.now().millisecondsSinceEpoch}'
+            : _pendingId ??= live.repository.newId());
     final record = ClassroomActivityRecord(
       id: id,
       classroomId: _selectedClassroom.id,
@@ -384,16 +491,46 @@ class _TeacherAddDailyActivityScreenState
           ? _notesController.text.trim()
           : null,
       photos: _attachedPhotos,
-      studentParticipations: _participations,
+      studentParticipations: live == null
+          ? _participations
+          : {
+              for (final entry in _participations.entries)
+                if (entry.value.status !=
+                        StudentParticipationStatus.notRecorded ||
+                    (entry.value.notes?.trim().isNotEmpty ?? false))
+                  entry.key: entry.value,
+            },
       isPublished: isPublished,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
 
-    repo.saveClassroomActivity(record);
-    setState(() {
-      _isFormDirty = false;
-    });
+    if (live == null) {
+      _demo!.saveClassroomActivity(record);
+      setState(() => _isFormDirty = false);
+    } else {
+      final saved = await _saveLive(
+        () => live.repository.save(
+          record,
+          startsAt: dailyActivityInstant(
+            _selectedDate,
+            _startTime.hour,
+            _startTime.minute,
+          ),
+          endsAt: dailyActivityInstant(
+            _selectedDate,
+            _endTime.hour,
+            _endTime.minute,
+          ),
+          revision: _editingRevision,
+          publish: isPublished,
+        ),
+      );
+      if (!saved || !mounted) return;
+      _resetFormDefaults();
+      _tabController.animateTo(1);
+      return;
+    }
 
     final actionLabel = isPublished
         ? 'Published to Parents (Demo Simulation)!'
@@ -412,12 +549,17 @@ class _TeacherAddDailyActivityScreenState
             Expanded(
               child: Text(
                 'Activity "${record.title}" $actionLabel',
-                style: TeacherTextStyles.bodyText(color: Colors.white, fontSize: 13),
+                style: TeacherTextStyles.bodyText(
+                  color: Colors.white,
+                  fontSize: 13,
+                ),
               ),
             ),
           ],
         ),
-        backgroundColor: isPublished ? AppColors.mintGreenDark : AppColors.skyBlueDark,
+        backgroundColor: isPublished
+            ? AppColors.mintGreenDark
+            : AppColors.skyBlueDark,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -426,9 +568,9 @@ class _TeacherAddDailyActivityScreenState
     _tabController.animateTo(1);
   }
 
-  // Confirm publish simulation
+  // Confirm parent publication
   void _showPublishConfirmDialog() {
-    if (!_validateActivityForm()) return;
+    if (_saving || _loadingRecent || !_validateActivityForm()) return;
 
     final trackedCount = _participations.length;
     final participatedCount = _participations.values
@@ -437,9 +579,12 @@ class _TeacherAddDailyActivityScreenState
 
     showDialog(
       context: context,
+      useRootNavigator: false,
       builder: (ctx) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           title: Row(
             children: [
               Container(
@@ -448,11 +593,18 @@ class _TeacherAddDailyActivityScreenState
                   color: AppColors.mintGreenLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.send_rounded, color: AppColors.mintGreenDark, size: 22),
+                child: const Icon(
+                  Icons.send_rounded,
+                  color: AppColors.mintGreenDark,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 12),
               const Expanded(
-                child: Text('Publish to Parents?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                child: Text(
+                  'Publish to Parents?',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
               ),
             ],
           ),
@@ -461,40 +613,59 @@ class _TeacherAddDailyActivityScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Publishing Simulation:',
-                style: TeacherTextStyles.formLabel(color: AppColors.primaryText, fontSize: 13),
+                _demo == null ? 'Parent Timeline' : 'Publishing Simulation:',
+                style: TeacherTextStyles.formLabel(
+                  color: AppColors.primaryText,
+                  fontSize: 13,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
-                'This activity will be published to the local mock Parent Daily Activity Feed. Parents will see this learning activity along with their child\'s individual participation status ($participatedCount of $trackedCount marked participated).',
-                style: TeacherTextStyles.bodyText(fontSize: 13, color: AppColors.textMuted),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.skyBlueLight.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(10),
+                _demo == null
+                    ? 'Parents of students with recorded participation will see the title, description, and their own child’s participation.'
+                    : 'This activity will be published to the local mock Parent Daily Activity Feed. Parents will see this learning activity along with their child\'s individual participation status ($participatedCount of $trackedCount marked participated).',
+                style: TeacherTextStyles.bodyText(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.info_outline_rounded, color: AppColors.skyBlueDark, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Demo mode: Stored in shared local repository.',
-                        style: TeacherTextStyles.caption(color: AppColors.skyBlueDark, fontSize: 11),
+              ),
+              if (_demo != null) const SizedBox(height: 12),
+              if (_demo != null)
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.skyBlueLight.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        color: AppColors.skyBlueDark,
+                        size: 18,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Demo mode: Stored in shared local repository.',
+                          style: TeacherTextStyles.caption(
+                            color: AppColors.skyBlueDark,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: TeacherTextStyles.button(color: AppColors.textMuted)),
+              child: Text(
+                'Cancel',
+                style: TeacherTextStyles.button(color: AppColors.textMuted),
+              ),
             ),
             ElevatedButton(
               onPressed: () {
@@ -503,9 +674,14 @@ class _TeacherAddDailyActivityScreenState
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.mintGreenDark,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
-              child: Text('Publish Now', style: TeacherTextStyles.button(color: Colors.white)),
+              child: Text(
+                'Publish Now',
+                style: TeacherTextStyles.button(color: Colors.white),
+              ),
             ),
           ],
         );
@@ -513,16 +689,134 @@ class _TeacherAddDailyActivityScreenState
     );
   }
 
+  void _leaveScreen() {
+    final onBack = widget.onBack;
+    if (onBack == null) {
+      Navigator.of(context).pop();
+    } else {
+      onBack();
+    }
+  }
+
+  Future<void> _loadRecent() async {
+    final live = widget.liveActivities;
+    if (live == null || _loadingRecent) return;
+    setState(() {
+      _loadingRecent = true;
+      _recentError = null;
+    });
+    try {
+      final activities = await live.repository.loadClassroom(
+        live.classroomId,
+        classroomName: live.classroomName,
+        studentNames: {
+          for (final student in live.students) student.id: student.name,
+        },
+      );
+      _applyRecent(activities);
+    } catch (error) {
+      _recentFailed(error);
+    }
+  }
+
+  void _applyRecent(List<DailyActivityVersion> activities) {
+    if (!mounted) return;
+    setState(() {
+      _loadingRecent = false;
+      _recentError = null;
+      _versions
+        ..clear()
+        ..addEntries(activities.map((version) => MapEntry(version.record.id, version)));
+      final initial = widget.initialLiveActivity;
+      if (initial != null) _versions.putIfAbsent(initial.record.id, () => initial);
+    });
+  }
+
+  void _recentFailed(Object error) {
+    if (!mounted) return;
+    setState(() {
+      _loadingRecent = false;
+      _versions.clear();
+      _recentError = error is FirebaseException && error.code == 'permission-denied'
+          ? 'You do not have access to these activities.' : 'Unable to load recent activities.';
+    });
+  }
+
+  Future<bool> _saveLive(Future<void> Function() action) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _saving = true);
+    try {
+      await action();
+      if (!mounted) return false;
+      await _loadRecent();
+      return mounted;
+    } catch (error) {
+      if (!mounted) return false;
+      final message = error is FirebaseException ? error.message : null;
+      setState(
+        () => _validationErrorMessage =
+            message ?? 'Unable to save. Refresh Recent before retrying.',
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(_validationErrorMessage!),
+        ),
+      );
+      return false;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _confirmRetract(DailyActivityVersion version) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Retract Activity?'),
+        content: const Text(
+          'This activity will be removed from parent timelines.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Retract'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _saving) return;
+    if (await _saveLive(
+          () => widget.liveActivities!.repository.retract(version),
+        ) &&
+        mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Activity retracted.')));
+    }
+  }
+
   // Handle Back Navigation with unsaved changes warning
   Future<bool> _onWillPop() async {
+    if (_saving) return false;
     if (!_isFormDirty) return true;
 
     final shouldLeave = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (ctx) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Unsaved Activity Changes', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'Unsaved Activity Changes',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
           content: Text(
             'You have unsaved changes in this daily activity record. Discard these edits?',
             style: TeacherTextStyles.bodyText(fontSize: 13),
@@ -530,15 +824,23 @@ class _TeacherAddDailyActivityScreenState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Keep Editing', style: TeacherTextStyles.button(color: AppColors.skyBlueDark)),
+              child: Text(
+                'Keep Editing',
+                style: TeacherTextStyles.button(color: AppColors.skyBlueDark),
+              ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.error,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
-              child: Text('Discard', style: TeacherTextStyles.button(color: Colors.white)),
+              child: Text(
+                'Discard',
+                style: TeacherTextStyles.button(color: Colors.white),
+              ),
             ),
           ],
         );
@@ -551,12 +853,12 @@ class _TeacherAddDailyActivityScreenState
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_isFormDirty,
+      canPop: widget.onBack == null && !_isFormDirty && !_saving,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final shouldLeave = await _onWillPop();
         if (shouldLeave && context.mounted) {
-          Navigator.of(context).pop();
+          _leaveScreen();
         }
       },
       child: Scaffold(
@@ -580,11 +882,13 @@ class _TeacherAddDailyActivityScreenState
                   tabs: [
                     Tab(
                       icon: const Icon(Icons.edit_note_rounded, size: 19),
-                      text: _editingActivityId != null ? 'Edit Activity' : 'Activity Form',
+                      text: _editingActivityId != null
+                          ? 'Edit Activity'
+                          : 'Activity Form',
                     ),
                     Tab(
                       icon: const Icon(Icons.history_rounded, size: 19),
-                      text: 'Recent (${repo.classroomActivities.length})',
+                      text: 'Recent (${_recent.length})',
                     ),
                   ],
                 ),
@@ -592,12 +896,15 @@ class _TeacherAddDailyActivityScreenState
 
               // Tab Views
               Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildFormTabView(),
-                    _buildRecentActivitiesTabView(),
-                  ],
+                child: AbsorbPointer(
+                  absorbing: _saving,
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildFormTabView(),
+                      _buildRecentActivitiesTabView(),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -626,10 +933,14 @@ class _TeacherAddDailyActivityScreenState
             children: [
               if (widget.showAppBarBackButton)
                 IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.primaryText),
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 18,
+                    color: AppColors.primaryText,
+                  ),
                   onPressed: () async {
                     if (await _onWillPop() && mounted) {
-                      Navigator.pop(context);
+                      _leaveScreen();
                     }
                   },
                 ),
@@ -638,12 +949,20 @@ class _TeacherAddDailyActivityScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _editingActivityId != null ? 'Edit Daily Activity' : 'Add Daily Activity',
-                      style: TeacherTextStyles.pageTitle(fontSize: 20, fontWeight: FontWeight.w700),
+                      _editingActivityId != null
+                          ? 'Edit Daily Activity'
+                          : 'Add Daily Activity',
+                      style: TeacherTextStyles.pageTitle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     Text(
                       "Capture today's learning moments!",
-                      style: TeacherTextStyles.caption(fontSize: 12, color: AppColors.textMuted),
+                      style: TeacherTextStyles.caption(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -660,7 +979,9 @@ class _TeacherAddDailyActivityScreenState
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.lavenderDark.withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: AppColors.lavenderDark.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: const Center(
                   child: Text('🎨', style: TextStyle(fontSize: 24)),
@@ -677,15 +998,24 @@ class _TeacherAddDailyActivityScreenState
               Expanded(
                 flex: 3,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.skyBlueLight.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.2)),
+                    border: Border.all(
+                      color: AppColors.skyBlueDark.withValues(alpha: 0.2),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.school_rounded, size: 15, color: AppColors.skyBlueDark),
+                      const Icon(
+                        Icons.school_rounded,
+                        size: 15,
+                        color: AppColors.skyBlueDark,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -710,7 +1040,10 @@ class _TeacherAddDailyActivityScreenState
                   onTap: _pickActivityDate,
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.backgroundCream,
                       borderRadius: BorderRadius.circular(10),
@@ -718,12 +1051,18 @@ class _TeacherAddDailyActivityScreenState
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.yellowDark),
+                        const Icon(
+                          Icons.calendar_today_rounded,
+                          size: 14,
+                          color: AppColors.yellowDark,
+                        ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             formattedDate,
-                            style: TeacherTextStyles.caption(fontWeight: FontWeight.w600),
+                            style: TeacherTextStyles.caption(
+                              fontWeight: FontWeight.w600,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -742,6 +1081,7 @@ class _TeacherAddDailyActivityScreenState
   Future<void> _pickActivityDate() async {
     final picked = await showDatePicker(
       context: context,
+      useRootNavigator: false,
       initialDate: _selectedDate,
       firstDate: DateTime.now().subtract(const Duration(days: 60)),
       lastDate: DateTime.now(),
@@ -782,19 +1122,31 @@ class _TeacherAddDailyActivityScreenState
             color: AppColors.peachLight,
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, color: AppColors.peachDark, size: 18),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: AppColors.peachDark,
+                  size: 18,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     _validationErrorMessage!,
-                    style: TeacherTextStyles.bodyText(color: AppColors.peachDark, fontSize: 12),
+                    style: TeacherTextStyles.bodyText(
+                      color: AppColors.peachDark,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 16, color: AppColors.peachDark),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: AppColors.peachDark,
+                  ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
-                  onPressed: () => setState(() => _validationErrorMessage = null),
+                  onPressed: () =>
+                      setState(() => _validationErrorMessage = null),
                 ),
               ],
             ),
@@ -824,8 +1176,10 @@ class _TeacherAddDailyActivityScreenState
                 const SizedBox(height: 18),
 
                 // 5. Activity Photos
-                _buildActivityPhotosCard(),
-                const SizedBox(height: 18),
+                if (_demo != null) ...[
+                  _buildActivityPhotosCard(),
+                  const SizedBox(height: 18),
+                ],
 
                 // 4. Student Participation Section
                 _buildStudentParticipationSection(),
@@ -857,19 +1211,29 @@ class _TeacherAddDailyActivityScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.yellowDark),
+              const Icon(
+                Icons.auto_awesome_rounded,
+                size: 18,
+                color: AppColors.yellowDark,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Quick Activity Templates',
-                  style: TeacherTextStyles.cardTitle(fontSize: 14, fontWeight: FontWeight.w700),
+                  style: TeacherTextStyles.cardTitle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 'Auto-fills fields',
-                style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textMuted),
+                style: TeacherTextStyles.caption(
+                  fontSize: 11,
+                  color: AppColors.textMuted,
+                ),
               ),
             ],
           ),
@@ -881,7 +1245,10 @@ class _TeacherAddDailyActivityScreenState
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ActionChip(
-                    avatar: Text(tmpl.emoji, style: const TextStyle(fontSize: 15)),
+                    avatar: Text(
+                      tmpl.emoji,
+                      style: const TextStyle(fontSize: 15),
+                    ),
                     label: Text(tmpl.templateName),
                     labelStyle: TeacherTextStyles.caption(
                       color: AppColors.primaryText,
@@ -889,7 +1256,9 @@ class _TeacherAddDailyActivityScreenState
                     ),
                     backgroundColor: AppColors.backgroundCream,
                     side: const BorderSide(color: AppColors.cardBorder),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     onPressed: () => _applyTemplate(tmpl),
                   ),
                 );
@@ -917,12 +1286,19 @@ class _TeacherAddDailyActivityScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.edit_calendar_rounded, size: 18, color: AppColors.skyBlueDark),
+              const Icon(
+                Icons.edit_calendar_rounded,
+                size: 18,
+                color: AppColors.skyBlueDark,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Activity Details',
-                  style: TeacherTextStyles.cardTitle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TeacherTextStyles.cardTitle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -935,7 +1311,11 @@ class _TeacherAddDailyActivityScreenState
                 ),
                 child: Text(
                   'Required *',
-                  style: TeacherTextStyles.caption(color: AppColors.peachDark, fontSize: 10.5, fontWeight: FontWeight.w700),
+                  style: TeacherTextStyles.caption(
+                    color: AppColors.peachDark,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -943,7 +1323,10 @@ class _TeacherAddDailyActivityScreenState
           const SizedBox(height: 14),
 
           // Title
-          Text('Activity Title *', style: TeacherTextStyles.formLabel(fontSize: 13)),
+          Text(
+            'Activity Title *',
+            style: TeacherTextStyles.formLabel(fontSize: 13),
+          ),
           const SizedBox(height: 6),
           TextField(
             controller: _titleController,
@@ -953,14 +1336,23 @@ class _TeacherAddDailyActivityScreenState
               hintText: 'e.g. Alphabet Phonics & Letter Tracing',
               filled: true,
               fillColor: AppColors.backgroundCream,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
             ),
           ),
           const SizedBox(height: 16),
 
           // 3. Activity Categories
-          Text('Activity Category *', style: TeacherTextStyles.formLabel(fontSize: 13)),
+          Text(
+            'Activity Category *',
+            style: TeacherTextStyles.formLabel(fontSize: 13),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -978,9 +1370,14 @@ class _TeacherAddDailyActivityScreenState
                 borderRadius: BorderRadius.circular(12),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
-                    color: isSel ? color : (cat['bg'] as Color).withValues(alpha: 0.5),
+                    color: isSel
+                        ? color
+                        : (cat['bg'] as Color).withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSel ? color : AppColors.cardBorder,
@@ -990,7 +1387,10 @@ class _TeacherAddDailyActivityScreenState
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(cat['emoji'] as String, style: const TextStyle(fontSize: 15)),
+                      Text(
+                        cat['emoji'] as String,
+                        style: const TextStyle(fontSize: 15),
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         cat['name'] as String,
@@ -1009,7 +1409,10 @@ class _TeacherAddDailyActivityScreenState
           const SizedBox(height: 18),
 
           // Start & End Time Controls
-          Text('Time Schedule *', style: TeacherTextStyles.formLabel(fontSize: 13)),
+          Text(
+            'Time Schedule *',
+            style: TeacherTextStyles.formLabel(fontSize: 13),
+          ),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -1028,15 +1431,25 @@ class _TeacherAddDailyActivityScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Start Time', style: TeacherTextStyles.caption(fontSize: 11)),
+                        Text(
+                          'Start Time',
+                          style: TeacherTextStyles.caption(fontSize: 11),
+                        ),
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(Icons.access_time_rounded, size: 16, color: AppColors.skyBlueDark),
+                            const Icon(
+                              Icons.access_time_rounded,
+                              size: 16,
+                              color: AppColors.skyBlueDark,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               _formatTimeOfDay(_startTime),
-                              style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w700, fontSize: 13),
+                              style: TeacherTextStyles.bodyText(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
                             ),
                           ],
                         ),
@@ -1047,7 +1460,13 @@ class _TeacherAddDailyActivityScreenState
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Text('—', style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.bold)),
+                child: Text(
+                  '—',
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
               // End Time
               Expanded(
@@ -1064,15 +1483,25 @@ class _TeacherAddDailyActivityScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('End Time', style: TeacherTextStyles.caption(fontSize: 11)),
+                        Text(
+                          'End Time',
+                          style: TeacherTextStyles.caption(fontSize: 11),
+                        ),
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(Icons.schedule_rounded, size: 16, color: AppColors.peachDark),
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 16,
+                              color: AppColors.peachDark,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               _formatTimeOfDay(_endTime),
-                              style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w700, fontSize: 13),
+                              style: TeacherTextStyles.bodyText(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
                             ),
                           ],
                         ),
@@ -1092,6 +1521,7 @@ class _TeacherAddDailyActivityScreenState
     final initial = isStart ? _startTime : _endTime;
     final picked = await showTimePicker(
       context: context,
+      useRootNavigator: false,
       initialTime: initial,
       builder: (context, child) {
         return Theme(
@@ -1135,18 +1565,28 @@ class _TeacherAddDailyActivityScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.psychology_rounded, size: 18, color: AppColors.lavenderDark),
+              const Icon(
+                Icons.psychology_rounded,
+                size: 18,
+                color: AppColors.lavenderDark,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Learning Goals & Description',
-                style: TeacherTextStyles.cardTitle(fontSize: 15, fontWeight: FontWeight.w700),
+                style: TeacherTextStyles.cardTitle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 14),
 
           // Description
-          Text('Activity Description *', style: TeacherTextStyles.formLabel(fontSize: 13)),
+          Text(
+            'Activity Description *',
+            style: TeacherTextStyles.formLabel(fontSize: 13),
+          ),
           const SizedBox(height: 6),
           TextField(
             controller: _descController,
@@ -1157,7 +1597,10 @@ class _TeacherAddDailyActivityScreenState
               hintText: 'Describe learning experiences, interactive prompts, and child engagement...',
               filled: true,
               fillColor: AppColors.backgroundCream,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
               contentPadding: const EdgeInsets.all(14),
             ),
           ),
@@ -1167,10 +1610,16 @@ class _TeacherAddDailyActivityScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Learning Objectives', style: TeacherTextStyles.formLabel(fontSize: 13)),
+              Text(
+                'Learning Objectives',
+                style: TeacherTextStyles.formLabel(fontSize: 13),
+              ),
               Text(
                 '${_selectedObjectives.length} selected',
-                style: TeacherTextStyles.caption(color: AppColors.skyBlueDark, fontWeight: FontWeight.w700),
+                style: TeacherTextStyles.caption(
+                  color: AppColors.skyBlueDark,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -1200,8 +1649,12 @@ class _TeacherAddDailyActivityScreenState
                   fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                   fontSize: 12,
                 ),
-                side: BorderSide(color: isSel ? AppColors.lavenderDark : AppColors.cardBorder),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                side: BorderSide(
+                  color: isSel ? AppColors.lavenderDark : AppColors.cardBorder,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               );
             }).toList(),
           ),
@@ -1226,19 +1679,29 @@ class _TeacherAddDailyActivityScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.note_alt_rounded, size: 18, color: AppColors.mintGreenDark),
+              const Icon(
+                Icons.note_alt_rounded,
+                size: 18,
+                color: AppColors.mintGreenDark,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Materials & Observations',
-                  style: TeacherTextStyles.cardTitle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TeacherTextStyles.cardTitle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 'Optional',
-                style: TeacherTextStyles.caption(color: AppColors.textMuted, fontSize: 11),
+                style: TeacherTextStyles.caption(
+                  color: AppColors.textMuted,
+                  fontSize: 11,
+                ),
               ),
             ],
           ),
@@ -1247,9 +1710,18 @@ class _TeacherAddDailyActivityScreenState
           // Materials Used
           Row(
             children: [
-              Text('Materials Used', style: TeacherTextStyles.formLabel(fontSize: 13)),
+              Text(
+                'Materials Used',
+                style: TeacherTextStyles.formLabel(fontSize: 13),
+              ),
               const SizedBox(width: 6),
-              Text('(Optional)', style: TeacherTextStyles.caption(color: AppColors.textMuted, fontSize: 11)),
+              Text(
+                '(Optional)',
+                style: TeacherTextStyles.caption(
+                  color: AppColors.textMuted,
+                  fontSize: 11,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -1261,8 +1733,14 @@ class _TeacherAddDailyActivityScreenState
               hintText: 'e.g. Washable paints, textured sponges, safety smocks',
               filled: true,
               fillColor: AppColors.backgroundCream,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -1270,9 +1748,18 @@ class _TeacherAddDailyActivityScreenState
           // Teacher Notes
           Row(
             children: [
-              Text('Teacher Notes / Highlights', style: TeacherTextStyles.formLabel(fontSize: 13)),
+              Text(
+                'Teacher Notes / Highlights',
+                style: TeacherTextStyles.formLabel(fontSize: 13),
+              ),
               const SizedBox(width: 6),
-              Text('(Optional)', style: TeacherTextStyles.caption(color: AppColors.textMuted, fontSize: 11)),
+              Text(
+                '(Optional)',
+                style: TeacherTextStyles.caption(
+                  color: AppColors.textMuted,
+                  fontSize: 11,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -1285,7 +1772,10 @@ class _TeacherAddDailyActivityScreenState
               hintText: 'e.g. Children showed exceptional teamwork sharing art trays.',
               filled: true,
               fillColor: AppColors.backgroundCream,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
               contentPadding: const EdgeInsets.all(14),
             ),
           ),
@@ -1310,19 +1800,29 @@ class _TeacherAddDailyActivityScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.photo_library_rounded, size: 18, color: AppColors.peachDark),
+              const Icon(
+                Icons.photo_library_rounded,
+                size: 18,
+                color: AppColors.peachDark,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Activity Photos',
-                  style: TeacherTextStyles.cardTitle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TeacherTextStyles.cardTitle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 '${_attachedPhotos.length}/4 Photos (Optional)',
-                style: TeacherTextStyles.caption(color: AppColors.textMuted, fontSize: 11),
+                style: TeacherTextStyles.caption(
+                  color: AppColors.textMuted,
+                  fontSize: 11,
+                ),
               ),
             ],
           ),
@@ -1334,7 +1834,9 @@ class _TeacherAddDailyActivityScreenState
               height: 110,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: _attachedPhotos.length + (_attachedPhotos.length < 4 ? 1 : 0),
+                itemCount:
+                    _attachedPhotos.length +
+                    (_attachedPhotos.length < 4 ? 1 : 0),
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (ctx, i) {
                   if (i == _attachedPhotos.length) {
@@ -1347,10 +1849,17 @@ class _TeacherAddDailyActivityScreenState
                         decoration: BoxDecoration(
                           color: AppColors.backgroundCream,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.cardBorder, style: BorderStyle.solid),
+                          border: Border.all(
+                            color: AppColors.cardBorder,
+                            style: BorderStyle.solid,
+                          ),
                         ),
                         child: const Center(
-                          child: Icon(Icons.add_photo_alternate_rounded, color: AppColors.skyBlueDark, size: 28),
+                          child: Icon(
+                            Icons.add_photo_alternate_rounded,
+                            color: AppColors.skyBlueDark,
+                            size: 28,
+                          ),
                         ),
                       ),
                     );
@@ -1364,24 +1873,35 @@ class _TeacherAddDailyActivityScreenState
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [photo.accentColor.withValues(alpha: 0.15), Colors.white],
+                            colors: [
+                              photo.accentColor.withValues(alpha: 0.15),
+                              Colors.white,
+                            ],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                           ),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: photo.accentColor.withValues(alpha: 0.3)),
+                          border: Border.all(
+                            color: photo.accentColor.withValues(alpha: 0.3),
+                          ),
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(photo.emoji, style: const TextStyle(fontSize: 32)),
+                            Text(
+                              photo.emoji,
+                              style: const TextStyle(fontSize: 32),
+                            ),
                             const SizedBox(height: 6),
                             Text(
                               photo.title,
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TeacherTextStyles.caption(fontSize: 10, fontWeight: FontWeight.w600),
+                              style: TeacherTextStyles.caption(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                         ),
@@ -1402,7 +1922,11 @@ class _TeacherAddDailyActivityScreenState
                               color: AppColors.error,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.close_rounded, size: 13, color: Colors.white),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -1418,11 +1942,17 @@ class _TeacherAddDailyActivityScreenState
               borderRadius: BorderRadius.circular(14),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 20,
+                  horizontal: 16,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.backgroundCream,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.cardBorder, style: BorderStyle.solid),
+                  border: Border.all(
+                    color: AppColors.cardBorder,
+                    style: BorderStyle.solid,
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -1432,29 +1962,47 @@ class _TeacherAddDailyActivityScreenState
                         color: AppColors.skyBlueLight,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.add_a_photo_rounded, color: AppColors.skyBlueDark, size: 26),
+                      child: const Icon(
+                        Icons.add_a_photo_rounded,
+                        color: AppColors.skyBlueDark,
+                        size: 26,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Text(
                       'Attach Classroom Activity Photos',
-                      style: TeacherTextStyles.cardTitle(fontSize: 13, fontWeight: FontWeight.w600),
+                      style: TeacherTextStyles.cardTitle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Select authorized preset activity moments to share with parents',
                       textAlign: TextAlign.center,
-                      style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textMuted),
+                      style: TeacherTextStyles.caption(
+                        fontSize: 11,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     ElevatedButton.icon(
                       onPressed: _showPhotoSelectionModal,
                       icon: const Icon(Icons.image_search_rounded, size: 16),
-                      label: Text('Browse Preset Photos', style: TeacherTextStyles.button(fontSize: 12)),
+                      label: Text(
+                        'Browse Preset Photos',
+                        style: TeacherTextStyles.button(fontSize: 12),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.skyBlueDark,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ],
@@ -1498,15 +2046,25 @@ class _TeacherAddDailyActivityScreenState
               const SizedBox(height: 14),
               Row(
                 children: [
-                  const Icon(Icons.photo_library_rounded, color: AppColors.skyBlueDark, size: 20),
+                  const Icon(
+                    Icons.photo_library_rounded,
+                    color: AppColors.skyBlueDark,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
-                  Text('Select Activity Photo', style: TeacherTextStyles.sectionHeading(fontSize: 17)),
+                  Text(
+                    'Select Activity Photo',
+                    style: TeacherTextStyles.sectionHeading(fontSize: 17),
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
                 'Choose from authorized classroom moments to attach to this activity record:',
-                style: TeacherTextStyles.caption(fontSize: 12, color: AppColors.textMuted),
+                style: TeacherTextStyles.caption(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
               ),
               const SizedBox(height: 14),
               Expanded(
@@ -1520,16 +2078,24 @@ class _TeacherAddDailyActivityScreenState
                   itemCount: PresetActivityPhotos.availablePhotos.length,
                   itemBuilder: (modalCtx, i) {
                     final photo = PresetActivityPhotos.availablePhotos[i];
-                    final isAlreadyAdded = _attachedPhotos.any((p) => p.id == photo.id);
+                    final isAlreadyAdded = _attachedPhotos.any(
+                      (p) => p.id == photo.id,
+                    );
 
                     return InkWell(
                       onTap: () {
                         if (isAlreadyAdded) {
-                          setState(() => _attachedPhotos.removeWhere((p) => p.id == photo.id));
+                          setState(
+                            () => _attachedPhotos.removeWhere(
+                              (p) => p.id == photo.id,
+                            ),
+                          );
                         } else {
                           if (_attachedPhotos.length >= 4) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Maximum 4 photos per activity.')),
+                              const SnackBar(
+                                content: Text('Maximum 4 photos per activity.'),
+                              ),
                             );
                             return;
                           }
@@ -1544,24 +2110,34 @@ class _TeacherAddDailyActivityScreenState
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isAlreadyAdded ? AppColors.mintGreenLight : AppColors.backgroundCream,
+                          color: isAlreadyAdded
+                              ? AppColors.mintGreenLight
+                              : AppColors.backgroundCream,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: isAlreadyAdded ? AppColors.mintGreenDark : AppColors.cardBorder,
+                            color: isAlreadyAdded
+                                ? AppColors.mintGreenDark
+                                : AppColors.cardBorder,
                             width: isAlreadyAdded ? 2 : 1,
                           ),
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(photo.emoji, style: const TextStyle(fontSize: 32)),
+                            Text(
+                              photo.emoji,
+                              style: const TextStyle(fontSize: 32),
+                            ),
                             const SizedBox(height: 6),
                             Text(
                               photo.title,
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TeacherTextStyles.cardTitle(fontSize: 12, fontWeight: FontWeight.w700),
+                              style: TeacherTextStyles.cardTitle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
@@ -1592,16 +2168,25 @@ class _TeacherAddDailyActivityScreenState
   Widget _buildStudentParticipationSection() {
     final students = _getClassroomStudents();
     final filteredStudents = students.where((s) {
-      final matchesSearch = s.name.toLowerCase().contains(_studentSearchQuery.toLowerCase()) ||
+      final matchesSearch =
+          s.name.toLowerCase().contains(_studentSearchQuery.toLowerCase()) ||
           s.id.toLowerCase().contains(_studentSearchQuery.toLowerCase());
       if (!matchesSearch) return false;
 
       final part = _participations[s.id];
       if (_studentFilter == 'All') return true;
-      if (_studentFilter == 'Participated') return part?.status == StudentParticipationStatus.participated;
-      if (_studentFilter == 'Partial') return part?.status == StudentParticipationStatus.partiallyParticipated;
-      if (_studentFilter == 'Did Not Join') return part?.status == StudentParticipationStatus.didNotParticipate;
-      if (_studentFilter == 'Not Marked') return part?.status == StudentParticipationStatus.notRecorded;
+      if (_studentFilter == 'Participated') {
+        return part?.status == StudentParticipationStatus.participated;
+      }
+      if (_studentFilter == 'Partial') {
+        return part?.status == StudentParticipationStatus.partiallyParticipated;
+      }
+      if (_studentFilter == 'Did Not Join') {
+        return part?.status == StudentParticipationStatus.didNotParticipate;
+      }
+      if (_studentFilter == 'Not Marked') {
+        return part?.status == StudentParticipationStatus.notRecorded;
+      }
       return true;
     }).toList();
 
@@ -1610,7 +2195,9 @@ class _TeacherAddDailyActivityScreenState
         .where((p) => p.status == StudentParticipationStatus.participated)
         .length;
     final partialCount = _participations.values
-        .where((p) => p.status == StudentParticipationStatus.partiallyParticipated)
+        .where(
+          (p) => p.status == StudentParticipationStatus.partiallyParticipated,
+        )
         .length;
     final didNotJoinCount = _participations.values
         .where((p) => p.status == StudentParticipationStatus.didNotParticipate)
@@ -1631,12 +2218,19 @@ class _TeacherAddDailyActivityScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.groups_rounded, size: 20, color: AppColors.skyBlueDark),
+              const Icon(
+                Icons.groups_rounded,
+                size: 20,
+                color: AppColors.skyBlueDark,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Student Participation (${students.length} Total)',
-                  style: TeacherTextStyles.cardTitle(fontSize: 15, fontWeight: FontWeight.w700),
+                  style: TeacherTextStyles.cardTitle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -1644,7 +2238,10 @@ class _TeacherAddDailyActivityScreenState
           const SizedBox(height: 4),
           Text(
             'Mark individual participation or bulk select. Absence notes are preserved.',
-            style: TeacherTextStyles.caption(fontSize: 12, color: AppColors.textMuted),
+            style: TeacherTextStyles.caption(
+              fontSize: 12,
+              color: AppColors.textMuted,
+            ),
           ),
           const SizedBox(height: 12),
 
@@ -1653,13 +2250,33 @@ class _TeacherAddDailyActivityScreenState
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _buildParticipationStatChip('Participated', participatedCount, AppColors.mintGreenDark, AppColors.mintGreenLight),
+                _buildParticipationStatChip(
+                  'Participated',
+                  participatedCount,
+                  AppColors.mintGreenDark,
+                  AppColors.mintGreenLight,
+                ),
                 const SizedBox(width: 8),
-                _buildParticipationStatChip('Partial', partialCount, AppColors.skyBlueDark, AppColors.skyBlueLight),
+                _buildParticipationStatChip(
+                  'Partial',
+                  partialCount,
+                  AppColors.skyBlueDark,
+                  AppColors.skyBlueLight,
+                ),
                 const SizedBox(width: 8),
-                _buildParticipationStatChip('Did Not Join', didNotJoinCount, AppColors.peachDark, AppColors.peachLight),
+                _buildParticipationStatChip(
+                  'Did Not Join',
+                  didNotJoinCount,
+                  AppColors.peachDark,
+                  AppColors.peachLight,
+                ),
                 const SizedBox(width: 8),
-                _buildParticipationStatChip('Not Marked', notMarkedCount, AppColors.textMuted, AppColors.backgroundCream),
+                _buildParticipationStatChip(
+                  'Not Marked',
+                  notMarkedCount,
+                  AppColors.textMuted,
+                  AppColors.backgroundCream,
+                ),
               ],
             ),
           ),
@@ -1675,12 +2292,22 @@ class _TeacherAddDailyActivityScreenState
                   style: TeacherTextStyles.bodyText(fontSize: 13),
                   decoration: InputDecoration(
                     hintText: 'Search student name or ID...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18, color: AppColors.textMuted),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: AppColors.textMuted,
+                    ),
                     filled: true,
                     fillColor: AppColors.backgroundCream,
                     isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
               ),
@@ -1689,10 +2316,21 @@ class _TeacherAddDailyActivityScreenState
                 onPressed: _markAllParticipated,
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.mintGreenDark),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
-                child: Text('All Participated', style: TeacherTextStyles.caption(color: AppColors.mintGreenDark, fontWeight: FontWeight.w700)),
+                child: Text(
+                  'All Participated',
+                  style: TeacherTextStyles.caption(
+                    color: AppColors.mintGreenDark,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),
@@ -1702,24 +2340,39 @@ class _TeacherAddDailyActivityScreenState
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: ['All', 'Participated', 'Partial', 'Did Not Join', 'Not Marked'].map((f) {
-                final isSel = _studentFilter == f;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(f),
-                    selected: isSel,
-                    onSelected: (_) => setState(() => _studentFilter = f),
-                    selectedColor: AppColors.skyBlueLight,
-                    labelStyle: TeacherTextStyles.caption(
-                      color: isSel ? AppColors.skyBlueDark : AppColors.primaryText,
-                      fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                    side: BorderSide(color: isSel ? AppColors.skyBlueDark : AppColors.cardBorder),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                );
-              }).toList(),
+              children:
+                  [
+                    'All',
+                    'Participated',
+                    'Partial',
+                    'Did Not Join',
+                    'Not Marked',
+                  ].map((f) {
+                    final isSel = _studentFilter == f;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(f),
+                        selected: isSel,
+                        onSelected: (_) => setState(() => _studentFilter = f),
+                        selectedColor: AppColors.skyBlueLight,
+                        labelStyle: TeacherTextStyles.caption(
+                          color: isSel
+                              ? AppColors.skyBlueDark
+                              : AppColors.primaryText,
+                          fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                        side: BorderSide(
+                          color: isSel
+                              ? AppColors.skyBlueDark
+                              : AppColors.cardBorder,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    );
+                  }).toList(),
             ),
           ),
           const SizedBox(height: 14),
@@ -1729,10 +2382,12 @@ class _TeacherAddDailyActivityScreenState
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: filteredStudents.length,
-            separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.cardBorder),
+            separatorBuilder: (_, _) =>
+                const Divider(height: 1, color: AppColors.cardBorder),
             itemBuilder: (ctx, i) {
               final student = filteredStudents[i];
-              final part = _participations[student.id] ??
+              final part =
+                  _participations[student.id] ??
                   StudentParticipationEntry(
                     studentId: student.id,
                     studentName: student.name,
@@ -1748,7 +2403,12 @@ class _TeacherAddDailyActivityScreenState
     );
   }
 
-  Widget _buildParticipationStatChip(String label, int count, Color color, Color bg) {
+  Widget _buildParticipationStatChip(
+    String label,
+    int count,
+    Color color,
+    Color bg,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -1758,9 +2418,23 @@ class _TeacherAddDailyActivityScreenState
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('$count', style: TeacherTextStyles.caption(color: color, fontWeight: FontWeight.w800, fontSize: 13)),
+          Text(
+            '$count',
+            style: TeacherTextStyles.caption(
+              color: color,
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+            ),
+          ),
           const SizedBox(width: 4),
-          Text(label, style: TeacherTextStyles.caption(color: color, fontWeight: FontWeight.w600, fontSize: 11)),
+          Text(
+            label,
+            style: TeacherTextStyles.caption(
+              color: color,
+              fontWeight: FontWeight.w600,
+              fontSize: 11,
+            ),
+          ),
         ],
       ),
     );
@@ -1787,7 +2461,10 @@ class _TeacherAddDailyActivityScreenState
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
-                  child: Text(student.avatarEmoji, style: const TextStyle(fontSize: 20)),
+                  child: Text(
+                    student.avatarEmoji,
+                    style: const TextStyle(fontSize: 20),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1802,14 +2479,20 @@ class _TeacherAddDailyActivityScreenState
                         Flexible(
                           child: Text(
                             student.name,
-                            style: TeacherTextStyles.cardTitle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                            style: TeacherTextStyles.cardTitle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (isAbsentToday) ...[
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.peachLight,
                               borderRadius: BorderRadius.circular(4),
@@ -1828,7 +2511,10 @@ class _TeacherAddDailyActivityScreenState
                     ),
                     Text(
                       '${student.studentDisplayId} • Age ${student.age}',
-                      style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textMuted),
+                      style: TeacherTextStyles.caption(
+                        fontSize: 11,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -1837,9 +2523,13 @@ class _TeacherAddDailyActivityScreenState
               // Individual Note Edit Button
               IconButton(
                 icon: Icon(
-                  entry.notes?.isNotEmpty == true ? Icons.comment_rounded : Icons.add_comment_outlined,
+                  entry.notes?.isNotEmpty == true
+                      ? Icons.comment_rounded
+                      : Icons.add_comment_outlined,
                   size: 18,
-                  color: entry.notes?.isNotEmpty == true ? AppColors.skyBlueDark : AppColors.textMuted,
+                  color: entry.notes?.isNotEmpty == true
+                      ? AppColors.skyBlueDark
+                      : AppColors.textMuted,
                 ),
                 tooltip: 'Student observation note',
                 onPressed: () => _editStudentNote(student, entry),
@@ -1851,13 +2541,33 @@ class _TeacherAddDailyActivityScreenState
           // 4 Status Segmented Buttons
           Row(
             children: [
-              _buildStatusButton(student.id, '✓ Participated', StudentParticipationStatus.participated, entry.status),
+              _buildStatusButton(
+                student.id,
+                '✓ Participated',
+                StudentParticipationStatus.participated,
+                entry.status,
+              ),
               const SizedBox(width: 4),
-              _buildStatusButton(student.id, '⏱ Partial', StudentParticipationStatus.partiallyParticipated, entry.status),
+              _buildStatusButton(
+                student.id,
+                '⏱ Partial',
+                StudentParticipationStatus.partiallyParticipated,
+                entry.status,
+              ),
               const SizedBox(width: 4),
-              _buildStatusButton(student.id, '✕ No Join', StudentParticipationStatus.didNotParticipate, entry.status),
+              _buildStatusButton(
+                student.id,
+                '✕ No Join',
+                StudentParticipationStatus.didNotParticipate,
+                entry.status,
+              ),
               const SizedBox(width: 4),
-              _buildStatusButton(student.id, '— Skip', StudentParticipationStatus.notRecorded, entry.status),
+              _buildStatusButton(
+                student.id,
+                '— Skip',
+                StudentParticipationStatus.notRecorded,
+                entry.status,
+              ),
             ],
           ),
 
@@ -1872,12 +2582,19 @@ class _TeacherAddDailyActivityScreenState
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.sticky_note_2_rounded, size: 14, color: AppColors.skyBlueDark),
+                  const Icon(
+                    Icons.sticky_note_2_rounded,
+                    size: 14,
+                    color: AppColors.skyBlueDark,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       entry.notes!,
-                      style: TeacherTextStyles.caption(color: AppColors.primaryText, fontSize: 11),
+                      style: TeacherTextStyles.caption(
+                        color: AppColors.primaryText,
+                        fontSize: 11,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1938,12 +2655,15 @@ class _TeacherAddDailyActivityScreenState
     setState(() {
       final updated = <String, StudentParticipationEntry>{};
       _participations.forEach((k, v) {
-        updated[k] = v.copyWith(status: StudentParticipationStatus.participated);
+        updated[k] = v.copyWith(
+          status: StudentParticipationStatus.participated,
+        );
       });
       _participations = updated;
       _isFormDirty = true;
     });
 
+    if (_demo == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Marked all students as Participated.'),
@@ -1957,10 +2677,16 @@ class _TeacherAddDailyActivityScreenState
 
     showDialog(
       context: context,
+      useRootNavigator: false,
       builder: (ctx) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Text('Observation: ${student.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: Text(
+            'Observation: ${student.name}',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
           content: TextField(
             controller: noteController,
             maxLines: 3,
@@ -1978,14 +2704,21 @@ class _TeacherAddDailyActivityScreenState
               onPressed: () {
                 setState(() {
                   _participations[student.id] = entry.copyWith(
-                    notes: noteController.text.trim().isNotEmpty ? noteController.text.trim() : null,
+                    notes: noteController.text.trim().isNotEmpty
+                        ? noteController.text.trim()
+                        : null,
                   );
                   _isFormDirty = true;
                 });
                 Navigator.pop(ctx);
               },
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.skyBlueDark),
-              child: const Text('Save Note', style: TextStyle(color: Colors.white)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.skyBlueDark,
+              ),
+              child: const Text(
+                'Save Note',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         );
@@ -2016,13 +2749,23 @@ class _TeacherAddDailyActivityScreenState
           Expanded(
             flex: 2,
             child: OutlinedButton.icon(
-              onPressed: () => _saveActivity(isPublished: false),
+              onPressed: _saving || _loadingRecent
+                  ? null
+                  : () => _saveActivity(isPublished: false),
               icon: const Icon(Icons.bookmark_border_rounded, size: 18),
-              label: Text('Save Draft', style: TeacherTextStyles.button(color: AppColors.skyBlueDark, fontSize: 13)),
+              label: Text(
+                'Save Draft',
+                style: TeacherTextStyles.button(
+                  color: AppColors.skyBlueDark,
+                  fontSize: 13,
+                ),
+              ),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: AppColors.skyBlueDark),
                 padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ),
@@ -2032,13 +2775,29 @@ class _TeacherAddDailyActivityScreenState
           Expanded(
             flex: 3,
             child: ElevatedButton.icon(
-              onPressed: _showPublishConfirmDialog,
-              icon: const Icon(Icons.send_rounded, size: 18, color: Colors.white),
-              label: Text('Publish (Demo)', style: TeacherTextStyles.button(color: Colors.white, fontSize: 13)),
+              onPressed: _saving || _loadingRecent
+                  ? null
+                  : _showPublishConfirmDialog,
+              icon: const Icon(
+                Icons.send_rounded,
+                size: 18,
+                color: Colors.white,
+              ),
+              label: Text(
+                _saving
+                    ? 'Saving…'
+                    : (_demo == null ? 'Publish' : 'Publish (Demo)'),
+                style: TeacherTextStyles.button(
+                  color: Colors.white,
+                  fontSize: 13,
+                ),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.mintGreenDark,
                 padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 elevation: 2,
               ),
             ),
@@ -2052,7 +2811,19 @@ class _TeacherAddDailyActivityScreenState
   // 10. RECENT ACTIVITIES TAB VIEW
   // ===========================================================================
   Widget _buildRecentActivitiesTabView() {
-    final activities = repo.classroomActivities;
+    final activities = _recent;
+    if (_loadingRecent) return const Center(child: CircularProgressIndicator());
+    if (_recentError != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_recentError!),
+            TextButton(onPressed: _loadRecent, child: const Text('Retry')),
+          ],
+        ),
+      );
+    }
 
     if (activities.isEmpty) {
       return Center(
@@ -2065,15 +2836,24 @@ class _TeacherAddDailyActivityScreenState
                 color: AppColors.skyBlueLight,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Icon(Icons.history_toggle_off_rounded, size: 40, color: AppColors.skyBlueDark),
+              child: const Icon(
+                Icons.history_toggle_off_rounded,
+                size: 40,
+                color: AppColors.skyBlueDark,
+              ),
             ),
             const SizedBox(height: 14),
-            Text('No Recorded Activities Yet', style: TeacherTextStyles.cardTitle(fontSize: 16)),
+            Text(
+              'No Recorded Activities Yet',
+              style: TeacherTextStyles.cardTitle(fontSize: 16),
+            ),
             const SizedBox(height: 4),
             Text(
               'Switch back to the form tab to log your first daily activity.',
               style: TeacherTextStyles.caption(color: AppColors.textMuted),
             ),
+            if (_demo == null)
+              TextButton(onPressed: _loadRecent, child: const Text('Refresh')),
           ],
         ),
       );
@@ -2081,10 +2861,19 @@ class _TeacherAddDailyActivityScreenState
 
     return ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: activities.length,
+      itemCount: activities.length + (_demo == null ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (ctx, i) {
-        final act = activities[i];
+        if (_demo == null && i == 0) {
+          return Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: _saving ? null : _loadRecent,
+              child: const Text('Refresh'),
+            ),
+          );
+        }
+        final act = activities[i - (_demo == null ? 1 : 0)];
         return _buildRecentActivityCard(act);
       },
     );
@@ -2092,6 +2881,11 @@ class _TeacherAddDailyActivityScreenState
 
   Widget _buildRecentActivityCard(ClassroomActivityRecord act) {
     final formattedDate = DateFormat('MMM d, y').format(act.date);
+    final version = _versions[act.id];
+    final statusLabel = switch (version?.publication) {
+      DailyActivityPublication.retracted => 'Retracted',
+      _ => act.isPublished ? 'Published' : 'Draft',
+    };
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -2132,7 +2926,10 @@ class _TeacherAddDailyActivityScreenState
               Expanded(
                 child: Text(
                   '• $formattedDate • ${act.startTime}–${act.endTime}',
-                  style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textMuted),
+                  style: TeacherTextStyles.caption(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -2142,22 +2939,30 @@ class _TeacherAddDailyActivityScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: act.isPublished ? AppColors.mintGreenLight : AppColors.peachLight,
+                  color: act.isPublished
+                      ? AppColors.mintGreenLight
+                      : AppColors.peachLight,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      act.isPublished ? Icons.visibility_rounded : Icons.lock_outline_rounded,
+                      act.isPublished
+                          ? Icons.visibility_rounded
+                          : Icons.lock_outline_rounded,
                       size: 12,
-                      color: act.isPublished ? AppColors.mintGreenDark : AppColors.peachDark,
+                      color: act.isPublished
+                          ? AppColors.mintGreenDark
+                          : AppColors.peachDark,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      act.isPublished ? 'Published' : 'Draft',
+                      statusLabel,
                       style: TeacherTextStyles.caption(
-                        color: act.isPublished ? AppColors.mintGreenDark : AppColors.peachDark,
+                        color: act.isPublished
+                            ? AppColors.mintGreenDark
+                            : AppColors.peachDark,
                         fontWeight: FontWeight.w700,
                         fontSize: 10.5,
                       ),
@@ -2170,11 +2975,20 @@ class _TeacherAddDailyActivityScreenState
           const SizedBox(height: 10),
 
           // Title & Description
-          Text(act.title, style: TeacherTextStyles.cardTitle(fontSize: 15, fontWeight: FontWeight.w700)),
+          Text(
+            act.title,
+            style: TeacherTextStyles.cardTitle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 4),
           Text(
             act.description,
-            style: TeacherTextStyles.bodyText(fontSize: 12.5, color: AppColors.primaryText.withValues(alpha: 0.8)),
+            style: TeacherTextStyles.bodyText(
+              fontSize: 12.5,
+              color: AppColors.primaryText.withValues(alpha: 0.8),
+            ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -2183,30 +2997,57 @@ class _TeacherAddDailyActivityScreenState
           // Participation Summary & Action Buttons
           Row(
             children: [
-              const Icon(Icons.people_outline_rounded, size: 16, color: AppColors.skyBlueDark),
+              const Icon(
+                Icons.people_outline_rounded,
+                size: 16,
+                color: AppColors.skyBlueDark,
+              ),
               const SizedBox(width: 6),
               Text(
                 '${act.participatedCount} Participated  •  ${act.didNotParticipateCount} Absent/No Join',
-                style: TeacherTextStyles.caption(fontSize: 11, fontWeight: FontWeight.w600),
+                style: TeacherTextStyles.caption(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const Spacer(),
 
               // View Details
               IconButton(
-                icon: const Icon(Icons.info_outline_rounded, size: 20, color: AppColors.skyBlueDark),
+                icon: const Icon(
+                  Icons.info_outline_rounded,
+                  size: 20,
+                  color: AppColors.skyBlueDark,
+                ),
                 tooltip: 'View Activity Details',
                 onPressed: () => _showActivityDetailSheet(act),
               ),
 
-              // Edit Action
-              IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.peachDark),
-                tooltip: 'Edit Activity',
-                onPressed: () {
-                  _loadActivityForEditing(act);
-                  _tabController.animateTo(0);
-                },
-              ),
+              // Published records can be edited after retraction.
+              if (version != null && act.isPublished)
+                IconButton(
+                  icon: const Icon(
+                    Icons.visibility_off_outlined,
+                    color: AppColors.error,
+                  ),
+                  tooltip: 'Retract Activity',
+                  onPressed: _saving ? null : () => _confirmRetract(version),
+                )
+              else
+                IconButton(
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 20,
+                    color: AppColors.peachDark,
+                  ),
+                  tooltip: 'Edit Activity',
+                  onPressed: _saving
+                      ? null
+                      : () {
+                          _loadActivityForEditing(act);
+                          _tabController.animateTo(0);
+                        },
+                ),
             ],
           ),
         ],
@@ -2252,18 +3093,30 @@ class _TeacherAddDailyActivityScreenState
                 Row(
                   children: [
                     Expanded(
-                      child: Text(act.title, style: TeacherTextStyles.sectionHeading(fontSize: 18)),
+                      child: Text(
+                        act.title,
+                        style: TeacherTextStyles.sectionHeading(fontSize: 18),
+                      ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: act.isPublished ? AppColors.mintGreenLight : AppColors.peachLight,
+                        color: act.isPublished
+                            ? AppColors.mintGreenLight
+                            : AppColors.peachLight,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        act.isPublished ? 'Published to Parents' : 'Private Draft',
+                        act.isPublished
+                            ? 'Published to Parents'
+                            : 'Private Draft',
                         style: TeacherTextStyles.caption(
-                          color: act.isPublished ? AppColors.mintGreenDark : AppColors.peachDark,
+                          color: act.isPublished
+                              ? AppColors.mintGreenDark
+                              : AppColors.peachDark,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -2273,37 +3126,62 @@ class _TeacherAddDailyActivityScreenState
                 const SizedBox(height: 6),
                 Text(
                   '${act.category} • ${act.classroomName} • ${DateFormat('EEEE, MMM d, y').format(act.date)}',
-                  style: TeacherTextStyles.caption(fontSize: 12, color: AppColors.textMuted),
+                  style: TeacherTextStyles.caption(
+                    fontSize: 12,
+                    color: AppColors.textMuted,
+                  ),
                 ),
                 Text(
                   'Time: ${act.startTime} – ${act.endTime} (${act.durationDisplay})',
-                  style: TeacherTextStyles.caption(fontSize: 12, color: AppColors.skyBlueDark, fontWeight: FontWeight.w600),
+                  style: TeacherTextStyles.caption(
+                    fontSize: 12,
+                    color: AppColors.skyBlueDark,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 const Divider(height: 1, color: AppColors.cardBorder),
                 const SizedBox(height: 14),
 
                 // Description
-                Text('Description', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                Text(
+                  'Description',
+                  style: TeacherTextStyles.formLabel(fontSize: 13),
+                ),
                 const SizedBox(height: 4),
-                Text(act.description, style: TeacherTextStyles.bodyText(fontSize: 13)),
+                Text(
+                  act.description,
+                  style: TeacherTextStyles.bodyText(fontSize: 13),
+                ),
                 const SizedBox(height: 14),
 
                 // Objectives
                 if (act.learningObjectives.isNotEmpty) ...[
-                  Text('Learning Objectives', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                  Text(
+                    'Learning Objectives',
+                    style: TeacherTextStyles.formLabel(fontSize: 13),
+                  ),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: act.learningObjectives.map((obj) {
                       return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.lavenderLight,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(obj, style: TeacherTextStyles.caption(color: AppColors.lavenderDark, fontWeight: FontWeight.w600)),
+                        child: Text(
+                          obj,
+                          style: TeacherTextStyles.caption(
+                            color: AppColors.lavenderDark,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       );
                     }).toList(),
                   ),
@@ -2312,23 +3190,38 @@ class _TeacherAddDailyActivityScreenState
 
                 // Materials
                 if (act.materialsUsed?.isNotEmpty == true) ...[
-                  Text('Materials Used', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                  Text(
+                    'Materials Used',
+                    style: TeacherTextStyles.formLabel(fontSize: 13),
+                  ),
                   const SizedBox(height: 4),
-                  Text(act.materialsUsed!, style: TeacherTextStyles.bodyText(fontSize: 13)),
+                  Text(
+                    act.materialsUsed!,
+                    style: TeacherTextStyles.bodyText(fontSize: 13),
+                  ),
                   const SizedBox(height: 14),
                 ],
 
                 // Teacher Notes
                 if (act.teacherNotes?.isNotEmpty == true) ...[
-                  Text('Teacher Notes', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                  Text(
+                    'Teacher Notes',
+                    style: TeacherTextStyles.formLabel(fontSize: 13),
+                  ),
                   const SizedBox(height: 4),
-                  Text(act.teacherNotes!, style: TeacherTextStyles.bodyText(fontSize: 13)),
+                  Text(
+                    act.teacherNotes!,
+                    style: TeacherTextStyles.bodyText(fontSize: 13),
+                  ),
                   const SizedBox(height: 14),
                 ],
 
                 // Attached Photos
                 if (act.photos.isNotEmpty) ...[
-                  Text('Attached Photos (${act.photos.length})', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                  Text(
+                    'Attached Photos (${act.photos.length})',
+                    style: TeacherTextStyles.formLabel(fontSize: 13),
+                  ),
                   const SizedBox(height: 8),
                   SizedBox(
                     height: 90,
@@ -2349,7 +3242,10 @@ class _TeacherAddDailyActivityScreenState
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(p.emoji, style: const TextStyle(fontSize: 26)),
+                              Text(
+                                p.emoji,
+                                style: const TextStyle(fontSize: 26),
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 p.title,
@@ -2385,16 +3281,26 @@ class _TeacherAddDailyActivityScreenState
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
                           children: [
-                            Icon(part.status.icon, size: 16, color: part.status.color),
+                            Icon(
+                              part.status.icon,
+                              size: 16,
+                              color: part.status.color,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 part.studentName,
-                                style: TeacherTextStyles.bodyText(fontSize: 13, fontWeight: FontWeight.w600),
+                                style: TeacherTextStyles.bodyText(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
                                 color: part.status.backgroundColor,
                                 borderRadius: BorderRadius.circular(6),
@@ -2423,10 +3329,15 @@ class _TeacherAddDailyActivityScreenState
                     onPressed: () => Navigator.pop(ctx),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.skyBlueDark,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    child: Text('Close Details', style: TeacherTextStyles.button(color: Colors.white)),
+                    child: Text(
+                      'Close Details',
+                      style: TeacherTextStyles.button(color: Colors.white),
+                    ),
                   ),
                 ),
               ],

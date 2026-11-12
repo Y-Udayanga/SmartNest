@@ -8,8 +8,8 @@ class TeacherWelcomeHeader extends StatefulWidget {
   final String teacherName;
   final String? avatarEmoji;
   final int unreadCount;
-  final VoidCallback onNotificationTap;
-  final VoidCallback onProfileTap;
+  final VoidCallback? onNotificationTap;
+  final VoidCallback? onProfileTap;
 
   const TeacherWelcomeHeader({
     super.key,
@@ -163,7 +163,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                       Row(
                         children: [
                           // Notification bell with badge
-                          InkWell(
+                          if (widget.onNotificationTap != null) InkWell(
                             onTap: widget.onNotificationTap,
                             borderRadius: BorderRadius.circular(22),
                             child: Container(

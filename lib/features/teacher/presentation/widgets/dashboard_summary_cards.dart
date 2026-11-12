@@ -4,10 +4,11 @@ import '../../../../core/theme/teacher_text_styles.dart';
 
 class DashboardSummaryCards extends StatelessWidget {
   final int totalStudents;
-  final double attendancePercentage;
-  final int presentCount;
-  final int plannedActivities;
-  final int pendingObservations;
+  final double? attendancePercentage;
+  final int? presentCount;
+  final int? plannedActivities;
+  final int? pendingObservations;
+  final String observationSubtitle;
   final VoidCallback onStudentsTap;
   final VoidCallback onAttendanceTap;
   final VoidCallback onActivitiesTap;
@@ -24,6 +25,7 @@ class DashboardSummaryCards extends StatelessWidget {
     required this.onAttendanceTap,
     required this.onActivitiesTap,
     required this.onObservationsTap,
+    this.observationSubtitle = 'Scheduled today',
   });
 
   @override
@@ -53,8 +55,8 @@ class DashboardSummaryCards extends StatelessWidget {
             _SummaryCard(
               width: cardWidth,
               title: 'Attendance',
-              value: '${attendancePercentage.toStringAsFixed(1)}%',
-              subtitle: '$presentCount of $totalStudents present',
+              value: attendancePercentage == null ? '—' : '${attendancePercentage!.toStringAsFixed(1)}%',
+              subtitle: presentCount == null ? 'Register unavailable' : '$presentCount of $totalStudents present',
               icon: Icons.how_to_reg_rounded,
               accentColor: AppColors.mintGreenDark,
               pastelBg: AppColors.mintGreenLight,
@@ -66,7 +68,7 @@ class DashboardSummaryCards extends StatelessWidget {
             _SummaryCard(
               width: cardWidth,
               title: 'Planned Activities',
-              value: '$plannedActivities',
+              value: plannedActivities?.toString() ?? '—',
               subtitle: 'Classroom sessions',
               icon: Icons.palette_rounded,
               accentColor: AppColors.peachDark,
@@ -79,8 +81,8 @@ class DashboardSummaryCards extends StatelessWidget {
             _SummaryCard(
               width: cardWidth,
               title: 'Observations',
-              value: '$pendingObservations',
-              subtitle: 'Scheduled today',
+              value: pendingObservations?.toString() ?? '—',
+              subtitle: observationSubtitle,
               icon: Icons.visibility_rounded,
               accentColor: AppColors.lavenderDark,
               pastelBg: AppColors.lavenderLight,
