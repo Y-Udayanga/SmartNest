@@ -201,5 +201,30 @@ service cloud.firestore {
       allow read: if pickupAllows(resource.data);
       allow create, update, delete: if false;
     }
+
+    // User preferences & settings: strictly owner-scoped display attributes
+    match /users/{uid}/settings/main {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource == null ? {} : resource.data)
+            .affectedKeys()
+            .hasOnly(['theme', 'locale', 'notificationPreferences', 'textScaleFactor', 'updatedAt']);
+    }
+
+    // Nursery support requests & feedback
+    match /support_requests/{requestId} {
+      allow read: if signedIn()
+        && (
+          resource.data.ownerUid == request.auth.uid
+          || (claimRole() == 'admin' && resource.data.nurseryId == claimNursery())
+        );
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.nurseryId == claimNursery()
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.deliveryStatus == 'persisted_no_email_dispatch';
+      allow update, delete: if false;
+    }
   }
 }

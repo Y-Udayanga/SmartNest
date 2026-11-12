@@ -22,4 +22,3 @@ abstract class SupportStorePort {
     String? ownerUid,
   });
 }
-

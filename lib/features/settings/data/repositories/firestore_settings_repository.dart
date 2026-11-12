@@ -10,10 +10,7 @@ import 'package:smartnest/features/settings/domain/settings_security.dart';
 
 /// Scoped live repository for user preferences persisted at `users/{uid}/settings/main`.
 class FirestoreSettingsRepository {
-  FirestoreSettingsRepository({
-    required this.session,
-    required this.store,
-  });
+  FirestoreSettingsRepository({required this.session, required this.store});
 
   final CallerSessionSource session;
   final SettingsStorePort store;
@@ -75,9 +72,8 @@ class FirestoreSettingsRepository {
   /// Real-time stream of settings for the authenticated caller.
   Stream<SettingsModel> watchSettings() async* {
     final caller = await _requireCaller();
-    yield* store.watchSettings(caller.uid).map(
-          (stored) => stored ?? SettingsModel(userId: caller.uid),
-        );
+    yield* store
+        .watchSettings(caller.uid)
+        .map((stored) => stored ?? SettingsModel(userId: caller.uid));
   }
 }
-

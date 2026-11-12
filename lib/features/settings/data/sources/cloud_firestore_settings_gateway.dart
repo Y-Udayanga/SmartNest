@@ -12,12 +12,15 @@ import 'package:smartnest/features/settings/data/sources/settings_security_ports
 class CloudFirestoreSettingsGateway
     implements SettingsStorePort, SupportStorePort {
   CloudFirestoreSettingsGateway({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _firestore;
 
-  DocumentReference<Map<String, dynamic>> _settingsDoc(String uid) =>
-      _firestore.collection('users').doc(uid).collection('settings').doc('main');
+  DocumentReference<Map<String, dynamic>> _settingsDoc(String uid) => _firestore
+      .collection('users')
+      .doc(uid)
+      .collection('settings')
+      .doc('main');
 
   CollectionReference<Map<String, dynamic>> get _supportCollection =>
       _firestore.collection('support_requests');
@@ -73,8 +76,10 @@ class CloudFirestoreSettingsGateway
     String? ownerUid,
     SupportStatus? status,
   }) async {
-    Query<Map<String, dynamic>> query =
-        _supportCollection.where('nurseryId', isEqualTo: nurseryId);
+    Query<Map<String, dynamic>> query = _supportCollection.where(
+      'nurseryId',
+      isEqualTo: nurseryId,
+    );
 
     if (ownerUid != null && ownerUid.isNotEmpty) {
       query = query.where('ownerUid', isEqualTo: ownerUid);
@@ -95,16 +100,19 @@ class CloudFirestoreSettingsGateway
     required String nurseryId,
     String? ownerUid,
   }) {
-    Query<Map<String, dynamic>> query =
-        _supportCollection.where('nurseryId', isEqualTo: nurseryId);
+    Query<Map<String, dynamic>> query = _supportCollection.where(
+      'nurseryId',
+      isEqualTo: nurseryId,
+    );
 
     if (ownerUid != null && ownerUid.isNotEmpty) {
       query = query.where('ownerUid', isEqualTo: ownerUid);
     }
 
-    return query.snapshots().map((snapshot) => snapshot.docs
-        .map((doc) => SupportRequestModel.fromMap(doc.data(), doc.id))
-        .toList());
+    return query.snapshots().map(
+      (snapshot) => snapshot.docs
+          .map((doc) => SupportRequestModel.fromMap(doc.data(), doc.id))
+          .toList(),
+    );
   }
 }
-

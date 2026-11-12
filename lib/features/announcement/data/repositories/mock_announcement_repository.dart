@@ -38,8 +38,7 @@ class MockAnnouncementRepository {
       AnnouncementModel(
         id: 'a2',
         title: 'Parent‑Teacher Meeting',
-        description:
-            'Meeting scheduled for 15th Nov at 3 pm in the main hall.',
+        description: 'Meeting scheduled for 15th Nov at 3 pm in the main hall.',
         category: AnnouncementCategory.events,
         audience: AnnouncementAudience.allParents,
         state: AnnouncementState.published,
@@ -117,8 +116,9 @@ class MockAnnouncementRepository {
   void archive(String id) {
     final idx = _announcements.indexWhere((a) => a.id == id);
     if (idx != -1) {
-      _announcements[idx] =
-          _announcements[idx].copyWith(state: AnnouncementState.archived);
+      _announcements[idx] = _announcements[idx].copyWith(
+        state: AnnouncementState.archived,
+      );
       _notify();
     }
   }
@@ -133,8 +133,7 @@ class MockAnnouncementRepository {
     // This demo creates a single notification per audience type; in a real app you would expand to each user.
     final notif = NotificationModel(
       id: 'notif_${announcement.id}_${DateTime.now().millisecondsSinceEpoch}',
-      recipientId:
-          'mock_recipient', // placeholder – the UI will filter by audience later
+      recipientId: 'mock_recipient', // placeholder – the UI will filter by audience later
       category: NotificationCategory.announcements,
       title: announcement.title,
       body: announcement.description,

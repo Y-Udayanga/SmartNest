@@ -85,10 +85,7 @@ void main() {
     });
 
     test('validates text scale factor bounds', () {
-      const tooSmall = SettingsModel(
-        userId: 'user_a',
-        textScaleFactor: 0.5,
-      );
+      const tooSmall = SettingsModel(userId: 'user_a', textScaleFactor: 0.5);
 
       expect(
         () => SettingsSecurityValidator.validateSettingsWrite(
@@ -99,10 +96,7 @@ void main() {
         throwsA(isA<InvalidSettingsException>()),
       );
 
-      const tooLarge = SettingsModel(
-        userId: 'user_a',
-        textScaleFactor: 2.5,
-      );
+      const tooLarge = SettingsModel(userId: 'user_a', textScaleFactor: 2.5);
 
       expect(
         () => SettingsSecurityValidator.validateSettingsWrite(
@@ -122,52 +116,54 @@ void main() {
       expect(AppLocale.fromString('unknown_lang'), equals(AppLocale.english));
     });
 
-    test('rejects support ticket submission by wrong owner or wrong nursery',
-        () {
-      final ticketWrongOwner = SupportRequestModel(
-        id: 'sup_1',
-        nurseryId: nurseryId,
-        userId: 'forged_user',
-        userName: 'Tester',
-        email: 'test@example.com',
-        category: SupportCategory.account,
-        subject: 'Login problem',
-        message: 'Cannot log in',
-        createdAt: DateTime.now(),
-      );
+    test(
+      'rejects support ticket submission by wrong owner or wrong nursery',
+      () {
+        final ticketWrongOwner = SupportRequestModel(
+          id: 'sup_1',
+          nurseryId: nurseryId,
+          userId: 'forged_user',
+          userName: 'Tester',
+          email: 'test@example.com',
+          category: SupportCategory.account,
+          subject: 'Login problem',
+          message: 'Cannot log in',
+          createdAt: DateTime.now(),
+        );
 
-      expect(
-        () => SupportSecurityValidator.validateSubmitRequest(
-          caller: userA,
-          request: ticketWrongOwner,
-        ),
-        throwsA(
-          isA<SupportAccessDenied>().having(
-            (e) => e.message,
-            'message',
-            contains('ownerUid must match'),
+        expect(
+          () => SupportSecurityValidator.validateSubmitRequest(
+            caller: userA,
+            request: ticketWrongOwner,
           ),
-        ),
-      );
-
-      final ticketWrongNursery = ticketWrongOwner.copyWith(
-        nurseryId: 'nursery_other',
-      );
-
-      expect(
-        () => SupportSecurityValidator.validateSubmitRequest(
-          caller: userA,
-          request: ticketWrongNursery,
-        ),
-        throwsA(
-          isA<SupportAccessDenied>().having(
-            (e) => e.message,
-            'message',
-            contains('different nursery'),
+          throwsA(
+            isA<SupportAccessDenied>().having(
+              (e) => e.message,
+              'message',
+              contains('ownerUid must match'),
+            ),
           ),
-        ),
-      );
-    });
+        );
+
+        final ticketWrongNursery = ticketWrongOwner.copyWith(
+          nurseryId: 'nursery_other',
+        );
+
+        expect(
+          () => SupportSecurityValidator.validateSubmitRequest(
+            caller: userA,
+            request: ticketWrongNursery,
+          ),
+          throwsA(
+            isA<SupportAccessDenied>().having(
+              (e) => e.message,
+              'message',
+              contains('different nursery'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('rejects unsafe script input and enforces input length limits', () {
       final xssTicket = SupportRequestModel(
@@ -265,4 +261,3 @@ void main() {
     });
   });
 }
-

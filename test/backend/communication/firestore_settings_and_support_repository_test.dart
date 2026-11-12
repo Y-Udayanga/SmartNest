@@ -40,8 +40,7 @@ void main() {
       supportStore = MemorySupportStore();
     });
 
-    test('getSettings returns default English configuration when document is empty',
-        () async {
+    test('getSettings returns default English configuration when document is empty', () async {
       activeClaims = {
         'uid': 'user_1',
         'role': 'parent',
@@ -107,8 +106,7 @@ void main() {
       expect(reset.themePreference, equals(AppThemePreference.system));
     });
 
-    test('submits support ticket with sanitized inputs and decoupled email delivery',
-        () async {
+    test('submits support ticket with sanitized inputs and decoupled email delivery', () async {
       activeClaims = {
         'uid': 'user_1',
         'role': 'parent',
@@ -130,8 +128,7 @@ void main() {
       expect(ticket.deliveryStatus, equals('persisted_no_email_dispatch'));
     });
 
-    test('getMyRequests returns only caller requests and getRequestById enforces isolation',
-        () async {
+    test('getMyRequests returns only caller requests and getRequestById enforces isolation', () async {
       // User 1 submits a request
       activeClaims = {
         'uid': 'user_1',
@@ -186,4 +183,3 @@ void main() {
     });
   });
 }
-

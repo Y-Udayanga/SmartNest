@@ -26,33 +26,37 @@ class MockPickupRepository {
     final now = DateTime.now();
     // Example contact for each child (if any)
     for (final childId in currentUser.linkedChildren) {
-      _contacts.add(PickupContactModel(
-        id: 'c_${childId}_1',
-        nurseryId: 'nursery_1',
-        childId: childId,
-        fullName: 'John Doe',
-        relationship: PickupRelationship.father,
-        phoneNumber: '+1-555-1234',
-        avatarUrl: null,
-        startDate: now.subtract(const Duration(days: 30)),
-        expirationDate: now.add(const Duration(days: 365)),
-        notes: 'Primary pickup contact',
-        status: AuthorizationStatus.approvedDemo,
-        createdByUserId: currentUser.id,
-      ));
+      _contacts.add(
+        PickupContactModel(
+          id: 'c_${childId}_1',
+          nurseryId: 'nursery_1',
+          childId: childId,
+          fullName: 'John Doe',
+          relationship: PickupRelationship.father,
+          phoneNumber: '+1-555-1234',
+          avatarUrl: null,
+          startDate: now.subtract(const Duration(days: 30)),
+          expirationDate: now.add(const Duration(days: 365)),
+          notes: 'Primary pickup contact',
+          status: AuthorizationStatus.approvedDemo,
+          createdByUserId: currentUser.id,
+        ),
+      );
     }
     // Example pending request
     if (currentUser.linkedChildren.isNotEmpty) {
-      _requests.add(PickupRequestModel(
-        id: 'r_${currentUser.linkedChildren.first}_1',
-        nurseryId: 'nursery_1',
-        childId: currentUser.linkedChildren.first,
-        contactId: _contacts.first.id,
-        plannedPickup: now.add(const Duration(days: 1, hours: 3)),
-        note: 'Will pick up early due to appointment',
-        status: PickupRequestStatus.pending,
-        createdAt: now,
-      ));
+      _requests.add(
+        PickupRequestModel(
+          id: 'r_${currentUser.linkedChildren.first}_1',
+          nurseryId: 'nursery_1',
+          childId: currentUser.linkedChildren.first,
+          contactId: _contacts.first.id,
+          plannedPickup: now.add(const Duration(days: 1, hours: 3)),
+          note: 'Will pick up early due to appointment',
+          status: PickupRequestStatus.pending,
+          createdAt: now,
+        ),
+      );
     }
     _notifyAll();
   }

@@ -151,8 +151,10 @@ class SupportSecurityValidator {
     }
 
     // Unsafe input check: reject script tags and iframes
-    final hasMaliciousInput = RegExp(r'<script\b|<iframe\b|javascript:', caseSensitive: false)
-        .hasMatch('${request.subject} ${request.message}');
+    final hasMaliciousInput = RegExp(
+      r'<script\b|<iframe\b|javascript:',
+      caseSensitive: false,
+    ).hasMatch('${request.subject} ${request.message}');
     if (hasMaliciousInput) {
       throw const InvalidSupportRequestException(
         'Support request contains unsafe script or iframe tags.',
@@ -182,4 +184,3 @@ class SupportSecurityValidator {
     return false;
   }
 }
-

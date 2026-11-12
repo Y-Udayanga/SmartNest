@@ -22,4 +22,3 @@ abstract class EmergencyCommandTransport {
     required Map<String, dynamic> payload,
   });
 }
-

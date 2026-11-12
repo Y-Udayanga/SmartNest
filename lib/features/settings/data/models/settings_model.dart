@@ -71,15 +71,16 @@ class SettingsModel extends Equatable {
     this.reducedMotion = false,
     this.textScaleFactor = 1.0,
     this.updatedAt,
-  }) : notificationPreferences = notificationPreferences ??
-            const {
-              NotificationPreferenceKey.teacherMessages: true,
-              NotificationPreferenceKey.nurseryAnnouncements: true,
-              NotificationPreferenceKey.classroomActivities: true,
-              NotificationPreferenceKey.events: true,
-              NotificationPreferenceKey.feeReminders: true,
-              NotificationPreferenceKey.noncriticalUpdates: true,
-            };
+  }) : notificationPreferences =
+           notificationPreferences ??
+           const {
+             NotificationPreferenceKey.teacherMessages: true,
+             NotificationPreferenceKey.nurseryAnnouncements: true,
+             NotificationPreferenceKey.classroomActivities: true,
+             NotificationPreferenceKey.events: true,
+             NotificationPreferenceKey.feeReminders: true,
+             NotificationPreferenceKey.noncriticalUpdates: true,
+           };
 
   SettingsModel copyWith({
     String? userId,
@@ -116,11 +117,15 @@ class SettingsModel extends Equatable {
     };
   }
 
-  factory SettingsModel.fromMap(Map<String, dynamic> map, [String? targetUserId]) {
+  factory SettingsModel.fromMap(
+    Map<String, dynamic> map, [
+    String? targetUserId,
+  ]) {
     final rawUserId = (map['userId'] ?? targetUserId ?? '') as String;
     final locale = AppLocale.fromString(map['locale'] as String?);
-    final theme =
-        AppThemePreference.fromString(map['themePreference'] as String?);
+    final theme = AppThemePreference.fromString(
+      map['themePreference'] as String?,
+    );
     final reducedMotion = (map['reducedMotion'] as bool?) ?? false;
 
     final rawScale = map['textScaleFactor'];
@@ -164,12 +169,12 @@ class SettingsModel extends Equatable {
 
   @override
   List<Object?> get props => [
-        userId,
-        locale,
-        themePreference,
-        notificationPreferences,
-        reducedMotion,
-        textScaleFactor,
-        updatedAt,
-      ];
+    userId,
+    locale,
+    themePreference,
+    notificationPreferences,
+    reducedMotion,
+    textScaleFactor,
+    updatedAt,
+  ];
 }

@@ -74,8 +74,20 @@ class SupportRequestModel extends Equatable {
 
   static String sanitizeContent(String text, {int maxLength = 2000}) {
     var sanitized = text
-        .replaceAll(RegExp(r'<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>', caseSensitive: false), '')
-        .replaceAll(RegExp(r'<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>', caseSensitive: false), '')
+        .replaceAll(
+          RegExp(
+            r'<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceAll(
+          RegExp(
+            r'<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>',
+            caseSensitive: false,
+          ),
+          '',
+        )
         .replaceAll(RegExp(r'javascript:', caseSensitive: false), '')
         .trim();
     if (sanitized.length > maxLength) {
@@ -169,19 +181,19 @@ class SupportRequestModel extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        nurseryId,
-        userId,
-        userName,
-        email,
-        category,
-        subject,
-        message,
-        screenshotUrl,
-        status,
-        deliveryStatus,
-        createdAt,
-        updatedAt,
-        resolutionNotes,
-      ];
+    id,
+    nurseryId,
+    userId,
+    userName,
+    email,
+    category,
+    subject,
+    message,
+    screenshotUrl,
+    status,
+    deliveryStatus,
+    createdAt,
+    updatedAt,
+    resolutionNotes,
+  ];
 }

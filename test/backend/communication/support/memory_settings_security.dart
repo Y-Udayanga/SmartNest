@@ -104,4 +104,3 @@ class MemorySupportStore implements SupportStorePort {
     _controller.add(List.unmodifiable(_requests.values));
   }
 }
-

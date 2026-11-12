@@ -10,10 +10,7 @@ import 'package:smartnest/features/settings/domain/settings_security.dart';
 
 /// Scoped live repository for customer support tickets persisted at `support_requests/{id}`.
 class FirestoreSupportRepository {
-  FirestoreSupportRepository({
-    required this.session,
-    required this.store,
-  });
+  FirestoreSupportRepository({required this.session, required this.store});
 
   final CallerSessionSource session;
   final SupportStorePort store;
@@ -40,10 +37,14 @@ class FirestoreSupportRepository {
   }) async {
     final caller = await _requireCaller();
 
-    final sanitizedSubject =
-        SupportRequestModel.sanitizeContent(subject, maxLength: 150);
-    final sanitizedMessage =
-        SupportRequestModel.sanitizeContent(message, maxLength: 2000);
+    final sanitizedSubject = SupportRequestModel.sanitizeContent(
+      subject,
+      maxLength: 150,
+    );
+    final sanitizedMessage = SupportRequestModel.sanitizeContent(
+      message,
+      maxLength: 2000,
+    );
 
     final now = DateTime.now();
     final requestId =
@@ -60,7 +61,8 @@ class FirestoreSupportRepository {
       message: sanitizedMessage,
       screenshotUrl: screenshotUrl,
       status: SupportStatus.submitted,
-      deliveryStatus: 'persisted_no_email_dispatch', // Decoupled external delivery
+      deliveryStatus:
+          'persisted_no_email_dispatch', // Decoupled external delivery
       createdAt: now,
     );
 
