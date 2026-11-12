@@ -6,12 +6,15 @@ import '../../../../core/theme/app_colors.dart';
 import '../../data/models/admin_models.dart';
 import '../../data/models/admin_report_data.dart';
 import '../../data/repositories/admin_repository.dart';
+import '../../data/repositories/admin_reporting_repository.dart';
 import '../widgets/admin_app_bar.dart';
+import '../widgets/admin_scope.dart';
 import '../widgets/empty_state_widget.dart';
 import 'student_management_screen.dart';
 import 'staff_management_screen.dart';
 import 'classroom_management_screen.dart';
 import 'fee_management_screen.dart';
+import 'admin_live_reports.dart';
 
 class AdminReportsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -26,7 +29,7 @@ class AdminReportsScreen extends StatefulWidget {
 }
 
 class _AdminReportsScreenState extends State<AdminReportsScreen> {
-  final repository = AdminRepository.instance;
+  late final repository = AdminScope.repositoryOf(context);
   String period = 'This Month';
   late DateTime start, end;
   @override
@@ -58,12 +61,13 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         lastDate: DateTime(2100),
         initialDateRange: DateTimeRange(start: start, end: end),
       );
-      if (range != null && mounted)
+      if (range != null && mounted) {
         setState(() {
           period = value;
           start = range.start;
           end = range.end;
         });
+      }
     } else {
       setState(() => _setPeriod(value));
     }
@@ -80,20 +84,22 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       3 => const ClassroomManagementScreen(showAppBarBackButton: true),
       _ => const FeeManagementScreen(showBackButton: true),
     };
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => destination));
+    AdminScope.push(context, destination);
   }
 
   void _preview(AdminReportData data) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          backgroundColor: AppColors.backgroundCream,
-          appBar: const AdminAppBar(
-            title: 'Report Preview',
-            showBackButton: true,
+        builder: (_) => AdminScope.capture(
+          context,
+          Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            appBar: const AdminAppBar(
+              title: 'Report Preview',
+              showBackButton: true,
+            ),
+            body: SafeArea(child: _ReportBody(data: data, preview: true)),
           ),
-          body: SafeArea(child: _ReportBody(data: data, preview: true)),
         ),
       ),
     );
@@ -106,54 +112,65 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         ? const AdminAppBar(title: 'Nursery Reports', showBackButton: true)
         : null,
     body: SafeArea(
-      child: ListenableBuilder(
-        listenable: repository,
-        builder: (context, _) {
-          final data = AdminReportData(repository, start, end);
-          return _ReportBody(
-            data: data,
-            onNavigate: _navigate,
-            controls: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 250,
-                  child: DropdownButtonFormField<String>(
-                    key: ValueKey(period),
-                    initialValue: period,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Reporting period',
-                      border: OutlineInputBorder(),
-                    ),
-                    items:
-                        [
-                              'This Month',
-                              'Previous Month',
-                              'This Year',
-                              'Custom Date Range',
-                            ]
-                            .map(
-                              (p) => DropdownMenuItem(value: p, child: Text(p)),
-                            )
-                            .toList(),
-                    onChanged: (value) {
-                      if (value != null) _selectPeriod(value);
-                    },
+      child: repository is! MockAdminRepository
+          ? AdminLiveReports(
+              session: repository,
+              createRepository: (session) => AdminReportingRepository(
+                session,
+                call: AdminScope.maybeOf(context)?.reportingCall,
+              ),
+            )
+          : ListenableBuilder(
+              listenable: repository,
+              builder: (context, _) {
+                final data = AdminReportData(repository, start, end);
+                return _ReportBody(
+                  data: data,
+                  onNavigate: _navigate,
+                  controls: Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 250,
+                        child: DropdownButtonFormField<String>(
+                          key: ValueKey(period),
+                          initialValue: period,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Reporting period',
+                            border: OutlineInputBorder(),
+                          ),
+                          items:
+                              [
+                                    'This Month',
+                                    'Previous Month',
+                                    'This Year',
+                                    'Custom Date Range',
+                                  ]
+                                  .map(
+                                    (p) => DropdownMenuItem(
+                                      value: p,
+                                      child: Text(p),
+                                    ),
+                                  )
+                                  .toList(),
+                          onChanged: (value) {
+                            if (value != null) _selectPeriod(value);
+                          },
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _preview(data),
+                        icon: const Icon(Icons.preview_outlined),
+                        label: const Text('Report Preview'),
+                      ),
+                    ],
                   ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _preview(data),
-                  icon: const Icon(Icons.preview_outlined),
-                  label: const Text('Report Preview'),
-                ),
-              ],
+                );
+              },
             ),
-          );
-        },
-      ),
     ),
   );
 }
@@ -358,12 +375,13 @@ class _ReportBody extends StatelessWidget {
       );
       months[month] = (months[month] ?? 0) + 1;
     }
-    if (months.length < 2)
+    if (months.length < 2) {
       return [
         const Text(
           'Not enough enrollment records across multiple months to show a trend.',
         ),
       ];
+    }
     final keys = months.keys.toList()..sort();
     return [
       for (final month in keys)
@@ -381,36 +399,41 @@ class _ReportBody extends StatelessWidget {
     for (final room in data.classrooms.where(
       (c) => c.status == ClassroomStatus.active,
     )) {
-      if (data.utilization(room) >= .85)
+      if (data.utilization(room) >= .85) {
         insights.add((
           '${room.name} is nearing maximum capacity (${data.enrolled(room.id)} / ${room.capacity}).',
           3,
         ));
-      if (data.teachersFor(room.id).isEmpty)
+      }
+      if (data.teachersFor(room.id).isEmpty) {
         insights.add((
           '${room.name} currently has no active assigned teacher.',
           2,
         ));
+      }
     }
     final unpaid = data.fees
         .where((f) => !f.isVoided && f.outstandingAmount > 0)
         .length;
-    if (unpaid > 0)
+    if (unpaid > 0) {
       insights.add((
         '$unpaid invoice(s) have outstanding balances. Review the fee ledger.',
         5,
       ));
-    if (data.unassignedTeachers > 0)
+    }
+    if (data.unassignedTeachers > 0) {
       insights.add((
         '${data.unassignedTeachers} active teacher(s) have no classroom assignment.',
         2,
       ));
-    if (insights.isEmpty)
+    }
+    if (insights.isEmpty) {
       return [
         const Text(
           'No capacity, teacher-assignment or outstanding-fee flags in the current records.',
         ),
       ];
+    }
     return [
       for (final insight in insights)
         Padding(

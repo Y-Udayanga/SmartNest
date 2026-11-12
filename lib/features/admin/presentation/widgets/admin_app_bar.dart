@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
-import '../../../auth/presentation/screens/user_profile_screen.dart';
 import '../../../auth/presentation/widgets/smartnest_brand_widget.dart';
-import '../../../auth/services/role_navigation_service.dart';
+import '../screens/admin_profile_screen.dart';
+import 'admin_scope.dart';
 
 class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -30,7 +29,10 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       leading: showBackButton
           ? IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: AppColors.primaryText),
+              icon: const Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.primaryText,
+              ),
               onPressed: () => Navigator.of(context).maybePop(),
             )
           : null,
@@ -64,11 +66,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
           tooltip: 'Admin Profile',
           onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const UserProfileScreen(initialRole: UserRole.admin),
-              ),
-            );
+            AdminScope.push(context, const AdminProfileScreen());
           },
         ),
         IconButton(
@@ -78,20 +76,12 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
             color: AppColors.textSecondary,
           ),
           tooltip: 'Logout',
-          onPressed: () async {
-            await MockAuthRepository.instance.logout();
-            if (context.mounted) {
-              RoleNavigationService.navigateToLogin(context);
-            }
-          },
+          onPressed: () => AdminScope.signOut(context),
         ),
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
-        child: Container(
-          color: AppColors.cardBorder,
-          height: 1,
-        ),
+        child: Container(color: AppColors.cardBorder, height: 1),
       ),
     );
   }
