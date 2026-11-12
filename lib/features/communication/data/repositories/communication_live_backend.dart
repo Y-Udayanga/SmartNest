@@ -10,6 +10,7 @@ import 'package:smartnest/features/communication/data/sources/cloud_firestore_co
 import 'package:smartnest/features/communication/data/sources/cloud_firestore_notification_gateway.dart';
 import 'package:smartnest/features/communication/data/sources/conversation_security_ports.dart';
 import 'package:smartnest/features/communication/data/sources/notification_security_ports.dart';
+import 'package:smartnest/features/about/data/repositories/firestore_support_repository.dart';
 import 'package:smartnest/features/emergency/data/repositories/firestore_emergency_repository.dart';
 import 'package:smartnest/features/emergency/data/sources/cloud_firestore_emergency_gateway.dart';
 import 'package:smartnest/features/emergency/data/sources/emergency_security_ports.dart';
@@ -18,6 +19,9 @@ import 'package:smartnest/features/pickup/data/repositories/firestore_pickup_rep
 import 'package:smartnest/features/pickup/data/sources/cloud_firestore_pickup_gateway.dart';
 import 'package:smartnest/features/pickup/data/sources/pickup_security_ports.dart';
 import 'package:smartnest/features/pickup/domain/pickup_security.dart';
+import 'package:smartnest/features/settings/data/repositories/firestore_settings_repository.dart';
+import 'package:smartnest/features/settings/data/sources/cloud_firestore_settings_gateway.dart';
+import 'package:smartnest/features/settings/data/sources/settings_security_ports.dart';
 
 /// Composition root for live communication and safety features.
 ///
@@ -89,6 +93,28 @@ class CommunicationLiveBackend {
       session: AuthClaimsCallerSession(readClaims),
       store: store ?? CloudFirestorePickupGateway(firestore: firestore),
       directory: directory,
+    );
+  }
+
+  static FirestoreSettingsRepository settings({
+    required Future<Map<String, dynamic>?> Function() readClaims,
+    FirebaseFirestore? firestore,
+    SettingsStorePort? store,
+  }) {
+    return FirestoreSettingsRepository(
+      session: AuthClaimsCallerSession(readClaims),
+      store: store ?? CloudFirestoreSettingsGateway(firestore: firestore),
+    );
+  }
+
+  static FirestoreSupportRepository support({
+    required Future<Map<String, dynamic>?> Function() readClaims,
+    FirebaseFirestore? firestore,
+    SupportStorePort? store,
+  }) {
+    return FirestoreSupportRepository(
+      session: AuthClaimsCallerSession(readClaims),
+      store: store ?? CloudFirestoreSettingsGateway(firestore: firestore),
     );
   }
 }
