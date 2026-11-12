@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'auth_exception.dart';
 import 'user_role.dart';
 
 /// Typed User Profile model for SmartNest authentication.
@@ -146,6 +147,72 @@ class UserProfileModel {
           data['pushNotificationsEnabled'] as bool? ?? true,
       activityAlertsEnabled: data['activityAlertsEnabled'] as bool? ?? true,
     );
+  }
+
+  /// Explicit whitelist of fields that can be updated directly by clients.
+  /// Server-controlled authorization fields (`role`, `nurseryId`, `linkedStudentIds`,
+  /// `assignedClassroomIds`, `accountStatus`, `isRoleVerified`, `pendingRole`) are
+  /// strictly prohibited from client update payloads.
+  static const Set<String> allowedEditableKeys = {
+    'fullName',
+    'phoneNumber',
+    'profilePicUrl',
+    'avatarEmoji',
+    'preferredLanguage',
+    'pushNotificationsEnabled',
+    'activityAlertsEnabled',
+  };
+
+  /// Prohibited authorization fields that must never be modified by clients.
+  static const Set<String> protectedAuthorizationKeys = {
+    'role',
+    'nurseryId',
+    'linkedStudentIds',
+    'assignedClassroomIds',
+    'accountStatus',
+    'isRoleVerified',
+    'pendingRole',
+    'id',
+    'email',
+    'createdAt',
+  };
+
+  /// Generates a sanitized client update payload containing ONLY allowed editable fields.
+  /// Guarantees that server-controlled authorization fields are never sent in client payloads.
+  Map<String, dynamic> toEditablePayload() {
+    return {
+      'fullName': fullName,
+      'phoneNumber': phoneNumber,
+      'profilePicUrl': profilePicUrl,
+      'avatarEmoji': avatarEmoji,
+      'preferredLanguage': preferredLanguage,
+      'pushNotificationsEnabled': pushNotificationsEnabled,
+      'activityAlertsEnabled': activityAlertsEnabled,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+  }
+
+  /// Validates and sanitizes a raw update map, rejecting any attempt to tamper with
+  /// protected authorization fields (including nested patch attempts).
+  static Map<String, dynamic> sanitizeProfileUpdate(
+    Map<String, dynamic> rawUpdates,
+  ) {
+    for (final key in rawUpdates.keys) {
+      if (protectedAuthorizationKeys.contains(key)) {
+        throw AuthException(
+          'Security violation: Modifying protected field "$key" is not permitted.',
+        );
+      }
+    }
+
+    final sanitized = <String, dynamic>{};
+    for (final entry in rawUpdates.entries) {
+      if (allowedEditableKeys.contains(entry.key)) {
+        sanitized[entry.key] = entry.value;
+      }
+    }
+    sanitized['updatedAt'] = FieldValue.serverTimestamp();
+    return sanitized;
   }
 
   /// Converts this profile to a Firestore map matching the frozen v1 schema.

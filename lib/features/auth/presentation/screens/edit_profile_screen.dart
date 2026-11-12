@@ -5,6 +5,7 @@ import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/auth_exception.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 
 /// Available preset avatars for preschool community members
@@ -33,8 +34,13 @@ const List<String> kPresetAvatars = [
 /// Strictly locks immutable attributes (ID, Role, Permissions, Nursery).
 class EditProfileScreen extends StatefulWidget {
   final UserProfileModel? initialProfile;
+  final AuthRepository? authRepository;
 
-  const EditProfileScreen({super.key, this.initialProfile});
+  const EditProfileScreen({
+    super.key,
+    this.initialProfile,
+    this.authRepository,
+  });
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -42,6 +48,9 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
+
+  AuthRepository get _repo =>
+      widget.authRepository ?? AuthRepositoryProvider.instance;
 
   late final UserProfileModel _originalUser;
   late final TextEditingController _nameController;
@@ -61,7 +70,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
     _originalUser =
         widget.initialProfile ??
-        MockAuthRepository.instance.currentUser ??
+        _repo.currentUser ??
         MockAuthRepository.demoParent;
 
     _nameController = TextEditingController(text: _originalUser.fullName);
@@ -151,7 +160,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
 
     try {
-      final updated = await MockAuthRepository.instance.updateProfile(
+      final updated = await _repo.updateProfile(
         fullName: _nameController.text.trim(),
         phoneNumber: _phoneController.text.trim(),
         email: _emailController.text.trim(),

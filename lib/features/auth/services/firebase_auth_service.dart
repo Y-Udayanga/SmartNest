@@ -297,6 +297,32 @@ class FirebaseAuthService {
     }
   }
 
+  /// Safely update user profile fields, strictly enforcing that client payloads
+  /// cannot modify server-controlled authorization fields (`role`, `nurseryId`,
+  /// `linkedStudentIds`, `assignedClassroomIds`, `accountStatus`).
+  Future<UserProfileModel> updateUserProfile({
+    required String uid,
+    required Map<String, dynamic> rawUpdates,
+  }) async {
+    final sanitized = UserProfileModel.sanitizeProfileUpdate(rawUpdates);
+    try {
+      await _firestore
+          .collection('users')
+          .doc(uid)
+          .set(sanitized, SetOptions(merge: true));
+
+      final user = _auth.currentUser;
+      if (user != null && sanitized.containsKey('fullName')) {
+        await user.updateDisplayName(sanitized['fullName'] as String);
+      }
+
+      return await getUserProfile(uid);
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw AuthException('Failed to update profile: $e');
+    }
+  }
+
   /// Send Password Reset Email
   Future<void> sendPasswordResetEmail(String email) async {
     final trimmed = email.trim().toLowerCase();

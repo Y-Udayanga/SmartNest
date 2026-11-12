@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/smartnest_brand_widget.dart';
@@ -20,23 +21,27 @@ import 'role_selection_screen.dart';
 /// - Mock Logout with confirmation dialog and stack replacement.
 class UserProfileScreen extends StatefulWidget {
   final UserRole? initialRole;
+  final AuthRepository? authRepository;
 
-  const UserProfileScreen({super.key, this.initialRole});
+  const UserProfileScreen({super.key, this.initialRole, this.authRepository});
 
   @override
   State<UserProfileScreen> createState() => _UserProfileScreenState();
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
+  AuthRepository get _repo =>
+      widget.authRepository ?? AuthRepositoryProvider.instance;
+
   @override
   void initState() {
     super.initState();
-    MockAuthRepository.instance.addListener(_onAuthRepoChanged);
+    _repo.addListener(_onAuthRepoChanged);
   }
 
   @override
   void dispose() {
-    MockAuthRepository.instance.removeListener(_onAuthRepoChanged);
+    _repo.removeListener(_onAuthRepoChanged);
     super.dispose();
   }
 
@@ -45,7 +50,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   UserProfileModel _resolveUser() {
-    final current = MockAuthRepository.instance.currentUser;
+    final current = _repo.currentUser;
     if (current != null) return current;
 
     // Fallback based on optional initialRole parameter
@@ -66,7 +71,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   Future<void> _openEditProfile(UserProfileModel user) async {
     final updated = await Navigator.of(context).push<UserProfileModel>(
       MaterialPageRoute(
-        builder: (_) => EditProfileScreen(initialProfile: user),
+        builder: (_) =>
+            EditProfileScreen(initialProfile: user, authRepository: _repo),
       ),
     );
 
@@ -129,7 +135,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
 
     if (confirm == true && mounted) {
-      await MockAuthRepository.instance.logout();
+      await _repo.logout();
       if (!mounted) return;
       RoleNavigationService.navigateToLogin(context);
     }
