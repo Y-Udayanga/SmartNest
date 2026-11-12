@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/user_role.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/role_selection_illustration.dart';
@@ -39,6 +40,7 @@ class RoleSelectionScreen extends StatefulWidget {
   final ValueChanged<UserRole>? onRoleSelected;
   final bool enableContinuousAnimation;
   final Duration demoLoginDelay;
+  final AuthRepository? authRepository;
 
   const RoleSelectionScreen({
     super.key,
@@ -47,6 +49,7 @@ class RoleSelectionScreen extends StatefulWidget {
     this.onRoleSelected,
     this.enableContinuousAnimation = true,
     this.demoLoginDelay = const Duration(milliseconds: 600),
+    this.authRepository,
   });
 
   @override
@@ -60,10 +63,13 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
   String? _infoBannerMessage;
   bool _isInfoBannerError = false;
 
+  AuthRepository get _repo =>
+      widget.authRepository ?? AuthRepositoryProvider.instance;
+
   @override
   void initState() {
     super.initState();
-    final currentUser = MockAuthRepository.instance.currentUser;
+    final currentUser = _repo.currentUser;
 
     // Resolve mode
     if (widget.mode != null) {
@@ -147,7 +153,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         // Log in to pre-configured demo account and navigate to role dashboard
         setState(() => _isLoading = true);
         try {
-          await MockAuthRepository.instance.demoLoginAsRole(
+          await _repo.demoLoginAsRole(
             _selectedRole,
             delay: widget.demoLoginDelay,
           );
@@ -165,8 +171,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         break;
 
       case RoleSelectionMode.authenticated:
-        // Always navigate strictly according to verified assigned role stored in mock account
-        final currentUser = MockAuthRepository.instance.currentUser;
+        // Always navigate strictly according to verified assigned role stored in account
+        final currentUser = _repo.currentUser;
         final verifiedRole = currentUser?.role ?? _selectedRole;
         final isVerified = currentUser?.isRoleVerified ?? true;
         RoleNavigationService.navigateToRoleDashboard(

@@ -130,6 +130,9 @@ class _LoginScreenState extends State<LoginScreen>
         ? const AlwaysStoppedAnimation(0.0)
         : _floatAnimController;
 
+    final repo = widget.authRepository ?? AuthRepositoryProvider.instance;
+    final showDemoShortcuts = repo is MockAuthRepository;
+
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
       body: Container(
@@ -228,9 +231,11 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                     const SizedBox(height: 20),
 
-                    // Demo Accounts Selector Panel
-                    _buildDemoAccountsPanel(),
-                    const SizedBox(height: 20),
+                    // Demo Accounts Selector Panel (Hidden in Live Mode)
+                    if (showDemoShortcuts) ...[
+                      _buildDemoAccountsPanel(),
+                      const SizedBox(height: 20),
+                    ],
 
                     // Inline Error Feedback Banner
                     if (_errorMessage != null) ...[
