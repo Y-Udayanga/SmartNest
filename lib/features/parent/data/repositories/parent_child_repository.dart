@@ -20,6 +20,9 @@ abstract class ParentChildRepository extends ChangeNotifier {
   /// Nursery and classroom for [selectedChild]. Demo mode has no live scope.
   ParentDashboardSubject? get dashboardSubject;
 
+  /// Profile of the selected authorized student. Demo mode has no live profile.
+  Map<String, dynamic>? get selectedStudentProfile;
+
   Future<ParentChildLoadState> loadAuthorizedChildren();
 
   /// Reads one student only when the server link list contains that id.

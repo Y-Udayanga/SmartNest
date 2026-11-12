@@ -77,6 +77,27 @@
         {"fieldPath": "studentIds", "arrayConfig": "CONTAINS"},
         {"fieldPath": "date", "order": "ASCENDING"}
       ]
+    },
+    {
+      "collectionGroup": "meals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "date", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "meals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "date", "order": "ASCENDING"},
+        {"fieldPath": "mealType", "order": "ASCENDING"}
+      ]
     }
   ],
   "fieldOverrides": []

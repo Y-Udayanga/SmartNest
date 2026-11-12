@@ -48,6 +48,8 @@ edit that root file.
 - `attendance`: nurseryId, studentId, date
 - `daily_activities`: nurseryId, publicationStatus, studentIds (array contains), date
 - `daily_activities`: nurseryId, visibility, studentIds (array contains), date
+- `meals`: nurseryId, studentId, publicationStatus, date
+- `meals`: nurseryId, studentId, publicationStatus, date, mealType
 
 Attendance history reads `attendance` for the selected student and a date window. The daily timeline reads `daily_activities` that are `publicationStatus: published` or `visibility: parent`. Drafts and teacher-only notes stay hidden. The parent app does not create or update attendance. `absent` and `unmarked` stay separate statuses.
 
@@ -76,6 +78,32 @@ Teachers must write:
   `publicationStatus: published`.
 - `events` with `nurseryId`, `published: true`, and `startsAt` as a
   timestamp. Leave `classroomIds` empty for a nursery-wide event.
+
+## Meal reads
+
+Task 4 reads published `meals` for the selected student and one calendar day.
+A meal-type query adds `mealType` when the caller asks for one slot. Drafts
+stay hidden. A day with no published row stays empty. `imageReference` is
+shown only for an http(s) value; null and other values stay "No meal photo".
+
+Consumption is the staff field `consumptionStatus` (`all`, `most`, `some`,
+`none`, `notRecorded`). A teacher sentence is not turned into intake, water,
+or produce. Water and food groups are copied only when those fields are
+present. Produce comes from `fruitsAndVegetables` or `produce`, not from
+scanning food names. The parent app does not calculate a clinical score.
+
+Allergies, dietary restrictions, and food preferences are read from the
+already authorized `students/{id}.profile` (`allergies`,
+`dietaryRestrictions`, `foodPreferences`). A missing list is "Not recorded".
+Meal documents cannot supply another child's allergens. Parents cannot write
+`meals` or the student profile.
+
+Teachers must write `meals` with `nurseryId`, `studentId`, `date`
+(`yyyy-MM-dd`), `mealType` (`breakfast`, `morningSnack`, `lunch`,
+`afternoonSnack`), and `publicationStatus: published`. Optional fields are
+`time`, `foodItems`, `foodDescription`, `imageReference`, `illustrationEmoji`,
+`consumptionStatus`, `teacherNote`, `waterIntakeMl`, `foodGroups`, and
+`fruitsAndVegetables`.
 
 ## Coordinator follow-up
 

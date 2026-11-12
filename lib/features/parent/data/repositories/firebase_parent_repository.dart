@@ -33,6 +33,7 @@ class FirebaseParentRepository extends ParentChildRepository {
   ParentChildLoadState _state = const ParentChildLoadState.loading();
   List<ChildModel> _children = const [];
   Map<String, ParentDashboardSubject> _subjects = const {};
+  Map<String, Map<String, dynamic>> _profiles = const {};
   String? _selectedStudentId;
   int _generation = 0;
 
@@ -63,12 +64,22 @@ class FirebaseParentRepository extends ParentChildRepository {
   }
 
   @override
+  Map<String, dynamic>? get selectedStudentProfile {
+    final id = _selectedStudentId;
+    if (id == null) return null;
+    final profile = _profiles[id];
+    if (profile == null) return null;
+    return Map<String, dynamic>.unmodifiable(profile);
+  }
+
+  @override
   Future<ParentChildLoadState> loadAuthorizedChildren() async {
     final generation = ++_generation;
     _publish(
       const ParentChildLoadState.loading(),
       _children,
       _selectedStudentId,
+      const {},
       const {},
     );
 
@@ -129,6 +140,7 @@ class FirebaseParentRepository extends ParentChildRepository {
 
     final children = <ChildModel>[];
     final subjects = <String, ParentDashboardSubject>{};
+    final profiles = <String, Map<String, dynamic>>{};
     var rejected = 0;
     for (final studentId in user.linkedStudentIds) {
       final DirectoryRead<ParentStudentRecord> studentRead;
@@ -166,6 +178,7 @@ class FirebaseParentRepository extends ParentChildRepository {
             nurseryId: student.nurseryId,
             classroomId: student.classroomId,
           );
+          profiles[student.id] = Map<String, dynamic>.from(student.profile);
       }
     }
 
@@ -193,6 +206,7 @@ class FirebaseParentRepository extends ParentChildRepository {
       children: children,
       selectedStudentId: retained,
       subjects: subjects,
+      profiles: profiles,
     );
   }
 
@@ -324,9 +338,10 @@ class FirebaseParentRepository extends ParentChildRepository {
     List<ChildModel> children = const [],
     String? selectedStudentId,
     Map<String, ParentDashboardSubject> subjects = const {},
+    Map<String, Map<String, dynamic>> profiles = const {},
   }) {
     if (generation != _generation) return _state;
-    _publish(next, children, selectedStudentId, subjects);
+    _publish(next, children, selectedStudentId, subjects, profiles);
     return _state;
   }
 
@@ -335,11 +350,15 @@ class FirebaseParentRepository extends ParentChildRepository {
     List<ChildModel> children,
     String? selectedStudentId,
     Map<String, ParentDashboardSubject> subjects,
+    Map<String, Map<String, dynamic>> profiles,
   ) {
     _children = List<ChildModel>.unmodifiable(children);
     _selectedStudentId = selectedStudentId;
     _subjects = next.isReady
         ? Map<String, ParentDashboardSubject>.unmodifiable(subjects)
+        : const {};
+    _profiles = next.isReady
+        ? Map<String, Map<String, dynamic>>.unmodifiable(profiles)
         : const {};
     _state = next;
     notifyListeners();

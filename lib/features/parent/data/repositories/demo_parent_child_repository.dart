@@ -36,6 +36,9 @@ class DemoParentChildRepository extends ParentChildRepository {
   ParentDashboardSubject? get dashboardSubject => null;
 
   @override
+  Map<String, dynamic>? get selectedStudentProfile => null;
+
+  @override
   ChildModel? get selectedChild {
     if (_source.children.isEmpty) return null;
     return _source.currentChild;

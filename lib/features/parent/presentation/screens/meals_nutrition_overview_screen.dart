@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/services/firebase_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/meals/firestore_parent_meal_gateway.dart';
+import '../../data/meals/parent_meal_codec.dart';
+import '../../data/meals/parent_meal_controller.dart';
+import '../../data/meals/parent_meal_snapshot.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../session/parent_child_scope.dart';
 import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/child_model.dart';
@@ -14,10 +23,12 @@ import '../../../../data/models/meal_model.dart';
 
 class MealsNutritionOverviewScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final ParentMealController? meals;
 
   const MealsNutritionOverviewScreen({
     super.key,
     this.showAppBarBackButton = true,
+    this.meals,
   });
 
   @override
@@ -31,6 +42,9 @@ class _MealsNutritionOverviewScreenState
   late DateTime _selectedDate;
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
+  ParentMealController? _ownedMeals;
+
+  ParentMealController? get _meals => widget.meals ?? _ownedMeals;
 
   @override
   void initState() {
@@ -51,8 +65,42 @@ class _MealsNutritionOverviewScreenState
 
   @override
   void dispose() {
+    _ownedMeals?.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindMeals();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindMeals();
+    super.onParentChildChanged();
+  }
+
+  void _bindMeals() {
+    if (!mounted) return;
+    final subject =
+        ParentChildScope.readOf(context)?.dashboardSubject ??
+        ParentChildSessionBinding.attached?.dashboardSubject;
+    final injected = widget.meals;
+    if (injected != null) {
+      injected.watchMeals(subject, _selectedDate);
+      return;
+    }
+    if (!FirebaseService.isInitialized) return;
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    if (repository is! FirebaseParentRepository) return;
+    _ownedMeals ??= ParentMealController(
+      gateway: FirestoreParentMealGateway(),
+      authSession: FirebaseParentAuthSession(),
+    );
+    _ownedMeals!.watchMeals(repository.dashboardSubject, _selectedDate);
   }
 
   void _onDateSelected(DateTime date) {
@@ -61,6 +109,7 @@ class _MealsNutritionOverviewScreenState
     });
     _animController.reset();
     _animController.forward();
+    _bindMeals();
   }
 
   void _openChildSwitcher(BuildContext context) {
@@ -72,18 +121,84 @@ class _MealsNutritionOverviewScreenState
 
   @override
   Widget build(BuildContext context) {
+    final meals = _meals;
+    if (meals == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: meals,
+      builder: (context, _) => _buildLive(context, meals.snapshot),
+    );
+  }
+
+  Widget _buildLive(BuildContext context, ParentMealSnapshot snapshot) {
+    if (snapshot.isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppLoadingIndicator(
+          key: Key('parent_meals_loading'),
+          message: 'Loading meals',
+        ),
+      );
+    }
+    if (snapshot.isPermissionDenied) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppErrorState(
+          key: const Key('parent_meals_denied'),
+          title: 'Meals unavailable',
+          message: snapshot.message,
+        ),
+      );
+    }
+    if (snapshot.isFailure) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppErrorState(
+          key: const Key('parent_meals_failure'),
+          title: 'Meals unavailable',
+          message: snapshot.message,
+          onRetry: _bindMeals,
+        ),
+      );
+    }
+    return _buildReady(context, snapshot);
+  }
+
+  Widget _buildReady(BuildContext context, ParentMealSnapshot? live) {
     final repo = MockParentRepository.instance;
     final child = ParentChildSelection.childOf(context);
-    final meals = repo.getMealsForDate(_selectedDate, child.id);
-    final nutritionSummary = repo.getDailyNutritionSummary(
-      _selectedDate,
-      child.id,
-    );
-    final dietaryProfile = repo.getDietaryProfile(child.id);
-    final teacherObservation = repo.getTeacherMealObservation(
-      _selectedDate,
-      child.id,
-    );
+    final liveMeals = live?.meals ?? const <ParentMealLog>[];
+    final meals = live == null
+        ? repo.getMealsForDate(_selectedDate, child.id)
+        : liveMeals.map((meal) => meal.record).toList();
+    final nutritionSummary = live == null
+        ? repo.getDailyNutritionSummary(_selectedDate, child.id)
+        : parentPublishedMealSummary(
+            date: _selectedDate,
+            childId: child.id,
+            meals: liveMeals,
+          );
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    final dietaryProfile = live == null
+        ? repo.getDietaryProfile(child.id)
+        : parentDietFromProfile(repository?.selectedStudentProfile);
+    final publishedNote = live == null
+        ? null
+        : parentPublishedMealNote(
+            meals: liveMeals,
+            teacherName: child.teacherName,
+            date: _selectedDate,
+          );
+    final teacherObservation = live == null
+        ? repo.getTeacherMealObservation(_selectedDate, child.id)
+        : publishedNote ??
+              TeacherMealObservation(
+                teacherName: child.teacherName,
+                teacherAvatarEmoji: child.avatarEmoji,
+                teacherRole: 'Published meal note',
+                date: _selectedDate,
+                comment: 'No meal note has been published for this day.',
+              );
     final homeTips = repo.getHomeNutritionTips();
 
     return Scaffold(
@@ -111,7 +226,11 @@ class _MealsNutritionOverviewScreenState
               const SizedBox(height: 20),
 
               // 2. Daily Meals Log (4 meal cards)
-              _buildDailyMealsSection(meals, child.name),
+              _buildDailyMealsSection(
+                meals,
+                child.name,
+                showPhotoState: live != null,
+              ),
 
               const SizedBox(height: 18),
 
@@ -655,7 +774,11 @@ class _MealsNutritionOverviewScreenState
   // ===========================================================================
   // 2. DAILY MEAL OVERVIEW (4 MEAL CARDS)
   // ===========================================================================
-  Widget _buildDailyMealsSection(List<MealRecord> meals, String childName) {
+  Widget _buildDailyMealsSection(
+    List<MealRecord> meals,
+    String childName, {
+    bool showPhotoState = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -679,7 +802,7 @@ class _MealsNutritionOverviewScreenState
               ? _buildEmptyMealState()
               : Column(
                   children: meals.map((meal) {
-                    return _buildMealCard(meal);
+                    return _buildMealCard(meal, showPhotoState: showPhotoState);
                   }).toList(),
                 ),
         ),
@@ -687,7 +810,7 @@ class _MealsNutritionOverviewScreenState
     );
   }
 
-  Widget _buildMealCard(MealRecord meal) {
+  Widget _buildMealCard(MealRecord meal, {bool showPhotoState = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: CustomCard(
@@ -780,6 +903,11 @@ class _MealsNutritionOverviewScreenState
               const SizedBox(height: 8),
             ],
 
+            if (showPhotoState) ...[
+              _buildPhotoState(meal),
+              const SizedBox(height: 8),
+            ],
+
             // Menu Items Chips
             Wrap(
               spacing: 6,
@@ -864,6 +992,32 @@ class _MealsNutritionOverviewScreenState
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildPhotoState(MealRecord meal) {
+    final image = meal.imageReference;
+    if (image == null || image.isEmpty) {
+      return Text(
+        'No meal photo',
+        key: const Key('parent_meal_no_image'),
+        style: AppTextStyles.caption(),
+      );
+    }
+    return Row(
+      key: const Key('parent_meal_image'),
+      children: [
+        const Icon(
+          Icons.image_outlined,
+          size: 16,
+          color: AppColors.textSecondary,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          'Meal photo',
+          style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+        ),
+      ],
     );
   }
 
