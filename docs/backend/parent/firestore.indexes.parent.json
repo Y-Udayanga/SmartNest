@@ -98,6 +98,25 @@
         {"fieldPath": "date", "order": "ASCENDING"},
         {"fieldPath": "mealType", "order": "ASCENDING"}
       ]
+    },
+    {
+      "collectionGroup": "home_activity_suggestions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "source", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "home_activity_suggestions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "source", "order": "ASCENDING"},
+        {"fieldPath": "reviewStatus", "order": "ASCENDING"}
+      ]
     }
   ],
   "fieldOverrides": []

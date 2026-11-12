@@ -30,6 +30,21 @@ service cloud.firestore {
         && ownUser().nurseryId == request.auth.token.nurseryId;
     }
 
+    function publishedHomeSuggestion(activityId) {
+      let activity = get(
+        /databases/$(database)/documents/home_activity_suggestions/$(activityId)
+      ).data;
+      return activity.publicationStatus == 'published'
+        && activity.nurseryId == request.auth.token.nurseryId
+        && (
+          activity.source == 'staff'
+          || (
+            activity.source == 'ai'
+            && activity.reviewStatus == 'approved'
+          )
+        );
+    }
+
     match /users/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list: if false;
@@ -116,6 +131,52 @@ service cloud.firestore {
           /databases/$(database)/documents/students/$(resource.data.studentId)
         ).data.guardianUids;
       allow write: if false;
+    }
+
+    // Published home suggestions are staff-owned or reviewed AI results.
+    // Parents cannot edit the lesson content.
+    match /home_activity_suggestions/{activityId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && (
+          resource.data.source == 'staff'
+          || (
+            resource.data.source == 'ai'
+            && resource.data.reviewStatus == 'approved'
+          )
+        )
+        && (
+          !('studentIds' in resource.data)
+          || resource.data.studentIds.size() == 0
+          || resource.data.studentIds.hasAny(ownUser().linkedStudentIds)
+        );
+      allow write: if false;
+    }
+
+    // One parent's favorite and completion. The document id is the suggestion id.
+    // Sibling progress is a different {studentId} document.
+    match /users/{uid}/home_activity_progress/{studentId}/items/{activityId} {
+      allow get, list: if parentClaim()
+        && request.auth.uid == uid
+        && studentId in ownUser().linkedStudentIds;
+      allow create, update: if parentClaim()
+        && request.auth.uid == uid
+        && studentId in ownUser().linkedStudentIds
+        && request.resource.data.activityId == activityId
+        && request.resource.data.studentId == studentId
+        && request.resource.data.nurseryId == request.auth.token.nurseryId
+        && request.resource.data.favorite is bool
+        && request.resource.data.completed is bool
+        && request.resource.data.keys().hasOnly([
+          'activityId',
+          'studentId',
+          'nurseryId',
+          'favorite',
+          'completed'
+        ])
+        && publishedHomeSuggestion(activityId);
+      allow delete: if false;
     }
   }
 }

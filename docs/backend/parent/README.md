@@ -50,6 +50,8 @@ edit that root file.
 - `daily_activities`: nurseryId, visibility, studentIds (array contains), date
 - `meals`: nurseryId, studentId, publicationStatus, date
 - `meals`: nurseryId, studentId, publicationStatus, date, mealType
+- `home_activity_suggestions`: nurseryId, publicationStatus, source
+- `home_activity_suggestions`: nurseryId, publicationStatus, source, reviewStatus
 
 Attendance history reads `attendance` for the selected student and a date window. The daily timeline reads `daily_activities` that are `publicationStatus: published` or `visibility: parent`. Drafts and teacher-only notes stay hidden. The parent app does not create or update attendance. `absent` and `unmarked` stay separate statuses.
 
@@ -104,6 +106,32 @@ Teachers must write `meals` with `nurseryId`, `studentId`, `date`
 `time`, `foodItems`, `foodDescription`, `imageReference`, `illustrationEmoji`,
 `consumptionStatus`, `teacherNote`, `waterIntakeMl`, `foodGroups`, and
 `fruitsAndVegetables`.
+
+## Home activity progress
+
+Task 5 reads published `home_activity_suggestions` for the selected child's
+nursery. Staff rows use `source: staff`. AI rows are included only when
+`source: ai` and `reviewStatus: approved`. Drafts and unreviewed AI results
+stay hidden. A `studentIds` list limits a suggestion to those children; an
+absent or empty list is nursery-wide. The parent app does not create or edit
+suggestion content.
+
+Favorite and completion are stored only at
+`users/{uid}/home_activity_progress/{studentId}/items/{activityId}`. A toggle
+reads the current progress document and writes `favorite` and `completed`
+together in one transaction. Another parent's path is never written. Switching
+children uses a different `{studentId}` document, so siblings do not share
+progress. If the write fails because the device is offline, the screen keeps
+the previous favorite and completion state.
+
+Teachers must write `home_activity_suggestions` with `nurseryId`,
+`publicationStatus: published`, `source` (`staff` or `ai`), `title`,
+`description`, and `category` (`Creativity`, `Language`, `Mathematics`,
+`Motor Skills`, `Nature`, `Music`, `Social Skills`). AI rows also need
+`reviewStatus: approved`. Optional fields are `studentIds`, `targetChildId`,
+`duration`, `difficulty`, `materials`, `instructions`, `learningObjectives`,
+`safetyNotes`, `parentGuidance`, `illustrationEmoji`, and
+`recommendationReason`.
 
 ## Coordinator follow-up
 
