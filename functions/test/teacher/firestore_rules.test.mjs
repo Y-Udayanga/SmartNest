@@ -269,3 +269,162 @@ test('attendance writes are deterministic, atomic per batch, and scoped', async 
   await setClaims(uid, 'parent', 'nursery-a');
   await commitAttendance(await signIn(), [writes[0]], 403);
 });
+
+const dailyCallable = process.env.SMARTNEST_TEST_DAILY_ACTIVITY_URL;
+const dailyId = 'ActivityDailyTest001';
+const dailyClass = 'daily-class';
+const childId = 'daily-child';
+const siblingId = 'daily-sibling';
+
+async function seedDailyStudent(id, nurseryId, classroomId, guardians = []) {
+  await request(documents + '/students/' + id, 'PATCH', 'owner', {
+    fields: {
+      nurseryId: stringValue(nurseryId),
+      classroomId: stringValue(classroomId),
+      status: stringValue('active'),
+      guardianUids: { arrayValue: { values: guardians.map(stringValue) } },
+    },
+  });
+}
+
+function dailyRecord(participants) {
+  return {
+    title: 'Watercolour shapes',
+    description: 'The class painted geometric shapes.',
+    category: 'Creative Arts',
+    startsAt: Date.parse('2026-01-15T04:00:00Z'),
+    endsAt: Date.parse('2026-01-15T04:30:00Z'),
+    learningObjectives: ['Creativity'],
+    materialsUsed: 'Watercolours',
+    teacherNotes: 'Private class note',
+    participations: participants.map((studentId) => ({
+      studentId,
+      status: studentId === childId ? 'participated' : 'partiallyParticipated',
+      notes: 'Private child note',
+    })),
+  };
+}
+
+async function dailyMutation(token, data, expected = 200) {
+  return request(dailyCallable, 'POST', token, { data }, expected);
+}
+
+async function parentTimeline(token, studentId, expected = 200) {
+  const result = await request(documents + '/students/' + studentId + ':runQuery', 'POST', token, {
+    structuredQuery: {
+      from: [{ collectionId: 'daily_activity_timeline' }],
+      where: {
+        compositeFilter: {
+          op: 'AND',
+          filters: [
+            { fieldFilter: {
+              field: { fieldPath: 'nurseryId' }, op: 'EQUAL',
+              value: stringValue('nursery-a'),
+            } },
+            { fieldFilter: {
+              field: { fieldPath: 'startsAt' }, op: 'GREATER_THAN_OR_EQUAL',
+              value: timestampValue('2026-01-14T18:30:00Z'),
+            } },
+            { fieldFilter: {
+              field: { fieldPath: 'startsAt' }, op: 'LESS_THAN',
+              value: timestampValue('2026-01-15T18:30:00Z'),
+            } },
+          ],
+        },
+      },
+      orderBy: [{ field: { fieldPath: 'startsAt' }, direction: 'ASCENDING' }],
+    },
+  }, expected);
+  if (expected === 200) return result.flatMap(({ document }) => document ? [document.fields] : []);
+}
+
+test('daily activity callable enforces ownership and atomically publishes a private child timeline', {
+  skip: !dailyCallable,
+}, async () => {
+  assert.match(dailyCallable, /^http:\/\/(localhost|127\.0\.0\.1):\d+\/demo-smartnest-teacher\/us-central1\/mutateTeacherDailyActivity$/);
+  const [teacher, colleague, parent, otherParent, wrongNurseryAdmin] = await Promise.all([
+    createAccount('daily-teacher'), createAccount('daily-colleague'),
+    createAccount('daily-parent', 'parent'), createAccount('daily-other-parent', 'parent'),
+    createAccount('daily-wrong-admin', 'admin', 'nursery-b'),
+  ]);
+  const classmates = Array.from({ length: 22 }, (_, index) => 'daily-classmate-' + index);
+  await Promise.all([
+    setProfile(teacher.uid, [dailyClass]),
+    setProfile(colleague.uid, [dailyClass]),
+    setProfile(parent.uid, [], { role: 'parent' }),
+    setProfile(otherParent.uid, [], { role: 'parent' }),
+    setProfile(wrongNurseryAdmin.uid, [], { role: 'admin', nurseryId: 'nursery-b' }),
+    request(documents + '/classrooms/' + dailyClass, 'PATCH', 'owner', {
+      fields: { nurseryId: stringValue('nursery-a') },
+    }),
+    seedDailyStudent(childId, 'nursery-a', dailyClass, [parent.uid]),
+    seedDailyStudent(siblingId, 'nursery-a', dailyClass, [otherParent.uid]),
+    seedDailyStudent('daily-wrong-class', 'nursery-a', 'daily-class-b'),
+    seedDailyStudent('daily-wrong-nursery', 'nursery-b', dailyClass),
+    ...classmates.map((studentId) => seedDailyStudent(studentId, 'nursery-a', dailyClass)),
+  ]);
+
+  const draft = {
+    action: 'saveDraft', id: dailyId, classId: dailyClass, revision: 0,
+    record: dailyRecord([childId, siblingId, ...classmates]),
+  };
+  const activityPath = documents + '/daily_activities/' + dailyId;
+  await dailyMutation(null, draft, 401);
+  await dailyMutation(parent.token, draft, 403);
+  await dailyMutation(teacher.token, { ...draft, authorUid: colleague.uid }, 400);
+  await dailyMutation(teacher.token, { ...draft, record: { ...draft.record, photoUrl: 'unapproved' } }, 400);
+  await dailyMutation(teacher.token, { ...draft, record: dailyRecord([childId, childId]) }, 400);
+  await dailyMutation(teacher.token, { ...draft, record: dailyRecord(['daily-wrong-class']) }, 403);
+  await dailyMutation(teacher.token, { ...draft, record: dailyRecord(['daily-wrong-nursery']) }, 403);
+  await dailyMutation(teacher.token, { ...draft, classId: 'daily-class-b' }, 403);
+  await dailyMutation(teacher.token, { ...draft, action: 'publish', record: dailyRecord([]) }, 400);
+  assert.deepEqual((await dailyMutation(teacher.token, draft)).result, {
+    revision: 1, publicationStatus: 'draft',
+  });
+  await dailyMutation(teacher.token, draft, 409);
+  const rawDraft = await request(activityPath, 'GET', teacher.token);
+  assert.equal(rawDraft.fields.authorUid.stringValue, teacher.uid);
+  assert.equal(rawDraft.fields.studentIds.arrayValue.values.length, 24);
+  await request(activityPath, 'GET', colleague.token, undefined, 403);
+  await request(activityPath, 'GET', parent.token, undefined, 403);
+  await request(activityPath, 'GET', wrongNurseryAdmin.token, undefined, 403);
+  await request(activityPath, 'PATCH', teacher.token, { fields: {} }, 403);
+  assert.deepEqual(await parentTimeline(parent.token, childId), []);
+
+  const edited = { ...draft, revision: 1, record: { ...draft.record, title: 'Edited shapes' } };
+  await dailyMutation(colleague.token, edited, 403);
+  assert.equal((await dailyMutation(teacher.token, edited)).result.revision, 2);
+  const publish = { ...edited, action: 'publish', revision: 2 };
+  assert.equal((await dailyMutation(teacher.token, publish)).result.publicationStatus, 'published');
+  const timeline = await parentTimeline(parent.token, childId);
+  assert.equal(timeline.length, 1);
+  assert.equal(timeline[0].title.stringValue, 'Edited shapes');
+  assert.equal(timeline[0].studentId.stringValue, childId);
+  assert.equal(timeline[0].participationStatus.stringValue, 'participated');
+  assert.deepEqual(Object.keys(timeline[0]).sort(), [
+    'category', 'description', 'endsAt', 'learningObjectives', 'nurseryId',
+    'participationStatus', 'publishedAt', 'startsAt', 'studentId', 'title',
+  ]);
+  assert.equal((await parentTimeline(otherParent.token, siblingId))[0].participationStatus.stringValue, 'partiallyParticipated');
+  await parentTimeline(otherParent.token, childId, 403);
+  await parentTimeline(parent.token, siblingId, 403);
+  await request(activityPath, 'GET', parent.token, undefined, 403);
+  await request(documents + '/students/' + childId + '/daily_activity_timeline/' + dailyId,
+    'PATCH', teacher.token, { fields: timeline[0] }, 403);
+  await dailyMutation(teacher.token, { ...edited, revision: 3 }, 400);
+
+  const retract = { action: 'retract', id: dailyId, classId: dailyClass, revision: 3 };
+  await setProfile(teacher.uid, []);
+  await dailyMutation(teacher.token, retract, 403);
+  await setProfile(teacher.uid, [dailyClass]);
+  assert.equal((await dailyMutation(teacher.token, retract)).result.publicationStatus, 'retracted');
+  assert.deepEqual(await parentTimeline(parent.token, childId), []);
+  assert.deepEqual(await parentTimeline(otherParent.token, siblingId), []);
+  const republish = { ...publish, revision: 4, record: dailyRecord([siblingId]) };
+  await dailyMutation(teacher.token, republish);
+  assert.deepEqual(await parentTimeline(parent.token, childId), []);
+  assert.equal((await parentTimeline(otherParent.token, siblingId)).length, 1);
+
+  await seedDailyStudent(siblingId, 'nursery-a', dailyClass);
+  await parentTimeline(otherParent.token, siblingId, 403);
+});

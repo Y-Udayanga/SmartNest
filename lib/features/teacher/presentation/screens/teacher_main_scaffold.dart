@@ -6,10 +6,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
 import '../../data/firebase_teacher_repository.dart';
 import '../../data/firestore_teacher_attendance_store.dart';
 import '../../data/firestore_teacher_roster_source.dart';
+import '../../data/firestore_daily_activity_gateway.dart';
 import 'firebase_teacher_roster_screen.dart';
 import 'teacher_home_dashboard_screen.dart';
 import 'teacher_student_list_screen.dart';
@@ -21,12 +23,14 @@ class TeacherMainScaffold extends StatefulWidget {
   final int initialIndex;
   final FirebaseTeacherRepository? rosterRepository;
   final FirebaseTeacherAttendanceRepository? attendanceRepository;
+  final FirebaseDailyActivityRepository? dailyActivityRepository;
 
   const TeacherMainScaffold({
     super.key,
     this.initialIndex = 0,
     this.rosterRepository,
     this.attendanceRepository,
+    this.dailyActivityRepository,
   });
 
   @override
@@ -37,6 +41,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   late int _currentIndex;
   FirebaseTeacherRepository? _defaultRosterRepository;
   FirebaseTeacherAttendanceRepository? _defaultAttendanceRepository;
+  FirebaseDailyActivityRepository? _defaultDailyActivityRepository;
   late final bool _firebaseMode;
 
   @override
@@ -54,6 +59,20 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
       );
       _defaultAttendanceRepository = FirebaseTeacherAttendanceRepository(
         FirestoreTeacherAttendanceStore(auth, firestore),
+      );
+      const origin = String.fromEnvironment(
+        'SMARTNEST_TEACHER_CALLABLE_ORIGIN',
+      );
+      final projectId = auth.app.options.projectId;
+      final base = origin.isEmpty
+          ? 'https://us-central1-$projectId.cloudfunctions.net'
+          : origin;
+      _defaultDailyActivityRepository = FirebaseDailyActivityRepository(
+        FirestoreDailyActivityGateway(
+          auth,
+          firestore,
+          callable: Uri.parse('$base/mutateTeacherDailyActivity'),
+        ),
       );
     }
   }
@@ -73,6 +92,8 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
         repository: rosterRepository,
         attendanceRepository:
             widget.attendanceRepository ?? _defaultAttendanceRepository,
+        dailyActivityRepository:
+            widget.dailyActivityRepository ?? _defaultDailyActivityRepository,
       );
     }
     if (_firebaseMode) {

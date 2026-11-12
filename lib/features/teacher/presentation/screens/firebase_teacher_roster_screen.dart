@@ -3,19 +3,25 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/child_model.dart';
+import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
 import '../../data/firebase_teacher_repository.dart';
 import 'teacher_attendance_marking_screen.dart';
+import 'teacher_add_daily_activity_screen.dart';
+
+enum _ClassroomTool { attendance, dailyActivities }
 
 class FirebaseTeacherRosterScreen extends StatefulWidget {
   const FirebaseTeacherRosterScreen({
     super.key,
     required this.repository,
     this.attendanceRepository,
+    this.dailyActivityRepository,
   });
 
   final FirebaseTeacherRepository repository;
   final FirebaseTeacherAttendanceRepository? attendanceRepository;
+  final FirebaseDailyActivityRepository? dailyActivityRepository;
 
   @override
   State<FirebaseTeacherRosterScreen> createState() =>
@@ -26,7 +32,8 @@ class _FirebaseTeacherRosterScreenState
     extends State<FirebaseTeacherRosterScreen> {
   late Stream<TeacherRoster> _roster;
   String _query = '';
-  ({TeacherIdentity? identity, String classroomId})? _selectedRegister;
+  ({TeacherIdentity? identity, String classroomId, _ClassroomTool tool})?
+  _selection;
 
   @override
   void initState() {
@@ -50,19 +57,18 @@ class _FirebaseTeacherRosterScreenState
       initialData: const TeacherRoster(TeacherRosterStatus.loading),
       builder: (context, snapshot) {
         final roster = snapshot.data!;
-        final selection = _selectedRegister;
-        final attendance = widget.attendanceRepository;
-        if (attendance != null &&
-            selection != null &&
+        final selection = _selection;
+        if (selection != null &&
             roster.status == TeacherRosterStatus.ready &&
             roster.identity == selection.identity) {
           final students = roster.classrooms[selection.classroomId];
           if (students != null) {
-            return _buildAttendance(
-              attendance,
+            final tool = _buildClassroomTool(
+              selection.tool,
               selection.classroomId,
               students,
             );
+            if (tool != null) return tool;
           }
         }
         return Scaffold(
@@ -106,24 +112,45 @@ class _FirebaseTeacherRosterScreenState
     );
   }
 
-  Widget _buildAttendance(
-    FirebaseTeacherAttendanceRepository repository,
+  Widget? _buildClassroomTool(
+    _ClassroomTool tool,
     String classroomId,
     List<ChildModel> students,
   ) {
     final studentIds = students.map((student) => student.id).toList()..sort();
-    // The register and its dialogs belong to this roster scope.
-    return _AttendanceNavigator(
-      key: ValueKey((_selectedRegister, studentIds.join('/'))),
-      register: (
-        repository: repository,
-        classroomId: classroomId,
-        classroomName: students.isEmpty
-            ? classroomId
-            : students.first.className,
-        students: students,
-      ),
-      onBack: () => setState(() => _selectedRegister = null),
+    final classroomName = students.isEmpty
+        ? classroomId
+        : students.first.className;
+    void onBack() => setState(() => _selection = null);
+    final child = switch (tool) {
+      _ClassroomTool.attendance when widget.attendanceRepository != null =>
+        TeacherAttendanceMarkingScreen(
+          liveRegister: (
+            repository: widget.attendanceRepository!,
+            classroomId: classroomId,
+            classroomName: classroomName,
+            students: students,
+          ),
+          onBack: onBack,
+        ),
+      _ClassroomTool.dailyActivities
+          when widget.dailyActivityRepository != null =>
+        TeacherAddDailyActivityScreen(
+          liveActivities: (
+            repository: widget.dailyActivityRepository!,
+            classroomId: classroomId,
+            classroomName: classroomName,
+            students: students,
+          ),
+          onBack: onBack,
+        ),
+      _ => null,
+    };
+    if (child == null) return null;
+    // The screen and its dialogs belong to this roster scope.
+    return _ClassroomNavigator(
+      key: ValueKey((_selection, studentIds.join('/'))),
+      child: child,
     );
   }
 
@@ -177,18 +204,35 @@ class _FirebaseTeacherRosterScreenState
               style: TeacherTextStyles.cardTitle(),
             ),
             subtitle: Text('${students.length} Students Enrolled'),
-            trailing: widget.attendanceRepository == null
-                ? null
-                : IconButton(
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.attendanceRepository != null)
+                  IconButton(
                     tooltip: 'Mark Attendance',
                     icon: const Icon(Icons.fact_check_outlined),
                     onPressed: () => setState(() {
-                      _selectedRegister = (
+                      _selection = (
                         identity: identity,
                         classroomId: classroom.key,
+                        tool: _ClassroomTool.attendance,
                       );
                     }),
                   ),
+                if (widget.dailyActivityRepository != null)
+                  IconButton(
+                    tooltip: 'Daily Activities',
+                    icon: const Icon(Icons.edit_note_rounded),
+                    onPressed: () => setState(() {
+                      _selection = (
+                        identity: identity,
+                        classroomId: classroom.key,
+                        tool: _ClassroomTool.dailyActivities,
+                      );
+                    }),
+                  ),
+              ],
+            ),
           ),
           if (matches.isEmpty)
             ListTile(
@@ -209,21 +253,16 @@ class _FirebaseTeacherRosterScreenState
   }
 }
 
-class _AttendanceNavigator extends StatefulWidget {
-  const _AttendanceNavigator({
-    super.key,
-    required this.register,
-    required this.onBack,
-  });
+class _ClassroomNavigator extends StatefulWidget {
+  const _ClassroomNavigator({super.key, required this.child});
 
-  final LiveAttendanceRegister register;
-  final VoidCallback onBack;
+  final Widget child;
 
   @override
-  State<_AttendanceNavigator> createState() => _AttendanceNavigatorState();
+  State<_ClassroomNavigator> createState() => _ClassroomNavigatorState();
 }
 
-class _AttendanceNavigatorState extends State<_AttendanceNavigator> {
+class _ClassroomNavigatorState extends State<_ClassroomNavigator> {
   final _navigator = GlobalKey<NavigatorState>();
 
   @override
@@ -233,14 +272,7 @@ class _AttendanceNavigatorState extends State<_AttendanceNavigator> {
       child: ScaffoldMessenger(
         child: Navigator(
           key: _navigator,
-          pages: [
-            MaterialPage<void>(
-              child: TeacherAttendanceMarkingScreen(
-                liveRegister: widget.register,
-                onBack: widget.onBack,
-              ),
-            ),
-          ],
+          pages: [MaterialPage<void>(child: widget.child)],
           onDidRemovePage: (_) {},
         ),
       ),
