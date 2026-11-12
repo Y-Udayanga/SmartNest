@@ -3,19 +3,25 @@ import 'package:flutter/material.dart';
 import '../data/models/auth_state.dart';
 import '../presentation/screens/login_placeholder_screen.dart';
 import '../presentation/screens/onboarding_placeholder_screen.dart';
+import '../presentation/screens/pending_role_screen.dart';
 import 'role_navigation_service.dart';
 
 /// Handles the initial startup decision flow and smooth route transition.
-/// Strictly implements the startup rules:
+/// Strictly implements startup and security rules:
 /// 1. First launch with no session -> Onboarding
 /// 2. Returning unauthenticated user -> Login
-/// 3. Returning authenticated demo user -> Appropriate role dashboard
+/// 3. Authenticated session with unverified/pending role -> PendingRoleScreen (protected screens blocked)
+/// 4. Returning authenticated verified user -> Appropriate role dashboard
 class StartupRoutingHandler {
   /// Determines the destination widget based on onboarding and auth state
   static Widget resolveDestination(AuthState state) {
-    if (state.isAuthenticated && state.currentUser != null) {
+    if (state.isPendingRole ||
+        (state.currentUser != null && !state.currentUser!.isRoleVerified)) {
+      return const PendingRoleScreen();
+    } else if (state.isAuthenticated && state.currentUser != null) {
       return RoleNavigationService.getDestinationForRole(
         state.currentUser!.role,
+        isVerified: state.currentUser!.isRoleVerified,
       );
     } else if (state.hasCompletedOnboarding) {
       return const LoginPlaceholderScreen();
@@ -39,7 +45,6 @@ class StartupRoutingHandler {
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) => destination,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          // Smooth fade + gentle scale exit transition
           final fadeAnimation = CurvedAnimation(
             parent: animation,
             curve: Curves.easeInOut,

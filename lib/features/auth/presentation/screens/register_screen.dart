@@ -57,8 +57,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedRole =
-        widget.initialRole == UserRole.admin ? UserRole.parent : widget.initialRole;
+    _selectedRole = widget.initialRole == UserRole.admin
+        ? UserRole.parent
+        : widget.initialRole;
     _passwordController.addListener(_onPasswordChanged);
     _confirmPasswordController.addListener(_onPasswordChanged);
   }
@@ -127,8 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // Validate Terms acknowledgement
     if (!_acceptedTerms) {
       setState(() {
-        _termsErrorMessage =
-            'You must accept the Terms and Privacy Policy to create a demo account.';
+        _termsErrorMessage = 'You must accept the Terms and Privacy Policy to create a demo account.';
       });
       return;
     }
@@ -148,14 +148,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         requestedRole: _selectedRole,
         phoneNumber: _phoneController.text.trim(),
         password: _passwordController.text,
-        childName:
-            _selectedRole == UserRole.parent
-                ? _childNameController.text.trim()
-                : null,
-        schoolOrInvitationCode:
-            _selectedRole == UserRole.teacher
-                ? _schoolRefController.text.trim()
-                : null,
+        childName: _selectedRole == UserRole.parent
+            ? _childNameController.text.trim()
+            : null,
+        schoolOrInvitationCode: _selectedRole == UserRole.teacher
+            ? _schoolRefController.text.trim()
+            : null,
         autoSignIn: false,
       );
 
@@ -177,8 +175,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _generalErrorMessage =
-            'An unexpected error occurred during demo registration. Please try again.';
+        _generalErrorMessage = 'An unexpected error occurred during demo registration. Please try again.';
       });
     }
   }
@@ -191,7 +188,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
           child: Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -308,10 +308,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         if (user.role == UserRole.parent &&
                             user.linkedChildren.isNotEmpty) ...[
                           const SizedBox(height: 6),
-                          _buildSummaryRow(
-                            'Child',
-                            user.linkedChildren.first,
-                          ),
+                          _buildSummaryRow('Child', user.linkedChildren.first),
                         ],
                         if (user.role == UserRole.teacher &&
                             user.assignedClassroom != null) ...[
@@ -347,6 +344,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         RoleNavigationService.navigateToRoleDashboard(
                           context,
                           user.role,
+                          isVerified: user.isRoleVerified,
                         );
                       },
                       child: Text(
@@ -586,7 +584,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.skyBlueDark,
                             side: BorderSide(
-                              color: AppColors.primarySkyBlue.withValues(alpha: 0.45),
+                              color: AppColors.primarySkyBlue.withValues(
+                                alpha: 0.45,
+                              ),
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -597,17 +597,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                           onPressed: () async {
-                            final chosenRole =
-                                await Navigator.of(context).push<UserRole>(
-                              MaterialPageRoute(
-                                builder: (_) => RoleSelectionScreen(
-                                  mode: RoleSelectionMode.registration,
-                                  initialRole: _selectedRole,
-                                  enableContinuousAnimation:
-                                      widget.enableContinuousAnimation,
-                                ),
-                              ),
-                            );
+                            final chosenRole = await Navigator.of(context)
+                                .push<UserRole>(
+                                  MaterialPageRoute(
+                                    builder: (_) => RoleSelectionScreen(
+                                      mode: RoleSelectionMode.registration,
+                                      initialRole: _selectedRole,
+                                      enableContinuousAnimation:
+                                          widget.enableContinuousAnimation,
+                                    ),
+                                  ),
+                                );
                             if (chosenRole != null &&
                                 chosenRole != UserRole.admin &&
                                 mounted) {
@@ -686,8 +686,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           if (value == null || value.trim().isEmpty) {
                             return 'Phone number is required';
                           }
-                          final digitsOnly =
-                              value.replaceAll(RegExp(r'[^0-9]'), '');
+                          final digitsOnly = value.replaceAll(
+                            RegExp(r'[^0-9]'),
+                            '',
+                          );
                           if (digitsOnly.length < 7) {
                             return 'Phone number must be at least 7 digits';
                           }
@@ -701,14 +703,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 // 4. Section: Role-Specific Details (Conditional)
                 _buildSectionCard(
-                  title:
-                      _selectedRole == UserRole.parent
-                          ? 'Child Information (Optional)'
-                          : 'School & Classroom Reference (Optional)',
-                  icon:
-                      _selectedRole == UserRole.parent
-                          ? Icons.child_care_rounded
-                          : Icons.school_outlined,
+                  title: _selectedRole == UserRole.parent
+                      ? 'Child Information (Optional)'
+                      : 'School & Classroom Reference (Optional)',
+                  icon: _selectedRole == UserRole.parent
+                      ? Icons.child_care_rounded
+                      : Icons.school_outlined,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -951,37 +951,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     onPressed: _isLoading ? null : _handleRegister,
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
-                      child:
-                          _isLoading
-                              ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2.2,
-                                ),
-                              )
-                              : FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        'Create Account',
-                                        style: AuthTextStyles.button(
-                                          color: Colors.white,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      const Icon(
-                                        Icons.arrow_forward_rounded,
-                                        size: 18,
-                                      ),
-                                    ],
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.2,
+                              ),
+                            )
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Create Account',
+                                    style: AuthTextStyles.button(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -1060,10 +1059,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   fontFamily: 'Inter',
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color:
-                      _satisfiedCount == 4
-                          ? AppColors.mintGreenDark
-                          : AppColors.textSecondary,
+                  color: _satisfiedCount == 4
+                      ? AppColors.mintGreenDark
+                      : AppColors.textSecondary,
                 ),
               ),
             ],
@@ -1131,8 +1129,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   : Icons.radio_button_unchecked_rounded,
               key: ValueKey(isSatisfied),
               size: 16,
-              color:
-                  isSatisfied ? AppColors.mintGreenDark : AppColors.textMuted,
+              color: isSatisfied
+                  ? AppColors.mintGreenDark
+                  : AppColors.textMuted,
             ),
           ),
           const SizedBox(width: 8),
@@ -1142,10 +1141,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 12,
-                color:
-                    isSatisfied
-                        ? AppColors.mintGreenDark
-                        : AppColors.textSecondary,
+                color: isSatisfied
+                    ? AppColors.mintGreenDark
+                    : AppColors.textSecondary,
                 fontWeight: isSatisfied ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
@@ -1182,10 +1180,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color:
-                  isSelected
-                      ? accentColor.withValues(alpha: 0.12)
-                      : AppColors.cardShadow.withValues(alpha: 0.04),
+              color: isSelected
+                  ? accentColor.withValues(alpha: 0.12)
+                  : AppColors.cardShadow.withValues(alpha: 0.04),
               blurRadius: isSelected ? 10 : 6,
               offset: const Offset(0, 3),
             ),
@@ -1341,17 +1338,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: AppColors.error,
-                width: 1.2,
-              ),
+              borderSide: const BorderSide(color: AppColors.error, width: 1.2),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: AppColors.error,
-                width: 1.6,
-              ),
+              borderSide: const BorderSide(color: AppColors.error, width: 1.6),
             ),
           ),
           validator: validator,

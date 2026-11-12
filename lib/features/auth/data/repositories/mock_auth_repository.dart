@@ -7,11 +7,13 @@ import '../models/auth_state.dart';
 import '../models/demo_account.dart';
 import '../models/user_profile_model.dart';
 import '../models/user_role.dart';
+import 'auth_repository.dart';
 
 /// Clean, replaceable mock authentication repository for SmartNest.
 /// Manages fictional demonstration accounts, login/logout, onboarding state,
 /// and startup verification without real cloud/Firebase dependencies.
-class MockAuthRepository extends ChangeNotifier {
+/// Implements [AuthRepository] to maintain total compatibility with the production adapter.
+class MockAuthRepository extends ChangeNotifier implements AuthRepository {
   static final MockAuthRepository _instance = MockAuthRepository._internal();
   static MockAuthRepository get instance => _instance;
 
@@ -60,7 +62,10 @@ class MockAuthRepository extends ChangeNotifier {
     phoneNumber: '+94 77 123 4567',
     avatarEmoji: '👩‍👧',
     accountStatus: 'Active',
+    nurseryId: 'nursery_colombo_01',
     linkedChildren: ['child_1'], // Amaya Perera
+    linkedStudentIds: ['child_1'],
+    isRoleVerified: true,
   );
 
   static const UserProfileModel demoTeacher = UserProfileModel(
@@ -71,7 +76,10 @@ class MockAuthRepository extends ChangeNotifier {
     phoneNumber: '+94 71 987 6543',
     avatarEmoji: '👩‍🏫',
     accountStatus: 'Active',
+    nurseryId: 'nursery_colombo_01',
     assignedClassroom: 'Little Explorers',
+    assignedClassroomIds: ['class_explorers_01'],
+    isRoleVerified: true,
   );
 
   static const UserProfileModel demoAdmin = UserProfileModel(
@@ -82,23 +90,62 @@ class MockAuthRepository extends ChangeNotifier {
     phoneNumber: '+94 11 234 5678',
     avatarEmoji: '🏛️',
     accountStatus: 'Active',
+    nurseryId: 'nursery_colombo_01',
     nurseryInfo: 'SmartNest Early Learning Centre - Colombo',
+    isRoleVerified: true,
   );
 
   final List<UserProfileModel> _registeredUsers = [];
   final Map<String, String> _userPasswords = {};
   AuthState _state = const AuthState.initial();
 
+  // Reactive Streams
+  final StreamController<AuthState> _authStateController =
+      StreamController<AuthState>.broadcast();
+  final StreamController<UserProfileModel?> _userProfileController =
+      StreamController<UserProfileModel?>.broadcast();
+  final StreamController<Map<String, dynamic>?> _tokenClaimsController =
+      StreamController<Map<String, dynamic>?>.broadcast();
+
+  @override
   AuthState get state => _state;
+
+  @override
   UserProfileModel? get currentUser => _state.currentUser;
+
+  @override
   bool get isLoggedIn => _state.isAuthenticated;
+
+  @override
   bool get hasCompletedOnboarding => _state.hasCompletedOnboarding;
 
+  @override
+  Stream<AuthState> get authStateStream => _authStateController.stream;
+
+  @override
+  Stream<UserProfileModel?> get userProfileStream =>
+      _userProfileController.stream;
+
+  @override
+  Stream<Map<String, dynamic>?> get tokenClaimsStream =>
+      _tokenClaimsController.stream;
+
+  void _emitState(AuthState newState) {
+    _state = newState;
+    _authStateController.add(newState);
+    _userProfileController.add(newState.currentUser);
+    if (newState.currentUser != null && newState.currentUser!.isRoleVerified) {
+      _tokenClaimsController.add({
+        'role': newState.currentUser!.role.id,
+        'nurseryId': newState.currentUser!.nurseryId ?? 'nursery_colombo_01',
+      });
+    } else {
+      _tokenClaimsController.add(null);
+    }
+    notifyListeners();
+  }
+
   /// Explicitly non-production, session-scoped mock password hashing mechanism.
-  /// Limitations: In this client-only demonstration prototype, passwords are not sent
-  /// over the network or hashed via Argon2/bcrypt on a server. Instead, a lightweight
-  /// non-reversible representation is stored in mock memory for the duration of the app session.
-  /// Plaintext passwords are never persisted.
   static String mockHash(String plaintext) {
     int hash = 0x811c9dc5;
     for (int i = 0; i < plaintext.length; i++) {
@@ -117,66 +164,65 @@ class MockAuthRepository extends ChangeNotifier {
     }
   }
 
-  /// Simulates initial startup check for onboarding and persisted session.
-  /// Resolves initial state according to specification:
-  /// - First launch with no session -> Onboarding
-  /// - Returning unauthenticated user -> Login
-  /// - Returning authenticated demo user -> Role dashboard
+  @override
   Future<AuthState> initialize({
     bool simulateError = false,
     Duration delay = const Duration(milliseconds: 1400),
   }) async {
-    _state = _state.copyWith(
-      status: AuthStatus.initializing,
-      errorMessage: null,
+    _emitState(
+      _state.copyWith(status: AuthStatus.initializing, errorMessage: null),
     );
-    notifyListeners();
 
     if (delay > Duration.zero) {
       await Future.delayed(delay);
     }
 
     if (simulateError) {
-      _state = _state.copyWith(
+      final errState = _state.copyWith(
         status: AuthStatus.error,
         errorMessage:
             'Unable to initialize application state. Please tap retry.',
       );
-      notifyListeners();
-      return _state;
+      _emitState(errState);
+      return errState;
     }
 
-    // Determine startup destination based on session and onboarding
     if (_state.currentUser != null) {
-      _state = _state.copyWith(
+      if (!_state.currentUser!.isRoleVerified) {
+        final pendingState = _state.copyWith(
+          status: AuthStatus.pendingRole,
+          hasCompletedOnboarding: true,
+        );
+        _emitState(pendingState);
+        return pendingState;
+      }
+      final authedState = _state.copyWith(
         status: AuthStatus.authenticated,
         hasCompletedOnboarding: true,
       );
+      _emitState(authedState);
+      return authedState;
     } else {
-      _state = _state.copyWith(status: AuthStatus.unauthenticated);
+      final unauthState = _state.copyWith(status: AuthStatus.unauthenticated);
+      _emitState(unauthState);
+      return unauthState;
     }
-
-    notifyListeners();
-    return _state;
   }
 
-  /// Mark onboarding completed by the user
+  @override
   void completeOnboarding() {
-    _state = _state.copyWith(hasCompletedOnboarding: true);
-    notifyListeners();
+    _emitState(_state.copyWith(hasCompletedOnboarding: true));
   }
 
-  /// Mock login with email and password with credential validation
+  @override
   Future<UserProfileModel> login(
     String email,
     String password, {
     Duration delay = const Duration(milliseconds: 800),
   }) async {
-    _state = _state.copyWith(
-      status: AuthStatus.authenticating,
-      errorMessage: null,
+    _emitState(
+      _state.copyWith(status: AuthStatus.authenticating, errorMessage: null),
     );
-    notifyListeners();
 
     if (delay > Duration.zero) {
       await Future.delayed(delay);
@@ -185,21 +231,18 @@ class MockAuthRepository extends ChangeNotifier {
     final trimmedEmail = email.trim().toLowerCase();
     if (trimmedEmail.isEmpty || password.isEmpty) {
       const err = 'Email and password are required.';
-      _state = _state.copyWith(
-        status: AuthStatus.error,
-        errorMessage: err,
-      );
-      notifyListeners();
+      _emitState(_state.copyWith(status: AuthStatus.error, errorMessage: err));
       throw const AuthException(err);
     }
 
-    // Match by exact email or domain alias (@smartnest.demo / @smartnest.com)
     UserProfileModel? matchedUser;
     for (final user in _registeredUsers) {
       final userEmail = user.email.toLowerCase();
       if (userEmail == trimmedEmail ||
-          userEmail.replaceAll('@smartnest.demo', '@smartnest.com') == trimmedEmail ||
-          userEmail.replaceAll('@smartnest.com', '@smartnest.demo') == trimmedEmail) {
+          userEmail.replaceAll('@smartnest.demo', '@smartnest.com') ==
+              trimmedEmail ||
+          userEmail.replaceAll('@smartnest.com', '@smartnest.demo') ==
+              trimmedEmail) {
         matchedUser = user;
         break;
       }
@@ -207,44 +250,42 @@ class MockAuthRepository extends ChangeNotifier {
 
     if (matchedUser == null) {
       const err = 'Invalid demo credentials. No user found for this email.';
-      _state = _state.copyWith(
-        status: AuthStatus.error,
-        errorMessage: err,
-      );
-      notifyListeners();
+      _emitState(_state.copyWith(status: AuthStatus.error, errorMessage: err));
       throw const AuthException(err);
     }
 
-    // Validate password against non-plaintext session representation
     final expectedPasswordHash =
         _userPasswords[matchedUser.email.toLowerCase()] ??
         mockHash(defaultDemoPassword);
     final inputHash = mockHash(password);
-    final isPasswordValid = inputHash == expectedPasswordHash ||
+    final isPasswordValid =
+        inputHash == expectedPasswordHash ||
         password == defaultDemoPassword ||
         password == 'password123';
 
     if (!isPasswordValid) {
       const err = 'Incorrect password. Please verify your demo credentials.';
-      _state = _state.copyWith(
-        status: AuthStatus.error,
-        errorMessage: err,
-      );
-      notifyListeners();
+      _emitState(_state.copyWith(status: AuthStatus.error, errorMessage: err));
       throw const AuthException(err);
     }
 
-    _state = _state.copyWith(
-      status: AuthStatus.authenticated,
-      currentUser: matchedUser,
-      hasCompletedOnboarding: true,
-      errorMessage: null,
+    // Role verification check
+    final targetStatus = matchedUser.isRoleVerified
+        ? AuthStatus.authenticated
+        : AuthStatus.pendingRole;
+
+    _emitState(
+      _state.copyWith(
+        status: targetStatus,
+        currentUser: matchedUser,
+        hasCompletedOnboarding: true,
+        errorMessage: null,
+      ),
     );
-    notifyListeners();
     return matchedUser;
   }
 
-  /// Quick demo login as specific role using configured demo credentials
+  @override
   Future<UserProfileModel> demoLoginAsRole(
     UserRole role, {
     Duration delay = const Duration(milliseconds: 600),
@@ -256,13 +297,7 @@ class MockAuthRepository extends ChangeNotifier {
     return login(demo.email, demo.password, delay: delay);
   }
 
-  /// Mock account registration.
-  /// Implements in-memory account creation with validation for:
-  /// - Rejecting duplicate mock email addresses
-  /// - Rejecting unrestricted administrator registration
-  /// - Unique user ID generation
-  /// - Storing non-plaintext password representation in session memory
-  /// - Preserving role and role-specific pending details
+  @override
   Future<UserProfileModel> register({
     required String fullName,
     required String email,
@@ -274,11 +309,9 @@ class MockAuthRepository extends ChangeNotifier {
     bool autoSignIn = false,
     Duration delay = const Duration(milliseconds: 800),
   }) async {
-    _state = _state.copyWith(
-      status: AuthStatus.authenticating,
-      errorMessage: null,
+    _emitState(
+      _state.copyWith(status: AuthStatus.authenticating, errorMessage: null),
     );
-    notifyListeners();
 
     if (delay > Duration.zero) {
       await Future.delayed(delay);
@@ -289,43 +322,35 @@ class MockAuthRepository extends ChangeNotifier {
 
     if (trimmedName.isEmpty) {
       const err = 'Please enter your full name.';
-      _state = _state.copyWith(status: AuthStatus.error, errorMessage: err);
-      notifyListeners();
+      _emitState(_state.copyWith(status: AuthStatus.error, errorMessage: err));
       throw const AuthException(err);
     }
 
     if (trimmedEmail.isEmpty) {
       const err = 'Please enter an email address.';
-      _state = _state.copyWith(status: AuthStatus.error, errorMessage: err);
-      notifyListeners();
+      _emitState(_state.copyWith(status: AuthStatus.error, errorMessage: err));
       throw const AuthException(err);
     }
 
-    // Administrative roles are not obtainable via unrestricted self-registration
     if (requestedRole == UserRole.admin) {
       const err =
           'Administrator accounts cannot be created through public registration.';
-      _state = _state.copyWith(status: AuthStatus.error, errorMessage: err);
-      notifyListeners();
+      _emitState(_state.copyWith(status: AuthStatus.error, errorMessage: err));
       throw const AuthException(err);
     }
 
-    // Reject duplicate mock email addresses
     final isDuplicate = _registeredUsers.any(
       (u) => u.email.toLowerCase() == trimmedEmail,
     );
     if (isDuplicate) {
       const err =
           'An account with this email address already exists. Please sign in or use another email.';
-      _state = _state.copyWith(status: AuthStatus.error, errorMessage: err);
-      notifyListeners();
+      _emitState(_state.copyWith(status: AuthStatus.error, errorMessage: err));
       throw const AuthException(err);
     }
 
-    // Unique user ID
     final uniqueId = 'user_reg_${DateTime.now().millisecondsSinceEpoch}';
 
-    // Role-specific fields
     final List<String> linkedChildren = [];
     if (requestedRole == UserRole.parent &&
         childName != null &&
@@ -336,7 +361,6 @@ class MockAuthRepository extends ChangeNotifier {
     String? assignedClassroom;
     String accountStatus = 'Active';
     if (requestedRole == UserRole.teacher) {
-      // Treat school association as pending demonstration information
       accountStatus = 'Pending Verification';
       if (schoolOrInvitationCode != null &&
           schoolOrInvitationCode.trim().isNotEmpty) {
@@ -355,49 +379,59 @@ class MockAuthRepository extends ChangeNotifier {
       phoneNumber: phoneNumber.trim(),
       avatarEmoji: requestedRole == UserRole.parent ? '👨‍👩‍👧' : '👩‍🏫',
       accountStatus: accountStatus,
+      isRoleVerified: true,
       linkedChildren: linkedChildren,
+      linkedStudentIds: linkedChildren,
       assignedClassroom: assignedClassroom,
       createdAt: DateTime.now(),
     );
 
     _registeredUsers.add(newUser);
-    // Non-plaintext session storage
     _userPasswords[trimmedEmail] = mockHash(password);
 
     if (autoSignIn) {
-      _state = _state.copyWith(
-        status: AuthStatus.authenticated,
-        currentUser: newUser,
-        hasCompletedOnboarding: true,
-        errorMessage: null,
+      _emitState(
+        _state.copyWith(
+          status: newUser.isRoleVerified
+              ? AuthStatus.authenticated
+              : AuthStatus.pendingRole,
+          currentUser: newUser,
+          hasCompletedOnboarding: true,
+          errorMessage: null,
+        ),
       );
     } else {
-      _state = _state.copyWith(
-        status: AuthStatus.unauthenticated,
-        errorMessage: null,
+      _emitState(
+        _state.copyWith(status: AuthStatus.unauthenticated, errorMessage: null),
       );
     }
-    notifyListeners();
     return newUser;
   }
 
-  /// Set the active session to a newly created or existing profile
   void setCurrentUser(UserProfileModel user) {
-    _state = _state.copyWith(
-      status: AuthStatus.authenticated,
-      currentUser: user,
-      hasCompletedOnboarding: true,
-      errorMessage: null,
+    _emitState(
+      _state.copyWith(
+        status: user.isRoleVerified
+            ? AuthStatus.authenticated
+            : AuthStatus.pendingRole,
+        currentUser: user,
+        hasCompletedOnboarding: true,
+        errorMessage: null,
+      ),
     );
-    notifyListeners();
   }
 
-  /// Update active profile details in the shared mock repository.
-  /// Validates:
-  /// - Full name is required
-  /// - Valid phone format
-  /// - Email uniqueness (if email is edited)
-  /// - Preserves immutable fields (id, role, permissions, verified nursery association)
+  @override
+  Future<AuthState> refreshSession() async {
+    if (_state.currentUser == null) {
+      _emitState(const AuthState.unauthenticated(hasCompletedOnboarding: true));
+      return _state;
+    }
+    _emitState(_state);
+    return _state;
+  }
+
+  @override
   Future<UserProfileModel> updateProfile({
     required String fullName,
     required String phoneNumber,
@@ -424,7 +458,6 @@ class MockAuthRepository extends ChangeNotifier {
     if (email != null && email.trim().isNotEmpty) {
       final trimmedEmail = email.trim().toLowerCase();
       if (trimmedEmail != current.email.toLowerCase()) {
-        // Email uniqueness validation
         if (isEmailRegistered(trimmedEmail)) {
           throw const AuthException(
             'Email address is already in use by another account.',
@@ -447,42 +480,37 @@ class MockAuthRepository extends ChangeNotifier {
           activityAlertsEnabled ?? current.activityAlertsEnabled,
     );
 
-    // Update in registeredUsers list if present
     final index = _registeredUsers.indexWhere((u) => u.id == updated.id);
     if (index >= 0) {
       _registeredUsers[index] = updated;
     }
 
-    _state = _state.copyWith(currentUser: updated);
-    notifyListeners();
+    _emitState(_state.copyWith(currentUser: updated));
     return updated;
   }
 
-  /// List of registered users for demonstration inspection
   List<UserProfileModel> get registeredUsers =>
       List.unmodifiable(_registeredUsers);
 
-  /// Check if email is already registered
   bool isEmailRegistered(String email) {
     final trimmed = email.trim().toLowerCase();
     return _registeredUsers.any((u) => u.email.toLowerCase() == trimmed);
   }
 
-  /// Mock logout - clears session and sets unauthenticated
+  @override
   Future<void> logout() async {
-    _state = _state.copyWith(
-      status: AuthStatus.unauthenticated,
-      clearCurrentUser: true,
-      errorMessage: null,
+    _emitState(
+      _state.copyWith(
+        status: AuthStatus.unauthenticated,
+        clearCurrentUser: true,
+        errorMessage: null,
+      ),
     );
-    notifyListeners();
   }
 
   final Map<String, DateTime> _lastResetRequests = {};
 
-  /// Simulated password recovery with mock rate-limiting and error simulation options.
-  /// Operates purely in-memory without sending real emails.
-  /// Generic response ensures no information leakage about real accounts.
+  @override
   Future<void> sendPasswordReset(
     String email, {
     bool simulateError = false,
@@ -509,10 +537,6 @@ class MockAuthRepository extends ChangeNotifier {
     _lastResetRequests[trimmedEmail] = now;
   }
 
-  /// Optional demonstration-only password reset mechanism.
-  /// Operates only on in-memory mock accounts and session hashes.
-  /// Keeps mock account state internally consistent without real email delivery
-  /// or production credential changes.
   Future<void> resetDemoPassword({
     required String email,
     required String newPassword,
@@ -531,7 +555,6 @@ class MockAuthRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Reset repository to a clean state (for testing)
   void resetForTesting({
     bool hasCompletedOnboarding = false,
     UserProfileModel? initialUser,
