@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../auth/data/models/user_role.dart';
 import 'message_model.dart';
 
@@ -175,4 +176,3 @@ class ConversationModel {
     );
   }
 }
-

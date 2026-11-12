@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
@@ -102,7 +103,10 @@ class ConversationDetailsSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.skyBlueLight,
                       borderRadius: BorderRadius.circular(12),
@@ -130,7 +134,8 @@ class ConversationDetailsSheet extends StatelessWidget {
               iconColor: AppColors.peachDark,
               iconBgColor: AppColors.peachLight,
               label: 'Associated Child',
-              value: '${conversation.childAvatarEmoji} ${conversation.childName}',
+              value:
+                  '${conversation.childAvatarEmoji} ${conversation.childName}',
             ),
             const SizedBox(height: 14),
             _buildDetailRow(
@@ -154,8 +159,7 @@ class ConversationDetailsSheet extends StatelessWidget {
               iconColor: AppColors.success,
               iconBgColor: AppColors.mintGreenLight,
               label: 'Privacy & Safety Notice',
-              value:
-                  'Official preschool communications only. Personal contact numbers and sensitive details are withheld to safeguard nursery privacy.',
+              value: 'Official preschool communications only. Personal contact numbers and sensitive details are withheld to safeguard nursery privacy.',
             ),
 
             const SizedBox(height: 24),
@@ -240,4 +244,3 @@ class ConversationDetailsSheet extends StatelessWidget {
     );
   }
 }
-

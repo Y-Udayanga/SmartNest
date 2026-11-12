@@ -1,0 +1,293 @@
+// SPDX-License-Identifier: MIT
+
+import 'package:flutter/material.dart';
+
+import '../../data/models/notification_model.dart';
+import '../../data/repositories/mock_notification_repository.dart';
+import '../../../auth/data/models/user_profile_model.dart';
+import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../communication/data/repositories/firestore_notification_repository.dart';
+
+/// Notification Inbox Screen presenting recipient-scoped in-app notifications.
+class NotificationInboxScreen extends StatefulWidget {
+  final FirestoreNotificationRepository? liveRepository;
+
+  const NotificationInboxScreen({super.key, this.liveRepository});
+
+  @override
+  State<NotificationInboxScreen> createState() =>
+      _NotificationInboxScreenState();
+}
+
+class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
+  UserProfileModel? _currentUser;
+  bool _isLoading = false;
+  String? _errorMessage;
+  List<NotificationModel> _liveNotifications = [];
+  bool _unreadOnly = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentUser = MockAuthRepository.instance.currentUser;
+    if (widget.liveRepository != null) {
+      _loadLiveNotifications();
+    } else if (_currentUser != null) {
+      MockNotificationRepository.instance.seed(_currentUser!);
+    }
+  }
+
+  Future<void> _loadLiveNotifications() async {
+    if (widget.liveRepository == null) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final list = await widget.liveRepository!.getNotifications(
+        unreadOnly: _unreadOnly ? true : null,
+      );
+      if (mounted) {
+        setState(() {
+          _liveNotifications = list;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString();
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Notifications'),
+        leading: const BackButton(),
+        actions: [
+          if (widget.liveRepository != null) ...[
+            IconButton(
+              icon: const Icon(Icons.done_all),
+              tooltip: 'Mark all as read',
+              onPressed: () async {
+                await widget.liveRepository!.markAllAsRead();
+                _loadLiveNotifications();
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: _loadLiveNotifications,
+            ),
+          ],
+        ],
+      ),
+      body: Column(
+        children: [
+          _buildFcmDisclaimer(),
+          _buildFilterRow(),
+          const Divider(height: 1),
+          Expanded(child: _buildBody()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFcmDisclaimer() {
+    return Container(
+      width: double.infinity,
+      color: Colors.deepPurple.shade50,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            Icons.notifications_active_outlined,
+            color: Colors.deepPurple.shade700,
+            size: 18,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'In-App Inbox Only: Notifications are stored in Firestore. Device push requires backend FCM integration.',
+              style: TextStyle(
+                fontSize: 11,
+                color: Colors.deepPurple.shade900,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterRow() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          ChoiceChip(
+            label: const Text('All'),
+            selected: !_unreadOnly,
+            onSelected: (val) {
+              if (val) {
+                setState(() => _unreadOnly = false);
+                if (widget.liveRepository != null) _loadLiveNotifications();
+              }
+            },
+          ),
+          const SizedBox(width: 8),
+          ChoiceChip(
+            label: const Text('Unread'),
+            selected: _unreadOnly,
+            onSelected: (val) {
+              if (val) {
+                setState(() => _unreadOnly = true);
+                if (widget.liveRepository != null) _loadLiveNotifications();
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (widget.liveRepository != null) {
+      if (_isLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (_errorMessage != null) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 40, color: Colors.red),
+                const SizedBox(height: 12),
+                Text(
+                  'Error: $_errorMessage',
+                  style: const TextStyle(color: Colors.red),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _loadLiveNotifications,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      if (_liveNotifications.isEmpty) {
+        return const Center(
+          child: Text('No notifications. You are all caught up!'),
+        );
+      }
+      return ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: _liveNotifications.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (context, index) {
+          final item = _liveNotifications[index];
+          return Dismissible(
+            key: Key('notif_${item.id}'),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: Colors.red,
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 16),
+              child: const Icon(Icons.delete, color: Colors.white),
+            ),
+            onDismissed: (_) async {
+              await widget.liveRepository!.dismiss(item.id);
+            },
+            child: Card(
+              color: item.isRead ? Colors.white : Colors.blue.shade50,
+              elevation: 0.5,
+              child: ListTile(
+                leading: Icon(
+                  item.isRead
+                      ? Icons.notifications_none
+                      : Icons.notifications_active,
+                  color: item.isRead ? Colors.grey : Colors.blue,
+                ),
+                title: Text(
+                  item.title,
+                  style: TextStyle(
+                    fontWeight: item.isRead
+                        ? FontWeight.normal
+                        : FontWeight.bold,
+                  ),
+                ),
+                subtitle: Text(item.body),
+                trailing: !item.isRead
+                    ? IconButton(
+                        icon: const Icon(Icons.check, size: 20),
+                        tooltip: 'Mark as read',
+                        onPressed: () async {
+                          await widget.liveRepository!.markAsRead(item.id);
+                          _loadLiveNotifications();
+                        },
+                      )
+                    : null,
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    final repo = MockNotificationRepository.instance;
+    final items = _unreadOnly ? repo.getUnread() : repo.getAll();
+
+    if (items.isEmpty) {
+      return const Center(
+        child: Text('No notifications. You are all caught up!'),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return Card(
+          color: item.isRead ? Colors.white : Colors.blue.shade50,
+          elevation: 0.5,
+          child: ListTile(
+            leading: Icon(
+              item.isRead
+                  ? Icons.notifications_none
+                  : Icons.notifications_active,
+              color: item.isRead ? Colors.grey : Colors.blue,
+            ),
+            title: Text(
+              item.title,
+              style: TextStyle(
+                fontWeight: item.isRead ? FontWeight.normal : FontWeight.bold,
+              ),
+            ),
+            subtitle: Text(item.body),
+            trailing: !item.isRead
+                ? IconButton(
+                    icon: const Icon(Icons.check, size: 20),
+                    tooltip: 'Mark as read',
+                    onPressed: () {
+                      setState(() => repo.markAsRead(item.id));
+                    },
+                  )
+                : null,
+          ),
+        );
+      },
+    );
+  }
+}
