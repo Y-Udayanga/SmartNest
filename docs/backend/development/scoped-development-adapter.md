@@ -80,3 +80,26 @@ The root rules owner must enforce the same invariants, including immutable
 `nurseryId`, `studentId`, `sourceObservationId`, and `authorUid` fields and
 teacher-only state changes. A composite index on
 `(nurseryId, studentId, publicationState)` supports parent reads.
+
+## Monthly development reports
+
+`DevelopmentMonthlyReportRepository` manages deterministic monthly summaries
+stored at `development_reports/{studentId_yyyyMM}`. It derives monthly category
+summaries, school activity counts, passport highlights, and linked observation
+evidence from authorized source records within exact month boundaries.
+
+Key security and privacy guarantees:
+1. **Teacher-Private Observations Isolation:** Only observations with
+   `reviewStatus == "published"` are incorporated into category summaries and
+   evidence links. Teacher-private draft notes and internal observations never
+   leak into parent-view report documents.
+2. **Direct Path Guessing Defense:** Parents can only retrieve reports where
+   `reportingStatus == "published"`. If a parent guesses the document ID
+   `{studentId_yyyyMM}` for a draft or approved report, the document store and
+   security rules deny the read.
+3. **Report-Version Refresh:** When educators add observations or activities,
+   re-compiling the report increments the document `version` counter and updates
+   `updatedAt` while preserving original author and creation audits.
+4. **Role Validation:** Only verified teachers assigned to the student's
+   classroom can create, refresh, or update report publication states. Parents
+   have read-only access to published reports for their authorized children.

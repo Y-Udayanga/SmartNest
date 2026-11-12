@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/child_observation_model.dart';
+export 'development_monthly_report_models.dart';
 
 /// The 8 core early-childhood development categories.
 enum DevelopmentCategoryType {
