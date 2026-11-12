@@ -54,6 +54,18 @@ Future<void> _callAdminWrite(
   String operation,
   Map<String, Object?> data,
 ) async {
+  final result = await callAdminRead(callable, data);
+  if (result[resultKey] is! String) {
+    throw const AdminStudentWriteException('Invalid admin service response.');
+  }
+}
+
+/// Authenticated callable transport for module-owned reporting reads.
+Future<Map<String, Object?>> callAdminRead(
+  String callable,
+  Map<String, Object?> data,
+) async {
+  const operation = 'admin service';
   final auth = FirebaseAuth.instance;
   final user = auth.currentUser;
   final token = await user?.getIdToken();
@@ -106,7 +118,7 @@ Future<void> _callAdminWrite(
     final response = await client
         .send(request)
         .then(http.Response.fromStream)
-        .timeout(const Duration(seconds: 30));
+        .timeout(Duration(seconds: callable == 'adminReporting' ? 120 : 30));
     final payload = jsonDecode(response.body);
     if (payload is Map && payload['error'] is Map) {
       final error = payload['error'] as Map;
@@ -120,18 +132,22 @@ Future<void> _callAdminWrite(
             'NOT_FOUND',
             'PERMISSION_DENIED',
             'UNAUTHENTICATED',
+            'RESOURCE_EXHAUSTED',
           }.contains(status)) {
         throw AdminStudentWriteException(message);
       }
     }
     if (response.statusCode != 200 ||
         payload is! Map ||
-        payload['result'] is! Map ||
-        (payload['result'] as Map)[resultKey] is! String) {
+        payload['result'] is! Map) {
       throw const AdminStudentWriteException(
         'The admin service is unavailable.',
       );
     }
+    if (auth.currentUser?.uid != user?.uid) {
+      throw const AdminStudentWriteException('Your admin session changed.');
+    }
+    return Map<String, Object?>.from(payload['result'] as Map);
   } on TimeoutException {
     throw AdminStudentWriteException(
       'The $operation request timed out. Refresh the list before retrying.',

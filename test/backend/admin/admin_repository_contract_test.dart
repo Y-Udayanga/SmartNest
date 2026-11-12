@@ -73,6 +73,36 @@ void main() {
     expect(invoice.amount, 100.25);
     expect(invoice.lineItems.single.amount, 101.25);
     expect(invoice.discount, 1.0);
+    expect(repository.totalBilledAmount, 100.25);
+    source.emit(AdminCollection.invoices, 'north', [
+      AdminDocument('invoice-1', {
+        'nurseryId': 'north',
+        'studentId': 'student-document',
+        'currency': 'LKR',
+        'amountMinor': 10025,
+        'paidMinor': 1234,
+        'status': 'voided',
+        'dueAt': date,
+        'billingMonth': date,
+      }),
+    ]);
+    await _flush();
+    expect(repository.totalBilledAmount, 0);
+    expect(repository.totalCollectedAmount, 0);
+    // Restore the unpaid document for the write-contract checks below.
+    source.emit(AdminCollection.invoices, 'north', [
+      AdminDocument('invoice-1', {
+        'nurseryId': 'north',
+        'studentId': 'student-document',
+        'currency': 'LKR',
+        'amountMinor': 10025,
+        'paidMinor': 0,
+        'status': 'pending',
+        'dueAt': date,
+        'billingMonth': date,
+      }),
+    ]);
+    await _flush();
     expect(await repository.saveInvoice(invoice, creating: true), isNull);
     final payload = writes.single['invoice'] as Map;
     expect(payload['dueAt'], '2026-02-03');

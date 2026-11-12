@@ -78,6 +78,22 @@ class FirestoreAdminRepository extends AdminRepository {
   @override
   bool get usesBillingLedger => true;
 
+  // Management-screen projections use the same void policy as live reports.
+  // Legacy demo semantics remain isolated in the mock repository contract.
+  @override
+  double get totalBilledAmount =>
+      _fees
+          .where((f) => !f.isVoided)
+          .fold<int>(0, (total, f) => total + (f.amount * 100).round()) /
+      100;
+
+  @override
+  double get totalCollectedAmount =>
+      _fees
+          .where((f) => !f.isVoided)
+          .fold<int>(0, (total, f) => total + (f.paidAmount * 100).round()) /
+      100;
+
   @override
   List<String> get billingPaymentMethods => const ['Cash', 'Bank Transfer'];
 

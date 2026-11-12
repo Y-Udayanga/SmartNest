@@ -12,6 +12,7 @@ import 'student_management_screen.dart';
 import 'staff_management_screen.dart';
 import 'classroom_management_screen.dart';
 import 'fee_management_screen.dart';
+import 'admin_live_reports.dart';
 
 class AdminReportsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -106,54 +107,59 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         ? const AdminAppBar(title: 'Nursery Reports', showBackButton: true)
         : null,
     body: SafeArea(
-      child: ListenableBuilder(
-        listenable: repository,
-        builder: (context, _) {
-          final data = AdminReportData(repository, start, end);
-          return _ReportBody(
-            data: data,
-            onNavigate: _navigate,
-            controls: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 250,
-                  child: DropdownButtonFormField<String>(
-                    key: ValueKey(period),
-                    initialValue: period,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Reporting period',
-                      border: OutlineInputBorder(),
-                    ),
-                    items:
-                        [
-                              'This Month',
-                              'Previous Month',
-                              'This Year',
-                              'Custom Date Range',
-                            ]
-                            .map(
-                              (p) => DropdownMenuItem(value: p, child: Text(p)),
-                            )
-                            .toList(),
-                    onChanged: (value) {
-                      if (value != null) _selectPeriod(value);
-                    },
+      child: repository is! MockAdminRepository
+          ? AdminLiveReports(session: repository)
+          : ListenableBuilder(
+              listenable: repository,
+              builder: (context, _) {
+                final data = AdminReportData(repository, start, end);
+                return _ReportBody(
+                  data: data,
+                  onNavigate: _navigate,
+                  controls: Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 250,
+                        child: DropdownButtonFormField<String>(
+                          key: ValueKey(period),
+                          initialValue: period,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Reporting period',
+                            border: OutlineInputBorder(),
+                          ),
+                          items:
+                              [
+                                    'This Month',
+                                    'Previous Month',
+                                    'This Year',
+                                    'Custom Date Range',
+                                  ]
+                                  .map(
+                                    (p) => DropdownMenuItem(
+                                      value: p,
+                                      child: Text(p),
+                                    ),
+                                  )
+                                  .toList(),
+                          onChanged: (value) {
+                            if (value != null) _selectPeriod(value);
+                          },
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _preview(data),
+                        icon: const Icon(Icons.preview_outlined),
+                        label: const Text('Report Preview'),
+                      ),
+                    ],
                   ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _preview(data),
-                  icon: const Icon(Icons.preview_outlined),
-                  label: const Text('Report Preview'),
-                ),
-              ],
+                );
+              },
             ),
-          );
-        },
-      ),
     ),
   );
 }
