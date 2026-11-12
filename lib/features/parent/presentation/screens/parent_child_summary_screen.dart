@@ -2,12 +2,21 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/services/firebase_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../../data/summary/firestore_parent_summary_gateway.dart';
+import '../../data/summary/parent_summary_codec.dart';
+import '../../data/summary/parent_summary_controller.dart';
+import '../../data/summary/parent_summary_snapshot.dart';
+import '../session/parent_child_scope.dart';
 import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/child_model.dart';
@@ -29,10 +38,12 @@ import '../../../development/presentation/screens/child_development_dashboard_sc
 /// learning activities, meals, and teacher development observations.
 class ParentChildSummaryScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final ParentSummaryController? summary;
 
   const ParentChildSummaryScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.summary,
   });
 
   @override
@@ -52,6 +63,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
     'This Month',
     'Previous Month',
   ];
+  ParentSummaryController? _ownedSummary;
+
+  ParentSummaryController? get _summary => widget.summary ?? _ownedSummary;
 
   @override
   void initState() {
@@ -69,8 +83,42 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
 
   @override
   void dispose() {
+    _ownedSummary?.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindSummary();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindSummary();
+    super.onParentChildChanged();
+  }
+
+  void _bindSummary() {
+    if (!mounted) return;
+    final subject =
+        ParentChildScope.readOf(context)?.dashboardSubject ??
+        ParentChildSessionBinding.attached?.dashboardSubject;
+    final injected = widget.summary;
+    if (injected != null) {
+      injected.watch(subject);
+      return;
+    }
+    if (!FirebaseService.isInitialized) return;
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    if (repository is! FirebaseParentRepository) return;
+    _ownedSummary ??= ParentSummaryController(
+      gateway: FirestoreParentSummaryGateway(),
+      authSession: FirebaseParentAuthSession(),
+    );
+    _ownedSummary!.watch(repository.dashboardSubject);
   }
 
   void _onPeriodChanged(String newPeriod) {
@@ -91,14 +139,57 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
 
   @override
   Widget build(BuildContext context) {
+    final summary = _summary;
+    if (summary == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: summary,
+      builder: (context, _) {
+        final snapshot = summary.snapshot;
+        if (snapshot.isLoading) {
+          return const Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppLoadingIndicator(
+              key: Key('parent_summary_loading'),
+              message: 'Loading child summary',
+            ),
+          );
+        }
+        if (snapshot.isPermissionDenied) {
+          return Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppErrorState(
+              key: const Key('parent_summary_denied'),
+              title: 'Child summary unavailable',
+              message: snapshot.message,
+            ),
+          );
+        }
+        if (snapshot.isFailure) {
+          return Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppErrorState(
+              key: const Key('parent_summary_failure'),
+              title: 'Child summary unavailable',
+              message: snapshot.message,
+              onRetry: _bindSummary,
+            ),
+          );
+        }
+        return _buildReady(context, snapshot);
+      },
+    );
+  }
+
+  Widget _buildReady(BuildContext context, ParentSummarySnapshot? live) {
     final repo = MockParentRepository.instance;
     final child = ParentChildSelection.childOf(context);
     final stats = repo.getChildSummaryStats(child.id, _selectedPeriod);
-    final milestones = repo.getDevelopmentMilestones(child.id);
-    final teacherFeedback = repo.getTeacherJourneyFeedback(
-      child.id,
-      _selectedPeriod,
-    );
+    final milestones = live == null
+        ? repo.getDevelopmentMilestones(child.id)
+        : parentSummaryMilestones(live.notes, period: _selectedPeriod);
+    final teacherFeedback = live == null
+        ? repo.getTeacherJourneyFeedback(child.id, _selectedPeriod)
+        : parentSummaryFeedback(live.reports, period: _selectedPeriod);
     final aiInsight = repo.getChildAiLearningInsight(child.id);
     final recommendedHome = repo.getSummaryRecommendedActivities(child.id);
     final dietaryProfile = repo.getDietaryProfile(child.id);
@@ -135,17 +226,25 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // 4. Period Summary Statistics Grid
-                    _buildPeriodSummaryGrid(stats),
+                    _buildPeriodSummaryGrid(stats, recorded: live == null),
 
                     const SizedBox(height: 22),
 
                     // 5. Learning & Development Overview
-                    _buildLearningAndDevelopmentSection(milestones),
+                    _buildLearningAndDevelopmentSection(
+                      milestones,
+                      publishedOnly: live != null,
+                    ),
 
                     const SizedBox(height: 22),
 
                     // 6. Attendance Summary & Navigation
-                    _buildAttendanceSummarySection(context, stats, child.id),
+                    _buildAttendanceSummarySection(
+                      context,
+                      stats,
+                      child.id,
+                      recorded: live == null,
+                    ),
 
                     const SizedBox(height: 22),
 
@@ -159,7 +258,12 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     const SizedBox(height: 22),
 
                     // 8. Meals & Wellbeing Summary & Navigation
-                    _buildMealsWellbeingSection(context, child, dietaryProfile),
+                    _buildMealsWellbeingSection(
+                      context,
+                      child,
+                      dietaryProfile,
+                      recorded: live == null,
+                    ),
 
                     const SizedBox(height: 22),
 
@@ -169,7 +273,8 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     const SizedBox(height: 22),
 
                     // 10. SmartNest AI Development Insights
-                    _buildSmartNestAiInsightsSection(context, aiInsight),
+                    if (live == null)
+                      _buildSmartNestAiInsightsSection(context, aiInsight),
 
                     const SizedBox(height: 22),
 
@@ -764,7 +869,10 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
   // ===========================================================================
   // 4. PERIOD SUMMARY STATS GRID
   // ===========================================================================
-  Widget _buildPeriodSummaryGrid(PeriodSummaryStats stats) {
+  Widget _buildPeriodSummaryGrid(
+    PeriodSummaryStats stats, {
+    required bool recorded,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -786,7 +894,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                'Live Mock Data',
+                recorded ? 'Live Mock Data' : 'Published records',
                 style: AppTextStyles.badge(color: AppColors.lavenderDark),
               ),
             ),
@@ -803,32 +911,40 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           children: [
             _buildStatCard(
               title: 'Days Attended',
-              value: '${stats.daysAttended} / ${stats.totalPossibleDays}',
-              subtitle: '${stats.attendanceRatePercentage} Attendance',
+              value: recorded
+                  ? '${stats.daysAttended} / ${stats.totalPossibleDays}'
+                  : 'Not recorded',
+              subtitle: recorded
+                  ? '${stats.attendanceRatePercentage} Attendance'
+                  : 'See attendance history',
               icon: Icons.calendar_month_rounded,
               themeColor: AppColors.mintGreenDark,
               bgColor: AppColors.mintGreenLight,
             ),
             _buildStatCard(
               title: 'Class Activities',
-              value: '${stats.activitiesCount}',
-              subtitle: 'Participated & Logged',
+              value: recorded ? '${stats.activitiesCount}' : 'Not recorded',
+              subtitle: recorded
+                  ? 'Participated & Logged'
+                  : 'See the daily activity screen',
               icon: Icons.palette_outlined,
               themeColor: AppColors.skyBlueDark,
               bgColor: AppColors.skyBlueLight,
             ),
             _buildStatCard(
               title: 'Meals Recorded',
-              value: '${stats.mealsRecorded}',
-              subtitle: 'Snacks & Balanced Lunch',
+              value: recorded ? '${stats.mealsRecorded}' : 'Not recorded',
+              subtitle: recorded
+                  ? 'Snacks & Balanced Lunch'
+                  : 'See the meal screen',
               icon: Icons.restaurant_rounded,
               themeColor: AppColors.peachDark,
               bgColor: AppColors.peachLight,
             ),
             _buildStatCard(
               title: 'Home Activities',
-              value: '${stats.homeActivitiesCount}',
-              subtitle: 'Completed Together',
+              value: recorded ? '${stats.homeActivitiesCount}' : 'Not recorded',
+              subtitle: recorded ? 'Completed Together' : 'See home activities',
               icon: Icons.family_restroom_rounded,
               themeColor: AppColors.lavenderDark,
               bgColor: AppColors.lavenderLight,
@@ -925,8 +1041,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
   // 5. LEARNING & DEVELOPMENT OVERVIEW
   // ===========================================================================
   Widget _buildLearningAndDevelopmentSection(
-    List<DevelopmentMilestone> milestones,
-  ) {
+    List<DevelopmentMilestone> milestones, {
+    bool publishedOnly = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -961,6 +1078,11 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
         ),
         const SizedBox(height: 12),
 
+        if (publishedOnly && milestones.isEmpty)
+          const Text(
+            'No published observations for this period.',
+            key: Key('parent_summary_no_notes'),
+          ),
         CustomCard(
           padding: const EdgeInsets.all(18),
           child: Column(
@@ -1161,8 +1283,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
   Widget _buildAttendanceSummarySection(
     BuildContext context,
     PeriodSummaryStats stats,
-    String childId,
-  ) {
+    String childId, {
+    bool recorded = true,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1225,7 +1348,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                         width: 74,
                         height: 74,
                         child: CircularProgressIndicator(
-                          value: (stats.attendanceRate / 100.0).clamp(0.0, 1.0),
+                          value: recorded
+                              ? (stats.attendanceRate / 100.0).clamp(0.0, 1.0)
+                              : 0,
                           strokeWidth: 8,
                           backgroundColor: AppColors.backgroundCream,
                           valueColor: const AlwaysStoppedAnimation<Color>(
@@ -1237,7 +1362,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            stats.attendanceRatePercentage,
+                            recorded ? stats.attendanceRatePercentage : '—',
                             style: const TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 16,
@@ -1262,12 +1387,16 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${stats.daysAttended} Days Present',
+                          recorded
+                              ? '${stats.daysAttended} Days Present'
+                              : 'Attendance is not calculated here',
                           style: AppTextStyles.cardTitle(fontSize: 15),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Out of ${stats.totalPossibleDays} scheduled nursery days during $_selectedPeriod.',
+                          recorded
+                              ? 'Out of ${stats.totalPossibleDays} scheduled nursery days during $_selectedPeriod.'
+                              : 'Open attendance history for the recorded days.',
                           style: AppTextStyles.caption(
                             color: AppColors.textSecondary,
                           ),
@@ -1530,8 +1659,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
   Widget _buildMealsWellbeingSection(
     BuildContext context,
     ChildModel child,
-    DietaryProfile profile,
-  ) {
+    DietaryProfile profile, {
+    bool recorded = true,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1691,7 +1821,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Amaya eats happily with peers, enjoys sliced seasonal mangoes, and drinks water independently from her classroom bottle.',
+                        recorded
+                            ? 'Amaya eats happily with peers, enjoys sliced seasonal mangoes, and drinks water independently from her classroom bottle.'
+                            : 'Published meal notes are on the nutrition screen.',
                         style: AppTextStyles.caption(
                           color: const Color(0xFF166534),
                         ).copyWith(fontSize: 12, height: 1.35),

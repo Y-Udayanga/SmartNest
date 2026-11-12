@@ -209,5 +209,67 @@ service cloud.firestore {
         && publishedHomeSuggestion(activityId);
       allow delete: if false;
     }
+
+    // Invoices are admin-owned. Parents read their linked child's rows only.
+    match /fees/{invoiceId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+
+      match /transactions/{txid} {
+        allow get, list: if parentClaim()
+          && get(/databases/$(database)/documents/fees/$(invoiceId)).data.nurseryId
+              == request.auth.token.nurseryId
+          && get(/databases/$(database)/documents/fees/$(invoiceId)).data.studentId
+              in ownUser().linkedStudentIds
+          && request.auth.uid in get(
+            /databases/$(database)/documents/students/$(get(
+              /databases/$(database)/documents/fees/$(invoiceId)
+            ).data.studentId)
+          ).data.guardianUids;
+        allow write: if false;
+      }
+    }
+
+    match /observations/{observationId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.reviewStatus == 'published'
+        && resource.data.isDraft != true
+        && resource.data.visibility != 'private'
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+    }
+
+    match /growth_passports/{passportId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && resource.data.visibility != 'private'
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+    }
+
+    match /development_reports/{reportId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && resource.data.visibility != 'private'
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+    }
   }
 }

@@ -53,6 +53,10 @@ edit that root file.
 - `home_activity_suggestions`: nurseryId, publicationStatus, source
 - `home_activity_suggestions`: nurseryId, publicationStatus, source, reviewStatus
 - `rsvps` collection group: uid, nurseryId, studentId
+- `fees`: nurseryId, studentId, dueAt
+- `observations`: nurseryId, studentId, reviewStatus
+- `growth_passports`: nurseryId, studentId, publicationStatus
+- `development_reports`: nurseryId, studentId, publicationStatus
 
 Attendance history reads `attendance` for the selected student and a date window. The daily timeline reads `daily_activities` that are `publicationStatus: published` or `visibility: parent`. Drafts and teacher-only notes stay hidden. The parent app does not create or update attendance. `absent` and `unmarked` stay separate statuses.
 
@@ -160,6 +164,31 @@ Admins must write `events` with `nurseryId`, `published: true`, `title`, and
 Communication staff must write `announcements` with `nurseryId`,
 `publicationStatus: published`, `audience` (`parent`, `all`, or `classroom`),
 `title`, and `body`. Classroom notices also need `classroomIds`.
+
+## Fees and child summary
+
+Task 7 reads `fees` for the selected child. Amounts are integer LKR minor
+units: 100 minor units are Rs. 1.00. Invoice status is calculated from
+`amountMinor` and `paidMinor`. A stored status of `paid` with `paidMinor` of 0
+stays unpaid. A payment between those amounts is partially paid. Ledger rows
+are read from `fees/{invoiceId}/transactions` and are not created by the
+parent app. Live mode does not offer Pay Now.
+
+Published `observations` use `reviewStatus: published`. Drafts, private
+visibility, and `isParentVisible: false` are hidden. `privateNotes` are not
+copied into the parent summary. Published `growth_passports` and
+`development_reports` use `publicationStatus: published`. The summary groups
+the latest published note in the selected Colombo period into the development
+domains Communication, Creativity, Social Interaction, Motor Skills, Early
+Numeracy, and Problem-Solving. Attendance, meal, and home-activity counts on
+that screen stay "Not recorded" until those screens are opened.
+
+Admins must write `fees` with `nurseryId`, `studentId`, `amountMinor`,
+`paidMinor`, `dueAt`, and `title`. A ledger row needs `amountMinor`,
+`paymentMethod`, and `createdAt`. Teachers publish observations with
+`nurseryId`, `studentId`, `reviewStatus: published`, `domain` or `categories`,
+`indicator` (`exploring`, `practicing`, or `showingConfidence`), and
+`observationNotes` or `parentVisibleSummary`.
 
 ## Coordinator follow-up
 

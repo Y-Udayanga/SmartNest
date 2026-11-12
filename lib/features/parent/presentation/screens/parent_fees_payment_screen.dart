@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/services/firebase_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/fees/firestore_parent_fee_gateway.dart';
+import '../../data/fees/parent_fee_codec.dart';
+import '../../data/fees/parent_fee_controller.dart';
+import '../../data/fees/parent_fee_snapshot.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../session/parent_child_scope.dart';
 import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/child_model.dart';
@@ -14,8 +23,13 @@ import '../../../../data/models/payment_model.dart';
 
 class ParentFeesPaymentScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final ParentFeeController? fees;
 
-  const ParentFeesPaymentScreen({super.key, this.showAppBarBackButton = true});
+  const ParentFeesPaymentScreen({
+    super.key,
+    this.showAppBarBackButton = true,
+    this.fees,
+  });
 
   @override
   State<ParentFeesPaymentScreen> createState() =>
@@ -30,6 +44,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
 
   // Selected mock payment method in Pay Now modal
   String _selectedPaymentMethod = 'Credit / Debit Card (Visa •••• 4022)';
+  ParentFeeController? _ownedFees;
+
+  ParentFeeController? get _fees => widget.fees ?? _ownedFees;
 
   final NumberFormat _currencyFormat = NumberFormat.currency(
     symbol: 'Rs. ',
@@ -53,8 +70,42 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
 
   @override
   void dispose() {
+    _ownedFees?.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindFees();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindFees();
+    super.onParentChildChanged();
+  }
+
+  void _bindFees() {
+    if (!mounted) return;
+    final subject =
+        ParentChildScope.readOf(context)?.dashboardSubject ??
+        ParentChildSessionBinding.attached?.dashboardSubject;
+    final injected = widget.fees;
+    if (injected != null) {
+      injected.watch(subject);
+      return;
+    }
+    if (!FirebaseService.isInitialized) return;
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    if (repository is! FirebaseParentRepository) return;
+    _ownedFees ??= ParentFeeController(
+      gateway: FirestoreParentFeeGateway(),
+      authSession: FirebaseParentAuthSession(),
+    );
+    _ownedFees!.watch(repository.dashboardSubject);
   }
 
   void _onFilterChanged(String filter) {
@@ -695,6 +746,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () {
+                          if (_fees != null) return;
                           // Perform mock payment processing
                           MockParentRepository.instance.processDemoPayment(
                             invoice.id,
@@ -845,16 +897,78 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
 
   @override
   Widget build(BuildContext context) {
+    final fees = _fees;
+    if (fees == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: fees,
+      builder: (context, _) {
+        final snapshot = fees.snapshot;
+        if (snapshot.isLoading) {
+          return const Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppLoadingIndicator(
+              key: Key('parent_fees_loading'),
+              message: 'Loading fees',
+            ),
+          );
+        }
+        if (snapshot.isPermissionDenied) {
+          return Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppErrorState(
+              key: const Key('parent_fees_denied'),
+              title: 'Fees unavailable',
+              message: snapshot.message,
+            ),
+          );
+        }
+        if (snapshot.isFailure) {
+          return Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppErrorState(
+              key: const Key('parent_fees_failure'),
+              title: 'Fees unavailable',
+              message: snapshot.message,
+              onRetry: _bindFees,
+            ),
+          );
+        }
+        return _buildReady(context, snapshot);
+      },
+    );
+  }
+
+  Widget _buildReady(BuildContext context, ParentFeeSnapshot? live) {
     final repo = MockParentRepository.instance;
     final child = ParentChildSelection.childOf(context);
+    final invoices = live == null
+        ? repo.getFeeInvoicesForChild(child.id)
+        : live.invoices;
+    final totalFees = live == null
+        ? repo.getTotalFeesForChild(child.id)
+        : invoices.fold<double>(0, (sum, invoice) => sum + invoice.amount);
+    final totalPaid = live == null
+        ? repo.getTotalPaidForChild(child.id)
+        : invoices.fold<double>(0, (sum, invoice) => sum + invoice.paidAmount);
+    final outstanding = live == null
+        ? repo.getOutstandingBalanceForChild(child.id)
+        : invoices.fold<double>(
+            0,
+            (sum, invoice) => sum + invoice.outstandingAmount,
+          );
+    final nextDueDate = live == null
+        ? repo.getNextDueDateForChild(child.id)
+        : parentNextFeeDue(invoices);
+    final currentInvoice = live == null
+        ? repo.getCurrentFeeInvoice(child.id)
+        : parentCurrentInvoice(invoices);
+    final monthly = live == null
+        ? repo.getMonthlyFinancialOverview(child.id)
+        : parentMonthlyFees(invoices);
 
-    final totalFees = repo.getTotalFeesForChild(child.id);
-    final totalPaid = repo.getTotalPaidForChild(child.id);
-    final outstanding = repo.getOutstandingBalanceForChild(child.id);
-    final nextDueDate = repo.getNextDueDateForChild(child.id);
-    final currentInvoice = repo.getCurrentFeeInvoice(child.id);
-
-    final allTransactions = repo.getPaymentTransactionsForChild(child.id);
+    final allTransactions = live == null
+        ? repo.getPaymentTransactionsForChild(child.id)
+        : live.transactions;
     final filteredTransactions = _selectedFilter == 'All'
         ? allTransactions
         : allTransactions.where((txn) {
@@ -885,7 +999,11 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
               const SizedBox(height: 18),
 
               // 9. Upcoming Payment Due Date Reminder Banner
-              _buildReminderCard(nextDueDate, outstanding),
+              _buildReminderCard(
+                nextDueDate ?? DateTime.now(),
+                outstanding,
+                hasInvoices: invoices.isNotEmpty,
+              ),
 
               const SizedBox(height: 18),
 
@@ -900,14 +1018,22 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
               const SizedBox(height: 20),
 
               // 3. Current Fee Breakdown Card with Pay Now Action
-              _buildCurrentFeeBreakdownCard(context, currentInvoice),
+              if (currentInvoice == null)
+                const Text(
+                  'No invoice has been published for this child.',
+                  key: Key('parent_fees_empty'),
+                )
+              else
+                _buildCurrentFeeBreakdownCard(
+                  context,
+                  currentInvoice,
+                  demoPayment: live == null,
+                ),
 
               const SizedBox(height: 22),
 
               // 8. Financial Overview Visualization (Monthly Comparison Bar Chart)
-              _buildFinancialOverviewSection(
-                repo.getMonthlyFinancialOverview(child.id),
-              ),
+              _buildFinancialOverviewSection(monthly),
 
               const SizedBox(height: 22),
 
@@ -1100,7 +1226,20 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
   // ===========================================================================
   // 9. REMINDERS (UPCOMING DUE DATE)
   // ===========================================================================
-  Widget _buildReminderCard(DateTime dueDate, double outstanding) {
+  Widget _buildReminderCard(
+    DateTime dueDate,
+    double outstanding, {
+    bool hasInvoices = true,
+  }) {
+    if (!hasInvoices) {
+      return const CustomCard(
+        padding: EdgeInsets.all(14),
+        child: Text(
+          'No invoice has been published for this child.',
+          key: Key('parent_fees_none'),
+        ),
+      );
+    }
     final now = DateTime.now();
     final difference = dueDate
         .difference(DateTime(now.year, now.month, now.day))
@@ -1178,7 +1317,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
     double totalFees,
     double totalPaid,
     double outstanding,
-    DateTime nextDueDate,
+    DateTime? nextDueDate,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1233,7 +1372,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
             Expanded(
               child: _buildSummaryCard(
                 title: 'Next Due Date',
-                amount: DateFormat('MMM d, y').format(nextDueDate),
+                amount: nextDueDate == null
+                    ? 'Not scheduled'
+                    : DateFormat('MMM d, y').format(nextDueDate),
                 icon: Icons.event_note_rounded,
                 iconColor: AppColors.skyBlueDark,
                 bgColor: AppColors.skyBlueLight,
@@ -1299,8 +1440,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
   // ===========================================================================
   Widget _buildCurrentFeeBreakdownCard(
     BuildContext context,
-    FeeInvoice invoice,
-  ) {
+    FeeInvoice invoice, {
+    required bool demoPayment,
+  }) {
     final hasOutstanding = invoice.outstandingAmount > 0;
 
     return CustomCard(
@@ -1425,8 +1567,8 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
 
           const SizedBox(height: 16),
 
-          // Pay Now Action Button
-          if (hasOutstanding) ...[
+          // Pay Now stays on the demo path. Live mode shows status only.
+          if (hasOutstanding && demoPayment) ...[
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -1451,6 +1593,12 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 ),
               ),
             ),
+          ] else if (hasOutstanding) ...[
+            Text(
+              'Payment status: ${invoice.statusLabel}. The nursery records payments. This screen does not take payment.',
+              key: const Key('parent_fees_status_only'),
+              style: AppTextStyles.caption(color: AppColors.textSecondary),
+            ),
           ] else ...[
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
@@ -1459,8 +1607,8 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.mintGreenLight),
               ),
-              child: Row(
-                children: const [
+              child: const Row(
+                children: [
                   Icon(
                     Icons.verified_rounded,
                     color: Color(0xFF2E7D32),
