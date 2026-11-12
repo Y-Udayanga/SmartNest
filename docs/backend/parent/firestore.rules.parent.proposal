@@ -65,24 +65,26 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Today's attendance is a single deterministic document:
-    // attendance/{studentId}_{yyyy-MM-dd}. Parents cannot list the collection.
+    // Attendance history is a studentId + date query. Parents cannot write it.
+    // guardianUids on the student document must include the signed-in uid.
     match /attendance/{attendanceId} {
-      allow get: if parentClaim()
+      allow get, list: if parentClaim()
         && resource.data.nurseryId == request.auth.token.nurseryId
         && resource.data.studentId is string
         && resource.data.studentId in ownUser().linkedStudentIds
         && request.auth.uid in get(
           /databases/$(database)/documents/students/$(resource.data.studentId)
         ).data.guardianUids;
-      allow list: if false;
       allow write: if false;
     }
 
     match /daily_activities/{activityId} {
       allow get, list: if parentClaim()
         && resource.data.nurseryId == request.auth.token.nurseryId
-        && resource.data.publicationStatus == 'published'
+        && (
+          resource.data.publicationStatus == 'published'
+          || resource.data.visibility == 'parent'
+        )
         && resource.data.studentIds.hasAny(ownUser().linkedStudentIds);
       allow write: if false;
     }

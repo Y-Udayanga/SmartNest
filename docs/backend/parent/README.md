@@ -45,9 +45,13 @@ edit that root file.
   (array contains)
 - `events`: nurseryId, published, startsAt
 - `events`: nurseryId, published, classroomIds (array contains), startsAt
+- `attendance`: nurseryId, studentId, date
+- `daily_activities`: nurseryId, publicationStatus, studentIds (array contains), date
+- `daily_activities`: nurseryId, visibility, studentIds (array contains), date
 
-Attendance for today is `attendance/{studentId}_{yyyy-MM-dd}` and is a
-document get.
+Attendance history reads `attendance` for the selected student and a date window. The daily timeline reads `daily_activities` that are `publicationStatus: published` or `visibility: parent`. Drafts and teacher-only notes stay hidden. The parent app does not create or update attendance. `absent` and `unmarked` stay separate statuses.
+
+Teachers must keep `date` as `yyyy-MM-dd` on both collections. A private draft uses a `publicationStatus` other than `published` and a `visibility` other than `parent`.
 
 ## Dashboard reads
 

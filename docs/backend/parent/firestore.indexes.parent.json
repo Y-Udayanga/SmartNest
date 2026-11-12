@@ -48,6 +48,35 @@
         {"fieldPath": "classroomIds", "arrayConfig": "CONTAINS"},
         {"fieldPath": "startsAt", "order": "ASCENDING"}
       ]
+    },
+    {
+      "collectionGroup": "attendance",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "date", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "daily_activities",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "studentIds", "arrayConfig": "CONTAINS"},
+        {"fieldPath": "date", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "daily_activities",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "visibility", "order": "ASCENDING"},
+        {"fieldPath": "studentIds", "arrayConfig": "CONTAINS"},
+        {"fieldPath": "date", "order": "ASCENDING"}
+      ]
     }
   ],
   "fieldOverrides": []

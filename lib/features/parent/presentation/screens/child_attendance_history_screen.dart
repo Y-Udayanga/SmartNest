@@ -3,12 +3,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/services/firebase_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/history/firestore_parent_history_gateway.dart';
+import '../../data/history/parent_history_codec.dart';
+import '../../data/history/parent_history_controller.dart';
+import '../../data/history/parent_history_snapshot.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../session/parent_child_scope.dart';
 import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/attendance_model.dart';
@@ -16,10 +25,12 @@ import '../../../../data/models/child_model.dart';
 
 class ChildAttendanceHistoryScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final ParentHistoryController? history;
 
   const ChildAttendanceHistoryScreen({
     super.key,
     this.showAppBarBackButton = true,
+    this.history,
   });
 
   @override
@@ -36,6 +47,9 @@ class _ChildAttendanceHistoryScreenState
 
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
+  ParentHistoryController? _ownedHistory;
+
+  ParentHistoryController? get _history => widget.history ?? _ownedHistory;
 
   @override
   void initState() {
@@ -57,8 +71,43 @@ class _ChildAttendanceHistoryScreenState
 
   @override
   void dispose() {
+    _ownedHistory?.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindHistory();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindHistory();
+    super.onParentChildChanged();
+  }
+
+  void _bindHistory() {
+    if (!mounted) return;
+    final subject =
+        ParentChildScope.readOf(context)?.dashboardSubject ??
+        ParentChildSessionBinding.attached?.dashboardSubject;
+    final range = parentHistoryMonthWindow(_selectedMonth);
+    final injected = widget.history;
+    if (injected != null) {
+      injected.watchAttendance(subject, range);
+      return;
+    }
+    if (!FirebaseService.isInitialized) return;
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    if (repository is! FirebaseParentRepository) return;
+    _ownedHistory ??= ParentHistoryController(
+      gateway: FirestoreParentHistoryGateway(),
+      authSession: FirebaseParentAuthSession(),
+    );
+    _ownedHistory!.watchAttendance(repository.dashboardSubject, range);
   }
 
   void _onMonthChanged(DateTime newMonth) {
@@ -70,6 +119,7 @@ class _ChildAttendanceHistoryScreenState
         _selectedDate = DateTime(newMonth.year, newMonth.month, 1);
       }
     });
+    _bindHistory();
     _animController.reset();
     _animController.forward();
   }
@@ -97,23 +147,73 @@ class _ChildAttendanceHistoryScreenState
 
   @override
   Widget build(BuildContext context) {
+    final history = _history;
+    if (history == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: history,
+      builder: (context, _) => _buildLive(context, history.snapshot),
+    );
+  }
+
+  Widget _buildLive(BuildContext context, ParentHistorySnapshot snapshot) {
+    if (snapshot.isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppLoadingIndicator(
+          key: Key('parent_attendance_loading'),
+          message: 'Loading attendance',
+        ),
+      );
+    }
+    if (snapshot.isPermissionDenied) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppErrorState(
+          key: const Key('parent_attendance_denied'),
+          title: 'Attendance unavailable',
+          message: snapshot.message,
+        ),
+      );
+    }
+    if (snapshot.isFailure) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppErrorState(
+          key: const Key('parent_attendance_failure'),
+          title: 'Attendance unavailable',
+          message: snapshot.message,
+          onRetry: _bindHistory,
+        ),
+      );
+    }
+    return _buildReady(context, snapshot);
+  }
+
+  Widget _buildReady(BuildContext context, ParentHistorySnapshot? live) {
     final repo = MockParentRepository.instance;
     final child = ParentChildSelection.childOf(context);
-    final monthlyStats = repo.getMonthlyStats(_selectedMonth, child.id);
-    final monthRecords = repo.getAttendanceForMonth(_selectedMonth, child.id);
-    final selectedRecord = repo.getAttendanceForDate(_selectedDate, child.id);
-
-    // Apply Filter
-    final filteredRecords = monthRecords.where((record) {
-      if (_selectedFilter == 'Present') {
-        return record.status == AttendanceStatus.present;
-      } else if (_selectedFilter == 'Absent') {
-        return record.status == AttendanceStatus.absent;
-      } else if (_selectedFilter == 'Late') {
-        return record.status == AttendanceStatus.lateArrival;
+    final monthRecords = live == null
+        ? repo.getAttendanceForMonth(_selectedMonth, child.id)
+        : parentAttendanceForMonth(live.attendance, _selectedMonth);
+    final monthlyStats = live == null
+        ? repo.getMonthlyStats(_selectedMonth, child.id)
+        : _liveStats(live.attendance);
+    AttendanceRecord? selectedRecord;
+    for (final record in monthRecords) {
+      if (record.date.year == _selectedDate.year &&
+          record.date.month == _selectedDate.month &&
+          record.date.day == _selectedDate.day) {
+        selectedRecord = record;
+        break;
       }
-      return true;
-    }).toList();
+    }
+    final filteredRecords = filterParentAttendance(
+      monthRecords,
+      _selectedFilter,
+    );
+    final unmarked = live == null
+        ? 0
+        : parentAttendanceTotals(monthRecords).unmarked;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -131,6 +231,14 @@ class _ChildAttendanceHistoryScreenState
 
               // 2. Attendance Overview (4 Summary Cards)
               _buildAttendanceOverview(monthlyStats),
+              if (live != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    'Unmarked $unmarked',
+                    key: const Key('parent_attendance_unmarked'),
+                  ),
+                ),
 
               const SizedBox(height: 20),
 
@@ -157,6 +265,47 @@ class _ChildAttendanceHistoryScreenState
           ),
         ),
       ),
+    );
+  }
+
+  MonthlyAttendanceStats _liveStats(List<AttendanceRecord> records) {
+    final current = parentAttendanceTotals(
+      parentAttendanceForMonth(records, _selectedMonth),
+    );
+    final previousMonth = DateTime(
+      _selectedMonth.year,
+      _selectedMonth.month - 1,
+      1,
+    );
+    final previous = parentAttendanceTotals(
+      parentAttendanceForMonth(records, previousMonth),
+    );
+    final previousName = DateFormat('MMMM').format(previousMonth);
+    final String comparison;
+    if (previous.total == 0) {
+      comparison = 'No $previousName records';
+    } else {
+      final diff = current.attendancePercentage - previous.attendancePercentage;
+      if (diff.abs() < 0.5) {
+        comparison =
+            'Consistent with $previousName (${previous.attendancePercentage.toStringAsFixed(0)}%)';
+      } else if (diff > 0) {
+        comparison =
+            '+${diff.toStringAsFixed(0)}% vs $previousName (${previous.attendancePercentage.toStringAsFixed(0)}%)';
+      } else {
+        comparison =
+            '${diff.toStringAsFixed(0)}% vs $previousName (${previous.attendancePercentage.toStringAsFixed(0)}%)';
+      }
+    }
+    return MonthlyAttendanceStats(
+      totalScheduledDays: current.total,
+      daysPresent: current.present,
+      daysAbsent: current.absent,
+      lateArrivals: current.lateArrivals,
+      attendancePercentage: current.attendancePercentage,
+      comparisonToPreviousMonth: comparison,
+      encouragementMessage:
+          '${current.present + current.lateArrivals} attended, ${current.absent} absent, ${current.unmarked} unmarked.',
     );
   }
 
@@ -1153,7 +1302,6 @@ class _ChildAttendanceHistoryScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
@@ -1176,19 +1324,24 @@ class _ChildAttendanceHistoryScreenState
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
-                ),
-                child: Text(
-                  stats.comparisonToPreviousMonth,
-                  style: AppTextStyles.badge(color: AppColors.lavenderDark),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Text(
+                    stats.comparisonToPreviousMonth,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.badge(color: AppColors.lavenderDark),
+                  ),
                 ),
               ),
             ],

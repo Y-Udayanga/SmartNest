@@ -48,7 +48,7 @@ AttendanceRecord? decodeParentAttendance({
   if (recordNursery != nurseryId.trim()) return null;
   final recordDay = _dayKeyOf(data['date']);
   if (recordDay != null && recordDay != dayKey) return null;
-  final status = _attendanceStatus(data['status']);
+  final status = parentAttendanceStatus(data['status']);
   if (status == null) return null;
   final parsedDay = _dateTimeOf(data['date']) ?? _dateTimeOf(dayKey);
   if (parsedDay == null) return null;
@@ -184,7 +184,8 @@ bool _eventVisibleToClassroom(Map<String, dynamic> data, String classroomId) {
       audience == 'classroom';
 }
 
-AttendanceStatus? _attendanceStatus(dynamic raw) {
+/// Maps a teacher-written status. Unknown values are not treated as present.
+AttendanceStatus? parentAttendanceStatus(dynamic raw) {
   final value = readOptionalString(raw);
   switch (value) {
     case 'present':

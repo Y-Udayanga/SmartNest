@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/services/firebase_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
@@ -8,16 +9,25 @@ import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/history/firestore_parent_history_gateway.dart';
+import '../../data/history/parent_history_codec.dart';
+import '../../data/history/parent_history_controller.dart';
+import '../../data/history/parent_history_snapshot.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../session/parent_child_scope.dart';
 import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/activity_model.dart';
 
 class ChildDailyActivityScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final ParentHistoryController? history;
 
   const ChildDailyActivityScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.history,
   });
 
   @override
@@ -41,6 +51,9 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
 
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
+  ParentHistoryController? _ownedHistory;
+
+  ParentHistoryController? get _history => widget.history ?? _ownedHistory;
 
   @override
   void initState() {
@@ -58,8 +71,43 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
 
   @override
   void dispose() {
+    _ownedHistory?.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindHistory();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindHistory();
+    super.onParentChildChanged();
+  }
+
+  void _bindHistory() {
+    if (!mounted) return;
+    final subject =
+        ParentChildScope.readOf(context)?.dashboardSubject ??
+        ParentChildSessionBinding.attached?.dashboardSubject;
+    final range = parentHistoryDay(_selectedDate);
+    final injected = widget.history;
+    if (injected != null) {
+      injected.watchActivities(subject, range);
+      return;
+    }
+    if (!FirebaseService.isInitialized) return;
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    if (repository is! FirebaseParentRepository) return;
+    _ownedHistory ??= ParentHistoryController(
+      gateway: FirestoreParentHistoryGateway(),
+      authSession: FirebaseParentAuthSession(),
+    );
+    _ownedHistory!.watchActivities(repository.dashboardSubject, range);
   }
 
   void _onCategorySelected(String category) {
@@ -77,6 +125,15 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
     });
     _animController.reset();
     _animController.forward();
+    _bindHistory();
+  }
+
+  String? _publishedNote(List<ActivityModel> activities) {
+    for (final activity in activities) {
+      final note = activity.teacherNotes.trim();
+      if (note.isNotEmpty) return note;
+    }
+    return null;
   }
 
   Future<void> _openDatePicker(BuildContext context) async {
@@ -106,6 +163,49 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
 
   @override
   Widget build(BuildContext context) {
+    final history = _history;
+    if (history == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: history,
+      builder: (context, _) => _buildLive(context, history.snapshot),
+    );
+  }
+
+  Widget _buildLive(BuildContext context, ParentHistorySnapshot snapshot) {
+    if (snapshot.isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppLoadingIndicator(
+          key: Key('parent_activity_loading'),
+          message: 'Loading activities',
+        ),
+      );
+    }
+    if (snapshot.isPermissionDenied) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppErrorState(
+          key: const Key('parent_activity_denied'),
+          title: 'Activities unavailable',
+          message: snapshot.message,
+        ),
+      );
+    }
+    if (snapshot.isFailure) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: AppErrorState(
+          key: const Key('parent_activity_failure'),
+          title: 'Activities unavailable',
+          message: snapshot.message,
+          onRetry: _bindHistory,
+        ),
+      );
+    }
+    return _buildReady(context, snapshot);
+  }
+
+  Widget _buildReady(BuildContext context, ParentHistorySnapshot? live) {
     final repo = MockParentRepository.instance;
     final child = ParentChildSelection.childOf(context);
     final now = DateTime.now();
@@ -117,18 +217,17 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
       DateTime(now.year, now.month, now.day, 23, 59, 59),
     );
 
-    final activitiesForDate = repo.getActivitiesForDate(
-      _selectedDate,
-      child.id,
+    final activitiesForDate = live == null
+        ? repo.getActivitiesForDate(_selectedDate, child.id)
+        : live.activities;
+    final filteredActivities = filterParentActivities(
+      activitiesForDate,
+      _selectedCategory,
     );
-
-    final filteredActivities = _selectedCategory == 'All'
-        ? activitiesForDate
-        : activitiesForDate
-              .where((a) => a.category == _selectedCategory)
-              .toList();
-
-    final highlight = repo.getDailyHighlight(_selectedDate, child.id);
+    final highlight = live == null
+        ? repo.getDailyHighlight(_selectedDate, child.id)
+        : null;
+    final publishedNote = live == null ? null : _publishedNote(live.activities);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -150,13 +249,29 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               const SizedBox(height: 20),
 
               // 7. Daily Highlights Card (when records exist)
-              if (!isFuture) ...[
-                _buildDailyHighlightCard(highlight),
+              if (live == null && !isFuture) ...[
+                _buildDailyHighlightCard(highlight!),
+                const SizedBox(height: 20),
+              ],
+              if (live != null && !isFuture) ...[
+                Text(
+                  publishedNote ??
+                      'No teacher highlight has been published for this day.',
+                  key: const Key('parent_activity_highlight'),
+                ),
                 const SizedBox(height: 20),
               ],
 
-              // 6. Mood & Participation Summary
-              if (!isFuture && activitiesForDate.isNotEmpty) ...[
+              if (live == null &&
+                  !isFuture &&
+                  activitiesForDate.isNotEmpty) ...[
+                _buildMoodParticipationCard(activitiesForDate),
+                const SizedBox(height: 20),
+              ],
+              if (live != null &&
+                  activitiesForDate.any(
+                    (activity) => activity.mood.trim().isNotEmpty,
+                  )) ...[
                 _buildMoodParticipationCard(activitiesForDate),
                 const SizedBox(height: 20),
               ],
