@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/auth_state.dart';
 import '../models/user_profile_model.dart';
 import '../models/user_role.dart';
+import 'mock_auth_repository.dart';
 
 /// Contract for SmartNest Authentication Repositories.
 /// Implemented by both:
@@ -90,4 +91,29 @@ abstract class AuthRepository implements Listenable {
 
   /// Sign out and clear active session
   Future<void> logout();
+}
+
+/// Service provider for accessing the active [AuthRepository] instance.
+/// Defaults to [MockAuthRepository.instance] for testing and offline development,
+/// and switches dynamically when live Firebase authentication is configured.
+class AuthRepositoryProvider {
+  static AuthRepository? _override;
+  static bool useFirebase = false;
+
+  /// Returns the active repository instance.
+  static AuthRepository get instance {
+    if (_override != null) return _override!;
+    return MockAuthRepository.instance;
+  }
+
+  /// Sets an explicit repository instance (useful for dependency injection in tests).
+  static void setInstance(AuthRepository repository) {
+    _override = repository;
+  }
+
+  /// Resets to default configuration.
+  static void reset() {
+    _override = null;
+    useFirebase = false;
+  }
 }

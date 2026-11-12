@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/auth_repository.dart';
-import '../../data/repositories/firebase_auth_repository.dart';
-import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 
 /// Screen displayed when an authenticated user has an unverified, missing,
@@ -25,10 +23,7 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
   String? _statusFeedback;
 
   AuthRepository get _repo =>
-      widget.authRepository ??
-      (FirebaseAuthRepository.instance.currentUser != null
-          ? FirebaseAuthRepository.instance
-          : MockAuthRepository.instance);
+      widget.authRepository ?? AuthRepositoryProvider.instance;
 
   Future<void> _checkVerificationStatus() async {
     setState(() {

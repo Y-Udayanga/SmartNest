@@ -5,6 +5,7 @@ import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/auth_exception.dart';
 import '../../data/models/demo_account.dart';
 import '../../data/models/user_role.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/login_illustration.dart';
@@ -18,8 +19,13 @@ import 'role_selection_screen.dart';
 /// authentication, inline validation, demo accounts panel, and role-based navigation.
 class LoginScreen extends StatefulWidget {
   final bool enableContinuousAnimation;
+  final AuthRepository? authRepository;
 
-  const LoginScreen({super.key, this.enableContinuousAnimation = true});
+  const LoginScreen({
+    super.key,
+    this.enableContinuousAnimation = true,
+    this.authRepository,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -86,7 +92,8 @@ class _LoginScreenState extends State<LoginScreen>
     setState(() => _isLoading = true);
 
     try {
-      final user = await MockAuthRepository.instance.login(
+      final repo = widget.authRepository ?? AuthRepositoryProvider.instance;
+      final user = await repo.login(
         _emailController.text,
         _passwordController.text,
       );
