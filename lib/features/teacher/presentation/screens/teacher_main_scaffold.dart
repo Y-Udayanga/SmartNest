@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
+import '../../data/firebase_teacher_lesson_plans.dart';
 import '../../data/firebase_teacher_observations.dart';
 import '../../data/firebase_teacher_repository.dart';
 import '../../data/firestore_teacher_attendance_store.dart';
@@ -26,6 +27,7 @@ class TeacherMainScaffold extends StatefulWidget {
   final FirebaseTeacherAttendanceRepository? attendanceRepository;
   final FirebaseDailyActivityRepository? dailyActivityRepository;
   final TeacherObservationsFactory? observationsFactory;
+  final TeacherLessonPlansFactory? lessonPlansFactory;
 
   const TeacherMainScaffold({
     super.key,
@@ -34,6 +36,7 @@ class TeacherMainScaffold extends StatefulWidget {
     this.attendanceRepository,
     this.dailyActivityRepository,
     this.observationsFactory,
+    this.lessonPlansFactory,
   });
 
   @override
@@ -46,6 +49,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   FirebaseTeacherAttendanceRepository? _defaultAttendanceRepository;
   FirebaseDailyActivityRepository? _defaultDailyActivityRepository;
   TeacherObservationsFactory? _defaultObservationsFactory;
+  TeacherLessonPlansFactory? _defaultLessonPlansFactory;
   late final bool _firebaseMode;
 
   @override
@@ -78,6 +82,16 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
       final base = origin.isEmpty
           ? 'https://us-central1-$projectId.cloudfunctions.net'
           : origin;
+      final lessonCallable = Uri.parse('$base/mutateTeacherLessonPlan');
+      _defaultLessonPlansFactory = (identity, classroomId, classroomName) =>
+          FirebaseTeacherLessonPlans(
+            auth,
+            firestore,
+            lessonCallable,
+            identity,
+            classroomId,
+            classroomName,
+          );
       _defaultDailyActivityRepository = FirebaseDailyActivityRepository(
         FirestoreDailyActivityGateway(
           auth,
@@ -107,6 +121,8 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
             widget.dailyActivityRepository ?? _defaultDailyActivityRepository,
         observationsFactory:
             widget.observationsFactory ?? _defaultObservationsFactory,
+        lessonPlansFactory:
+            widget.lessonPlansFactory ?? _defaultLessonPlansFactory,
       );
     }
     if (_firebaseMode) {

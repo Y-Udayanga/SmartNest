@@ -56,42 +56,48 @@ class FirestoreDailyActivityGateway implements DailyActivityGateway {
   }
 
   @override
-  Future<void> mutate(Map<String, Object> command) async {
-    final user = _auth.currentUser;
-    final token = await user?.getIdToken();
-    if (user == null || token == null || _auth.currentUser?.uid != user.uid) {
-      throw FirebaseException(
-        plugin: 'daily_activity',
-        code: 'unauthenticated',
-      );
-    }
-    final response = await http
-        .post(
-          _callable,
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode({'data': command}),
-        )
-        .timeout(const Duration(seconds: 30));
-    if (_auth.currentUser?.uid != user.uid) {
-      throw FirebaseException(
-        plugin: 'daily_activity',
-        code: 'unauthenticated',
-      );
-    }
-    final Object? body = jsonDecode(response.body);
-    if (body is Map && response.statusCode == 200 && body['result'] is Map) {
-      return;
-    }
-    final error = body is Map ? body['error'] : null;
-    throw FirebaseException(
-      plugin: 'daily_activity',
-      code: error is Map && error['status'] is String
-          ? (error['status'] as String).toLowerCase().replaceAll('_', '-')
-          : 'unavailable',
-      message: error is Map ? error['message'] as String? : null,
-    );
+  Future<void> mutate(Map<String, Object> command) =>
+      callTeacherMutation(_auth, _callable, command, plugin: 'daily_activity');
+}
+
+Future<void> callTeacherMutation(
+  FirebaseAuth auth,
+  Uri callable,
+  Map<String, Object> command, {
+  required String plugin,
+  String? expectedUid,
+}) async {
+  final user = auth.currentUser;
+  final token = await user?.getIdToken();
+  if (user == null ||
+      token == null ||
+      auth.currentUser?.uid != user.uid ||
+      (expectedUid != null && user.uid != expectedUid)) {
+    throw FirebaseException(plugin: plugin, code: 'unauthenticated');
   }
+  final response = await http
+      .post(
+        callable,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'data': command}),
+      )
+      .timeout(const Duration(seconds: 30));
+  if (auth.currentUser?.uid != user.uid) {
+    throw FirebaseException(plugin: plugin, code: 'unauthenticated');
+  }
+  final Object? body = jsonDecode(response.body);
+  if (body is Map && response.statusCode == 200 && body['result'] is Map) {
+    return;
+  }
+  final error = body is Map ? body['error'] : null;
+  throw FirebaseException(
+    plugin: plugin,
+    code: error is Map && error['status'] is String
+        ? (error['status'] as String).toLowerCase().replaceAll('_', '-')
+        : 'unavailable',
+    message: error is Map ? error['message'] as String? : null,
+  );
 }

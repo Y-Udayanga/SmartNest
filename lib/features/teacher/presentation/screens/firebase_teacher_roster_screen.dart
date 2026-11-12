@@ -3,15 +3,24 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/child_model.dart';
+import '../../../../data/models/classroom_model.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
+import '../../data/firebase_teacher_lesson_plans.dart';
 import '../../data/firebase_teacher_observations.dart';
 import '../../data/firebase_teacher_repository.dart';
 import 'teacher_attendance_marking_screen.dart';
 import 'teacher_add_daily_activity_screen.dart';
 import 'firebase_teacher_observations_screen.dart';
+import 'teacher_lesson_plans_screen.dart';
 
-enum _ClassroomTool { attendance, dailyActivities, observations }
+enum _ClassroomTool { attendance, dailyActivities, observations, lessonPlans }
+
+typedef TeacherLessonPlansFactory = TeacherLessonPlans Function(
+  TeacherIdentity identity,
+  String classroomId,
+  String classroomName,
+);
 
 typedef TeacherObservationsFactory = TeacherObservations Function(
   TeacherIdentity identity,
@@ -26,12 +35,14 @@ class FirebaseTeacherRosterScreen extends StatefulWidget {
     this.attendanceRepository,
     this.dailyActivityRepository,
     this.observationsFactory,
+    this.lessonPlansFactory,
   });
 
   final FirebaseTeacherRepository repository;
   final FirebaseTeacherAttendanceRepository? attendanceRepository;
   final FirebaseDailyActivityRepository? dailyActivityRepository;
   final TeacherObservationsFactory? observationsFactory;
+  final TeacherLessonPlansFactory? lessonPlansFactory;
 
   @override
   State<FirebaseTeacherRosterScreen> createState() =>
@@ -167,6 +178,26 @@ class _FirebaseTeacherRosterScreenState
           students: students,
           onBack: onBack,
         ),
+      _ClassroomTool.lessonPlans
+          when identity != null && widget.lessonPlansFactory != null =>
+        TeacherLessonPlansScreen(
+          livePlans: widget.lessonPlansFactory!(
+            identity,
+            classroomId,
+            classroomName,
+          ),
+          liveClassroom: ClassroomModel(
+            id: classroomId,
+            name: classroomName,
+            ageGroup: '',
+            roomNumber: '',
+            totalCapacity: 0,
+            leadTeacherId: identity.uid,
+            leadTeacherName: '',
+            assistantTeacherName: '',
+          ),
+          onBack: onBack,
+        ),
       _ => null,
     };
     if (child == null) return null;
@@ -263,6 +294,18 @@ class _FirebaseTeacherRosterScreenState
                         identity: identity,
                         classroomId: classroom.key,
                         tool: _ClassroomTool.observations,
+                      );
+                    }),
+                  ),
+                if (widget.lessonPlansFactory != null)
+                  IconButton(
+                    tooltip: 'Lesson Plans',
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    onPressed: () => setState(() {
+                      _selection = (
+                        identity: identity,
+                        classroomId: classroom.key,
+                        tool: _ClassroomTool.lessonPlans,
                       );
                     }),
                   ),

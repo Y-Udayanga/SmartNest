@@ -378,6 +378,119 @@ test('attendance writes are deterministic, atomic per batch, and scoped', async 
 });
 
 const dailyCallable = process.env.SMARTNEST_TEST_DAILY_ACTIVITY_URL;
+const lessonCallable = process.env.SMARTNEST_TEST_LESSON_PLAN_URL;
+
+test('lesson callable validates lifecycle, classroom schedules and approved AI handoffs', {
+  skip: !lessonCallable,
+}, async () => {
+  assert.match(lessonCallable, /^http:\/\/(localhost|127\.0\.0\.1):\d+\/demo-smartnest-teacher\/us-central1\/mutateTeacherLessonPlan$/);
+  const [teacher, colleague, parent] = await Promise.all([
+    createAccount('lesson-teacher'),
+    createAccount('lesson-colleague'),
+    createAccount('lesson-parent', 'parent'),
+  ]);
+  const classId = 'lesson-fixture-room';
+  const otherClass = 'lesson-fixture-other-room';
+  await Promise.all([
+    setProfile(teacher.uid, [classId]),
+    setProfile(colleague.uid, [classId]),
+    setProfile(parent.uid, [], { role: 'parent' }),
+    ...[classId, otherClass].map((room) => request(documents + '/classrooms/' + room,
+      'PATCH', 'owner', { fields: { nurseryId: stringValue('nursery-a') } })),
+    request(documents + '/classroom_activities/lesson-fixture-activity', 'PATCH', 'owner', {
+      fields: { classId: stringValue(classId), status: stringValue('planned') },
+    }),
+  ]);
+  const start = Date.parse('2025-01-01T03:30:00Z');
+  const end = start + 45 * 60_000;
+  const id = () => crypto.randomUUID().replaceAll('-', '').slice(0, 20);
+  const firstId = id();
+  const secondId = id();
+  const content = {
+    title: 'Story circle', category: 'Language', theme: 'Stories',
+    learningGoals: ['Retell the story'], materials: ['Picture book'],
+    teachingMethod: 'Read aloud', stepActivities: ['Turn pages'], teacherNotes: '',
+  };
+  const record = { ...content, startsAt: start, endsAt: end, status: 'planned' };
+  const command = { action: 'save', id: firstId, revision: 0, classId, record };
+  const invoke = (data, token = teacher.token, status = 200) =>
+    request(lessonCallable, 'POST', token, { data }, status);
+  const lesson = (lessonId, token = teacher.token, status = 200) =>
+    request(documents + '/lesson_plans/' + lessonId, 'GET', token, undefined, status);
+  await invoke({ ...command, classId: otherClass }, teacher.token, 403);
+  await invoke({ ...command, teacherUid: colleague.uid }, teacher.token, 400);
+  await invoke({ ...command, record: { ...record, endsAt: start } }, teacher.token, 400);
+  await invoke({ ...command, record: { ...record, endsAt: end + 86_400_000 } }, teacher.token, 400);
+  await request(documents + '/lesson_plans/' + firstId, 'PATCH', teacher.token, { fields: {} }, 403);
+  assert.equal((await invoke(command)).result.status, 'planned');
+  const original = await lesson(firstId);
+  assert.equal(original.fields.teacherUid.stringValue, teacher.uid);
+  assert.equal(original.fields.classroomId.stringValue, classId);
+  await lesson(firstId, parent.token, 403);
+  await lesson(firstId, colleague.token, 403);
+
+  const overlap = { ...command, id: secondId, record: { ...record, startsAt: start + 60_000 } };
+  await invoke(overlap, colleague.token, 409);
+  const adjacent = { ...overlap, record: { ...record, startsAt: end, endsAt: end + 60_000 } };
+  await invoke(adjacent, colleague.token);
+  const revised = { ...command, revision: 1, record: { ...record, title: 'Updated story circle' } };
+  await invoke(revised, colleague.token, 403);
+  await invoke(revised);
+  await invoke(revised, teacher.token, 409);
+  const complete = { action: 'complete', id: firstId, revision: 2, classId };
+  await setProfile(teacher.uid, []);
+  await invoke(complete, teacher.token, 403);
+  await setProfile(teacher.uid, [classId]);
+  await invoke(complete);
+  await invoke({ ...revised, revision: 3 }, teacher.token, 400);
+  const completed = (await lesson(firstId)).fields;
+  assert.equal(completed.createdAt.timestampValue, original.fields.createdAt.timestampValue);
+  assert.ok(completed.completedAt.timestampValue);
+  assert.equal(completed.title.stringValue, 'Updated story circle');
+  assert.equal((await request(documents + '/classroom_activities/lesson-fixture-activity',
+    'GET', 'owner')).fields.status.stringValue, 'planned');
+
+  const duplicateId = id();
+  const duplicate = { action: 'duplicate', id: duplicateId, sourceId: firstId, revision: 0, classId };
+  assert.equal((await invoke(duplicate)).result.status, 'draft');
+  await invoke({ action: 'complete', id: duplicateId, revision: 1, classId }, teacher.token, 400);
+  await invoke({ action: 'cancel', id: duplicateId, revision: 1, classId });
+  assert.equal((await lesson(duplicateId)).fields.status.stringValue, 'cancelled');
+
+  const aiResultId = 'lesson-ai-fixture';
+  const aiPath = documents + '/ai_results/' + aiResultId;
+  const aiFields = (status, ownerUid) => ({
+    ownerUid: stringValue(ownerUid), nurseryId: stringValue('nursery-a'),
+    feature: stringValue('lesson_plan'), status: stringValue(status),
+    sanitizedOutput: { mapValue: { fields: Object.fromEntries(Object.entries(content).map(
+      ([key, value]) => [key, Array.isArray(value) ? { arrayValue: { values: value.map(stringValue) } }
+        : stringValue(value)],
+    )) } },
+  });
+  const importedId = id();
+  const handoff = { action: 'importApproved', id: importedId, aiResultId, revision: 0, classId,
+    record: { startsAt: start, endsAt: end } };
+  await request(aiPath, 'PATCH', 'owner', { fields: aiFields('pending', teacher.uid) });
+  await invoke(handoff, teacher.token, 403);
+  await request(aiPath, 'PATCH', 'owner', { fields: aiFields('approved', colleague.uid) });
+  await invoke(handoff, teacher.token, 403);
+  await request(aiPath, 'PATCH', 'owner', { fields: aiFields('approved', teacher.uid) });
+  await invoke({ ...handoff, record: { ...handoff.record, status: 'planned' } }, teacher.token, 400);
+  assert.equal((await invoke(handoff)).result.status, 'draft');
+  assert.equal((await lesson(importedId)).fields.aiResultId.stringValue, aiResultId);
+  await invoke({ ...command, id: importedId, revision: 1 }, teacher.token, 409);
+
+  const fresh = { ...record, startsAt: start + 86_400_000, endsAt: end + 86_400_000 };
+  const results = await Promise.all([teacher, colleague].map(async ({ token }) => {
+    const response = await fetch(lessonCallable, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: { ...command, id: id(), record: fresh } }),
+    });
+    return response.status;
+  }));
+  assert.deepEqual(results.sort(), [200, 409]);
+});
 const dailyId = 'ActivityDailyTest001';
 const dailyClass = 'daily-class';
 const childId = 'daily-child';

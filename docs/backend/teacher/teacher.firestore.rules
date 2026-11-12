@@ -173,6 +173,16 @@ service cloud.firestore {
       }
     }
 
+    match /lesson_plans/{lessonId} {
+      allow get, list: if request.auth != null && (
+        (assignedTeacher(resource.data.nurseryId, resource.data.classId)
+          && resource.data.teacherUid == request.auth.uid)
+        || (request.auth.token.role == 'admin'
+          && request.auth.token.nurseryId == resource.data.nurseryId
+          && teacherProfile().role == 'admin' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == resource.data.nurseryId));
+    }
+
     match /daily_activities/{activityId} {
       allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classId)
         && resource.data.authorUid == request.auth.uid;

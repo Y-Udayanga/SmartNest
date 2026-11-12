@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -6,16 +11,26 @@ import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/classroom_model.dart';
 import '../../../../data/models/lesson_plan_model.dart';
+import '../../data/firebase_daily_activity_repository.dart';
+import '../../data/firebase_teacher_lesson_plans.dart';
+
+enum _LiveLessonAction { edit, duplicate, complete, cancel }
 
 class TeacherLessonPlansScreen extends StatefulWidget {
   final bool showAppBarBackButton;
   final LessonPlanDraftPrefill? draftPrefill;
+  final TeacherLessonPlans? livePlans;
+  final ClassroomModel? liveClassroom;
+  final VoidCallback? onBack;
 
   const TeacherLessonPlansScreen({
     super.key,
     this.showAppBarBackButton = false,
     this.draftPrefill,
-  });
+    this.livePlans,
+    this.liveClassroom,
+    this.onBack,
+  }) : assert((livePlans == null) == (liveClassroom == null));
 
   @override
   State<TeacherLessonPlansScreen> createState() =>
@@ -24,7 +39,24 @@ class TeacherLessonPlansScreen extends StatefulWidget {
 
 class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     with SingleTickerProviderStateMixin {
-  final repo = MockTeacherRepository.instance;
+  MockTeacherRepository get repo => MockTeacherRepository.instance;
+  TeacherLessonPlans? get _live => widget.livePlans;
+  StreamSubscription<List<TeacherLesson>>? _subscription;
+  Map<String, TeacherLesson> _liveLessons = {};
+  bool _loading = true;
+  bool _loadFailed = false;
+  bool _acting = false;
+  late final bool _demo;
+  DateTime get _today =>
+      _demo ? DateTime.now() : dailyActivityWallTime(DateTime.now());
+
+  List<ClassroomModel> get _classrooms => widget.liveClassroom == null
+      ? repo.assignedClassrooms
+      : [widget.liveClassroom!];
+
+  List<LessonPlanModel> get _plans => _live == null
+      ? repo.getLessonPlansForClassroom(_selectedClassroom.name)
+      : [for (final lesson in _liveLessons.values) lesson.plan];
 
   late TabController _tabController;
 
@@ -45,21 +77,31 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    repo.addListener(_onRepoUpdated);
-
-    final assigned = repo.assignedClassrooms;
+    const dataMode = String.fromEnvironment('SMARTNEST_DATA_MODE');
+    _demo =
+        _live == null &&
+        !kReleaseMode &&
+        dataMode != 'firebase' &&
+        (Firebase.apps.isEmpty || FirebaseAuth.instance.currentUser == null);
+    if (_demo) {
+      repo.addListener(_onRepoUpdated);
+    } else if (_live != null) {
+      _watchPlans();
+    }
+    if (!_demo && _live == null) return;
+    final assigned = _classrooms;
     _selectedClassroom = assigned.isNotEmpty
         ? assigned.first
         : repo.classrooms.first;
 
-    final now = DateTime.now();
+    final now = _today;
     _currentWeekMonday = now.subtract(
       Duration(days: now.weekday - DateTime.monday),
     );
     _selectedDay = DateTime(now.year, now.month, now.day);
 
     final draft = widget.draftPrefill;
-    if (draft != null) {
+    if (draft != null && _live == null) {
       final match = repo.classrooms.where(
         (room) => room.name == draft.classroomName,
       );
@@ -93,7 +135,8 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
   @override
   void dispose() {
-    repo.removeListener(_onRepoUpdated);
+    if (_demo) repo.removeListener(_onRepoUpdated);
+    unawaited(_subscription?.cancel());
     _tabController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -102,6 +145,37 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   void _onRepoUpdated() {
     if (mounted) setState(() {});
   }
+
+  void _watchPlans() {
+    unawaited(_subscription?.cancel());
+    _loading = true;
+    _loadFailed = false;
+    _subscription = _live!.watch().listen(
+      (lessons) {
+        if (!mounted) return;
+        setState(() {
+          _liveLessons = {for (final lesson in lessons) lesson.plan.id: lesson};
+          _loading = false;
+          _loadFailed = false;
+        });
+      },
+      onError: (Object error) {
+        if (!mounted) return;
+        setState(() {
+          _liveLessons = {};
+          _loading = false;
+          _loadFailed = true;
+        });
+      },
+    );
+  }
+
+  String _saveError(Object error) => switch (error) {
+    FirebaseException(:final message) =>
+      message ?? 'Could not update the lesson plan.',
+    FormatException(:final message) => message,
+    _ => 'Could not update the lesson plan. Please try again.',
+  };
 
   void _changeWeek(int deltaWeeks) {
     setState(() {
@@ -113,7 +187,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   }
 
   void _resetToCurrentWeek() {
-    final now = DateTime.now();
+    final now = _today;
     setState(() {
       _currentWeekMonday = now.subtract(
         Duration(days: now.weekday - DateTime.monday),
@@ -146,6 +220,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     LessonPlanStatus? aiSuggestedStatus,
   }) {
     final isEditing = existingPlan != null;
+    final live = _live;
+    final revision = _liveLessons[existingPlan?.id]?.revision ?? 0;
+    final id = existingPlan?.id ?? live?.newId();
     final titleController = TextEditingController(
       text: existingPlan?.title ?? template?.title ?? aiSuggestedTitle ?? '',
     );
@@ -207,8 +284,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     LessonPlanStatus planStatus =
         existingPlan?.planStatus ??
         aiSuggestedStatus ??
-        LessonPlanStatus.planned;
+        (live == null ? LessonPlanStatus.planned : LessonPlanStatus.draft);
     ClassroomModel formClassroom = _selectedClassroom;
+    bool saving = false;
+    String? formError;
 
     showModalBottomSheet(
       context: context,
@@ -218,14 +297,62 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         return StatefulBuilder(
           builder: (modalCtx, setModalState) {
             // Check for potential schedule conflict
-            final hasConflict = repo.lessonPlans.any((p) {
-              if (existingPlan != null && p.id == existingPlan.id) return false;
-              return p.classroomName == formClassroom.name &&
-                  p.date.year == selectedDate.year &&
-                  p.date.month == selectedDate.month &&
-                  p.date.day == selectedDate.day &&
-                  p.startTime == startTime;
-            });
+            final hasConflict =
+                live == null &&
+                repo.lessonPlans.any((p) {
+                  if (existingPlan != null && p.id == existingPlan.id)
+                    return false;
+                  return p.classroomName == formClassroom.name &&
+                      p.date.year == selectedDate.year &&
+                      p.date.month == selectedDate.month &&
+                      p.date.day == selectedDate.day &&
+                      p.startTime == startTime;
+                });
+            Future<void> submit(
+              LessonPlanStatus status, {
+              required bool requireGoals,
+            }) async {
+              if (titleController.text.trim().isEmpty ||
+                  (requireGoals && objectiveController.text.trim().isEmpty)) {
+                setModalState(
+                  () => formError = titleController.text.trim().isEmpty
+                      ? 'Please enter a lesson title.'
+                      : 'Please enter at least one learning objective.',
+                );
+                return;
+              }
+              setModalState(() {
+                saving = true;
+                formError = null;
+              });
+              try {
+                await _saveLessonFromForm(
+                  id: id,
+                  revision: revision,
+                  title: titleController.text.trim(),
+                  classroom: formClassroom,
+                  date: selectedDate,
+                  startTime: startTime,
+                  endTime: endTime,
+                  category: selectedCategory,
+                  theme: themeController.text.trim(),
+                  objectiveText: objectiveController.text.trim(),
+                  materialsText: materialsController.text.trim(),
+                  method: methodController.text.trim(),
+                  activitiesText: activitiesController.text.trim(),
+                  duration: durationMinutes,
+                  notes: notesController.text.trim(),
+                  status: status,
+                );
+                if (modalCtx.mounted) Navigator.pop(modalCtx);
+              } catch (error) {
+                if (!modalCtx.mounted) return;
+                setModalState(() {
+                  saving = false;
+                  formError = _saveError(error);
+                });
+              }
+            }
 
             return Container(
               decoration: const BoxDecoration(
@@ -384,7 +511,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                   child: DropdownButton<ClassroomModel>(
                                     value: formClassroom,
                                     isExpanded: true,
-                                    items: repo.assignedClassrooms.map((c) {
+                                    items: _classrooms.map((c) {
                                       return DropdownMenuItem<ClassroomModel>(
                                         value: c,
                                         child: Text(
@@ -396,10 +523,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                       );
                                     }).toList(),
                                     onChanged: (val) {
-                                      if (val != null)
+                                      if (val != null) {
                                         setModalState(
                                           () => formClassroom = val,
                                         );
+                                      }
                                     },
                                   ),
                                 ),
@@ -423,11 +551,16 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                 onTap: () async {
                                   final picked = await showDatePicker(
                                     context: modalCtx,
+                                    useRootNavigator: false,
                                     initialDate: selectedDate,
-                                    firstDate: DateTime(2025),
-                                    lastDate: DateTime(2027),
+                                    firstDate: live == null
+                                        ? DateTime(2025)
+                                        : DateTime(1970),
+                                    lastDate: live == null
+                                        ? DateTime(2027)
+                                        : DateTime(9999, 12, 31),
                                   );
-                                  if (picked != null) {
+                                  if (picked != null && modalCtx.mounted) {
                                     setModalState(() => selectedDate = picked);
                                   }
                                 },
@@ -473,177 +606,234 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     const SizedBox(height: 14),
 
                     // Schedule Times & Duration
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Start Time *',
-                                style: TeacherTextStyles.formLabel(),
-                              ),
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.backgroundCream,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: AppColors.cardBorder,
-                                  ),
-                                ),
-                                child: DropdownButtonHideUnderline(
-                                  child: DropdownButton<String>(
-                                    value: startTime,
-                                    isExpanded: true,
-                                    items:
-                                        [
-                                              '08:30 AM',
-                                              '09:00 AM',
-                                              '09:30 AM',
-                                              '10:00 AM',
-                                              '10:30 AM',
-                                              '11:00 AM',
-                                              '01:30 PM',
-                                              '02:00 PM',
-                                              '02:30 PM',
-                                            ]
-                                            .map(
-                                              (t) => DropdownMenuItem(
-                                                value: t,
-                                                child: Text(
-                                                  t,
-                                                  style:
-                                                      TeacherTextStyles.bodyText(
-                                                        fontSize: 12.5,
-                                                      ),
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
-                                    onChanged: (val) {
-                                      if (val != null)
-                                        setModalState(() => startTime = val);
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'End Time *',
-                                style: TeacherTextStyles.formLabel(),
-                              ),
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.backgroundCream,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: AppColors.cardBorder,
-                                  ),
-                                ),
-                                child: DropdownButtonHideUnderline(
-                                  child: DropdownButton<String>(
-                                    value: endTime,
-                                    isExpanded: true,
-                                    items:
-                                        [
-                                              '09:15 AM',
-                                              '09:45 AM',
-                                              '10:15 AM',
-                                              '10:45 AM',
-                                              '11:15 AM',
-                                              '11:45 AM',
-                                              '02:15 PM',
-                                              '02:45 PM',
-                                              '03:15 PM',
-                                            ]
-                                            .map(
-                                              (t) => DropdownMenuItem(
-                                                value: t,
-                                                child: Text(
-                                                  t,
-                                                  style:
-                                                      TeacherTextStyles.bodyText(
-                                                        fontSize: 12.5,
-                                                      ),
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
-                                    onChanged: (val) {
-                                      if (val != null)
-                                        setModalState(() => endTime = val);
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Duration',
-                                style: TeacherTextStyles.formLabel(),
-                              ),
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.backgroundCream,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: AppColors.cardBorder,
-                                  ),
-                                ),
-                                child: DropdownButtonHideUnderline(
-                                  child: DropdownButton<int>(
-                                    value: durationMinutes,
-                                    isExpanded: true,
-                                    items: ({30, 35, 40, 45, 60, durationMinutes}.toList()..sort()).map((d) {
-                                      return DropdownMenuItem(
-                                        value: d,
-                                        child: Text(
-                                          '$d mins',
-                                          style: TeacherTextStyles.bodyText(
-                                            fontSize: 12.5,
+                    if (live != null)
+                      Wrap(
+                        spacing: 12,
+                        children: [
+                          for (final isStart in [true, false])
+                            OutlinedButton(
+                              onPressed: saving
+                                  ? null
+                                  : () async {
+                                      final format = DateFormat(
+                                        'hh:mm a',
+                                        'en_US',
+                                      );
+                                      final time = await showTimePicker(
+                                        context: modalCtx,
+                                        useRootNavigator: false,
+                                        initialTime: TimeOfDay.fromDateTime(
+                                          format.parse(
+                                            isStart ? startTime : endTime,
                                           ),
                                         ),
                                       );
-                                    }).toList(),
-                                    onChanged: (val) {
-                                      if (val != null)
-                                        setModalState(
-                                          () => durationMinutes = val,
-                                        );
+                                      if (time == null || !modalCtx.mounted)
+                                        return;
+                                      final label = format.format(
+                                        DateTime(
+                                          2000,
+                                          1,
+                                          1,
+                                          time.hour,
+                                          time.minute,
+                                        ),
+                                      );
+                                      setModalState(() {
+                                        if (isStart) {
+                                          startTime = label;
+                                        } else {
+                                          endTime = label;
+                                        }
+                                      });
                                     },
+                              child: Text(
+                                isStart ? 'Start: $startTime' : 'End: $endTime',
+                              ),
+                            ),
+                        ],
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Start Time *',
+                                  style: TeacherTextStyles.formLabel(),
+                                ),
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.backgroundCream,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: AppColors.cardBorder,
+                                    ),
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: startTime,
+                                      isExpanded: true,
+                                      items:
+                                          [
+                                                '08:30 AM',
+                                                '09:00 AM',
+                                                '09:30 AM',
+                                                '10:00 AM',
+                                                '10:30 AM',
+                                                '11:00 AM',
+                                                '01:30 PM',
+                                                '02:00 PM',
+                                                '02:30 PM',
+                                              ]
+                                              .map(
+                                                (t) => DropdownMenuItem(
+                                                  value: t,
+                                                  child: Text(
+                                                    t,
+                                                    style:
+                                                        TeacherTextStyles.bodyText(
+                                                          fontSize: 12.5,
+                                                        ),
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                      onChanged: (val) {
+                                        if (val != null)
+                                          setModalState(() => startTime = val);
+                                      },
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'End Time *',
+                                  style: TeacherTextStyles.formLabel(),
+                                ),
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.backgroundCream,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: AppColors.cardBorder,
+                                    ),
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: endTime,
+                                      isExpanded: true,
+                                      items:
+                                          [
+                                                '09:15 AM',
+                                                '09:45 AM',
+                                                '10:15 AM',
+                                                '10:45 AM',
+                                                '11:15 AM',
+                                                '11:45 AM',
+                                                '02:15 PM',
+                                                '02:45 PM',
+                                                '03:15 PM',
+                                              ]
+                                              .map(
+                                                (t) => DropdownMenuItem(
+                                                  value: t,
+                                                  child: Text(
+                                                    t,
+                                                    style:
+                                                        TeacherTextStyles.bodyText(
+                                                          fontSize: 12.5,
+                                                        ),
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                      onChanged: (val) {
+                                        if (val != null)
+                                          setModalState(() => endTime = val);
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Duration',
+                                  style: TeacherTextStyles.formLabel(),
+                                ),
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.backgroundCream,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: AppColors.cardBorder,
+                                    ),
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<int>(
+                                      value: durationMinutes,
+                                      isExpanded: true,
+                                      items:
+                                          ({
+                                            30,
+                                            35,
+                                            40,
+                                            45,
+                                            60,
+                                            durationMinutes,
+                                          }.toList()..sort()).map((d) {
+                                            return DropdownMenuItem(
+                                              value: d,
+                                              child: Text(
+                                                '$d mins',
+                                                style:
+                                                    TeacherTextStyles.bodyText(
+                                                      fontSize: 12.5,
+                                                    ),
+                                              ),
+                                            );
+                                          }).toList(),
+                                      onChanged: (val) {
+                                        if (val != null)
+                                          setModalState(
+                                            () => durationMinutes = val,
+                                          );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
 
                     const SizedBox(height: 14),
 
@@ -836,31 +1026,47 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
-                      children: LessonPlanStatus.values.map((st) {
-                        final isSel = planStatus == st;
-                        return ChoiceChip(
-                          label: Text(st.label),
-                          selected: isSel,
-                          onSelected: (_) =>
-                              setModalState(() => planStatus = st),
-                          selectedColor: st.backgroundColor,
-                          labelStyle: TeacherTextStyles.caption(
-                            color: isSel ? st.color : AppColors.primaryText,
-                            fontWeight: isSel
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                          side: BorderSide(
-                            color: isSel ? st.color : AppColors.cardBorder,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        );
-                      }).toList(),
+                      children: LessonPlanStatus.values
+                          .where(
+                            (status) =>
+                                live == null ||
+                                status == LessonPlanStatus.draft ||
+                                status == LessonPlanStatus.planned,
+                          )
+                          .map((st) {
+                            final isSel = planStatus == st;
+                            return ChoiceChip(
+                              label: Text(st.label),
+                              selected: isSel,
+                              onSelected: (_) =>
+                                  setModalState(() => planStatus = st),
+                              selectedColor: st.backgroundColor,
+                              labelStyle: TeacherTextStyles.caption(
+                                color: isSel ? st.color : AppColors.primaryText,
+                                fontWeight: isSel
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                              side: BorderSide(
+                                color: isSel ? st.color : AppColors.cardBorder,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            );
+                          })
+                          .toList(),
                     ),
 
                     const SizedBox(height: 20),
+                    if (formError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          formError!,
+                          style: const TextStyle(color: AppColors.error),
+                        ),
+                      ),
 
                     // Submit Buttons
                     Row(
@@ -868,37 +1074,12 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         Expanded(
                           flex: 4,
                           child: OutlinedButton(
-                            onPressed: () {
-                              if (titleController.text.trim().isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Please enter a lesson title.',
-                                    ),
+                            onPressed: saving
+                                ? null
+                                : () => submit(
+                                    LessonPlanStatus.draft,
+                                    requireGoals: false,
                                   ),
-                                );
-                                return;
-                              }
-                              _saveLessonFromForm(
-                                id: existingPlan?.id,
-                                title: titleController.text.trim(),
-                                classroom: formClassroom,
-                                date: selectedDate,
-                                startTime: startTime,
-                                endTime: endTime,
-                                category: selectedCategory,
-                                theme: themeController.text.trim(),
-                                objectiveText: objectiveController.text.trim(),
-                                materialsText: materialsController.text.trim(),
-                                method: methodController.text.trim(),
-                                activitiesText: activitiesController.text
-                                    .trim(),
-                                duration: durationMinutes,
-                                notes: notesController.text.trim(),
-                                status: LessonPlanStatus.draft,
-                              );
-                              Navigator.pop(ctx);
-                            },
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.textSecondary,
                               side: const BorderSide(
@@ -916,47 +1097,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         Expanded(
                           flex: 6,
                           child: ElevatedButton(
-                            onPressed: () {
-                              if (titleController.text.trim().isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Please enter a lesson title.',
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
-                              if (objectiveController.text.trim().isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Please enter at least one learning objective.',
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
-                              _saveLessonFromForm(
-                                id: existingPlan?.id,
-                                title: titleController.text.trim(),
-                                classroom: formClassroom,
-                                date: selectedDate,
-                                startTime: startTime,
-                                endTime: endTime,
-                                category: selectedCategory,
-                                theme: themeController.text.trim(),
-                                objectiveText: objectiveController.text.trim(),
-                                materialsText: materialsController.text.trim(),
-                                method: methodController.text.trim(),
-                                activitiesText: activitiesController.text
-                                    .trim(),
-                                duration: durationMinutes,
-                                notes: notesController.text.trim(),
-                                status: planStatus,
-                              );
-                              Navigator.pop(ctx);
-                            },
+                            onPressed: saving
+                                ? null
+                                : () => submit(planStatus, requireGoals: true),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.skyBlueDark,
                               foregroundColor: Colors.white,
@@ -983,8 +1126,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     );
   }
 
-  void _saveLessonFromForm({
+  Future<void> _saveLessonFromForm({
     String? id,
+    required int revision,
     required String title,
     required ClassroomModel classroom,
     required DateTime date,
@@ -999,7 +1143,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     required int duration,
     required String notes,
     required LessonPlanStatus status,
-  }) {
+  }) async {
     final objectives = objectiveText
         .split('\n')
         .where((s) => s.trim().isNotEmpty)
@@ -1042,12 +1186,18 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
       aiRecommendationHint: 'AI suggestion: Pair sensory exploration with guided collaborative play.',
     );
 
-    repo.saveLessonPlan(plan);
+    final live = _live;
+    if (live == null) {
+      repo.saveLessonPlan(plan);
+    } else {
+      await live.save(plan, revision);
+    }
 
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          id != null
+          (live == null ? id != null : revision != 0)
               ? 'Lesson plan updated successfully.'
               : 'Lesson plan created successfully.',
         ),
@@ -1062,6 +1212,14 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   // -------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
+    if (!_demo && _live == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Lesson Planner')),
+        body: const Center(
+          child: Text('Open Lesson Plans from an assigned classroom.'),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
       appBar: AppBar(
@@ -1086,6 +1244,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         ),
         centerTitle: true,
         automaticallyImplyLeading: widget.showAppBarBackButton,
+        leading: widget.onBack == null
+            ? null
+            : BackButton(onPressed: widget.onBack),
         actions: [
           IconButton(
             icon: const Icon(
@@ -1093,7 +1254,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               color: AppColors.skyBlueDark,
             ),
             tooltip: 'Create Lesson Plan',
-            onPressed: () => _openLessonPlanFormSheet(),
+            onPressed: _live != null && (_loading || _loadFailed)
+                ? null
+                : () => _openLessonPlanFormSheet(),
           ),
         ],
         bottom: PreferredSize(
@@ -1150,21 +1313,32 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           ),
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [_buildWeeklyPlannerTab(), _buildAllLessonsTab()],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'teacher_new_lesson_plan_fab',
-        onPressed: () => _openLessonPlanFormSheet(),
-        backgroundColor: AppColors.skyBlueDark,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: Text(
-          'New Lesson Plan',
-          style: TeacherTextStyles.button(fontSize: 14),
-        ),
-      ),
+      body: _live != null && _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _live != null && _loadFailed
+          ? Center(
+              child: TextButton(
+                onPressed: () => setState(_watchPlans),
+                child: const Text('Could not load lesson plans. Retry'),
+              ),
+            )
+          : TabBarView(
+              controller: _tabController,
+              children: [_buildWeeklyPlannerTab(), _buildAllLessonsTab()],
+            ),
+      floatingActionButton: _live != null && (_loading || _loadFailed)
+          ? null
+          : FloatingActionButton.extended(
+              heroTag: 'teacher_new_lesson_plan_fab',
+              onPressed: () => _openLessonPlanFormSheet(),
+              backgroundColor: AppColors.skyBlueDark,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(
+                'New Lesson Plan',
+                style: TeacherTextStyles.button(fontSize: 14),
+              ),
+            ),
     );
   }
 
@@ -1172,8 +1346,8 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   // TAB 1: WEEKLY PLANNER TAB
   // -------------------------------------------------------------
   Widget _buildWeeklyPlannerTab() {
-    final assignedClasses = repo.assignedClassrooms;
-    final plans = repo.getLessonPlansForClassroom(_selectedClassroom.name);
+    final assignedClasses = _classrooms;
+    final plans = _plans;
 
     // Summary counters
     final totalLessons = plans.length;
@@ -1224,7 +1398,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           const SizedBox(height: 16),
 
           // 5. SmartNest AI Lesson Ideas Card
-          _buildSmartNestAiSuggestionCard(),
+          if (_live == null) _buildSmartNestAiSuggestionCard(),
 
           const SizedBox(height: 16),
 
@@ -1449,7 +1623,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
   // Monday to Friday Day Selector (5-day preschool week)
   Widget _buildMondayToFridaySelector(List<LessonPlanModel> plans) {
-    final now = DateTime.now();
+    final now = _today;
     final today = DateTime(now.year, now.month, now.day);
 
     return Row(
@@ -2096,90 +2270,177 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 ),
               ),
 
-              Row(
-                children: [
-                  // Mark Completed Toggle
-                  IconButton(
-                    icon: Icon(
-                      plan.planStatus == LessonPlanStatus.completed
-                          ? Icons.check_circle_rounded
-                          : Icons.check_circle_outline_rounded,
-                      size: 19,
-                      color: plan.planStatus == LessonPlanStatus.completed
-                          ? AppColors.mintGreenDark
-                          : AppColors.textSecondary,
-                    ),
-                    tooltip: plan.planStatus == LessonPlanStatus.completed
-                        ? 'Mark Planned'
-                        : 'Mark Completed',
-                    onPressed: () {
-                      final newStatus =
-                          plan.planStatus == LessonPlanStatus.completed
-                          ? LessonPlanStatus.planned
-                          : LessonPlanStatus.completed;
-                      repo.setLessonPlanStatus(plan.id, newStatus);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Lesson status updated to ${newStatus.label}.',
+              if (_live != null)
+                _buildLiveLessonActions(plan)
+              else
+                Row(
+                  children: [
+                    // Mark Completed Toggle
+                    IconButton(
+                      icon: Icon(
+                        plan.planStatus == LessonPlanStatus.completed
+                            ? Icons.check_circle_rounded
+                            : Icons.check_circle_outline_rounded,
+                        size: 19,
+                        color: plan.planStatus == LessonPlanStatus.completed
+                            ? AppColors.mintGreenDark
+                            : AppColors.textSecondary,
+                      ),
+                      tooltip: plan.planStatus == LessonPlanStatus.completed
+                          ? 'Mark Planned'
+                          : 'Mark Completed',
+                      onPressed: () {
+                        final newStatus =
+                            plan.planStatus == LessonPlanStatus.completed
+                            ? LessonPlanStatus.planned
+                            : LessonPlanStatus.completed;
+                        repo.setLessonPlanStatus(plan.id, newStatus);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Lesson status updated to ${newStatus.label}.',
+                            ),
+                            backgroundColor: AppColors.mintGreenDark,
+                            behavior: SnackBarBehavior.floating,
+                            duration: const Duration(seconds: 1),
                           ),
-                          backgroundColor: AppColors.mintGreenDark,
-                          behavior: SnackBarBehavior.floating,
-                          duration: const Duration(seconds: 1),
-                        ),
-                      );
-                    },
-                  ),
-
-                  // Duplicate Lesson
-                  IconButton(
-                    icon: const Icon(
-                      Icons.copy_rounded,
-                      size: 18,
-                      color: AppColors.skyBlueDark,
+                        );
+                      },
                     ),
-                    tooltip: 'Duplicate Lesson',
-                    onPressed: () {
-                      repo.duplicateLessonPlan(plan.id);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Lesson plan duplicated as Draft.'),
-                          backgroundColor: AppColors.skyBlueDark,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
-                  ),
 
-                  // Edit Lesson
-                  IconButton(
-                    icon: const Icon(
-                      Icons.edit_outlined,
-                      size: 18,
-                      color: AppColors.skyBlueDark,
+                    // Duplicate Lesson
+                    IconButton(
+                      icon: const Icon(
+                        Icons.copy_rounded,
+                        size: 18,
+                        color: AppColors.skyBlueDark,
+                      ),
+                      tooltip: 'Duplicate Lesson',
+                      onPressed: () {
+                        repo.duplicateLessonPlan(plan.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Lesson plan duplicated as Draft.'),
+                            backgroundColor: AppColors.skyBlueDark,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
                     ),
-                    tooltip: 'Edit Lesson',
-                    onPressed: () =>
-                        _openLessonPlanFormSheet(existingPlan: plan),
-                  ),
 
-                  // Delete Lesson (Draft / Confirmation)
-                  IconButton(
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      size: 18,
-                      color: AppColors.error,
+                    // Edit Lesson
+                    IconButton(
+                      icon: const Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: AppColors.skyBlueDark,
+                      ),
+                      tooltip: 'Edit Lesson',
+                      onPressed: () =>
+                          _openLessonPlanFormSheet(existingPlan: plan),
                     ),
-                    tooltip: 'Delete Lesson',
-                    onPressed: () => _confirmDeleteLesson(plan),
-                  ),
-                ],
-              ),
+
+                    // Delete Lesson (Draft / Confirmation)
+                    IconButton(
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: AppColors.error,
+                      ),
+                      tooltip: 'Delete Lesson',
+                      onPressed: () => _confirmDeleteLesson(plan),
+                    ),
+                  ],
+                ),
             ],
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildLiveLessonActions(LessonPlanModel plan) {
+    final editable =
+        plan.planStatus == LessonPlanStatus.draft ||
+        plan.planStatus == LessonPlanStatus.planned;
+    return PopupMenuButton<_LiveLessonAction>(
+      tooltip: 'Lesson Actions',
+      enabled: !_acting,
+      onSelected: (action) => _actOnLesson(plan, action),
+      itemBuilder: (_) => [
+        if (editable)
+          const PopupMenuItem(
+            value: _LiveLessonAction.edit,
+            child: Text('Edit Lesson'),
+          ),
+        const PopupMenuItem(
+          value: _LiveLessonAction.duplicate,
+          child: Text('Duplicate as Draft'),
+        ),
+        if (plan.planStatus == LessonPlanStatus.planned)
+          const PopupMenuItem(
+            value: _LiveLessonAction.complete,
+            child: Text('Mark Completed'),
+          ),
+        if (editable)
+          const PopupMenuItem(
+            value: _LiveLessonAction.cancel,
+            child: Text('Cancel Lesson'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _actOnLesson(
+    LessonPlanModel plan,
+    _LiveLessonAction action,
+  ) async {
+    final lesson = _liveLessons[plan.id];
+    final live = _live;
+    if (live == null || lesson == null || _acting) return;
+    if (action == _LiveLessonAction.edit) {
+      _openLessonPlanFormSheet(existingPlan: lesson.plan);
+      return;
+    }
+    setState(() => _acting = true);
+    try {
+      if (action == _LiveLessonAction.duplicate) {
+        await live.duplicate(plan.id, live.newId());
+      } else {
+        final completing = action == _LiveLessonAction.complete;
+        final label = completing ? 'Mark Completed' : 'Cancel Lesson';
+        final confirmed = await showDialog<bool>(
+          context: context,
+          useRootNavigator: false,
+          builder: (context) => AlertDialog(
+            title: Text(label),
+            content: Text(plan.title),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Back'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(label),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) return;
+        if (completing) {
+          await live.complete(lesson);
+        } else {
+          await live.cancel(lesson);
+        }
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_saveError(error))));
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
   }
 
   void _confirmDeleteLesson(LessonPlanModel plan) {
@@ -2265,7 +2526,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   // TAB 2: ALL LESSONS TAB (SEARCHABLE & FILTERABLE)
   // -------------------------------------------------------------
   Widget _buildAllLessonsTab() {
-    var list = repo.getLessonPlansForClassroom(_selectedClassroom.name);
+    var list = _plans;
 
     // Filter by Category
     if (_selectedCategoryFilter != 'All') {
