@@ -117,6 +117,15 @@
         {"fieldPath": "source", "order": "ASCENDING"},
         {"fieldPath": "reviewStatus", "order": "ASCENDING"}
       ]
+    },
+    {
+      "collectionGroup": "rsvps",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {"fieldPath": "uid", "order": "ASCENDING"},
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"}
+      ]
     }
   ],
   "fieldOverrides": []

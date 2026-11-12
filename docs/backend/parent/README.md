@@ -52,6 +52,7 @@ edit that root file.
 - `meals`: nurseryId, studentId, publicationStatus, date, mealType
 - `home_activity_suggestions`: nurseryId, publicationStatus, source
 - `home_activity_suggestions`: nurseryId, publicationStatus, source, reviewStatus
+- `rsvps` collection group: uid, nurseryId, studentId
 
 Attendance history reads `attendance` for the selected student and a date window. The daily timeline reads `daily_activities` that are `publicationStatus: published` or `visibility: parent`. Drafts and teacher-only notes stay hidden. The parent app does not create or update attendance. `absent` and `unmarked` stay separate statuses.
 
@@ -133,6 +134,33 @@ Teachers must write `home_activity_suggestions` with `nurseryId`,
 `safetyNotes`, `parentGuidance`, `illustrationEmoji`, and
 `recommendationReason`.
 
+## Events, RSVP, and announcements
+
+Task 6 reads published `events` for the selected Colombo month and published
+`announcements` for the child's nursery and classroom. Display dates use
+Asia/Colombo (UTC+5:30). `startsAt` stays a Firestore Timestamp. The month
+query is `startsAt >=` Colombo midnight and `startsAt <` the next Colombo
+midnight, ordered by `startsAt`, with a limit of 30. A second query adds
+`classroomIds arrayContains` the selected classroom. Announcement queries are
+capped at 20 for audience `parent`, `all`, and the matching classroom.
+
+Teacher, staff, and `visibility: private` announcements are not shown. Drafts
+and unpublished events are not shown. Another classroom's event is not shown.
+
+RSVP is written only to `events/{eventId}/rsvps/{uid}`. The event document is
+not updated. Stored status is `going`, `not_going`, or `maybe`. The screen
+shows Going, Not Going, and Maybe. The document stores `uid`, `studentId`,
+`nurseryId`, `eventId`, and `status`. An offline write leaves the previous
+RSVP in place. Reminder choices stay on the device.
+
+Admins must write `events` with `nurseryId`, `published: true`, `title`, and
+`startsAt` (Timestamp). Optional fields are `endsAt`, `audience` (`parent`,
+`all`, `nursery`, or `classroom`), `classroomIds`, `description`, `category`,
+`location`, and `requiresRsvp`. An empty `classroomIds` list is nursery-wide.
+Communication staff must write `announcements` with `nurseryId`,
+`publicationStatus: published`, `audience` (`parent`, `all`, or `classroom`),
+`title`, and `body`. Classroom notices also need `classroomIds`.
+
 ## Coordinator follow-up
 
 Merge the rules fragment in `firestore.rules.parent.proposal` into the root
@@ -142,4 +170,8 @@ deployed, a client-side check can be bypassed by a modified app. Announcement
 rules allow a published classroom notice inside the parent's nursery; the
 client query also constrains `classroomIds`. A later claim can store the
 linked classrooms on the user document if that list must be enforced in rules.
+Event reads use the same nursery and published checks. A month with more than
+30 published events can hide a later nursery-wide event when other classrooms
+fill the first page; the classroom query is separate. RSVP list uses a
+collection-group index on `rsvps` for `uid`, `nurseryId`, and `studentId`.
 

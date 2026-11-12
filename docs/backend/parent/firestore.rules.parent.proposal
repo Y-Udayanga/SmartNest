@@ -108,6 +108,7 @@ service cloud.firestore {
       allow get, list: if parentClaim()
         && resource.data.nurseryId == request.auth.token.nurseryId
         && resource.data.publicationStatus == 'published'
+        && resource.data.visibility != 'private'
         && resource.data.audience in ['parent', 'all', 'classroom'];
       allow write: if false;
     }
@@ -117,6 +118,36 @@ service cloud.firestore {
         && resource.data.nurseryId == request.auth.token.nurseryId
         && resource.data.published == true;
       allow write: if false;
+
+      // The parent RSVP is a separate document. The event master stays staff-owned.
+      match /rsvps/{rsvpUid} {
+        allow get, list: if parentClaim()
+          && request.auth.uid == rsvpUid
+          && resource.data.uid == request.auth.uid
+          && resource.data.studentId in ownUser().linkedStudentIds
+          && resource.data.nurseryId == request.auth.token.nurseryId;
+        allow create, update: if parentClaim()
+          && request.auth.uid == rsvpUid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.eventId == eventId
+          && request.resource.data.studentId in ownUser().linkedStudentIds
+          && request.resource.data.nurseryId == request.auth.token.nurseryId
+          && request.resource.data.nurseryId == get(
+            /databases/$(database)/documents/events/$(eventId)
+          ).data.nurseryId
+          && get(
+            /databases/$(database)/documents/events/$(eventId)
+          ).data.published == true
+          && request.resource.data.status in ['going', 'not_going', 'maybe']
+          && request.resource.data.keys().hasOnly([
+            'eventId',
+            'uid',
+            'studentId',
+            'nurseryId',
+            'status'
+          ]);
+        allow delete: if false;
+      }
     }
 
     // Meal logs are staff-owned. Parents can list published rows for a linked

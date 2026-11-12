@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/services/firebase_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/calendar/firestore_parent_calendar_gateway.dart';
+import '../../data/calendar/parent_calendar_codec.dart';
+import '../../data/calendar/parent_calendar_controller.dart';
+import '../../data/calendar/parent_calendar_snapshot.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../session/parent_child_scope.dart';
 import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/child_model.dart';
@@ -14,10 +23,12 @@ import '../../../../data/models/event_model.dart';
 
 class ParentEventsCalendarScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final ParentCalendarController? calendar;
 
   const ParentEventsCalendarScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.calendar,
   });
 
   @override
@@ -32,9 +43,13 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
   String _selectedCategory = 'All';
   bool _isCalendarView = true;
 
-  // Local state for RSVPs and Reminder preferences during the mock session
+  // Local state for RSVPs and Reminder preferences during the mock session.
+  // A live calendar keeps RSVP on events/{eventId}/rsvps/{uid}.
   final Map<String, String?> _rsvpState = {};
   final Map<String, String> _reminderState = {};
+  ParentCalendarController? _ownedCalendar;
+
+  ParentCalendarController? get _calendar => widget.calendar ?? _ownedCalendar;
 
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
@@ -66,6 +81,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
     );
     _animController.forward();
 
+    if (widget.calendar != null) return;
     // Initialize mock RSVPs and reminder preferences from repo events
     for (final event in MockParentRepository.instance.upcomingEvents) {
       if (event.parentRsvpStatus != null) {
@@ -77,8 +93,46 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
 
   @override
   void dispose() {
+    _ownedCalendar?.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindCalendar();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindCalendar();
+    super.onParentChildChanged();
+  }
+
+  void _bindCalendar() {
+    if (!mounted) return;
+    final subject =
+        ParentChildScope.readOf(context)?.dashboardSubject ??
+        ParentChildSessionBinding.attached?.dashboardSubject;
+    final injected = widget.calendar;
+    if (injected != null) {
+      injected.watch(subject, _focusedMonth.year, _focusedMonth.month);
+      return;
+    }
+    if (!FirebaseService.isInitialized) return;
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    if (repository is! FirebaseParentRepository) return;
+    _ownedCalendar ??= ParentCalendarController(
+      gateway: FirestoreParentCalendarGateway(),
+      authSession: FirebaseParentAuthSession(),
+    );
+    _ownedCalendar!.watch(
+      repository.dashboardSubject,
+      _focusedMonth.year,
+      _focusedMonth.month,
+    );
   }
 
   void _onCategorySelected(String category) {
@@ -103,12 +157,14 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
     setState(() {
       _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1, 1);
     });
+    _bindCalendar();
   }
 
   void _goToNextMonth() {
     setState(() {
       _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1);
     });
+    _bindCalendar();
   }
 
   void _goToToday() {
@@ -117,6 +173,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
       _focusedMonth = DateTime(now.year, now.month, 1);
       _selectedDate = DateTime(now.year, now.month, now.day);
     });
+    _bindCalendar();
   }
 
   void _openChildSwitcher(BuildContext context) {
@@ -126,11 +183,43 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
     );
   }
 
-  void _updateRsvp(String eventId, String newStatus, String eventTitle) {
+  Future<void> _updateRsvp(
+    String eventId,
+    String newStatus,
+    String eventTitle,
+  ) async {
+    final live = _calendar;
+    if (live != null) {
+      final saved = await live.submitRsvp(eventId, newStatus);
+      if (!mounted) return;
+      if (saved == null) {
+        setState(() {});
+        final notice = live.notice ?? parentCalendarOfflineMessage;
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(behavior: SnackBarBehavior.floating, content: Text(notice)),
+        );
+        return;
+      }
+      setState(() {
+        _rsvpState[eventId] = newStatus;
+      });
+      _showRsvpSnack(newStatus, eventTitle, savedLocally: false);
+      return;
+    }
+
     setState(() {
       _rsvpState[eventId] = newStatus;
     });
+    _showRsvpSnack(newStatus, eventTitle, savedLocally: true);
+  }
 
+  void _showRsvpSnack(
+    String newStatus,
+    String eventTitle, {
+    required bool savedLocally,
+  }) {
+    final suffix = savedLocally ? ' (Local session state).' : '.';
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -155,7 +244,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'RSVP for "$eventTitle" updated to "$newStatus" (Local session state).',
+                'RSVP for "$eventTitle" updated to "$newStatus"$suffix',
                 style: const TextStyle(
                   fontFamily: 'Nunito',
                   fontSize: 13,
@@ -625,8 +714,8 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                           activeBgColor: const Color(
                                             0xFFE8F5E9,
                                           ),
-                                          onTap: () {
-                                            _updateRsvp(
+                                          onTap: () async {
+                                            await _updateRsvp(
                                               event.id,
                                               'Going',
                                               event.title,
@@ -645,8 +734,8 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                           activeBgColor: const Color(
                                             0xFFFFF3E0,
                                           ),
-                                          onTap: () {
-                                            _updateRsvp(
+                                          onTap: () async {
+                                            await _updateRsvp(
                                               event.id,
                                               'Maybe',
                                               event.title,
@@ -666,8 +755,8 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                           activeBgColor: const Color(
                                             0xFFFFEBEE,
                                           ),
-                                          onTap: () {
-                                            _updateRsvp(
+                                          onTap: () async {
+                                            await _updateRsvp(
                                               event.id,
                                               'Not Going',
                                               event.title,
@@ -936,17 +1025,68 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
 
   @override
   Widget build(BuildContext context) {
+    final calendar = _calendar;
+    if (calendar == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: calendar,
+      builder: (context, _) {
+        final snapshot = calendar.snapshot;
+        if (snapshot.isLoading) {
+          return const Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppLoadingIndicator(
+              key: Key('parent_events_loading'),
+              message: 'Loading events',
+            ),
+          );
+        }
+        if (snapshot.isPermissionDenied) {
+          return Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppErrorState(
+              key: const Key('parent_events_denied'),
+              title: 'Events unavailable',
+              message: snapshot.message,
+            ),
+          );
+        }
+        if (snapshot.isFailure) {
+          return Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppErrorState(
+              key: const Key('parent_events_failure'),
+              title: 'Events unavailable',
+              message: snapshot.message,
+              onRetry: _bindCalendar,
+            ),
+          );
+        }
+        return _buildReady(context, snapshot);
+      },
+    );
+  }
+
+  Widget _buildReady(BuildContext context, ParentCalendarSnapshot? live) {
     final repo = MockParentRepository.instance;
     final child = ParentChildSelection.childOf(context);
-    final allEvents = repo.upcomingEvents;
-    final announcements = repo.nurseryAnnouncements;
+    final allEvents = live == null ? repo.upcomingEvents : live.events;
+    final announcements = live == null
+        ? repo.nurseryAnnouncements
+        : live.announcements;
 
     // Filter events for the view
-    final displayedEvents = repo.getFilteredEvents(
-      _selectedCategory,
-      _isCalendarView ? _selectedDate : null,
-      _isCalendarView,
-    );
+    final displayedEvents = live == null
+        ? repo.getFilteredEvents(
+            _selectedCategory,
+            _isCalendarView ? _selectedDate : null,
+            _isCalendarView,
+          )
+        : filterParentCalendarEvents(
+            live.events,
+            category: _selectedCategory,
+            selectedDate: _isCalendarView ? _selectedDate : null,
+            calendarView: _isCalendarView,
+          );
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -959,6 +1099,15 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             children: [
               // 1. Header with Illustrations
               _buildIllustratedHeader(context, child),
+
+              if (_calendar?.notice != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _calendar!.notice!,
+                  key: const Key('parent_events_notice'),
+                  style: AppTextStyles.caption(color: AppColors.peachDark),
+                ),
+              ],
 
               const SizedBox(height: 18),
 
