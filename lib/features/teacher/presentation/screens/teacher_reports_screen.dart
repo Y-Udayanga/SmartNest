@@ -1,9 +1,15 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/teacher_monthly_report_model.dart';
+import '../../data/firebase_daily_activity_repository.dart';
+import '../../data/firebase_teacher_monthly_reports.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
 
@@ -12,10 +18,14 @@ import 'teacher_observations_screen.dart';
 /// lesson completion, child observations, and teacher reflections for a selected month.
 class TeacherReportsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final TeacherMonthlyReports? liveReports;
+  final VoidCallback? onBack;
 
   const TeacherReportsScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.liveReports,
+    this.onBack,
   });
 
   @override
@@ -23,7 +33,25 @@ class TeacherReportsScreen extends StatefulWidget {
 }
 
 class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
-  final MockTeacherRepository repo = MockTeacherRepository.instance;
+  MockTeacherRepository get repo => MockTeacherRepository.instance;
+  late final bool _demo;
+  TeacherMonthlyReportModel? _liveReport;
+  bool _loadFailed = false;
+  int _request = 0;
+  DateTime get _now =>
+      _demo ? DateTime.now() : dailyActivityWallTime(DateTime.now());
+
+  int _excused(ReportAttendanceAnalytics stats) =>
+      stats.totalRecords -
+      stats.presentCount -
+      stats.lateCount -
+      stats.absentCount -
+      stats.unmarkedCount;
+
+  String _attendanceRate(ReportAttendanceAnalytics stats) =>
+      !_demo && stats.presentCount + stats.lateCount + stats.absentCount == 0
+      ? '—'
+      : '${stats.attendanceRate}%';
 
   late int _selectedYear;
   late int _selectedMonth;
@@ -31,15 +59,25 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    const mode = String.fromEnvironment('SMARTNEST_DATA_MODE');
+    _demo =
+        widget.liveReports == null &&
+        !kReleaseMode &&
+        mode != 'firebase' &&
+        (Firebase.apps.isEmpty || FirebaseAuth.instance.currentUser == null);
+    final now = _now;
     _selectedYear = now.year;
     _selectedMonth = now.month;
-    repo.addListener(_onRepoChanged);
+    if (_demo) {
+      repo.addListener(_onRepoChanged);
+    } else {
+      _loadReport();
+    }
   }
 
   @override
   void dispose() {
-    repo.removeListener(_onRepoChanged);
+    if (_demo) repo.removeListener(_onRepoChanged);
     super.dispose();
   }
 
@@ -47,7 +85,26 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _loadReport() async {
+    final live = widget.liveReports;
+    if (live == null) return;
+    final request = ++_request;
+    setState(() {
+      _liveReport = null;
+      _loadFailed = false;
+    });
+    try {
+      final report = await live.load(
+        TeacherReportMonth(_selectedYear, _selectedMonth),
+      );
+      if (mounted && request == _request) setState(() => _liveReport = report);
+    } catch (_) {
+      if (mounted && request == _request) setState(() => _loadFailed = true);
+    }
+  }
+
   void _previousMonth() {
+    if (!_demo && _selectedYear == 1970 && _selectedMonth == 1) return;
     setState(() {
       if (_selectedMonth == 1) {
         _selectedMonth = 12;
@@ -56,9 +113,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         _selectedMonth--;
       }
     });
+    _loadReport();
   }
 
   void _nextMonth() {
+    if (!_demo && _selectedYear == 9998 && _selectedMonth == 12) return;
     setState(() {
       if (_selectedMonth == 12) {
         _selectedMonth = 1;
@@ -67,21 +126,26 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         _selectedMonth++;
       }
     });
+    _loadReport();
   }
 
   void _resetToCurrentMonth() {
-    final now = DateTime.now();
+    final now = _now;
     setState(() {
       _selectedYear = now.year;
       _selectedMonth = now.month;
     });
+    _loadReport();
   }
 
   @override
   Widget build(BuildContext context) {
-    final report = repo.getMonthlyReport(_selectedYear, _selectedMonth);
-    final now = DateTime.now();
-    final isCurrentMonth = _selectedYear == now.year && _selectedMonth == now.month;
+    final report = _demo
+        ? repo.getMonthlyReport(_selectedYear, _selectedMonth)
+        : _liveReport;
+    final now = _now;
+    final isCurrentMonth =
+        _selectedYear == now.year && _selectedMonth == now.month;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -90,6 +154,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: widget.showAppBarBackButton,
+        leading: widget.onBack == null
+            ? null
+            : BackButton(onPressed: widget.onBack),
         centerTitle: true,
         title: Text(
           'Monthly Classroom Report',
@@ -100,111 +167,148 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.preview_rounded, color: AppColors.skyBlueDark),
-            tooltip: 'Report Preview',
-            onPressed: () => _openReportPreviewModal(report),
-          ),
-          IconButton(
-            icon: const Icon(Icons.share_rounded, color: AppColors.peachDark),
-            tooltip: 'Share Summary',
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Monthly Report for ${report.monthName} prepared for administrative review.',
-                    style: TeacherTextStyles.caption(color: Colors.white),
+          if (report != null)
+            IconButton(
+              icon: const Icon(
+                Icons.preview_rounded,
+                color: AppColors.skyBlueDark,
+              ),
+              tooltip: 'Report Preview',
+              onPressed: () => _openReportPreviewModal(report),
+            ),
+          if (_demo && report != null)
+            IconButton(
+              icon: const Icon(Icons.share_rounded, color: AppColors.peachDark),
+              tooltip: 'Share Summary',
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Monthly Report for ${report.monthName} prepared for administrative review.',
+                      style: TeacherTextStyles.caption(color: Colors.white),
+                    ),
+                    backgroundColor: AppColors.skyBlueDark,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
-                  backgroundColor: AppColors.skyBlueDark,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
           const SizedBox(width: 4),
         ],
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Report Header Card
-              _buildHeaderCard(report),
-
-              const SizedBox(height: 14),
-
-              // 2. Month Selector Navigation
-              _buildMonthSelector(isCurrentMonth),
-
-              const SizedBox(height: 16),
-
-              // 3. Classroom Overview 6 Summary Cards
-              _buildClassroomOverview(report),
-
-              const SizedBox(height: 20),
-
-              // 4. Attendance Analytics Section
-              _buildAttendanceAnalytics(report),
-
-              const SizedBox(height: 20),
-
-              // 5. Learning Activities Summary Section
-              _buildLearningActivitiesSummary(report),
-
-              const SizedBox(height: 20),
-
-              // 6. Lesson Plan Summary Section
-              _buildLessonPlanSummary(report),
-
-              const SizedBox(height: 20),
-
-              // 7. Child Observation Overview Section
-              _buildObservationOverview(report),
-
-              const SizedBox(height: 20),
-
-              // 8. Classroom Highlights Section
-              _buildClassroomHighlights(report),
-
-              const SizedBox(height: 20),
-
-              // 9. SmartNest AI Monthly Insights Section
-              _buildAiMonthlyInsights(report),
-
-              const SizedBox(height: 20),
-
-              // 10. Monthly Teacher Reflection (Editable)
-              _buildTeacherReflectionCard(report),
-
-              const SizedBox(height: 24),
-
-              // Bottom In-App Report Preview Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => _openReportPreviewModal(report),
-                  icon: const Icon(Icons.document_scanner_rounded),
-                  label: const Text('View Formal Report Preview'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.peachDark,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    textStyle: TeacherTextStyles.button(fontSize: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+      body: report == null
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    if (widget.liveReports != null)
+                      _buildMonthSelector(isCurrentMonth),
+                    Expanded(
+                      child: Center(
+                        child: widget.liveReports == null
+                            ? const Text(
+                                'Open Monthly Report from an assigned classroom.',
+                              )
+                            : _loadFailed
+                            ? TextButton(
+                                onPressed: _loadReport,
+                                child: const Text(
+                                  'Could not load report. Retry',
+                                ),
+                              )
+                            : const CircularProgressIndicator(),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
+            )
+          : SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 1. Report Header Card
+                    _buildHeaderCard(report),
 
-              const SizedBox(height: 32),
-            ],
-          ),
-        ),
-      ),
+                    const SizedBox(height: 14),
+
+                    // 2. Month Selector Navigation
+                    _buildMonthSelector(isCurrentMonth),
+
+                    const SizedBox(height: 16),
+
+                    // 3. Classroom Overview 6 Summary Cards
+                    _buildClassroomOverview(report),
+
+                    const SizedBox(height: 20),
+
+                    // 4. Attendance Analytics Section
+                    _buildAttendanceAnalytics(report),
+
+                    const SizedBox(height: 20),
+
+                    // 5. Learning Activities Summary Section
+                    if (_demo) ...[
+                      _buildLearningActivitiesSummary(report),
+                      const SizedBox(height: 20),
+                    ],
+
+                    // 6. Lesson Plan Summary Section
+                    _buildLessonPlanSummary(report),
+
+                    const SizedBox(height: 20),
+
+                    // 7. Child Observation Overview Section
+                    _buildObservationOverview(report),
+
+                    const SizedBox(height: 20),
+
+                    // 8. Classroom Highlights Section
+                    if (_demo) ...[
+                      _buildClassroomHighlights(report),
+                      const SizedBox(height: 20),
+                      _buildAiMonthlyInsights(report),
+                      const SizedBox(height: 20),
+                    ],
+
+                    // 10. Monthly Teacher Reflection (Editable)
+                    _buildTeacherReflectionCard(report),
+
+                    const SizedBox(height: 24),
+
+                    // Bottom In-App Report Preview Button
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _openReportPreviewModal(report),
+                        icon: const Icon(Icons.document_scanner_rounded),
+                        label: const Text('View Formal Report Preview'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.peachDark,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          textStyle: TeacherTextStyles.button(fontSize: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 32),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 
@@ -305,8 +409,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           // Teacher Name & Classroom Pill
           Row(
             children: [
-              const Icon(Icons.person_outline_rounded,
-                  size: 15, color: AppColors.skyBlueDark),
+              const Icon(
+                Icons.person_outline_rounded,
+                size: 15,
+                color: AppColors.skyBlueDark,
+              ),
               const SizedBox(width: 5),
               Text(
                 report.teacherName,
@@ -328,8 +435,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(repo.currentClassroom.emoji,
-                        style: const TextStyle(fontSize: 12)),
+                    Text(
+                      _demo ? repo.currentClassroom.emoji : '🌱',
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     const SizedBox(width: 5),
                     Text(
                       report.classroomName,
@@ -354,10 +463,21 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
   // ==========================================
   Widget _buildMonthSelector(bool isCurrentMonth) {
     const monthNames = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
-    final monthLabel = '${monthNames[(_selectedMonth - 1) % 12]} $_selectedYear';
+    final monthLabel =
+        '${monthNames[(_selectedMonth - 1) % 12]} $_selectedYear';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -391,8 +511,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.calendar_month_rounded,
-                      size: 17, color: AppColors.peachDark),
+                  const Icon(
+                    Icons.calendar_month_rounded,
+                    size: 17,
+                    color: AppColors.peachDark,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     monthLabel,
@@ -403,8 +526,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.arrow_drop_down_rounded,
-                      size: 18, color: AppColors.textSecondary),
+                  const Icon(
+                    Icons.arrow_drop_down_rounded,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
                 ],
               ),
             ),
@@ -451,8 +577,18 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
       ),
       builder: (_) {
         const monthNames = [
-          'January', 'February', 'March', 'April', 'May', 'June',
-          'July', 'August', 'September', 'October', 'November', 'December'
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
         ];
         return SafeArea(
           child: Padding(
@@ -461,14 +597,19 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Select Reporting Month', style: TeacherTextStyles.cardTitle(fontSize: 16)),
+                Text(
+                  'Select Reporting Month',
+                  style: TeacherTextStyles.cardTitle(fontSize: 16),
+                ),
                 const SizedBox(height: 14),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: List.generate(12, (index) {
                     final m = index + 1;
-                    final isSel = m == _selectedMonth && _selectedYear == 2026;
+                    final isSel =
+                        m == _selectedMonth &&
+                        (!_demo || _selectedYear == 2026);
                     return ChoiceChip(
                       label: Text(monthNames[index]),
                       selected: isSel,
@@ -482,9 +623,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                       onSelected: (_) {
                         setState(() {
                           _selectedMonth = m;
-                          _selectedYear = 2026;
+                          if (_demo) _selectedYear = 2026;
                         });
                         Navigator.pop(context);
+                        _loadReport();
                       },
                     );
                   }),
@@ -506,13 +648,16 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
       children: [
         Text(
           'Classroom Overview',
-          style: TeacherTextStyles.sectionHeading(fontSize: 16, fontWeight: FontWeight.w700),
+          style: TeacherTextStyles.sectionHeading(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             _buildOverviewSummaryCard(
-              title: 'Total Students',
+              title: _demo ? 'Total Students' : 'Current Roster',
               value: '${report.observationStats.totalClassStudents}',
               icon: Icons.groups_rounded,
               color: AppColors.peachDark,
@@ -520,7 +665,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             ),
             const SizedBox(width: 10),
             _buildOverviewSummaryCard(
-              title: 'Scheduled Days',
+              title: _demo ? 'Scheduled Days' : 'Register Days',
               value: '${report.totalScheduledDays}',
               icon: Icons.calendar_today_rounded,
               color: AppColors.skyBlueDark,
@@ -533,15 +678,17 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           children: [
             _buildOverviewSummaryCard(
               title: 'Avg Attendance',
-              value: '${report.averageAttendanceRate}%',
+              value: _attendanceRate(report.attendanceStats),
               icon: Icons.how_to_reg_rounded,
               color: AppColors.mintGreenDark,
               bgColor: AppColors.mintGreenLight,
             ),
             const SizedBox(width: 10),
             _buildOverviewSummaryCard(
-              title: 'Activities Done',
-              value: '${report.activitiesStats.completedCount}',
+              title: _demo ? 'Activities Done' : 'Attendance Records',
+              value: _demo
+                  ? '${report.activitiesStats.completedCount}'
+                  : '${report.attendanceStats.totalRecords}',
               icon: Icons.palette_rounded,
               color: AppColors.lavenderDark,
               bgColor: AppColors.lavenderLight,
@@ -598,10 +745,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: bgColor,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
               child: Icon(icon, color: color, size: 20),
             ),
             const SizedBox(width: 10),
@@ -648,7 +792,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: const [
-          BoxShadow(color: Color(0x06000000), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -659,11 +807,18 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.analytics_rounded, size: 19, color: AppColors.mintGreenDark),
+                  const Icon(
+                    Icons.analytics_rounded,
+                    size: 19,
+                    color: AppColors.mintGreenDark,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Attendance Analytics',
-                    style: TeacherTextStyles.cardTitle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                    style: TeacherTextStyles.cardTitle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -674,7 +829,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '${stats.attendanceRate}% Average',
+                  '${_attendanceRate(stats)} Average',
                   style: TeacherTextStyles.caption(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -694,7 +849,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               value: (stats.attendanceRate / 100).clamp(0.0, 1.0),
               minHeight: 8,
               backgroundColor: const Color(0xFFF0EBE5),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.mintGreenDark),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.mintGreenDark,
+              ),
             ),
           ),
 
@@ -733,12 +890,26 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             ],
           ),
 
+          if (!_demo)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Excused: ${_excused(stats)}',
+                style: TeacherTextStyles.caption(),
+              ),
+            ),
+
           const SizedBox(height: 14),
           const Divider(height: 1, color: Color(0xFFF3EDE7)),
           const SizedBox(height: 12),
 
           // Weekly Attendance Trends
-          Text('Weekly Attendance Trends', style: TeacherTextStyles.formLabel(fontSize: 12.5)),
+          Text(
+            !_demo && stats.totalRecords == 0
+                ? 'No attendance records this month.'
+                : 'Weekly Attendance Trends',
+            style: TeacherTextStyles.formLabel(fontSize: 12.5),
+          ),
           const SizedBox(height: 8),
           ...stats.weeklyTrends.map((w) {
             final rate = w['rate'] as double;
@@ -750,7 +921,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                     width: 58,
                     child: Text(
                       w['week'] as String,
-                      style: TeacherTextStyles.caption(fontSize: 11.5, fontWeight: FontWeight.w600),
+                      style: TeacherTextStyles.caption(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   Expanded(
@@ -760,7 +934,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                         value: (rate / 100).clamp(0.0, 1.0),
                         minHeight: 6,
                         backgroundColor: const Color(0xFFF0EBE5),
-                        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.mintGreenDark),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.mintGreenDark,
+                        ),
                       ),
                     ),
                   ),
@@ -769,7 +945,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                     width: 44,
                     child: Text(
                       '$rate%',
-                      style: TeacherTextStyles.caption(fontSize: 11, fontWeight: FontWeight.w700),
+                      style: TeacherTextStyles.caption(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
                       textAlign: TextAlign.right,
                     ),
                   ),
@@ -832,7 +1011,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: const [
-          BoxShadow(color: Color(0x06000000), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -840,11 +1023,18 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.palette_rounded, size: 19, color: AppColors.peachDark),
+              const Icon(
+                Icons.palette_rounded,
+                size: 19,
+                color: AppColors.peachDark,
+              ),
               const SizedBox(width: 6),
               Text(
                 'Learning Activities Summary',
-                style: TeacherTextStyles.cardTitle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                style: TeacherTextStyles.cardTitle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -854,18 +1044,37 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           // Activity Stats Cards
           Row(
             children: [
-              _buildMiniMetricBox('Total', '${act.totalScheduled}', AppColors.textPrimary),
+              _buildMiniMetricBox(
+                'Total',
+                '${act.totalScheduled}',
+                AppColors.textPrimary,
+              ),
               const SizedBox(width: 8),
-              _buildMiniMetricBox('Completed', '${act.completedCount}', AppColors.mintGreenDark),
+              _buildMiniMetricBox(
+                'Completed',
+                '${act.completedCount}',
+                AppColors.mintGreenDark,
+              ),
               const SizedBox(width: 8),
-              _buildMiniMetricBox('Cancelled', '${act.cancelledCount}', AppColors.error),
+              _buildMiniMetricBox(
+                'Cancelled',
+                '${act.cancelledCount}',
+                AppColors.error,
+              ),
               const SizedBox(width: 8),
-              _buildMiniMetricBox('Logged Daily', '${act.dailyRecordsLogged}', AppColors.skyBlueDark),
+              _buildMiniMetricBox(
+                'Logged Daily',
+                '${act.dailyRecordsLogged}',
+                AppColors.skyBlueDark,
+              ),
             ],
           ),
 
           const SizedBox(height: 14),
-          Text('Activity Categories Logged', style: TeacherTextStyles.formLabel(fontSize: 12.5)),
+          Text(
+            'Activity Categories Logged',
+            style: TeacherTextStyles.formLabel(fontSize: 12.5),
+          ),
           const SizedBox(height: 8),
 
           Wrap(
@@ -873,11 +1082,16 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             runSpacing: 6,
             children: act.categoryBreakdown.entries.map((e) {
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.peachLight,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.accentPeach.withValues(alpha: 0.5)),
+                  border: Border.all(
+                    color: AppColors.accentPeach.withValues(alpha: 0.5),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -892,7 +1106,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                     ),
                     const SizedBox(width: 5),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(6),
@@ -927,9 +1144,18 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         ),
         child: Column(
           children: [
-            Text(value, style: TeacherTextStyles.statistics(fontSize: 15, color: color)),
+            Text(
+              value,
+              style: TeacherTextStyles.statistics(fontSize: 15, color: color),
+            ),
             const SizedBox(height: 1),
-            Text(label, style: TeacherTextStyles.caption(fontSize: 10, color: AppColors.textSecondary)),
+            Text(
+              label,
+              style: TeacherTextStyles.caption(
+                fontSize: 10,
+                color: AppColors.textSecondary,
+              ),
+            ),
           ],
         ),
       ),
@@ -949,7 +1175,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: const [
-          BoxShadow(color: Color(0x06000000), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -960,37 +1190,63 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.menu_book_rounded, size: 19, color: AppColors.skyBlueDark),
+                  const Icon(
+                    Icons.menu_book_rounded,
+                    size: 19,
+                    color: AppColors.skyBlueDark,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Lesson Plan Summary',
-                    style: TeacherTextStyles.cardTitle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                    style: TeacherTextStyles.cardTitle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
-              TextButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const TeacherLessonPlansScreen(showAppBarBackButton: true),
-                    ),
-                  );
-                },
-                child: const Text('Manage Plans'),
-              ),
+              if (_demo)
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TeacherLessonPlansScreen(
+                          showAppBarBackButton: true,
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Manage Plans'),
+                ),
             ],
           ),
 
           Row(
             children: [
-              _buildMiniMetricBox('Planned', '${lp.plannedCount + lp.completedCount}', AppColors.skyBlueDark),
+              _buildMiniMetricBox(
+                'Planned',
+                '${lp.plannedCount + lp.completedCount}',
+                AppColors.skyBlueDark,
+              ),
               const SizedBox(width: 8),
-              _buildMiniMetricBox('Completed', '${lp.completedCount}', AppColors.mintGreenDark),
+              _buildMiniMetricBox(
+                'Completed',
+                '${lp.completedCount}',
+                AppColors.mintGreenDark,
+              ),
               const SizedBox(width: 8),
-              _buildMiniMetricBox('Drafts', '${lp.draftCount}', AppColors.textMuted),
+              _buildMiniMetricBox(
+                'Drafts',
+                '${lp.draftCount}',
+                AppColors.textMuted,
+              ),
               const SizedBox(width: 8),
-              _buildMiniMetricBox('Cancelled', '${lp.cancelledCount}', AppColors.error),
+              _buildMiniMetricBox(
+                'Cancelled',
+                '${lp.cancelledCount}',
+                AppColors.error,
+              ),
             ],
           ),
 
@@ -1008,7 +1264,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               const Spacer(),
               Text(
                 '${lp.completedCount} of ${lp.plannedCount + lp.completedCount} delivered',
-                style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textSecondary),
+                style: TeacherTextStyles.caption(
+                  fontSize: 11,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),
@@ -1019,7 +1278,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               value: (lp.completionRate / 100).clamp(0.0, 1.0),
               minHeight: 6,
               backgroundColor: const Color(0xFFF0EBE5),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.skyBlueDark),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.skyBlueDark,
+              ),
             ),
           ),
         ],
@@ -1040,7 +1301,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: const [
-          BoxShadow(color: Color(0x06000000), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -1051,37 +1316,65 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.visibility_rounded, size: 19, color: AppColors.lavenderDark),
+                  const Icon(
+                    Icons.visibility_rounded,
+                    size: 19,
+                    color: AppColors.lavenderDark,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Child Observation Overview',
-                    style: TeacherTextStyles.cardTitle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                    style: TeacherTextStyles.cardTitle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
-              TextButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const TeacherObservationsScreen(showAppBarBackButton: true),
-                    ),
-                  );
-                },
-                child: const Text('View Observations'),
-              ),
+              if (_demo)
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TeacherObservationsScreen(
+                          showAppBarBackButton: true,
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('View Observations'),
+                ),
             ],
           ),
 
           Row(
             children: [
-              _buildMiniMetricBox('Total Obs', '${obs.totalObservations}', AppColors.lavenderDark),
+              _buildMiniMetricBox(
+                'Total Obs',
+                '${obs.totalObservations}',
+                AppColors.lavenderDark,
+              ),
               const SizedBox(width: 8),
-              _buildMiniMetricBox('Students', '${obs.studentsObservedCount}/${obs.totalClassStudents}', AppColors.peachDark),
+              _buildMiniMetricBox(
+                'Students',
+                _demo
+                    ? '${obs.studentsObservedCount}/${obs.totalClassStudents}'
+                    : '${obs.studentsObservedCount}',
+                AppColors.peachDark,
+              ),
               const SizedBox(width: 8),
-              _buildMiniMetricBox('Parent Visible', '${obs.parentVisibleCount}', AppColors.mintGreenDark),
+              _buildMiniMetricBox(
+                'Parent Visible',
+                '${obs.parentVisibleCount}',
+                AppColors.mintGreenDark,
+              ),
               const SizedBox(width: 8),
-              _buildMiniMetricBox('Private Notes', '${obs.privateTeacherCount}', AppColors.textMuted),
+              _buildMiniMetricBox(
+                'Private Notes',
+                '${obs.privateTeacherCount}',
+                AppColors.textMuted,
+              ),
             ],
           ),
 
@@ -1094,12 +1387,19 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             ),
             child: const Row(
               children: [
-                Icon(Icons.shield_outlined, size: 15, color: AppColors.lavenderDark),
+                Icon(
+                  Icons.shield_outlined,
+                  size: 15,
+                  color: AppColors.lavenderDark,
+                ),
                 SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Aggregated summary statistics only. Individual private notes remain protected.',
-                    style: TextStyle(fontSize: 11, color: AppColors.lavenderDark),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.lavenderDark,
+                    ),
                   ),
                 ),
               ],
@@ -1121,7 +1421,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: const [
-          BoxShadow(color: Color(0x06000000), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -1129,11 +1433,18 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.stars_rounded, size: 20, color: AppColors.yellowDark),
+              const Icon(
+                Icons.stars_rounded,
+                size: 20,
+                color: AppColors.yellowDark,
+              ),
               const SizedBox(width: 6),
               Text(
                 'Classroom Highlights & Milestones',
-                style: TeacherTextStyles.cardTitle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                style: TeacherTextStyles.cardTitle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -1170,7 +1481,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(6),
@@ -1214,9 +1528,16 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.lavender.withValues(alpha: 0.7), width: 1.2),
+        border: Border.all(
+          color: AppColors.lavender.withValues(alpha: 0.7),
+          width: 1.2,
+        ),
         boxShadow: const [
-          BoxShadow(color: Color(0x066B48B8), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Color(0x066B48B8),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -1225,7 +1546,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              AiBadge(label: 'Simulated AI Monthly Insights', showSparkle: true),
+              AiBadge(
+                label: 'Simulated AI Monthly Insights',
+                showSparkle: true,
+              ),
             ],
           ),
 
@@ -1249,8 +1573,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.lightbulb_outline_rounded,
-                        size: 16, color: AppColors.lavenderDark),
+                    const Icon(
+                      Icons.lightbulb_outline_rounded,
+                      size: 16,
+                      color: AppColors.lavenderDark,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       'Suggested Curriculum Balance',
@@ -1270,8 +1597,13 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Text('Recommended: ',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                    const Text(
+                      'Recommended: ',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     Expanded(
                       child: Text(
                         ai.recommendedActivity,
@@ -1293,7 +1625,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           const SizedBox(height: 8),
           Text(
             'Simulated heuristic insight for teacher reflection. Does not evaluate or rank individual children.',
-            style: TeacherTextStyles.caption(fontSize: 10.5, color: AppColors.textMuted),
+            style: TeacherTextStyles.caption(
+              fontSize: 10.5,
+              color: AppColors.textMuted,
+            ),
           ),
         ],
       ),
@@ -1313,7 +1648,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: const [
-          BoxShadow(color: Color(0x06000000), blurRadius: 10, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -1324,16 +1663,27 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.edit_note_rounded, size: 22, color: AppColors.peachDark),
+                  const Icon(
+                    Icons.edit_note_rounded,
+                    size: 22,
+                    color: AppColors.peachDark,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Monthly Teacher Reflection',
-                    style: TeacherTextStyles.cardTitle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                    style: TeacherTextStyles.cardTitle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 20, color: AppColors.peachDark),
+                icon: const Icon(
+                  Icons.edit_outlined,
+                  size: 20,
+                  color: AppColors.peachDark,
+                ),
                 tooltip: 'Edit Reflection',
                 onPressed: () => _openEditReflectionSheet(report),
               ),
@@ -1342,24 +1692,54 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
 
           const SizedBox(height: 8),
 
-          _buildReflectionBlock('What Went Well', ref.whatWentWell, Icons.check_circle_outline_rounded, AppColors.mintGreenDark),
+          _buildReflectionBlock(
+            'What Went Well',
+            ref.whatWentWell,
+            Icons.check_circle_outline_rounded,
+            AppColors.mintGreenDark,
+          ),
           const SizedBox(height: 10),
-          _buildReflectionBlock('Challenges Encountered', ref.challengesEncountered, Icons.flag_outlined, AppColors.error),
+          _buildReflectionBlock(
+            'Challenges Encountered',
+            ref.challengesEncountered,
+            Icons.flag_outlined,
+            AppColors.error,
+          ),
           const SizedBox(height: 10),
-          _buildReflectionBlock('Classroom Learning Highlights', ref.learningHighlights, Icons.star_outline_rounded, AppColors.yellowDark),
+          _buildReflectionBlock(
+            'Classroom Learning Highlights',
+            ref.learningHighlights,
+            Icons.star_outline_rounded,
+            AppColors.yellowDark,
+          ),
           const SizedBox(height: 10),
-          _buildReflectionBlock('Priorities for Next Month', ref.prioritiesNextMonth, Icons.trending_up_rounded, AppColors.skyBlueDark),
+          _buildReflectionBlock(
+            'Priorities for Next Month',
+            ref.prioritiesNextMonth,
+            Icons.trending_up_rounded,
+            AppColors.skyBlueDark,
+          ),
 
           if (ref.teacherNotes.isNotEmpty) ...[
             const SizedBox(height: 10),
-            _buildReflectionBlock('Teacher Notes', ref.teacherNotes, Icons.notes_rounded, AppColors.textSecondary),
+            _buildReflectionBlock(
+              'Teacher Notes',
+              ref.teacherNotes,
+              Icons.notes_rounded,
+              AppColors.textSecondary,
+            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildReflectionBlock(String title, String content, IconData icon, Color color) {
+  Widget _buildReflectionBlock(
+    String title,
+    String content,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
@@ -1398,10 +1778,15 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
   void _openEditReflectionSheet(TeacherMonthlyReportModel report) {
     final ref = report.reflection;
     final whatWentWellCtrl = TextEditingController(text: ref.whatWentWell);
-    final challengesCtrl = TextEditingController(text: ref.challengesEncountered);
+    final challengesCtrl = TextEditingController(
+      text: ref.challengesEncountered,
+    );
     final highlightsCtrl = TextEditingController(text: ref.learningHighlights);
     final prioritiesCtrl = TextEditingController(text: ref.prioritiesNextMonth);
     final notesCtrl = TextEditingController(text: ref.teacherNotes);
+    var saving = false;
+    final year = _selectedYear;
+    final month = _selectedMonth;
 
     showModalBottomSheet(
       context: context,
@@ -1425,7 +1810,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Edit Teacher Reflection', style: TeacherTextStyles.cardTitle(fontSize: 16)),
+                    Text(
+                      'Edit Teacher Reflection',
+                      style: TeacherTextStyles.cardTitle(fontSize: 16),
+                    ),
                     IconButton(
                       icon: const Icon(Icons.close),
                       onPressed: () => Navigator.pop(ctx),
@@ -1435,38 +1823,54 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: whatWentWellCtrl,
-                  decoration: const InputDecoration(labelText: 'What Went Well', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                    labelText: 'What Went Well',
+                    border: OutlineInputBorder(),
+                  ),
                   maxLines: 2,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: challengesCtrl,
-                  decoration: const InputDecoration(labelText: 'Challenges Encountered', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                    labelText: 'Challenges Encountered',
+                    border: OutlineInputBorder(),
+                  ),
                   maxLines: 2,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: highlightsCtrl,
-                  decoration: const InputDecoration(labelText: 'Classroom Learning Highlights', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                    labelText: 'Classroom Learning Highlights',
+                    border: OutlineInputBorder(),
+                  ),
                   maxLines: 2,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: prioritiesCtrl,
-                  decoration: const InputDecoration(labelText: 'Priorities for Next Month', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                    labelText: 'Priorities for Next Month',
+                    border: OutlineInputBorder(),
+                  ),
                   maxLines: 2,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: notesCtrl,
-                  decoration: const InputDecoration(labelText: 'Additional Notes', border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                    labelText: 'Additional Notes',
+                    border: OutlineInputBorder(),
+                  ),
                   maxLines: 2,
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () {
+                    onPressed: () async {
+                      if (saving) return;
                       final updated = MonthlyTeacherReflection(
                         whatWentWell: whatWentWellCtrl.text.trim(),
                         challengesEncountered: challengesCtrl.text.trim(),
@@ -1475,11 +1879,45 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                         teacherNotes: notesCtrl.text.trim(),
                         lastUpdated: DateTime.now(),
                       );
-                      repo.saveMonthlyReflection(_selectedYear, _selectedMonth, updated);
-                      Navigator.pop(ctx);
+                      final live = widget.liveReports;
+                      if (live == null) {
+                        repo.saveMonthlyReflection(year, month, updated);
+                      } else {
+                        saving = true;
+                        try {
+                          await live.saveReflection(
+                            TeacherReportMonth(year, month),
+                            updated,
+                          );
+                        } catch (_) {
+                          saving = false;
+                          if (mounted && ctx.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Could not save the reflection. Check your access and try again.',
+                                ),
+                              ),
+                            );
+                          }
+                          return;
+                        }
+                      }
+                      if (!mounted) return;
+                      if (ctx.mounted &&
+                          ModalRoute.of(ctx)?.isCurrent == true) {
+                        Navigator.pop(ctx);
+                      }
+                      if (live != null &&
+                          year == _selectedYear &&
+                          month == _selectedMonth) {
+                        _loadReport();
+                      }
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Monthly reflection saved successfully.'),
+                          content: Text(
+                            'Monthly reflection saved successfully.',
+                          ),
                           backgroundColor: AppColors.peachDark,
                         ),
                       );
@@ -1529,14 +1967,23 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
 
               // Preview Title Bar
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
-                    const Icon(Icons.description_rounded, color: AppColors.peachDark),
+                    const Icon(
+                      Icons.description_rounded,
+                      color: AppColors.peachDark,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       'Formal Report Preview',
-                      style: TeacherTextStyles.cardTitle(fontSize: 16.5, fontWeight: FontWeight.w700),
+                      style: TeacherTextStyles.cardTitle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const Spacer(),
                     IconButton(
@@ -1574,11 +2021,17 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                                 children: [
                                   Text(
                                     'SmartNest Preschool',
-                                    style: TeacherTextStyles.cardTitle(fontSize: 16, fontWeight: FontWeight.w800),
+                                    style: TeacherTextStyles.cardTitle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                   Text(
                                     'Monthly Classroom Progress & Administrative Summary',
-                                    style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textSecondary),
+                                    style: TeacherTextStyles.caption(
+                                      fontSize: 11,
+                                      color: AppColors.textSecondary,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1593,15 +2046,35 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                         // Metadata Grid
                         Row(
                           children: [
-                            Expanded(child: _buildPreviewField('Reporting Period', report.monthName)),
-                            Expanded(child: _buildPreviewField('Classroom', report.classroomName)),
+                            Expanded(
+                              child: _buildPreviewField(
+                                'Reporting Period',
+                                report.monthName,
+                              ),
+                            ),
+                            Expanded(
+                              child: _buildPreviewField(
+                                'Classroom',
+                                report.classroomName,
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Expanded(child: _buildPreviewField('Lead Teacher', report.teacherName)),
-                            Expanded(child: _buildPreviewField('Scheduled Days', '${report.totalScheduledDays} Days')),
+                            Expanded(
+                              child: _buildPreviewField(
+                                'Lead Teacher',
+                                report.teacherName,
+                              ),
+                            ),
+                            Expanded(
+                              child: _buildPreviewField(
+                                _demo ? 'Scheduled Days' : 'Register Days',
+                                '${report.totalScheduledDays} Days',
+                              ),
+                            ),
                           ],
                         ),
 
@@ -1610,22 +2083,31 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                         const SizedBox(height: 12),
 
                         // Attendance Summary
-                        Text('Attendance Overview', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                        Text(
+                          'Attendance Overview',
+                          style: TeacherTextStyles.formLabel(fontSize: 13),
+                        ),
                         const SizedBox(height: 6),
                         Text(
-                          'Average Attendance Rate: ${report.averageAttendanceRate}%\n'
+                          'Average Attendance Rate: ${_attendanceRate(report.attendanceStats)}\n'
                           'Total Attendance Records: ${report.attendanceStats.totalRecords}\n'
-                          'Present: ${report.attendanceStats.presentCount} • Late: ${report.attendanceStats.lateCount} • Absent: ${report.attendanceStats.absentCount}',
+                          'Present: ${report.attendanceStats.presentCount} • Late: ${report.attendanceStats.lateCount} • Absent: ${report.attendanceStats.absentCount}'
+                          '${_demo ? '' : '\nUnmarked: ${report.attendanceStats.unmarkedCount} • Excused: ${_excused(report.attendanceStats)}'}',
                           style: TeacherTextStyles.bodyText(fontSize: 12),
                         ),
 
                         const SizedBox(height: 14),
 
                         // Activities & Lessons
-                        Text('Activities & Lessons Delivered', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                        Text(
+                          _demo
+                              ? 'Activities & Lessons Delivered'
+                              : 'Lessons & Observations',
+                          style: TeacherTextStyles.formLabel(fontSize: 13),
+                        ),
                         const SizedBox(height: 6),
                         Text(
-                          'Activities Completed: ${report.activitiesStats.completedCount} of ${report.activitiesStats.totalScheduled} scheduled\n'
+                          '${_demo ? 'Activities Completed: ${report.activitiesStats.completedCount} of ${report.activitiesStats.totalScheduled} scheduled\n' : ''}'
                           'Lesson Plans Delivered: ${report.lessonPlanStats.completedCount} (Completion Rate: ${report.lessonPlanStats.completionRate}%)\n'
                           'Observations Documented: ${report.totalObservationsCompleted} across ${report.observationStats.studentsObservedCount} children',
                           style: TeacherTextStyles.bodyText(fontSize: 12),
@@ -1634,7 +2116,10 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                         const SizedBox(height: 14),
 
                         // Teacher Reflection Summary
-                        Text('Teacher Reflection', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                        Text(
+                          'Teacher Reflection',
+                          style: TeacherTextStyles.formLabel(fontSize: 13),
+                        ),
                         const SizedBox(height: 6),
                         Text(
                           'Successes: ${report.reflection.whatWentWell}\n\n'
@@ -1672,7 +2157,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                             Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Report exported to administrative archive.'),
+                                content: Text(
+                                  'Report exported to administrative archive.',
+                                ),
                                 backgroundColor: AppColors.mintGreenDark,
                               ),
                             );
@@ -1700,8 +2187,20 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TeacherTextStyles.caption(fontSize: 10.5, color: AppColors.textMuted)),
-        Text(value, style: TeacherTextStyles.cardTitle(fontSize: 12, fontWeight: FontWeight.w700)),
+        Text(
+          label,
+          style: TeacherTextStyles.caption(
+            fontSize: 10.5,
+            color: AppColors.textMuted,
+          ),
+        ),
+        Text(
+          value,
+          style: TeacherTextStyles.cardTitle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }

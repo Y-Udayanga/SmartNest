@@ -10,6 +10,7 @@ import '../../data/firebase_classroom_operations.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
 import '../../data/firebase_teacher_lesson_plans.dart';
+import '../../data/firebase_teacher_monthly_reports.dart';
 import '../../data/firebase_teacher_observations.dart';
 import '../../data/firebase_teacher_repository.dart';
 import '../../data/firestore_teacher_attendance_store.dart';
@@ -30,6 +31,7 @@ class TeacherMainScaffold extends StatefulWidget {
   final TeacherObservationsFactory? observationsFactory;
   final TeacherLessonPlansFactory? lessonPlansFactory;
   final ClassroomOperationsFactory? classroomOperationsFactory;
+  final TeacherMonthlyReportsFactory? monthlyReportsFactory;
 
   const TeacherMainScaffold({
     super.key,
@@ -40,6 +42,7 @@ class TeacherMainScaffold extends StatefulWidget {
     this.observationsFactory,
     this.lessonPlansFactory,
     this.classroomOperationsFactory,
+    this.monthlyReportsFactory,
   });
 
   @override
@@ -54,6 +57,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   TeacherObservationsFactory? _defaultObservationsFactory;
   TeacherLessonPlansFactory? _defaultLessonPlansFactory;
   ClassroomOperationsFactory? _defaultClassroomOperationsFactory;
+  TeacherMonthlyReportsFactory? _defaultMonthlyReportsFactory;
   late final bool _firebaseMode;
 
   @override
@@ -66,6 +70,16 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
         kReleaseMode || dataMode == 'firebase' || auth?.currentUser != null;
     if (_firebaseMode && auth != null) {
       final firestore = FirebaseFirestore.instance;
+      _defaultMonthlyReportsFactory =
+          (identity, classroomId, classroomName, rosterSize) =>
+              FirebaseTeacherMonthlyReports(
+                auth,
+                firestore,
+                identity,
+                classroomId,
+                classroomName,
+                rosterSize,
+              );
       _defaultObservationsFactory = (identity, classroomId, students) =>
           FirebaseTeacherObservations(
             firestore,
@@ -140,6 +154,8 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
         classroomOperationsFactory:
             widget.classroomOperationsFactory ??
             _defaultClassroomOperationsFactory,
+        monthlyReportsFactory:
+            widget.monthlyReportsFactory ?? _defaultMonthlyReportsFactory,
       );
     }
     if (_firebaseMode) {

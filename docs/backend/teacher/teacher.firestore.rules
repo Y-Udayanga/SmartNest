@@ -183,6 +183,47 @@ service cloud.firestore {
           && teacherProfile().nurseryId == resource.data.nurseryId));
     }
 
+    match /teacher_reports/{reportId} {
+      function ownsReport(data) {
+        return assignedTeacher(data.nurseryId, data.classId)
+          && data.teacherUid == request.auth.uid;
+      }
+
+      function validReflection(reflection) {
+        let fields = ['whatWentWell', 'challengesEncountered', 'learningHighlights',
+          'prioritiesNextMonth', 'teacherNotes'];
+        return reflection is map && reflection.keys().hasAll(fields)
+          && reflection.keys().hasOnly(fields)
+          && reflection.whatWentWell is string && reflection.whatWentWell.size() <= 2000
+          && reflection.challengesEncountered is string && reflection.challengesEncountered.size() <= 2000
+          && reflection.learningHighlights is string && reflection.learningHighlights.size() <= 2000
+          && reflection.prioritiesNextMonth is string && reflection.prioritiesNextMonth.size() <= 2000
+          && reflection.teacherNotes is string && reflection.teacherNotes.size() <= 2000;
+      }
+
+      function validReport(data) {
+        let fields = ['nurseryId', 'classId', 'teacherUid', 'month', 'reflection', 'updatedAt'];
+        return request.auth != null && data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && isAttendanceIdPart(data.classId) && data.month is string
+          && data.month.matches('(19[7-9][0-9]|[2-9][0-9]{3})(0[1-9]|1[0-2])')
+          && !data.month.matches('9999.*')
+          && reportId == request.auth.uid + '_' + data.classId + '_' + data.month
+          && ownsReport(data)
+          && get(/databases/$(database)/documents/classrooms/$(data.classId)).data.nurseryId == data.nurseryId
+          && validReflection(data.reflection) && data.updatedAt == request.time;
+      }
+
+      allow get, list: if request.auth != null && (ownsReport(resource.data)
+        || (request.auth.token.role == 'admin'
+          && request.auth.token.nurseryId == resource.data.nurseryId
+          && teacherProfile().role == 'admin' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == resource.data.nurseryId));
+      allow create: if validReport(request.resource.data);
+      allow update: if validReport(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['reflection', 'updatedAt']);
+    }
+
     match /classroom_activities/{activityId} {
       allow get, list: if request.auth != null && (
         (assignedTeacher(resource.data.nurseryId, resource.data.classId)

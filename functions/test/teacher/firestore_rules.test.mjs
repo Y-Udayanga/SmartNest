@@ -52,6 +52,104 @@ async function createAccount(label, role = 'teacher', nurseryId = 'nursery-a') {
 
 const stringValue = (value) => ({ stringValue: value });
 
+test('monthly report queries enforce classroom, author and month boundaries', async () => {
+  const [teacher, colleague, admin, parent] = await Promise.all([
+    createAccount('report-teacher'), createAccount('report-colleague'),
+    createAccount('report-admin', 'admin'), createAccount('report-parent', 'parent'),
+  ]);
+  const classId = 'report-room';
+  const nurseryId = 'nursery-a';
+  const otherRoom = 'report-other-room';
+  const month = '202512';
+  const timestamp = (value) => ({ timestampValue: value });
+  const scope = { nurseryId: stringValue(nurseryId), classId: stringValue(classId),
+    teacherUid: stringValue(teacher.uid) };
+  const put = (path, fields) => request(documents + '/' + path, 'PATCH', 'owner', { fields });
+  const datasets = [
+    { collection: 'attendance', date: 'date', classField: 'classroomId', own: false,
+      start: '2025-12-01T00:00:00Z', end: '2026-01-01T00:00:00Z', before: '2025-11-30T00:00:00Z' },
+    { collection: 'lesson_plans', date: 'startsAt', classField: 'classId', own: true,
+      start: '2025-11-30T18:30:00Z', end: '2025-12-31T18:30:00Z', before: '2025-11-30T18:29:00Z' },
+    { collection: 'observations', date: 'date', classField: 'classId', own: true,
+      start: '2025-11-30T18:30:00Z', end: '2025-12-31T18:30:00Z', before: '2025-11-30T18:29:00Z' },
+  ];
+  await Promise.all([
+    setProfile(teacher.uid, [classId]), setProfile(colleague.uid, [classId]),
+    setProfile(admin.uid, [], { role: 'admin' }), setProfile(parent.uid, [], { role: 'parent' }),
+    put('classrooms/' + classId, { nurseryId: scope.nurseryId }),
+    put('classrooms/' + otherRoom, { nurseryId: scope.nurseryId }),
+    ...datasets.flatMap(({ collection, date, classField, own, start, end, before }) => {
+      const fields = { ...scope, [classField]: scope.classId, [date]: timestamp(start) };
+      return [
+        put(collection + '/report-in', fields),
+        put(collection + '/report-before', { ...fields, [date]: timestamp(before) }),
+        put(collection + '/report-end', { ...fields, [date]: timestamp(end) }),
+        put(collection + '/report-other-class', { ...fields, [classField]: stringValue(otherRoom) }),
+        put(collection + '/report-other-tenant', { ...fields, nurseryId: stringValue('nursery-b') }),
+        ...(own ? [put(collection + '/report-colleague', { ...fields, teacherUid: stringValue(colleague.uid) })] : []),
+      ];
+    }),
+  ]);
+  const filter = (fieldPath, op, value) => ({ fieldFilter: { field: { fieldPath }, op, value } });
+  const query = async (collectionId, token, filters, status = 200) => {
+    const results = await request(documents + ':runQuery', 'POST', token, {
+      structuredQuery: {
+        from: [{ collectionId }],
+        where: { compositeFilter: { op: 'AND', filters } },
+      },
+    }, status);
+    if (status === 200) {
+      return results.flatMap((row) => row.document ? [row.document.name.split('/').at(-1)] : []);
+    }
+  };
+  const eq = (field, value) => filter(field, 'EQUAL', stringValue(value));
+  for (const dataset of datasets) {
+    const filters = [
+      eq('nurseryId', nurseryId), eq(dataset.classField, classId),
+      ...(dataset.own ? [eq('teacherUid', teacher.uid)] : []),
+      filter(dataset.date, 'GREATER_THAN_OR_EQUAL', timestamp(dataset.start)),
+      filter(dataset.date, 'LESS_THAN', timestamp(dataset.end)),
+    ];
+    assert.deepEqual(await query(dataset.collection, teacher.token, filters), ['report-in']);
+    await query(dataset.collection, teacher.token, filters.filter((_, i) => i !== 1), 403);
+    const empty = filters.slice(0, -2).concat(
+      filter(dataset.date, 'GREATER_THAN_OR_EQUAL', timestamp('2026-03-01T00:00:00Z')),
+      filter(dataset.date, 'LESS_THAN', timestamp('2026-04-01T00:00:00Z')),
+    );
+    assert.deepEqual(await query(dataset.collection, teacher.token, empty), []);
+  }
+
+  const id = teacher.uid + '_' + classId + '_' + month;
+  const reflection = { mapValue: { fields: {
+    whatWentWell: stringValue('Group reading worked well.'), challengesEncountered: stringValue(''),
+    learningHighlights: stringValue(''), prioritiesNextMonth: stringValue(''), teacherNotes: stringValue(''),
+  } } };
+  const fields = { ...scope, month: stringValue(month), reflection };
+  const write = (token, payload = fields, key = id, status = 200) =>
+    request(documents + ':commit', 'POST', token, { writes: [{
+      update: { name: 'projects/' + project + '/databases/(default)/documents/teacher_reports/' + key,
+        fields: payload },
+      updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }],
+    }] }, status);
+  const reflectionQuery = [eq('nurseryId', nurseryId), eq('classId', classId),
+    eq('teacherUid', teacher.uid), eq('month', month)];
+  assert.deepEqual(await query('teacher_reports', teacher.token, reflectionQuery), []);
+  await write(teacher.token, { ...fields, attendanceCount: { integerValue: '42' } }, id, 403);
+  await write(teacher.token, { ...fields, classId: stringValue(otherRoom) },
+    teacher.uid + '_' + otherRoom + '_' + month, 403);
+  await write(teacher.token, fields, 'different-report-id', 403);
+  await write(colleague.token, fields, id, 403);
+  await write(teacher.token);
+  await write(teacher.token);
+  assert.deepEqual(await query('teacher_reports', teacher.token, reflectionQuery), [id]);
+  const path = documents + '/teacher_reports/' + id;
+  await request(path, 'GET', admin.token);
+  await request(path, 'GET', parent.token, undefined, 403);
+  await setProfile(teacher.uid, []);
+  await write(teacher.token, fields, id, 403);
+  await request(path, 'GET', teacher.token, undefined, 403);
+});
+
 test('observation drafts and staff notes are private and publication requires classroom assignment', async () => {
   const [teacher, parent, otherParent] = await Promise.all([
     createAccount('observation-teacher'),

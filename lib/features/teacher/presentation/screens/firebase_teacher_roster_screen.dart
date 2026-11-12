@@ -8,6 +8,7 @@ import '../../data/firebase_classroom_operations.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
 import '../../data/firebase_teacher_lesson_plans.dart';
+import '../../data/firebase_teacher_monthly_reports.dart';
 import '../../data/firebase_teacher_observations.dart';
 import '../../data/firebase_teacher_repository.dart';
 import 'teacher_attendance_marking_screen.dart';
@@ -15,6 +16,7 @@ import 'teacher_add_daily_activity_screen.dart';
 import 'firebase_teacher_observations_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'firebase_classroom_operations_screen.dart';
+import 'teacher_reports_screen.dart';
 
 enum _ClassroomTool {
   attendance,
@@ -22,7 +24,15 @@ enum _ClassroomTool {
   observations,
   lessonPlans,
   classroomOperations,
+  monthlyReport,
 }
+
+typedef TeacherMonthlyReportsFactory = TeacherMonthlyReports Function(
+  TeacherIdentity identity,
+  String classId,
+  String classroomName,
+  int rosterSize,
+);
 
 typedef ClassroomOperationsFactory = ClassroomOperations Function(
   TeacherIdentity identity,
@@ -51,6 +61,7 @@ class FirebaseTeacherRosterScreen extends StatefulWidget {
     this.observationsFactory,
     this.lessonPlansFactory,
     this.classroomOperationsFactory,
+    this.monthlyReportsFactory,
   });
 
   final FirebaseTeacherRepository repository;
@@ -59,6 +70,7 @@ class FirebaseTeacherRosterScreen extends StatefulWidget {
   final TeacherObservationsFactory? observationsFactory;
   final TeacherLessonPlansFactory? lessonPlansFactory;
   final ClassroomOperationsFactory? classroomOperationsFactory;
+  final TeacherMonthlyReportsFactory? monthlyReportsFactory;
 
   @override
   State<FirebaseTeacherRosterScreen> createState() =>
@@ -257,6 +269,17 @@ class _FirebaseTeacherRosterScreenState
                   );
                 },
         ),
+      _ClassroomTool.monthlyReport
+          when identity != null && widget.monthlyReportsFactory != null =>
+        TeacherReportsScreen(
+          liveReports: widget.monthlyReportsFactory!(
+            identity,
+            classroomId,
+            classroomName,
+            students.length,
+          ),
+          onBack: onBack,
+        ),
       _ => null,
     };
     if (child == null) return null;
@@ -382,6 +405,21 @@ class _FirebaseTeacherRosterScreenState
                     identity: identity,
                     classroomId: classroom.key,
                     tool: _ClassroomTool.classroomOperations,
+                  );
+                }),
+              ),
+            ),
+          if (widget.monthlyReportsFactory != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.analytics_outlined),
+                label: const Text('Monthly Report'),
+                onPressed: () => setState(() {
+                  _selection = (
+                    identity: identity,
+                    classroomId: classroom.key,
+                    tool: _ClassroomTool.monthlyReport,
                   );
                 }),
               ),
