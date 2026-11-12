@@ -359,9 +359,7 @@ class MockAuthRepository extends ChangeNotifier implements AuthRepository {
     }
 
     String? assignedClassroom;
-    String accountStatus = 'Active';
     if (requestedRole == UserRole.teacher) {
-      accountStatus = 'Pending Verification';
       if (schoolOrInvitationCode != null &&
           schoolOrInvitationCode.trim().isNotEmpty) {
         assignedClassroom =
@@ -378,10 +376,12 @@ class MockAuthRepository extends ChangeNotifier implements AuthRepository {
       role: requestedRole,
       phoneNumber: phoneNumber.trim(),
       avatarEmoji: requestedRole == UserRole.parent ? '👨‍👩‍👧' : '👩‍🏫',
-      accountStatus: accountStatus,
-      isRoleVerified: true,
+      accountStatus: 'Pending Verification',
+      isRoleVerified: false,
+      nurseryId: null,
       linkedChildren: linkedChildren,
-      linkedStudentIds: linkedChildren,
+      linkedStudentIds: const [],
+      assignedClassroomIds: const [],
       assignedClassroom: assignedClassroom,
       createdAt: DateTime.now(),
     );

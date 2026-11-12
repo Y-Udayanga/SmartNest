@@ -5,6 +5,7 @@ import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/auth_exception.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/registration_illustration.dart';
@@ -21,11 +22,13 @@ import 'role_selection_screen.dart';
 class RegisterScreen extends StatefulWidget {
   final bool enableContinuousAnimation;
   final UserRole initialRole;
+  final AuthRepository? authRepository;
 
   const RegisterScreen({
     super.key,
     this.enableContinuousAnimation = true,
     this.initialRole = UserRole.parent,
+    this.authRepository,
   });
 
   @override
@@ -142,7 +145,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      final newUser = await MockAuthRepository.instance.register(
+      final repo = widget.authRepository ?? AuthRepositoryProvider.instance;
+      final newUser = await repo.register(
         fullName: _nameController.text.trim(),
         email: _emailController.text.trim(),
         requestedRole: _selectedRole,
@@ -340,7 +344,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       onPressed: () {
                         Navigator.of(dialogContext).pop();
-                        MockAuthRepository.instance.setCurrentUser(user);
+                        final repo =
+                            widget.authRepository ??
+                            AuthRepositoryProvider.instance;
+                        if (repo is MockAuthRepository) {
+                          repo.setCurrentUser(user);
+                        }
                         RoleNavigationService.navigateToRoleDashboard(
                           context,
                           user.role,
