@@ -143,3 +143,4 @@ match /development_reports/{reportId} {
 ### Composite Indexes Proposal:
 - `development_reports`:
   - `(nurseryId ASC, studentId ASC, reportingStatus ASC, year DESC, month DESC)`
+
