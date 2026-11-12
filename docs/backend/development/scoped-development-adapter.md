@@ -118,3 +118,25 @@ Review boundaries are enforced for both monthly reports and growth passport mile
 - Batch classroom publications and external parent notification dispatches are routed
   through privileged callable Cloud Functions. Client writes remain strictly constrained
   to authorized classroom draft/review transitions.
+
+## Safe learning recommendation adapters
+
+`DevelopmentRecommendationRepository` provides deterministic, source-linked educational
+home activity recommendations based on observed child interests and active categories.
+
+Key architectural and safety invariants:
+1. **Diagnostic Safety Policy:** The `RecommendationSafetyValidator` enforces that no
+   medical, behavioral, or developmental diagnoses are ever generated, saved, or exposed.
+   A strict regex check blocks prohibited clinical terms (e.g. `autism`, `adhd`, `deficit`,
+   `disorder`, `delayed`, `abnormal`, `syndrome`, `clinical`, `diagnosis`, `dyslexia`).
+2. **Deterministic Source Mapping:** Maps child engagement from published observations to
+   pre-approved nursery suggestions (`home_activity_suggestions`) and reviewed AI results
+   (`ai_results`), linking `sourceObservationIds` and `supportingCategories`.
+3. **Educator Customization & AI Attribution:** AI-generated narratives are attributed
+   to the underlying model (`gemini-3.8-flash`) and educator reviewer. Educators can customize
+   recommendations, preserving original text while marking `isEducatorEdited: true`. Parents
+   cannot edit or approve recommendations.
+4. **Parent Privacy & Safe Fallback:** Internal educator notes (`observationNotes`) are strictly
+   omitted. Explanations focus on supporting category engagement. In empty or draft-only states,
+   safe foundational home play activities are served.
+
