@@ -14,6 +14,13 @@ import {
 } from "./contract";
 import { type AiQuota, MemoryAiQuota } from "./quota";
 import {
+  ActivityStoryRejected,
+  activityStoryFailureMessage,
+  parseActivity,
+  parseStory,
+  preflightActivityStory,
+} from "./activity_story";
+import {
   LessonPlanRejected,
   lessonFailureMessage,
   parseTeacherLesson,
@@ -123,6 +130,18 @@ export function handleGenerateAi(input: GenerateHandlerInput): Promise<GenerateH
     );
   }
 
+  const early = preflightActivityStory(decision.value.feature, decision.value.prompt);
+  if (early) {
+    return Promise.resolve(
+      fail(requestId, {
+        ok: false,
+        code: "invalid-argument",
+        reason: early.reason,
+        message: early.message,
+      }),
+    );
+  }
+
   const caller = input.caller;
   if (caller == null) {
     return Promise.resolve(
@@ -192,6 +211,14 @@ async function completeWithGenerator(
         message: lessonFailureMessage(error.reason),
       });
     }
+    if (error instanceof ActivityStoryRejected) {
+      return fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: error.reason,
+        message: activityStoryFailureMessage(error.reason),
+      });
+    }
     return fail(requestId, {
       ok: false,
       code: "failed-precondition",
@@ -231,6 +258,20 @@ async function completeWithGenerator(
       });
     }
     returned = lesson.canonical;
+  } else if (value.feature === "activityGeneration" || value.feature === "storyGeneration") {
+    const parsed =
+      value.feature === "storyGeneration"
+        ? parseStory(output, value.ageBand, value.prompt)
+        : parseActivity(output, value.ageBand, value.prompt);
+    if (!parsed.ok) {
+      return fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: parsed.reason,
+        message: activityStoryFailureMessage(parsed.reason),
+      });
+    }
+    returned = parsed.canonical;
   }
 
   return {

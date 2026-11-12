@@ -1,3 +1,4 @@
+import '../data/contracts/activity_story.dart';
 import '../data/contracts/ai_callable_contract.dart';
 import '../data/contracts/ai_generation_gateway.dart';
 import '../data/contracts/teacher_lesson_plan.dart';
@@ -43,13 +44,45 @@ class GeminiAiService implements AIService {
     if (lesson != null && (!lesson.ok || lesson.plan == null)) {
       throw AIServiceException(lesson.message);
     }
+    final activity = request.type == AIFeatureType.activityGeneration
+        ? NurseryActivity.parse(
+            completed.output!.trim(),
+            decision.ageBand!,
+            decision.prompt!,
+          )
+        : null;
+    if (activity != null && (!activity.ok || activity.activity == null)) {
+      throw AIServiceException(activity.message);
+    }
+    final story = request.type == AIFeatureType.storyGeneration
+        ? NurseryStory.parse(
+            completed.output!.trim(),
+            decision.ageBand!,
+            decision.prompt!,
+          )
+        : null;
+    if (story != null && (!story.ok || story.story == null)) {
+      throw AIServiceException(story.message);
+    }
     return AIResult(
       id: AIIds.next('ai_res'),
       requestId: completed.requestId,
       type: request.type,
-      title: lesson?.plan?.title ?? request.type.title,
-      content: lesson?.canonical ?? completed.output!.trim(),
-      sections: lesson?.plan?.sections ?? const [],
+      title:
+          lesson?.plan?.title ??
+          activity?.activity?.title ??
+          story?.story?.title ??
+          request.type.title,
+      content:
+          lesson?.canonical ??
+          activity?.activity?.objective ??
+          story?.story?.text ??
+          completed.output!.trim(),
+      sections:
+          lesson?.plan?.sections ??
+          activity?.activity?.sections ??
+          story?.story?.sections ??
+          const [],
       createdAt: DateTime.now(),
       mockStatus: AIMockStatus.generated,
       isSaved: false,

@@ -278,6 +278,10 @@ function containsPersonalData(value: string): boolean {
   return PERSONAL_PATTERNS.some((pattern) => pattern.test(value));
 }
 
+export function containsBannedMaterial(value: string): boolean {
+  return BANNED_MATERIAL.some((pattern) => pattern.test(value));
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);

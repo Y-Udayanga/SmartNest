@@ -8,6 +8,7 @@ import {
   FALLBACK_MAX_CALLS,
   FALLBACK_MAX_LATENCY_MS,
 } from "./constants";
+import { ActivityStoryRejected, reviewActivityOrStory } from "./activity_story";
 import type { AiGenerator, AiGeneratorInput, AiGeneratorResult } from "./generate_handler";
 import { LessonPlanRejected, reviewTeacherLessonOutput } from "./lesson_plan";
 
@@ -260,7 +261,9 @@ export function createFallbackGenerator(options: FallbackOptions): AiGenerator {
         try {
           output = await options.caller.generate(model, input);
         } catch (error) {
-          if (error instanceof LessonPlanRejected) throw error;
+          if (error instanceof LessonPlanRejected || error instanceof ActivityStoryRejected) {
+            throw error;
+          }
           const classified = classifyProviderFailure(error);
           if (classified.class === "stop") {
             if (classified.reason === "auth" || classified.reason === "permission") {
@@ -275,6 +278,17 @@ export function createFallbackGenerator(options: FallbackOptions): AiGenerator {
         if (input.feature === "teacherCopilot") {
           const review = reviewTeacherLessonOutput(output, input.ageBand);
           if (review.action === "stop") throw new LessonPlanRejected(review.reason);
+          if (review.action === "retry") {
+            if (await advance(model, index)) continue;
+            break;
+          }
+          output = review.canonical;
+        } else if (
+          input.feature === "activityGeneration" ||
+          input.feature === "storyGeneration"
+        ) {
+          const review = reviewActivityOrStory(input.feature, output, input.ageBand, input.prompt);
+          if (review.action === "stop") throw new ActivityStoryRejected(review.reason);
           if (review.action === "retry") {
             if (await advance(model, index)) continue;
             break;

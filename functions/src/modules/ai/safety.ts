@@ -17,21 +17,49 @@ export function buildModelSystemInstruction(): string {
   ].join(" ");
 }
 
-/** Teacher copilot must return the closed lesson object for the requested age band. */
+/** Teacher, activity, and story calls must return one closed JSON object. */
 export function buildLessonSystemInstruction(feature: string, ageBand: string): string {
-  if (feature !== "teacherCopilot") return buildModelSystemInstruction();
-  const limits = ageLimits(ageBand);
-  return [
-    buildModelSystemInstruction(),
-    "Return one JSON object and no other text.",
-    "Use only these fields: title, ageRange, durationMinutes, objectives, materials, steps, adaptation, safety.",
-    `Set ageRange to ${ageBand}.`,
-    `durationMinutes is an integer from 5 to ${limits.maxMinutes}.`,
-    `Use 1 to ${limits.maxMaterials} large classroom materials and 2 to ${limits.maxSteps} steps.`,
-    "The age band is the only age parameter. Do not include a child's name, a student id, or a private record.",
-    "Do not use small parts, heat, or harsh materials.",
-    "safety must say that an adult supervises the activity.",
-  ].join(" ");
+  const base = buildModelSystemInstruction();
+  if (feature === "teacherCopilot") {
+    const limits = ageLimits(ageBand);
+    return [
+      base,
+      "Return one JSON object and no other text.",
+      "Use only these fields: title, ageRange, durationMinutes, objectives, materials, steps, adaptation, safety.",
+      `Set ageRange to ${ageBand}.`,
+      `durationMinutes is an integer from 5 to ${limits.maxMinutes}.`,
+      `Use 1 to ${limits.maxMaterials} large classroom materials and 2 to ${limits.maxSteps} steps.`,
+      "The age band is the only age parameter. Do not include a child's name, a student id, or a private record.",
+      "Do not use small parts, heat, or harsh materials.",
+      "safety must say that an adult supervises the activity.",
+      "Do not create or link a picture.",
+    ].join(" ");
+  }
+  if (feature === "activityGeneration") {
+    const limits = ageLimits(ageBand);
+    return [
+      base,
+      "Return one JSON object and no other text.",
+      "Use only these fields: title, ageRange, location, durationMinutes, materials, steps, supervision, objective.",
+      `Set ageRange to ${ageBand}. location is Home, Classroom, or Outdoors.`,
+      `durationMinutes is an integer from 5 to ${limits.maxMinutes}, and it must fit a Duration line in the request.`,
+      "If the request has a Location line, use that place. If it lists Materials, use only those safe items.",
+      "supervision must say that an adult supervises. Keep materials large and safe.",
+      "Do not include a child's name or a private record. Do not create or link a picture.",
+    ].join(" ");
+  }
+  if (feature === "storyGeneration") {
+    return [
+      base,
+      "Return one JSON object and no other text.",
+      "Use only these fields: title, theme, ageRange, setting, length, readingMinutes, character, text, learning.",
+      `Set ageRange to ${ageBand}. length is short, medium, or long.`,
+      "For ages 2–3, use short or medium, never long. Keep the story gentle and non-graphic.",
+      "Follow a Theme, Setting, or Reading length line in the request.",
+      "Do not include a child's name or a private record. Do not create or link a picture.",
+    ].join(" ");
+  }
+  return base;
 }
 
 export function buildUserContent(input: {

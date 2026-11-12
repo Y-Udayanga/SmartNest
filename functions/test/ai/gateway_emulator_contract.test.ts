@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { sampleActivity } from "../../src/modules/ai/activity_story";
 import { callerFromAuthToken } from "../../src/modules/ai/contract";
 import { createGeminiGenerator } from "../../src/modules/ai/gemini_client";
 import {
@@ -255,7 +256,7 @@ test("the GenAI adapter sends the safety instruction and not the key", async () 
           contents: params.contents,
           systemInstruction: params.config?.systemInstruction,
         };
-        return { text: "Tap the drum softly." };
+        return { text: sampleActivity("3\u20134 years") };
       },
     },
   });
@@ -273,5 +274,5 @@ test("the GenAI adapter sends the safety instruction and not the key", async () 
   assert.equal(seen?.contents.includes("3\u20134 years"), true);
   assert.equal(JSON.stringify(seen).includes("apiKey"), false);
   assert.equal(result.modelUsed, "gemini-3.8-flash");
-  assert.equal(result.output, "Tap the drum softly.");
+  assert.equal(result.output, sampleActivity("3\u20134 years"));
 });

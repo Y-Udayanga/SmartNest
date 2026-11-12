@@ -2,6 +2,7 @@ import '../../../auth/data/models/user_role.dart';
 import '../../domain/ai_feature_access.dart';
 import '../models/ai_feature_type.dart';
 import '../models/ai_request.dart';
+import 'activity_story.dart';
 
 /// Callable contract for `generateAi`.
 ///
@@ -102,7 +103,11 @@ class AiCallableContract {
   static Map<String, Object?> payloadFor(AIRequest request) {
     return {
       'feature': request.type.name,
-      'prompt': request.prompt,
+      'prompt': composeLivePrompt(
+        type: request.type,
+        prompt: request.prompt,
+        parameters: request.parameters,
+      ),
       'ageBand': normalizeAgeBand(request.parameters['ageBand'] ?? ''),
     };
   }

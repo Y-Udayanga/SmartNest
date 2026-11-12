@@ -287,12 +287,31 @@ test("plain teacher text is rejected and other features stay free text", async (
     secretPresent: true,
     generator: {
       async generate() {
-        return { modelUsed: "gemini-3.8-flash", output: "Tap the drum softly." };
+        return { modelUsed: "gemini-3.8-flash", output: "Should Not Leak Activity" };
       },
     },
   });
-  assert.equal(activity.ok, true);
-  if (activity.ok) assert.equal(activity.response.output, "Tap the drum softly.");
+  assert.equal(activity.ok, false);
+  assert.equal(JSON.stringify(activity).includes("Should Not Leak Activity"), false);
+  if (!activity.ok) assert.equal(activity.reason, "invalid_activity_schema");
+
+  const coaching = await handleGenerateAi({
+    data: {
+      feature: "parentCoaching",
+      prompt: "How can I help at tidy-up time",
+      ageBand: "3\u20134 years",
+    },
+    caller: parent(),
+    appCheckPresent: true,
+    secretPresent: true,
+    generator: {
+      async generate() {
+        return { modelUsed: "gemini-3.8-flash", output: "Sit together and name one toy." };
+      },
+    },
+  });
+  assert.equal(coaching.ok, true);
+  if (coaching.ok) assert.equal(coaching.response.output, "Sit together and name one toy.");
 });
 
 test("only an assigned teacher can save a draft, and it stays unpublished", async () => {
