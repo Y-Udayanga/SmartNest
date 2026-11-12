@@ -17,6 +17,7 @@ import {
   parseTeacherLesson,
   sampleTeacherLesson,
 } from "../../src/modules/ai/lesson_plan";
+import { sampleParentGuidance } from "../../src/modules/ai/parent_guidance";
 import {
   createFallbackGenerator,
   type ModelInvoker,
@@ -306,12 +307,15 @@ test("plain teacher text is rejected and other features stay free text", async (
     secretPresent: true,
     generator: {
       async generate() {
-        return { modelUsed: "gemini-3.8-flash", output: "Sit together and name one toy." };
+        return { modelUsed: "gemini-3.8-flash", output: sampleParentGuidance("3\u20134 years") };
       },
     },
   });
   assert.equal(coaching.ok, true);
-  if (coaching.ok) assert.equal(coaching.response.output, "Sit together and name one toy.");
+  if (coaching.ok) {
+    assert.equal(coaching.response.output, sampleParentGuidance("3\u20134 years"));
+    assert.equal(JSON.stringify(coaching).includes("developmental delay"), false);
+  }
 });
 
 test("only an assigned teacher can save a draft, and it stays unpublished", async () => {

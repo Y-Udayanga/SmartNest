@@ -1,4 +1,5 @@
 import '../data/contracts/activity_story.dart';
+import '../data/contracts/parent_guidance.dart';
 import '../data/contracts/ai_callable_contract.dart';
 import '../data/contracts/ai_generation_gateway.dart';
 import '../data/contracts/teacher_lesson_plan.dart';
@@ -23,6 +24,27 @@ class GeminiAiService implements AIService {
 
   @override
   Future<AIResult> generate(AIRequest request) async {
+    if (request.type == AIFeatureType.parentCoaching) {
+      final redirect = ParentGuidance.redirectFor(request.prompt);
+      if (redirect != null) {
+        return AIResult(
+          id: AIIds.next('ai_res'),
+          requestId: 'ai_req_redirect',
+          type: request.type,
+          title: 'Please talk with someone who can help',
+          content: redirect.message,
+          sections: redirect.sections,
+          createdAt: DateTime.now(),
+          mockStatus: AIMockStatus.generated,
+          isSaved: false,
+          ownerUserId: request.ownerUserId,
+          promptSnapshot: 'Redirected question',
+          parameters: const {},
+          isSafetyRedirect: true,
+        );
+      }
+    }
+
     final decision = AiCallableContract.validatePayload(
       AiCallableContract.payloadFor(request),
     );
@@ -64,6 +86,12 @@ class GeminiAiService implements AIService {
     if (story != null && (!story.ok || story.story == null)) {
       throw AIServiceException(story.message);
     }
+    final guidance = request.type == AIFeatureType.parentCoaching
+        ? ParentGuidance.parse(completed.output!.trim(), decision.ageBand!)
+        : null;
+    if (guidance != null && (!guidance.ok || guidance.guidance == null)) {
+      throw AIServiceException(guidance.message);
+    }
     return AIResult(
       id: AIIds.next('ai_res'),
       requestId: completed.requestId,
@@ -72,16 +100,19 @@ class GeminiAiService implements AIService {
           lesson?.plan?.title ??
           activity?.activity?.title ??
           story?.story?.title ??
+          guidance?.guidance?.topic ??
           request.type.title,
       content:
           lesson?.canonical ??
           activity?.activity?.objective ??
           story?.story?.text ??
+          guidance?.guidance?.topic ??
           completed.output!.trim(),
       sections:
           lesson?.plan?.sections ??
           activity?.activity?.sections ??
           story?.story?.sections ??
+          guidance?.guidance?.sections ??
           const [],
       createdAt: DateTime.now(),
       mockStatus: AIMockStatus.generated,

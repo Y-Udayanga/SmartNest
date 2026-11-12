@@ -9,8 +9,9 @@ import {
   FALLBACK_MAX_LATENCY_MS,
 } from "./constants";
 import { ActivityStoryRejected, reviewActivityOrStory } from "./activity_story";
-import type { AiGenerator, AiGeneratorInput, AiGeneratorResult } from "./generate_handler";
 import { LessonPlanRejected, reviewTeacherLessonOutput } from "./lesson_plan";
+import { ParentGuidanceRejected, reviewParentGuidance } from "./parent_guidance";
+import type { AiGenerator, AiGeneratorInput, AiGeneratorResult } from "./generate_handler";
 
 export type StopReason =
   | "auth"
@@ -261,7 +262,7 @@ export function createFallbackGenerator(options: FallbackOptions): AiGenerator {
         try {
           output = await options.caller.generate(model, input);
         } catch (error) {
-          if (error instanceof LessonPlanRejected || error instanceof ActivityStoryRejected) {
+          if (error instanceof LessonPlanRejected || error instanceof ActivityStoryRejected || error instanceof ParentGuidanceRejected) {
             throw error;
           }
           const classified = classifyProviderFailure(error);
@@ -289,6 +290,14 @@ export function createFallbackGenerator(options: FallbackOptions): AiGenerator {
         ) {
           const review = reviewActivityOrStory(input.feature, output, input.ageBand, input.prompt);
           if (review.action === "stop") throw new ActivityStoryRejected(review.reason);
+          if (review.action === "retry") {
+            if (await advance(model, index)) continue;
+            break;
+          }
+          output = review.canonical;
+        } else if (input.feature === "parentCoaching") {
+          const review = reviewParentGuidance(output, input.ageBand);
+          if (review.action === "stop") throw new ParentGuidanceRejected(review.reason);
           if (review.action === "retry") {
             if (await advance(model, index)) continue;
             break;

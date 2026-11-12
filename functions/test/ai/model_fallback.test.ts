@@ -101,7 +101,7 @@ function scripted(options: {
 }
 
 const input = {
-  feature: "parentCoaching",
+  feature: "fallbackProbe",
   prompt: "Plan a counting game",
   ageBand: "3–4 years",
   requestId: "ai_req_fallback",

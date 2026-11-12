@@ -3,6 +3,7 @@ import '../../domain/ai_feature_access.dart';
 import '../models/ai_feature_type.dart';
 import '../models/ai_request.dart';
 import 'activity_story.dart';
+import 'parent_guidance.dart';
 
 /// Callable contract for `generateAi`.
 ///
@@ -202,7 +203,10 @@ class AiCallableContract {
       );
     }
     final lowered = prompt.toLowerCase();
-    if (_healthTerms.any(lowered.contains)) {
+    final medical =
+        _healthTerms.any(lowered.contains) ||
+        ParentGuidance.containsSensitiveClaim(prompt);
+    if (feature != AIFeatureType.parentCoaching && medical) {
       return AiContractDecision._reject(
         'invalid-argument',
         'health_data',

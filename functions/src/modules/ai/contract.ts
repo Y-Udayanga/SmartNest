@@ -10,6 +10,7 @@ import {
   MAX_PROMPT_LENGTH,
   MIN_MEANINGFUL_CHARACTERS,
 } from "./constants";
+import { containsSensitiveClaim } from "./parent_guidance";
 
 export interface VerifiedAiCaller {
   /** Firebase Auth UID. Never taken from the callable body. */
@@ -141,7 +142,8 @@ export function validatePayload(data: unknown): AiDecision {
   }
 
   const lowered = prompt.toLowerCase();
-  if (HEALTH_TERMS.some((term) => lowered.includes(term))) {
+  const medical = HEALTH_TERMS.some((term) => lowered.includes(term)) || containsSensitiveClaim(prompt);
+  if (feature !== "parentCoaching" && medical) {
     return reject(
       "invalid-argument",
       "health_data",

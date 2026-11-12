@@ -21,6 +21,12 @@ import {
   preflightActivityStory,
 } from "./activity_story";
 import {
+  ParentGuidanceRejected,
+  parentCoachRedirect,
+  parentFailureMessage,
+  parseParentGuidance,
+} from "./parent_guidance";
+import {
   LessonPlanRejected,
   lessonFailureMessage,
   parseTeacherLesson,
@@ -117,6 +123,20 @@ export function handleGenerateAi(input: GenerateHandlerInput): Promise<GenerateH
         message: "The app could not be verified.",
       }),
     );
+  }
+
+  if (decision.value.feature === "parentCoaching") {
+    const redirect = parentCoachRedirect(decision.value.prompt);
+    if (redirect) {
+      return Promise.resolve(
+        fail(requestId, {
+          ok: false,
+          code: "failed-precondition",
+          reason: redirect.reason,
+          message: redirect.message,
+        }),
+      );
+    }
   }
 
   if (!input.secretPresent || input.generator == null) {
@@ -219,6 +239,14 @@ async function completeWithGenerator(
         message: activityStoryFailureMessage(error.reason),
       });
     }
+    if (error instanceof ParentGuidanceRejected) {
+      return fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: error.reason,
+        message: parentFailureMessage(error.reason),
+      });
+    }
     return fail(requestId, {
       ok: false,
       code: "failed-precondition",
@@ -272,6 +300,17 @@ async function completeWithGenerator(
       });
     }
     returned = parsed.canonical;
+  } else if (value.feature === "parentCoaching") {
+    const guidance = parseParentGuidance(output, value.ageBand);
+    if (!guidance.ok) {
+      return fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: guidance.reason,
+        message: parentFailureMessage(guidance.reason),
+      });
+    }
+    returned = guidance.canonical;
   }
 
   return {

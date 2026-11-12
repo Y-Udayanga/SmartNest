@@ -59,6 +59,17 @@ export function buildLessonSystemInstruction(feature: string, ageBand: string): 
       "Do not include a child's name or a private record. Do not create or link a picture.",
     ].join(" ");
   }
+  if (feature === "parentCoaching") {
+    return [
+      base,
+      "Return one JSON object and no other text.",
+      "Use only these fields: topic, ageRange, suggestions, homeIdea, teacherFollowUp, limitations.",
+      `Set ageRange to ${ageBand}. Give 2 to 4 practical suggestions.`,
+      "Offer a home idea and a follow-up a teacher can discuss. Do not diagnose, score, or name a child.",
+      "limitations must say this assistant cannot diagnose.",
+      "Do not create or link a picture.",
+    ].join(" ");
+  }
   return base;
 }
 
