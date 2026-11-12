@@ -140,5 +140,38 @@ service cloud.firestore {
         && request.auth.uid == uid
         && claimNursery() == get(userPath(uid)).data.nurseryId;
     }
+
+    function emergencyAlertAllows(data) {
+      let sameNursery = data.nurseryId == claimNursery();
+      let isAdmin = claimRole() == 'admin';
+      let isTeacher = claimRole() == 'teacher'
+        && (
+          (data.status != 'draft' && data.audience in ['everyone', 'allTeachers'])
+          || (
+            data.audience in ['classroomTeachers', 'classroomParents']
+            && data.classroomId != null
+            && (data.classroomId in get(staffPath(request.auth.uid)).data.assignedClassroomIds)
+            && (data.status != 'draft' || data.createdByUserId == request.auth.uid)
+          )
+        );
+      let isParent = claimRole() == 'parent'
+        && data.status != 'draft'
+        && (
+          data.audience in ['everyone', 'allParents']
+          || (
+            data.audience == 'classroomParents'
+            && data.classroomId != null
+            && (data.classroomId in get(userPath(request.auth.uid)).data.linkedStudentClassroomIds)
+          )
+        );
+      return signedIn() && sameNursery && (isAdmin || isTeacher || isParent);
+    }
+
+    // Controlled nursery incident records with unambiguous safety states
+    match /emergency_alerts/{alertId} {
+      allow read: if emergencyAlertAllows(resource.data);
+      // Incident creation, activation, resolution, and cancellation are verified by server
+      allow create, update, delete: if false;
+    }
   }
 }

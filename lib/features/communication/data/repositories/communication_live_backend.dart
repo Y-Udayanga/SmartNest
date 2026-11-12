@@ -10,10 +10,14 @@ import 'package:smartnest/features/communication/data/sources/cloud_firestore_co
 import 'package:smartnest/features/communication/data/sources/cloud_firestore_notification_gateway.dart';
 import 'package:smartnest/features/communication/data/sources/conversation_security_ports.dart';
 import 'package:smartnest/features/communication/data/sources/notification_security_ports.dart';
+import 'package:smartnest/features/emergency/data/repositories/firestore_emergency_repository.dart';
+import 'package:smartnest/features/emergency/data/sources/cloud_firestore_emergency_gateway.dart';
+import 'package:smartnest/features/emergency/data/sources/emergency_security_ports.dart';
+import 'package:smartnest/features/emergency/domain/emergency_security.dart';
 
-/// Composition root for live communication features.
+/// Composition root for live communication and safety features.
 ///
-/// Privileged writes (conversations, announcements, notifications fan-out)
+/// Privileged writes (conversations, announcements, notifications fan-out, emergency incidents)
 /// use authenticated cloud functions and server validation.
 class CommunicationLiveBackend {
   static FirestoreConversationRepository firebase({
@@ -55,6 +59,19 @@ class CommunicationLiveBackend {
       session: AuthClaimsCallerSession(readClaims),
       store: store ?? gateway!,
       fcmTokens: fcmTokens ?? gateway,
+    );
+  }
+
+  static FirestoreEmergencyRepository emergencyAlerts({
+    required EmergencyDirectoryPort directory,
+    required Future<Map<String, dynamic>?> Function() readClaims,
+    FirebaseFirestore? firestore,
+    EmergencyAlertStorePort? store,
+  }) {
+    return FirestoreEmergencyRepository(
+      session: AuthClaimsCallerSession(readClaims),
+      store: store ?? CloudFirestoreEmergencyGateway(firestore: firestore),
+      directory: directory,
     );
   }
 }

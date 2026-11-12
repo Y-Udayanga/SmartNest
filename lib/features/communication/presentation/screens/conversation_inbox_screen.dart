@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
@@ -38,7 +39,8 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
   @override
   void initState() {
     super.initState();
-    _activeRole = widget.initialRole ??
+    _activeRole =
+        widget.initialRole ??
         MockAuthRepository.instance.currentUser?.role ??
         UserRole.parent;
 
@@ -100,8 +102,11 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
         surfaceTintColor: Colors.transparent,
         leading: widget.showAppBarBackButton
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    size: 20, color: AppColors.primaryText),
+                icon: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
+                  color: AppColors.primaryText,
+                ),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
@@ -113,10 +118,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
               size: 24,
             ),
             const SizedBox(width: 8),
-            Text(
-              'Messages',
-              style: AppTextStyles.screenTitle(fontSize: 20),
-            ),
+            Text('Messages', style: AppTextStyles.screenTitle(fontSize: 20)),
             if (totalUnread > 0) ...[
               const SizedBox(width: 8),
               Container(
@@ -193,7 +195,11 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(_activeRole.icon, size: 14, color: _activeRole.badgeColor),
+                  Icon(
+                    _activeRole.icon,
+                    size: 14,
+                    color: _activeRole.badgeColor,
+                  ),
                   const SizedBox(width: 5),
                   Text(
                     _activeRole.label,
@@ -204,8 +210,11 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
                     ),
                   ),
                   const SizedBox(width: 2),
-                  Icon(Icons.arrow_drop_down,
-                      size: 16, color: _activeRole.badgeColor),
+                  Icon(
+                    Icons.arrow_drop_down,
+                    size: 16,
+                    color: _activeRole.badgeColor,
+                  ),
                 ],
               ),
             ),
@@ -296,8 +305,9 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
                         viewerRole: _activeRole,
                         onTap: () => _openChat(conversation),
                         onToggleRead: () {
-                          final unread =
-                              conversation.getUnreadCount(_activeRole);
+                          final unread = conversation.getUnreadCount(
+                            _activeRole,
+                          );
                           if (unread > 0) {
                             _repo.markConversationAsRead(
                               conversation.id,
@@ -365,10 +375,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
               decoration: BoxDecoration(
                 color: AppColors.skyBlueLight,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.primarySkyBlue,
-                  width: 1.5,
-                ),
+                border: Border.all(color: AppColors.primarySkyBlue, width: 1.5),
               ),
               child: const Icon(
                 Icons.mark_chat_unread_outlined,
@@ -412,4 +419,3 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
     );
   }
 }
-

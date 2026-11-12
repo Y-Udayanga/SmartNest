@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
@@ -62,9 +63,7 @@ class ConversationCard extends StatelessWidget {
               : AppColors.cardSurface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: hasUnread
-                ? AppColors.primarySkyBlue
-                : AppColors.cardBorder,
+            color: hasUnread ? AppColors.primarySkyBlue : AppColors.cardBorder,
             width: hasUnread ? 1.4 : 1.0,
           ),
           boxShadow: const [
@@ -93,9 +92,7 @@ class ConversationCard extends StatelessWidget {
                     ),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: hasUnread
-                          ? AppColors.skyBlueDark
-                          : Colors.white,
+                      color: hasUnread ? AppColors.skyBlueDark : Colors.white,
                       width: 2,
                     ),
                   ),
@@ -147,7 +144,9 @@ class ConversationCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.cardTitle(
                             fontSize: 14.5,
-                            fontWeight: hasUnread ? FontWeight.w800 : FontWeight.w700,
+                            fontWeight: hasUnread
+                                ? FontWeight.w800
+                                : FontWeight.w700,
                           ),
                         ),
                       ),
@@ -159,7 +158,9 @@ class ConversationCard extends StatelessWidget {
                           color: hasUnread
                               ? AppColors.skyBlueDark
                               : AppColors.textMuted,
-                          fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: hasUnread
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                         ),
                       ),
                     ],
@@ -171,12 +172,17 @@ class ConversationCard extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.mintGreenLight,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: AppColors.mintGreenDark.withValues(alpha: 0.2),
+                            color: AppColors.mintGreenDark.withValues(
+                              alpha: 0.2,
+                            ),
                             width: 0.6,
                           ),
                         ),
@@ -221,7 +227,9 @@ class ConversationCard extends StatelessWidget {
                             color: hasUnread
                                 ? AppColors.primaryText
                                 : AppColors.textSecondary,
-                            fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                            fontWeight: hasUnread
+                                ? FontWeight.w600
+                                : FontWeight.normal,
                           ),
                         ),
                       ),
@@ -238,7 +246,9 @@ class ConversationCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.skyBlueDark.withValues(alpha: 0.3),
+                                color: AppColors.skyBlueDark.withValues(
+                                  alpha: 0.3,
+                                ),
                                 blurRadius: 4,
                                 offset: const Offset(0, 2),
                               ),
@@ -301,4 +311,3 @@ class ConversationCard extends StatelessWidget {
     );
   }
 }
-

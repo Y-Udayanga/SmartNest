@@ -23,7 +23,8 @@ class AnnouncementNotFound implements Exception {
   final String id;
 
   @override
-  String toString() => 'AnnouncementNotFound: Announcement "$id" was not found.';
+  String toString() =>
+      'AnnouncementNotFound: Announcement "$id" was not found.';
 }
 
 /// Disallowed fields in client mutation/publish payloads to prevent privilege escalation
@@ -64,7 +65,7 @@ class AnnouncementSecurityValidator {
       // Teachers can only draft for classroom audiences they teach.
       final isClassroomAudience =
           draft.audience == AnnouncementAudience.classroomParents ||
-              draft.audience == AnnouncementAudience.classroomTeachers;
+          draft.audience == AnnouncementAudience.classroomTeachers;
       if (!isClassroomAudience) {
         throw const AnnouncementAccessDenied(
           'permission-denied',
@@ -125,7 +126,7 @@ class AnnouncementSecurityValidator {
       // Teachers can only publish classroom-specific announcements for assigned classrooms.
       final isClassroomAudience =
           announcement.audience == AnnouncementAudience.classroomParents ||
-              announcement.audience == AnnouncementAudience.classroomTeachers;
+          announcement.audience == AnnouncementAudience.classroomTeachers;
       if (!isClassroomAudience) {
         throw const AnnouncementAccessDenied(
           'permission-denied',

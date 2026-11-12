@@ -18,130 +18,139 @@ void main() {
       fcmGateway = MemoryFcmTokenGateway();
     });
 
-    test('retrieves only caller notifications and accurately counts unread', () async {
-      final now = DateTime.now();
+    test(
+      'retrieves only caller notifications and accurately counts unread',
+      () async {
+        final now = DateTime.now();
 
-      // Seed store with notifications for two different users
-      await store.saveNotification(
-        NotificationModel(
-          id: 'n_kasuni_1',
-          recipientId: 'parent_kasuni',
-          nurseryId: 'nursery_a',
-          category: NotificationCategory.messages,
-          title: 'Kasuni Msg 1',
-          body: 'Hello Kasuni',
-          timestamp: now,
-          isRead: false,
-        ),
-      );
-      await store.saveNotification(
-        NotificationModel(
-          id: 'n_kasuni_2',
-          recipientId: 'parent_kasuni',
-          nurseryId: 'nursery_a',
+        // Seed store with notifications for two different users
+        await store.saveNotification(
+          NotificationModel(
+            id: 'n_kasuni_1',
+            recipientId: 'parent_kasuni',
+            nurseryId: 'nursery_a',
+            category: NotificationCategory.messages,
+            title: 'Kasuni Msg 1',
+            body: 'Hello Kasuni',
+            timestamp: now,
+            isRead: false,
+          ),
+        );
+        await store.saveNotification(
+          NotificationModel(
+            id: 'n_kasuni_2',
+            recipientId: 'parent_kasuni',
+            nurseryId: 'nursery_a',
+            category: NotificationCategory.events,
+            title: 'Kasuni Event',
+            body: 'Meeting tomorrow',
+            timestamp: now,
+            isRead: true,
+            readAt: now,
+          ),
+        );
+        await store.saveNotification(
+          NotificationModel(
+            id: 'n_nuwan_1',
+            recipientId: 'parent_nuwan',
+            nurseryId: 'nursery_a',
+            category: NotificationCategory.messages,
+            title: 'Nuwan Msg',
+            body: 'Hello Nuwan',
+            timestamp: now,
+            isRead: false,
+          ),
+        );
+
+        final kasuniSession = TestCallerSession(
+          const VerifiedCaller(
+            uid: 'parent_kasuni',
+            role: 'parent',
+            nurseryId: 'nursery_a',
+          ),
+        );
+        final repo = FirestoreNotificationRepository(
+          session: kasuniSession,
+          store: store,
+          fcmTokens: fcmGateway,
+        );
+
+        // 1. Get all notifications for Kasuni
+        final allKasuni = await repo.getNotifications();
+        expect(allKasuni.length, 2);
+        expect(
+          allKasuni.map((n) => n.id),
+          containsAll(['n_kasuni_1', 'n_kasuni_2']),
+        );
+        expect(allKasuni.map((n) => n.id), isNot(contains('n_nuwan_1')));
+
+        // 2. Unread count
+        final unreadCount = await repo.getUnreadCount();
+        expect(unreadCount, 1);
+
+        // 3. Filter by category
+        final events = await repo.getNotifications(
           category: NotificationCategory.events,
-          title: 'Kasuni Event',
-          body: 'Meeting tomorrow',
-          timestamp: now,
-          isRead: true,
-          readAt: now,
-        ),
-      );
-      await store.saveNotification(
-        NotificationModel(
-          id: 'n_nuwan_1',
-          recipientId: 'parent_nuwan',
-          nurseryId: 'nursery_a',
-          category: NotificationCategory.messages,
-          title: 'Nuwan Msg',
-          body: 'Hello Nuwan',
-          timestamp: now,
-          isRead: false,
-        ),
-      );
+        );
+        expect(events.length, 1);
+        expect(events.first.id, 'n_kasuni_2');
+      },
+    );
 
-      final kasuniSession = TestCallerSession(
-        const VerifiedCaller(
-          uid: 'parent_kasuni',
-          role: 'parent',
-          nurseryId: 'nursery_a',
-        ),
-      );
-      final repo = FirestoreNotificationRepository(
-        session: kasuniSession,
-        store: store,
-        fcmTokens: fcmGateway,
-      );
+    test(
+      'unread transitions: markAsRead and markAllAsRead update timestamps',
+      () async {
+        final now = DateTime.now();
+        await store.saveNotification(
+          NotificationModel(
+            id: 'n_1',
+            recipientId: 'parent_kasuni',
+            nurseryId: 'nursery_a',
+            category: NotificationCategory.announcements,
+            title: 'Announcement 1',
+            body: 'Notice',
+            timestamp: now,
+            isRead: false,
+          ),
+        );
+        await store.saveNotification(
+          NotificationModel(
+            id: 'n_2',
+            recipientId: 'parent_kasuni',
+            nurseryId: 'nursery_a',
+            category: NotificationCategory.announcements,
+            title: 'Announcement 2',
+            body: 'Notice 2',
+            timestamp: now,
+            isRead: false,
+          ),
+        );
 
-      // 1. Get all notifications for Kasuni
-      final allKasuni = await repo.getNotifications();
-      expect(allKasuni.length, 2);
-      expect(allKasuni.map((n) => n.id), containsAll(['n_kasuni_1', 'n_kasuni_2']));
-      expect(allKasuni.map((n) => n.id), isNot(contains('n_nuwan_1')));
+        final kasuniSession = TestCallerSession(
+          const VerifiedCaller(
+            uid: 'parent_kasuni',
+            role: 'parent',
+            nurseryId: 'nursery_a',
+          ),
+        );
+        final repo = FirestoreNotificationRepository(
+          session: kasuniSession,
+          store: store,
+          fcmTokens: fcmGateway,
+        );
 
-      // 2. Unread count
-      final unreadCount = await repo.getUnreadCount();
-      expect(unreadCount, 1);
+        // Mark single notification as read
+        final updated = await repo.markAsRead('n_1');
+        expect(updated.isRead, isTrue);
+        expect(updated.readAt, isNotNull);
 
-      // 3. Filter by category
-      final events = await repo.getNotifications(
-        category: NotificationCategory.events,
-      );
-      expect(events.length, 1);
-      expect(events.first.id, 'n_kasuni_2');
-    });
+        expect(await repo.getUnreadCount(), 1);
 
-    test('unread transitions: markAsRead and markAllAsRead update timestamps', () async {
-      final now = DateTime.now();
-      await store.saveNotification(
-        NotificationModel(
-          id: 'n_1',
-          recipientId: 'parent_kasuni',
-          nurseryId: 'nursery_a',
-          category: NotificationCategory.announcements,
-          title: 'Announcement 1',
-          body: 'Notice',
-          timestamp: now,
-          isRead: false,
-        ),
-      );
-      await store.saveNotification(
-        NotificationModel(
-          id: 'n_2',
-          recipientId: 'parent_kasuni',
-          nurseryId: 'nursery_a',
-          category: NotificationCategory.announcements,
-          title: 'Announcement 2',
-          body: 'Notice 2',
-          timestamp: now,
-          isRead: false,
-        ),
-      );
-
-      final kasuniSession = TestCallerSession(
-        const VerifiedCaller(
-          uid: 'parent_kasuni',
-          role: 'parent',
-          nurseryId: 'nursery_a',
-        ),
-      );
-      final repo = FirestoreNotificationRepository(
-        session: kasuniSession,
-        store: store,
-        fcmTokens: fcmGateway,
-      );
-
-      // Mark single notification as read
-      final updated = await repo.markAsRead('n_1');
-      expect(updated.isRead, isTrue);
-      expect(updated.readAt, isNotNull);
-
-      expect(await repo.getUnreadCount(), 1);
-
-      // Mark all as read
-      await repo.markAllAsRead();
-      expect(await repo.getUnreadCount(), 0);
-    });
+        // Mark all as read
+        await repo.markAllAsRead();
+        expect(await repo.getUnreadCount(), 0);
+      },
+    );
 
     test('dismissing notification deletes it from store', () async {
       await store.saveNotification(
