@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/admin_models.dart';
-import '../../data/repositories/admin_repository.dart';
 import '../widgets/admin_app_bar.dart';
+import '../widgets/admin_scope.dart';
 import '../widgets/classroom_card.dart';
 import '../widgets/confirmation_dialog.dart';
 import '../widgets/dashboard_summary_card.dart';
@@ -21,11 +22,12 @@ class ClassroomManagementScreen extends StatefulWidget {
   });
 
   @override
-  State<ClassroomManagementScreen> createState() => _ClassroomManagementScreenState();
+  State<ClassroomManagementScreen> createState() =>
+      _ClassroomManagementScreenState();
 }
 
 class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
-  final repo = AdminRepository.instance;
+  late final repo = AdminScope.repositoryOf(context);
   final TextEditingController _searchController = TextEditingController();
   String _selectedFilterId = 'all';
   String _selectedAgeGroup = 'All Ages';
@@ -58,12 +60,22 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
     );
 
     final filterOptions = [
-      FilterOption(id: 'all', label: 'All Rooms', count: repo.totalClassroomsCount),
-      FilterOption(id: 'active', label: 'Active', count: repo.activeClassroomsCount),
+      FilterOption(
+        id: 'all',
+        label: 'All Rooms',
+        count: repo.totalClassroomsCount,
+      ),
+      FilterOption(
+        id: 'active',
+        label: 'Active',
+        count: repo.activeClassroomsCount,
+      ),
       FilterOption(
         id: 'inactive',
         label: 'Archived',
-        count: repo.classrooms.where((c) => c.status != ClassroomStatus.active).length,
+        count: repo.classrooms
+            .where((c) => c.status != ClassroomStatus.active)
+            .length,
       ),
       FilterOption(
         id: 'nearCapacity',
@@ -77,7 +89,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
       FilterOption(
         id: 'availablePlaces',
         label: 'Available Places',
-        count: repo.classrooms.where((c) => repo.getAvailableSpotsInClassroom(c.id) > 0).length,
+        count: repo.classrooms
+            .where((c) => repo.getAvailableSpotsInClassroom(c.id) > 0)
+            .length,
       ),
     ];
 
@@ -113,7 +127,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                 onClearSearch: () => setState(() {}),
                 filterOptions: filterOptions,
                 selectedFilterId: _selectedFilterId,
-                onFilterSelected: (id) => setState(() => _selectedFilterId = id),
+                onFilterSelected: (id) =>
+                    setState(() => _selectedFilterId = id),
                 trailingAction: _buildSortMenu(),
               ),
 
@@ -153,7 +168,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       onTap: () => _showClassroomRoster(context, cls),
                       onViewRoster: () => _showClassroomRoster(context, cls),
                       onEdit: () => _openClassroomForm(context, classroom: cls),
-                      onManageTeacher: () => _openTeacherAssignmentModal(context, cls),
+                      onManageTeacher: () =>
+                          _openTeacherAssignmentModal(context, cls),
                       onToggleStatus: () async {
                         if (repo.usesClassroomArchive &&
                             cls.status == ClassroomStatus.active) {
@@ -205,7 +221,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
         icon: const Icon(Icons.add_home_work_rounded),
         label: Text(
           'Add Classroom',
-          style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 14),
+          style: AdminTextStyles.button(
+            color: AppColors.primaryText,
+            fontSize: 14,
+          ),
         ),
       ),
     );
@@ -255,14 +274,20 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                           style: AdminTextStyles.welcomeHeading(fontSize: 22),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.skyBlueDark,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '${repo.totalClassroomsCount} Rooms',
-                            style: AdminTextStyles.badge(color: Colors.white, fontSize: 11),
+                            style: AdminTextStyles.badge(
+                              color: Colors.white,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
@@ -311,18 +336,29 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   backgroundColor: AppColors.skyBlueDark,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: () => _openClassroomForm(context),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: Text(
                   'Add Classroom',
-                  style: AdminTextStyles.button(color: Colors.white, fontSize: 13),
+                  style: AdminTextStyles.button(
+                    color: Colors.white,
+                    fontSize: 13,
+                  ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.85),
                   borderRadius: BorderRadius.circular(12),
@@ -331,7 +367,11 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.pie_chart_outline_rounded, size: 14, color: AppColors.mintGreenDark),
+                    const Icon(
+                      Icons.pie_chart_outline_rounded,
+                      size: 14,
+                      color: AppColors.mintGreenDark,
+                    ),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
@@ -386,7 +426,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           title: 'Total Available Places',
           value: '${repo.totalAvailablePlaces}',
           subtitle: '${repo.totalCapacity} Total Seats',
-          badgeText: '${(100 - repo.overallOccupancyPercentage).clamp(0, 100).toStringAsFixed(0)}% Open',
+          badgeText:
+              '${(100 - repo.overallOccupancyPercentage).clamp(0, 100).toStringAsFixed(0)}% Open',
           badgeColor: AppColors.peachDark,
           icon: Icons.event_seat_outlined,
           iconColor: AppColors.peachDark,
@@ -396,8 +437,12 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           title: 'Unassigned Classrooms',
           value: '${repo.unassignedClassroomsCount}',
           subtitle: 'No Lead Educator Set',
-          badgeText: repo.unassignedClassroomsCount > 0 ? 'Needs Staff' : 'All Staffed',
-          badgeColor: repo.unassignedClassroomsCount > 0 ? AppColors.yellowDark : AppColors.mintGreenDark,
+          badgeText: repo.unassignedClassroomsCount > 0
+              ? 'Needs Staff'
+              : 'All Staffed',
+          badgeColor: repo.unassignedClassroomsCount > 0
+              ? AppColors.yellowDark
+              : AppColors.mintGreenDark,
           icon: Icons.person_off_outlined,
           iconColor: AppColors.yellowDark,
           accentBackground: AppColors.yellowLight,
@@ -409,7 +454,11 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
   // --- 3. SORT MENU ---
   Widget _buildSortMenu() {
     return PopupMenuButton<String>(
-      icon: const Icon(Icons.sort_rounded, color: AppColors.primaryText, size: 20),
+      icon: const Icon(
+        Icons.sort_rounded,
+        color: AppColors.primaryText,
+        size: 20,
+      ),
       tooltip: 'Sort Classrooms',
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       onSelected: (val) => setState(() => _sortBy = val),
@@ -437,7 +486,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               fontSize: 13,
             ),
           ),
-          if (isSelected) const Icon(Icons.check, size: 16, color: AppColors.skyBlueDark),
+          if (isSelected)
+            const Icon(Icons.check, size: 16, color: AppColors.skyBlueDark),
         ],
       ),
     );
@@ -466,7 +516,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? AppColors.skyBlueDark : AppColors.textSecondary,
+                  color: isSelected
+                      ? AppColors.skyBlueDark
+                      : AppColors.textSecondary,
                 ),
               ),
               selected: isSelected,
@@ -476,7 +528,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(
-                  color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                  color: isSelected
+                      ? AppColors.skyBlueDark
+                      : AppColors.cardBorder,
                   width: isSelected ? 1.5 : 1.0,
                 ),
               ),
@@ -492,7 +546,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
   // --- 5. RESULTS COUNT & ACTIVE FILTER PILLS ---
   Widget _buildResultsCountHeader(int count) {
-    final hasActiveFilters = _selectedFilterId != 'all' ||
+    final hasActiveFilters =
+        _selectedFilterId != 'all' ||
         _selectedAgeGroup != 'All Ages' ||
         _searchController.text.isNotEmpty;
 
@@ -524,11 +579,18 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.filter_alt_off_outlined, size: 14, color: AppColors.skyBlueDark),
+                  const Icon(
+                    Icons.filter_alt_off_outlined,
+                    size: 14,
+                    color: AppColors.skyBlueDark,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     'Reset Filters',
-                    style: AdminTextStyles.badge(color: AppColors.skyBlueDark, fontSize: 11),
+                    style: AdminTextStyles.badge(
+                      color: AppColors.skyBlueDark,
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -539,12 +601,17 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
   }
 
   // --- 6. TEACHER ASSIGNMENT QUICK MODAL ---
-  void _openTeacherAssignmentModal(BuildContext context, AdminClassroomModel classroom) {
+  void _openTeacherAssignmentModal(
+    BuildContext context,
+    AdminClassroomModel classroom,
+  ) {
     if (!repo.canManageStaff) return;
     var saving = false;
-    String? selectedStaffId = classroom.leadTeacherId.isNotEmpty ? classroom.leadTeacherId : null;
+    String? selectedStaffId = classroom.leadTeacherId.isNotEmpty
+        ? classroom.leadTeacherId
+        : null;
 
-    showModalBottomSheet(
+    showAdminBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -578,7 +645,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
                     child: Row(
                       children: [
                         Container(
@@ -589,7 +659,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           alignment: Alignment.center,
-                          child: Text(classroom.emoji, style: const TextStyle(fontSize: 22)),
+                          child: Text(
+                            classroom.emoji,
+                            style: const TextStyle(fontSize: 22),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -598,7 +671,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                             children: [
                               Text(
                                 'Assign Lead Teacher',
-                                style: AdminTextStyles.welcomeHeading(fontSize: 18),
+                                style: AdminTextStyles.welcomeHeading(
+                                  fontSize: 18,
+                                ),
                               ),
                               Text(
                                 '${classroom.name} • ${classroom.roomNumber}',
@@ -616,7 +691,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   ),
                   const Divider(height: 1, color: AppColors.cardBorder),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -626,7 +704,11 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.info_outline, size: 16, color: AppColors.lavenderDark),
+                          const Icon(
+                            Icons.info_outline,
+                            size: 16,
+                            color: AppColors.lavenderDark,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -647,10 +729,14 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       children: [
                         // Unassign option
                         InkWell(
-                          onTap: () => setModalState(() => selectedStaffId = null),
+                          onTap: () =>
+                              setModalState(() => selectedStaffId = null),
                           borderRadius: BorderRadius.circular(12),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 8,
+                              horizontal: 8,
+                            ),
                             child: Row(
                               children: [
                                 Icon(
@@ -664,15 +750,22 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                 const SizedBox(width: 12),
                                 const Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Unassigned (No Lead Teacher)',
-                                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
                                       ),
                                       Text(
                                         'Room will be flagged as unassigned until staffed',
-                                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textSecondary,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -683,23 +776,30 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                         ),
                         const Divider(height: 12, color: AppColors.cardBorder),
                         ...activeTeachers.map((stf) {
-                          final isCurrentlyAssignedHere = classroom.leadTeacherId == stf.id;
-                          final hasOtherRooms = stf.assignedClassroomNames.isNotEmpty;
+                          final isCurrentlyAssignedHere =
+                              classroom.leadTeacherId == stf.id;
+                          final hasOtherRooms =
+                              stf.assignedClassroomNames.isNotEmpty;
                           final isSelected = selectedStaffId == stf.id;
 
                           return InkWell(
-                            onTap: () => setModalState(() => selectedStaffId = stf.id),
+                            onTap: () =>
+                                setModalState(() => selectedStaffId = stf.id),
                             borderRadius: BorderRadius.circular(12),
                             child: Container(
                               margin: const EdgeInsets.only(bottom: 6),
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? AppColors.skyBlueLight.withValues(alpha: 0.5)
+                                    ? AppColors.skyBlueLight.withValues(
+                                        alpha: 0.5,
+                                      )
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: isSelected ? AppColors.skyBlueDark : Colors.transparent,
+                                  color: isSelected
+                                      ? AppColors.skyBlueDark
+                                      : Colors.transparent,
                                 ),
                               ),
                               child: Row(
@@ -723,18 +823,28 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                       shape: BoxShape.circle,
                                     ),
                                     alignment: Alignment.center,
-                                    child: Text(stf.avatarEmoji, style: const TextStyle(fontSize: 20)),
+                                    child: Text(
+                                      stf.avatarEmoji,
+                                      style: const TextStyle(fontSize: 20),
+                                    ),
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        Text('${stf.title} ${stf.fullName}',
-                                            style: AdminTextStyles.cardTitle(fontSize: 14)),
+                                        Text(
+                                          '${stf.title} ${stf.fullName}',
+                                          style: AdminTextStyles.cardTitle(
+                                            fontSize: 14,
+                                          ),
+                                        ),
                                         Text(
                                           '${stf.jobRole.label} • ${stf.staffDisplayId}${hasOtherRooms ? " • In: ${stf.assignedClassroomNames.join(', ')}" : " • No rooms assigned"}',
-                                          style: AdminTextStyles.caption(fontSize: 11.5),
+                                          style: AdminTextStyles.caption(
+                                            fontSize: 11.5,
+                                          ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -753,7 +863,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: const BoxDecoration(
                       color: Colors.white,
-                      border: Border(top: BorderSide(color: AppColors.cardBorder)),
+                      border: Border(
+                        top: BorderSide(color: AppColors.cardBorder),
+                      ),
                     ),
                     child: SizedBox(
                       width: double.infinity,
@@ -762,7 +874,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primarySkyBlue,
                           foregroundColor: AppColors.primaryText,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           elevation: 0,
                         ),
                         onPressed: saving
@@ -800,7 +914,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                               },
                         child: Text(
                           'Save Assignment',
-                          style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 14),
+                          style: AdminTextStyles.button(
+                            color: AppColors.primaryText,
+                            fontSize: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -815,21 +932,32 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
   }
 
   // --- 7. CLASSROOM ROSTER & STUDENT MANAGEMENT MODAL ---
-  void _showClassroomRoster(BuildContext context, AdminClassroomModel classroom) {
-    showModalBottomSheet(
+  void _showClassroomRoster(
+    BuildContext context,
+    AdminClassroomModel classroom,
+  ) {
+    showAdminBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (bottomSheetCtx) {
         return StatefulBuilder(
           builder: (ctx, setRosterState) {
-            final currentClassroom = repo.getClassroomById(classroom.id) ?? classroom;
+            final currentClassroom =
+                repo.getClassroomById(classroom.id) ?? classroom;
             final enrolledStudents = repo.students
-                .where((s) => s.classroomId == currentClassroom.id && s.status != StudentEnrollmentStatus.inactive)
+                .where(
+                  (s) =>
+                      s.classroomId == currentClassroom.id &&
+                      s.status != StudentEnrollmentStatus.inactive,
+                )
                 .toList();
-            final availableSpots = repo.getAvailableSpotsInClassroom(currentClassroom.id);
+            final availableSpots = repo.getAvailableSpotsInClassroom(
+              currentClassroom.id,
+            );
             final occupancyPercent = currentClassroom.capacity > 0
-                ? ((enrolledStudents.length / currentClassroom.capacity) * 100).toInt()
+                ? ((enrolledStudents.length / currentClassroom.capacity) * 100)
+                      .toInt()
                 : 0;
 
             return Container(
@@ -850,7 +978,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     child: Row(
                       children: [
                         Container(
@@ -861,7 +992,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           alignment: Alignment.center,
-                          child: Text(currentClassroom.emoji, style: const TextStyle(fontSize: 24)),
+                          child: Text(
+                            currentClassroom.emoji,
+                            style: const TextStyle(fontSize: 24),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -870,7 +1004,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                             children: [
                               Text(
                                 currentClassroom.name,
-                                style: AdminTextStyles.welcomeHeading(fontSize: 18),
+                                style: AdminTextStyles.welcomeHeading(
+                                  fontSize: 18,
+                                ),
                               ),
                               Text(
                                 '${currentClassroom.roomNumber} • Lead: ${currentClassroom.leadTeacherName}',
@@ -888,13 +1024,23 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   ),
                   // Capacity summary banner
                   Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
-                      color: availableSpots > 0 ? AppColors.mintGreenLight : const Color(0xFFFFECEC),
+                      color: availableSpots > 0
+                          ? AppColors.mintGreenLight
+                          : const Color(0xFFFFECEC),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: availableSpots > 0 ? AppColors.mintGreenDark.withValues(alpha: 0.3) : AppColors.error.withValues(alpha: 0.3),
+                        color: availableSpots > 0
+                            ? AppColors.mintGreenDark.withValues(alpha: 0.3)
+                            : AppColors.error.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
@@ -905,9 +1051,13 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                availableSpots > 0 ? Icons.people_alt_outlined : Icons.warning_amber_rounded,
+                                availableSpots > 0
+                                    ? Icons.people_alt_outlined
+                                    : Icons.warning_amber_rounded,
                                 size: 18,
-                                color: availableSpots > 0 ? AppColors.mintGreenDark : AppColors.error,
+                                color: availableSpots > 0
+                                    ? AppColors.mintGreenDark
+                                    : AppColors.error,
                               ),
                               const SizedBox(width: 8),
                               Flexible(
@@ -925,9 +1075,13 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          availableSpots > 0 ? '$availableSpots place(s) left' : 'Room is Full',
+                          availableSpots > 0
+                              ? '$availableSpots place(s) left'
+                              : 'Room is Full',
                           style: AdminTextStyles.dataLabel(
-                            color: availableSpots > 0 ? AppColors.mintGreenDark : AppColors.error,
+                            color: availableSpots > 0
+                                ? AppColors.mintGreenDark
+                                : AppColors.error,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -937,31 +1091,47 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   ),
                   // Quick Actions Bar: Add Student to Room
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.skyBlueDark,
-                              side: const BorderSide(color: AppColors.skyBlueDark),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              side: const BorderSide(
+                                color: AppColors.skyBlueDark,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 8),
                             ),
-                            icon: const Icon(Icons.person_add_outlined, size: 18),
+                            icon: const Icon(
+                              Icons.person_add_outlined,
+                              size: 18,
+                            ),
                             label: const Text('Enroll Existing Student Here'),
                             onPressed: availableSpots <= 0
                                 ? () {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content: Text('Cannot enroll: Classroom is at full capacity.'),
+                                        content: Text(
+                                          'Cannot enroll: Classroom is at full capacity.',
+                                        ),
                                         backgroundColor: AppColors.error,
                                       ),
                                     );
                                   }
-                                : () => _showAddStudentToRoomDialog(context, currentClassroom, () {
+                                : () => _showAddStudentToRoomDialog(
+                                    context,
+                                    currentClassroom,
+                                    () {
                                       setRosterState(() {});
-                                    }),
+                                    },
+                                  ),
                           ),
                         ),
                       ],
@@ -972,16 +1142,24 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     child: enrolledStudents.isEmpty
                         ? EmptyStateWidget(
                             title: 'No Students Assigned',
-                            description: 'No students are currently enrolled in "${currentClassroom.name}". Use the button above to assign students.',
+                            description:
+                                'No students are currently enrolled in "${currentClassroom.name}". Use the button above to assign students.',
                             actionLabel: 'Assign Student',
-                            onAction: () => _showAddStudentToRoomDialog(context, currentClassroom, () {
-                              setRosterState(() {});
-                            }),
+                            onAction: () => _showAddStudentToRoomDialog(
+                              context,
+                              currentClassroom,
+                              () {
+                                setRosterState(() {});
+                              },
+                            ),
                           )
                         : ListView.separated(
                             padding: const EdgeInsets.all(16),
                             itemCount: enrolledStudents.length,
-                            separatorBuilder: (_, _) => const Divider(height: 12, color: AppColors.cardBorder),
+                            separatorBuilder: (_, _) => const Divider(
+                              height: 12,
+                              color: AppColors.cardBorder,
+                            ),
                             itemBuilder: (c, idx) {
                               final s = enrolledStudents[idx];
                               return ListTile(
@@ -994,24 +1172,40 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                     shape: BoxShape.circle,
                                   ),
                                   alignment: Alignment.center,
-                                  child: Text(s.avatarEmoji, style: const TextStyle(fontSize: 22)),
+                                  child: Text(
+                                    s.avatarEmoji,
+                                    style: const TextStyle(fontSize: 22),
+                                  ),
                                 ),
                                 title: Text(
                                   s.fullName,
-                                  style: AdminTextStyles.cardTitle(fontSize: 15),
+                                  style: AdminTextStyles.cardTitle(
+                                    fontSize: 15,
+                                  ),
                                 ),
                                 subtitle: Text(
                                   '${s.studentDisplayId} • ${s.age} yrs • Parent: ${s.parentName}',
                                   style: AdminTextStyles.caption(fontSize: 12),
                                 ),
                                 trailing: PopupMenuButton<String>(
-                                  icon: const Icon(Icons.more_vert, size: 20, color: AppColors.textSecondary),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  icon: const Icon(
+                                    Icons.more_vert,
+                                    size: 20,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
                                   onSelected: (action) {
                                     if (action == 'transfer') {
-                                      _showTransferStudentDialog(context, s, currentClassroom, () {
-                                        setRosterState(() {});
-                                      });
+                                      _showTransferStudentDialog(
+                                        context,
+                                        s,
+                                        currentClassroom,
+                                        () {
+                                          setRosterState(() {});
+                                        },
+                                      );
                                     } else if (action == 'unassign') {
                                       _confirmUnassignStudent(context, s, () {
                                         setRosterState(() {});
@@ -1023,7 +1217,11 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                       value: 'transfer',
                                       child: Row(
                                         children: [
-                                          Icon(Icons.swap_horiz_rounded, size: 18, color: AppColors.skyBlueDark),
+                                          Icon(
+                                            Icons.swap_horiz_rounded,
+                                            size: 18,
+                                            color: AppColors.skyBlueDark,
+                                          ),
                                           SizedBox(width: 8),
                                           Text('Transfer to Another Room'),
                                         ],
@@ -1033,9 +1231,18 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                       value: 'unassign',
                                       child: Row(
                                         children: [
-                                          Icon(Icons.person_remove_outlined, size: 18, color: AppColors.error),
+                                          Icon(
+                                            Icons.person_remove_outlined,
+                                            size: 18,
+                                            color: AppColors.error,
+                                          ),
                                           SizedBox(width: 8),
-                                          Text('Remove from Classroom', style: TextStyle(color: AppColors.error)),
+                                          Text(
+                                            'Remove from Classroom',
+                                            style: TextStyle(
+                                              color: AppColors.error,
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -1062,13 +1269,17 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
     VoidCallback onTransferred,
   ) {
     final otherClassrooms = repo.classrooms
-        .where((c) => c.id != currentRoom.id && c.status == ClassroomStatus.active)
+        .where(
+          (c) => c.id != currentRoom.id && c.status == ClassroomStatus.active,
+        )
         .toList();
 
     if (otherClassrooms.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('No other active classrooms available to transfer student to.'),
+          content: Text(
+            'No other active classrooms available to transfer student to.',
+          ),
           backgroundColor: AppColors.yellowDark,
         ),
       );
@@ -1077,15 +1288,19 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
     String selectedTargetId = otherClassrooms.first.id;
 
-    showDialog(
+    showAdminDialog(
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final targetRoom = repo.getClassroomById(selectedTargetId);
-          final availableInTarget = repo.getAvailableSpotsInClassroom(selectedTargetId);
+          final availableInTarget = repo.getAvailableSpotsInClassroom(
+            selectedTargetId,
+          );
 
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
             title: const Row(
               children: [
                 Icon(Icons.swap_horiz_rounded, color: AppColors.skyBlueDark),
@@ -1102,15 +1317,23 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   style: AdminTextStyles.body(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 14),
-                Text('Select Target Classroom *', style: AdminTextStyles.formLabel(fontSize: 13)),
+                Text(
+                  'Select Target Classroom *',
+                  style: AdminTextStyles.formLabel(fontSize: 13),
+                ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: selectedTargetId,
                   style: AdminTextStyles.formText(),
                   decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   items: otherClassrooms.map((c) {
                     final spots = repo.getAvailableSpotsInClassroom(c.id);
@@ -1123,7 +1346,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     );
                   }).toList(),
                   onChanged: (val) {
-                    if (val != null) setDialogState(() => selectedTargetId = val);
+                    if (val != null) {
+                      setDialogState(() => selectedTargetId = val);
+                    }
                   },
                 ),
                 const SizedBox(height: 8),
@@ -1131,7 +1356,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   Text(
                     'Target Room Capacity: ${repo.getStudentCountInClassroom(targetRoom.id)} / ${targetRoom.capacity} enrolled ($availableInTarget spots left)',
                     style: AdminTextStyles.caption(
-                      color: availableInTarget > 0 ? AppColors.mintGreenDark : AppColors.error,
+                      color: availableInTarget > 0
+                          ? AppColors.mintGreenDark
+                          : AppColors.error,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1146,7 +1373,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primarySkyBlue,
                   foregroundColor: AppColors.primaryText,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                   elevation: 0,
                 ),
                 onPressed: availableInTarget <= 0
@@ -1160,13 +1389,18 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                         Navigator.pop(dialogCtx);
                         if (err != null) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(err), backgroundColor: AppColors.error),
+                            SnackBar(
+                              content: Text(err),
+                              backgroundColor: AppColors.error,
+                            ),
                           );
                         } else {
                           onTransferred();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Successfully transferred ${student.fullName}.'),
+                              content: Text(
+                                'Successfully transferred ${student.fullName}.',
+                              ),
                               backgroundColor: AppColors.success,
                             ),
                           );
@@ -1188,7 +1422,11 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
     VoidCallback onAdded,
   ) {
     final candidateStudents = repo.students
-        .where((s) => s.classroomId != targetRoom.id && s.status != StudentEnrollmentStatus.inactive)
+        .where(
+          (s) =>
+              s.classroomId != targetRoom.id &&
+              s.status != StudentEnrollmentStatus.inactive,
+        )
         .toList();
 
     if (candidateStudents.isEmpty) {
@@ -1203,15 +1441,20 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
     String selectedStudentId = candidateStudents.first.id;
 
-    showDialog(
+    showAdminDialog(
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
             title: const Row(
               children: [
-                Icon(Icons.person_add_alt_1_rounded, color: AppColors.skyBlueDark),
+                Icon(
+                  Icons.person_add_alt_1_rounded,
+                  color: AppColors.skyBlueDark,
+                ),
                 SizedBox(width: 8),
                 Text('Enroll Student'),
               ],
@@ -1225,18 +1468,28 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   style: AdminTextStyles.body(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 14),
-                Text('Select Student *', style: AdminTextStyles.formLabel(fontSize: 13)),
+                Text(
+                  'Select Student *',
+                  style: AdminTextStyles.formLabel(fontSize: 13),
+                ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: selectedStudentId,
                   style: AdminTextStyles.formText(),
                   decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                   items: candidateStudents.map((s) {
-                    final currRoom = s.classroomName.isNotEmpty ? s.classroomName : 'Unassigned';
+                    final currRoom = s.classroomName.isNotEmpty
+                        ? s.classroomName
+                        : 'Unassigned';
                     return DropdownMenuItem(
                       value: s.id,
                       child: Text(
@@ -1246,7 +1499,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     );
                   }).toList(),
                   onChanged: (val) {
-                    if (val != null) setDialogState(() => selectedStudentId = val);
+                    if (val != null) {
+                      setDialogState(() => selectedStudentId = val);
+                    }
                   },
                 ),
               ],
@@ -1260,7 +1515,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primarySkyBlue,
                   foregroundColor: AppColors.primaryText,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                   elevation: 0,
                 ),
                 onPressed: () async {
@@ -1272,13 +1529,18 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   Navigator.pop(dialogCtx);
                   if (err != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(err), backgroundColor: AppColors.error),
+                      SnackBar(
+                        content: Text(err),
+                        backgroundColor: AppColors.error,
+                      ),
                     );
                   } else {
                     onAdded();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Successfully assigned student to ${targetRoom.name}.'),
+                        content: Text(
+                          'Successfully assigned student to ${targetRoom.name}.',
+                        ),
                         backgroundColor: AppColors.success,
                       ),
                     );
@@ -1303,7 +1565,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
     final result = await ConfirmationDialog.show(
       context,
       title: 'Remove from Classroom?',
-      message: 'Are you sure you want to remove "${student.fullName}" from this room? The child\'s enrollment status will remain active, but classroom will be unassigned.',
+      message:
+          'Are you sure you want to remove "${student.fullName}" from this room? The child\'s enrollment status will remain active, but classroom will be unassigned.',
       confirmLabel: 'Remove from Room',
       confirmColor: AppColors.error,
     );
@@ -1328,7 +1591,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
   }
 
   // --- 8. ADD / EDIT CLASSROOM FORM MODAL ---
-  void _openClassroomForm(BuildContext context, {AdminClassroomModel? classroom}) {
+  void _openClassroomForm(
+    BuildContext context, {
+    AdminClassroomModel? classroom,
+  }) {
     if (!repo.canManageClassrooms) return;
     final isEditing = classroom != null;
     final live = repo.usesClassroomArchive;
@@ -1337,22 +1603,46 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
     final formKey = GlobalKey<FormState>();
 
     final nameController = TextEditingController(text: classroom?.name ?? '');
-    final roomNumberController = TextEditingController(text: classroom?.roomNumber ?? '');
-    final capacityController = TextEditingController(text: (classroom?.capacity ?? 20).toString());
-    final assistantController = TextEditingController(text: classroom?.assistantTeacherName ?? '');
-    final scheduleController = TextEditingController(text: classroom?.schedule ?? 'Mon - Fri, 8:00 AM - 1:00 PM');
-    final descController = TextEditingController(text: classroom?.description ?? '');
+    final roomNumberController = TextEditingController(
+      text: classroom?.roomNumber ?? '',
+    );
+    final capacityController = TextEditingController(
+      text: (classroom?.capacity ?? 20).toString(),
+    );
+    final assistantController = TextEditingController(
+      text: classroom?.assistantTeacherName ?? '',
+    );
+    final scheduleController = TextEditingController(
+      text: classroom?.schedule ?? 'Mon - Fri, 8:00 AM - 1:00 PM',
+    );
+    final descController = TextEditingController(
+      text: classroom?.description ?? '',
+    );
 
     String selectedEmoji = classroom?.emoji ?? '🌱';
     String selectedAgeGroup = classroom?.ageGroup ?? '3 - 4 Years';
     String selectedLeadTeacherId = classroom?.leadTeacherId ?? '';
     String selectedAssistantTeacherId = classroom?.assistantTeacherId ?? '';
-    ClassroomStatus selectedStatus = classroom?.status ?? ClassroomStatus.active;
+    ClassroomStatus selectedStatus =
+        classroom?.status ?? ClassroomStatus.active;
     String? formError;
 
-    final emojiList = ['🌱', '🌿', '☀️', '🌈', '🎨', '🧸', '🌟', '🚀', '🌺', '🦋', '🎈', '📚'];
+    final emojiList = [
+      '🌱',
+      '🌿',
+      '☀️',
+      '🌈',
+      '🎨',
+      '🧸',
+      '🌟',
+      '🚀',
+      '🌺',
+      '🦋',
+      '🎈',
+      '📚',
+    ];
 
-    showModalBottomSheet(
+    showAdminBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1516,7 +1806,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -1548,11 +1841,15 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                             if (formError != null)
                               FormValidationMessage(
                                 message: formError!,
-                                onDismiss: () => setModalState(() => formError = null),
+                                onDismiss: () =>
+                                    setModalState(() => formError = null),
                               ),
 
                             // Emoji Picker
-                            Text('Classroom Icon', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                            Text(
+                              'Classroom Icon',
+                              style: AdminTextStyles.formLabel(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 6),
                             SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
@@ -1562,19 +1859,30 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                   return Padding(
                                     padding: const EdgeInsets.only(right: 8.0),
                                     child: InkWell(
-                                      onTap: () => setModalState(() => selectedEmoji = e),
+                                      onTap: () => setModalState(
+                                        () => selectedEmoji = e,
+                                      ),
                                       borderRadius: BorderRadius.circular(12),
                                       child: Container(
                                         padding: const EdgeInsets.all(10),
                                         decoration: BoxDecoration(
-                                          color: isSelected ? AppColors.mintGreenLight : const Color(0xFFF7F8FA),
-                                          borderRadius: BorderRadius.circular(12),
+                                          color: isSelected
+                                              ? AppColors.mintGreenLight
+                                              : const Color(0xFFF7F8FA),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           border: Border.all(
-                                            color: isSelected ? AppColors.mintGreenDark : AppColors.cardBorder,
+                                            color: isSelected
+                                                ? AppColors.mintGreenDark
+                                                : AppColors.cardBorder,
                                             width: isSelected ? 2 : 1,
                                           ),
                                         ),
-                                        child: Text(e, style: const TextStyle(fontSize: 24)),
+                                        child: Text(
+                                          e,
+                                          style: const TextStyle(fontSize: 24),
+                                        ),
                                       ),
                                     ),
                                   );
@@ -1590,7 +1898,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                               controller: nameController,
                               isRequired: true,
                               validator: (val) {
-                                if (val == null || val.trim().isEmpty) return 'Classroom name is required.';
+                                if (val == null || val.trim().isEmpty) {
+                                  return 'Classroom name is required.';
+                                }
                                 return null;
                               },
                             ),
@@ -1606,7 +1916,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                     controller: roomNumberController,
                                     isRequired: true,
                                     validator: (val) {
-                                      if (val == null || val.trim().isEmpty) return 'Room number is required.';
+                                      if (val == null || val.trim().isEmpty) {
+                                        return 'Room number is required.';
+                                      }
                                       return null;
                                     },
                                   ),
@@ -1620,11 +1932,18 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                     isRequired: true,
                                     keyboardType: TextInputType.number,
                                     validator: (val) {
-                                      if (val == null || val.trim().isEmpty) return 'Capacity required.';
+                                      if (val == null || val.trim().isEmpty) {
+                                        return 'Capacity required.';
+                                      }
                                       final num = int.tryParse(val.trim());
-                                      if (num == null || num <= 0) return 'Must be > 0.';
+                                      if (num == null || num <= 0) {
+                                        return 'Must be > 0.';
+                                      }
                                       if (isEditing && !live) {
-                                        final enrolled = repo.getStudentCountInClassroom(classroom.id);
+                                        final enrolled = repo
+                                            .getStudentCountInClassroom(
+                                              classroom.id,
+                                            );
                                         if (num < enrolled) {
                                           return 'Min $enrolled (currently enrolled).';
                                         }
@@ -1638,7 +1957,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
                             const SizedBox(height: 14),
 
-                            Text('Age Group *', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                            Text(
+                              'Age Group *',
+                              style: AdminTextStyles.formLabel(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
@@ -1647,10 +1969,15 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                   : selectedAgeGroup,
                               style: AdminTextStyles.formText(),
                               decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.cardBorder,
+                                  ),
                                 ),
                               ),
                               items: [
@@ -1741,35 +2068,54 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
                             const SizedBox(height: 14),
 
-                            Text('Classroom Status *', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                            Text(
+                              'Classroom Status *',
+                              style: AdminTextStyles.formLabel(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<ClassroomStatus>(
                               isExpanded: true,
                               initialValue: selectedStatus,
                               style: AdminTextStyles.formText(),
                               decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.cardBorder,
+                                  ),
                                 ),
                               ),
                               items: const [
                                 DropdownMenuItem(
                                   value: ClassroomStatus.active,
-                                  child: Text('Active (Open for enrollment & attendance)', overflow: TextOverflow.ellipsis),
+                                  child: Text(
+                                    'Active (Open for enrollment & attendance)',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                                 DropdownMenuItem(
                                   value: ClassroomStatus.archived,
-                                  child: Text('Archived (Closed / Not in session)', overflow: TextOverflow.ellipsis),
+                                  child: Text(
+                                    'Archived (Closed / Not in session)',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                                 DropdownMenuItem(
                                   value: ClassroomStatus.maintenance,
-                                  child: Text('Maintenance (Under renovation / Temporary)', overflow: TextOverflow.ellipsis),
+                                  child: Text(
+                                    'Maintenance (Under renovation / Temporary)',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ],
                               onChanged: (val) {
-                                if (val != null) setModalState(() => selectedStatus = val);
+                                if (val != null) {
+                                  setModalState(() => selectedStatus = val);
+                                }
                               },
                             ),
 
@@ -1816,16 +2162,21 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
   }
 
   // --- 9. DELETE CONFIRMATION ---
-  void _confirmDeleteClassroom(BuildContext context, AdminClassroomModel classroom) async {
+  void _confirmDeleteClassroom(
+    BuildContext context,
+    AdminClassroomModel classroom,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final live = repo.usesClassroomArchive;
     final enrolled = repo.getStudentCountInClassroom(classroom.id);
 
     if (enrolled > 0) {
-      await showDialog(
+      await showAdminDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
           title: Row(
             children: [
               const Icon(Icons.block, color: AppColors.error),

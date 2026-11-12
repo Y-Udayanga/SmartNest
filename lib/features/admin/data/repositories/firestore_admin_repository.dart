@@ -52,6 +52,8 @@ class FirestoreAdminRepository extends AdminRepository {
 
   @override
   AdminRepositoryException? get error => _error;
+  @override
+  int get sessionRevision => _generation;
 
   @override
   bool get usesVerifiedGuardians => true;

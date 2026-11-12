@@ -5,7 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../data/models/admin_event_model.dart';
 import '../../data/models/admin_models.dart';
 import '../../data/repositories/admin_events_repository.dart';
-import '../../data/repositories/admin_repository.dart';
+import '../widgets/admin_scope.dart';
 
 class AdminEventsScreen extends StatefulWidget {
   const AdminEventsScreen({super.key, this.repository});
@@ -18,26 +18,29 @@ class AdminEventsScreen extends StatefulWidget {
 class _AdminEventsScreenState extends State<AdminEventsScreen> {
   late final AdminEventsRepository repository;
   late final Listenable changes;
+  late final bool ownsRepository;
   AdminEventStatus? filter;
 
   @override
   void initState() {
     super.initState();
+    final injected = widget.repository ?? AdminScope.maybeOf(context)?.events;
+    ownsRepository = injected == null;
     repository =
-        widget.repository ??
-        AdminEventsRepository.forAdmin(AdminRepository.instance);
+        injected ??
+        AdminEventsRepository.forAdmin(AdminScope.repositoryOf(context));
     changes = Listenable.merge([repository, repository.session]);
   }
 
   @override
   void dispose() {
-    if (widget.repository == null) repository.dispose();
+    if (ownsRepository) repository.dispose();
     super.dispose();
   }
 
   Future<void> _form([AdminEventModel? event]) async {
     if (!repository.canManage) return;
-    await showModalBottomSheet<bool>(
+    await showAdminBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -46,7 +49,7 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
   }
 
   Future<void> _archive(AdminEventModel event) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdminDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Archive event?'),

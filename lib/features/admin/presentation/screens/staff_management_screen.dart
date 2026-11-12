@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/admin_models.dart';
-import '../../data/repositories/admin_repository.dart';
 import '../widgets/admin_app_bar.dart';
+import '../widgets/admin_scope.dart';
 import '../widgets/confirmation_dialog.dart';
 import '../widgets/dashboard_summary_card.dart';
 import '../widgets/empty_state_widget.dart';
@@ -16,17 +17,14 @@ import '../widgets/staff_management_card.dart';
 class StaffManagementScreen extends StatefulWidget {
   final bool showAppBarBackButton;
 
-  const StaffManagementScreen({
-    super.key,
-    this.showAppBarBackButton = false,
-  });
+  const StaffManagementScreen({super.key, this.showAppBarBackButton = false});
 
   @override
   State<StaffManagementScreen> createState() => _StaffManagementScreenState();
 }
 
 class _StaffManagementScreenState extends State<StaffManagementScreen> {
-  final repo = AdminRepository.instance;
+  late final repo = AdminScope.repositoryOf(context);
   final TextEditingController _searchController = TextEditingController();
   String _selectedFilterId = 'all';
   String _selectedClassroomId = 'all';
@@ -60,28 +58,35 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
     final filterOptions = [
       FilterOption(id: 'all', label: 'All Staff', count: repo.totalStaffCount),
-      FilterOption(id: 'teachers', label: 'Teachers', count: repo.activeTeachersCount),
+      FilterOption(
+        id: 'teachers',
+        label: 'Teachers',
+        count: repo.activeTeachersCount,
+      ),
       FilterOption(
         id: 'assistants',
         label: 'Assistants',
         count: repo.staff.where((s) => s.jobRole.isAssistantRole).length,
       ),
-      FilterOption(id: 'other', label: 'Other Staff', count: repo.otherStaffCount),
+      FilterOption(
+        id: 'other',
+        label: 'Other Staff',
+        count: repo.otherStaffCount,
+      ),
       FilterOption(id: 'active', label: 'Active', count: repo.activeStaffCount),
       FilterOption(
         id: 'inactive',
         label: 'Inactive / On Leave',
-        count: repo.staff.where((s) => s.employmentStatus != StaffEmploymentStatus.active).length,
+        count: repo.staff
+            .where((s) => s.employmentStatus != StaffEmploymentStatus.active)
+            .length,
       ),
     ];
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
       appBar: widget.showAppBarBackButton
-          ? const AdminAppBar(
-              title: 'Teachers & Staff',
-              showBackButton: true,
-            )
+          ? const AdminAppBar(title: 'Teachers & Staff', showBackButton: true)
           : null,
       body: SafeArea(
         child: SingleChildScrollView(
@@ -101,13 +106,15 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
               // 3. SEARCH & FILTER BAR
               SearchFilterBar(
-                searchHint: 'Search staff by name, ID (STF-001), email, role...',
+                searchHint:
+                    'Search staff by name, ID (STF-001), email, role...',
                 searchController: _searchController,
                 onSearchChanged: (_) => setState(() {}),
                 onClearSearch: () => setState(() {}),
                 filterOptions: filterOptions,
                 selectedFilterId: _selectedFilterId,
-                onFilterSelected: (id) => setState(() => _selectedFilterId = id),
+                onFilterSelected: (id) =>
+                    setState(() => _selectedFilterId = id),
                 trailingAction: _buildSortMenu(),
               ),
 
@@ -144,9 +151,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       staff: stf,
                       onTap: () => _showStaffDetails(context, stf),
                       onEdit: () => _openStaffForm(context, staff: stf),
-                      onManageAssignment: () => _openAssignmentModal(context, staff: stf),
+                      onManageAssignment: () =>
+                          _openAssignmentModal(context, staff: stf),
                       onToggleStatus: () async {
-                        final newStatus = stf.employmentStatus == StaffEmploymentStatus.active
+                        final newStatus =
+                            stf.employmentStatus == StaffEmploymentStatus.active
                             ? StaffEmploymentStatus.onLeave
                             : StaffEmploymentStatus.active;
                         final error = await repo.changeStaffStatus(
@@ -176,7 +185,10 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
         icon: const Icon(Icons.person_add_alt_rounded),
         label: Text(
           'Add Staff',
-          style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 14),
+          style: AdminTextStyles.button(
+            color: AppColors.primaryText,
+            fontSize: 14,
+          ),
         ),
       ),
     );
@@ -197,7 +209,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.lavenderDark.withValues(alpha: 0.2)),
+        border: Border.all(
+          color: AppColors.lavenderDark.withValues(alpha: 0.2),
+        ),
         boxShadow: const [
           BoxShadow(
             color: AppColors.cardShadow,
@@ -226,14 +240,20 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                           style: AdminTextStyles.welcomeHeading(fontSize: 22),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.lavenderDark,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '${repo.totalStaffCount} Members',
-                            style: AdminTextStyles.badge(color: Colors.white, fontSize: 11),
+                            style: AdminTextStyles.badge(
+                              color: Colors.white,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
@@ -281,18 +301,29 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                   backgroundColor: AppColors.lavenderDark,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: () => _openStaffForm(context),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: Text(
                   'Add Staff',
-                  style: AdminTextStyles.button(color: Colors.white, fontSize: 13),
+                  style: AdminTextStyles.button(
+                    color: Colors.white,
+                    fontSize: 13,
+                  ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(12),
@@ -301,7 +332,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.supervised_user_circle_outlined, size: 15, color: AppColors.mintGreenDark),
+                    const Icon(
+                      Icons.supervised_user_circle_outlined,
+                      size: 15,
+                      color: AppColors.mintGreenDark,
+                    ),
                     const SizedBox(width: 5),
                     Text(
                       'Ratio: ${repo.staffToChildRatio}',
@@ -363,9 +398,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           value: '${repo.unassignedTeachersCount}',
           subtitle: 'Available for Roster',
           badgeText: repo.unassignedTeachersCount > 0 ? 'Floating' : 'Zero',
-          badgeColor: repo.unassignedTeachersCount > 0 ? AppColors.yellowDark : AppColors.mintGreenDark,
+          badgeColor: repo.unassignedTeachersCount > 0
+              ? AppColors.yellowDark
+              : AppColors.mintGreenDark,
           icon: Icons.person_search_outlined,
-          iconColor: repo.unassignedTeachersCount > 0 ? AppColors.yellowDark : AppColors.mintGreenDark,
+          iconColor: repo.unassignedTeachersCount > 0
+              ? AppColors.yellowDark
+              : AppColors.mintGreenDark,
           accentBackground: AppColors.yellowLight,
         ),
       ],
@@ -374,7 +413,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
   // --- 3. CLASSROOM FILTER CHIPS ---
   Widget _buildClassroomFilterChips() {
-    final unassignedCount = repo.staff.where((s) => s.assignedClassroomIds.isEmpty).length;
+    final unassignedCount = repo.staff
+        .where((s) => s.assignedClassroomIds.isEmpty)
+        .length;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -384,7 +425,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             label: Text(
               'All Rooms (${repo.totalStaffCount})',
               style: AdminTextStyles.badge(
-                color: _selectedClassroomId == 'all' ? Colors.white : AppColors.textSecondary,
+                color: _selectedClassroomId == 'all'
+                    ? Colors.white
+                    : AppColors.textSecondary,
                 fontSize: 12,
               ),
             ),
@@ -392,26 +435,35 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             onSelected: (_) => setState(() => _selectedClassroomId = 'all'),
             selectedColor: AppColors.lavenderDark,
             backgroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           const SizedBox(width: 6),
           ChoiceChip(
             label: Text(
               'Floating / Unassigned ($unassignedCount)',
               style: AdminTextStyles.badge(
-                color: _selectedClassroomId == 'unassigned' ? Colors.white : AppColors.textSecondary,
+                color: _selectedClassroomId == 'unassigned'
+                    ? Colors.white
+                    : AppColors.textSecondary,
                 fontSize: 12,
               ),
             ),
             selected: _selectedClassroomId == 'unassigned',
-            onSelected: (_) => setState(() => _selectedClassroomId = 'unassigned'),
+            onSelected: (_) =>
+                setState(() => _selectedClassroomId = 'unassigned'),
             selectedColor: AppColors.lavenderDark,
             backgroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           ...repo.classrooms.map((cls) {
             final isSelected = _selectedClassroomId == cls.id;
-            final count = repo.staff.where((s) => s.assignedClassroomIds.contains(cls.id)).length;
+            final count = repo.staff
+                .where((s) => s.assignedClassroomIds.contains(cls.id))
+                .length;
             return Padding(
               padding: const EdgeInsets.only(left: 6.0),
               child: ChoiceChip(
@@ -423,10 +475,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                   ),
                 ),
                 selected: isSelected,
-                onSelected: (_) => setState(() => _selectedClassroomId = cls.id),
+                onSelected: (_) =>
+                    setState(() => _selectedClassroomId = cls.id),
                 selectedColor: AppColors.lavenderDark,
                 backgroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             );
           }),
@@ -451,7 +506,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        if (_searchController.text.isNotEmpty || _selectedFilterId != 'all' || _selectedClassroomId != 'all')
+        if (_searchController.text.isNotEmpty ||
+            _selectedFilterId != 'all' ||
+            _selectedClassroomId != 'all')
           InkWell(
             onTap: () {
               _searchController.clear();
@@ -462,7 +519,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             },
             child: Row(
               children: [
-                const Icon(Icons.refresh_rounded, size: 14, color: AppColors.lavenderDark),
+                const Icon(
+                  Icons.refresh_rounded,
+                  size: 14,
+                  color: AppColors.lavenderDark,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   'Reset Filters',
@@ -493,7 +554,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.cardBorder),
         ),
-        child: const Icon(Icons.sort_rounded, color: AppColors.primaryText, size: 20),
+        child: const Icon(
+          Icons.sort_rounded,
+          color: AppColors.primaryText,
+          size: 20,
+        ),
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       onSelected: (val) => setState(() => _sortBy = val),
@@ -501,14 +566,17 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
         const PopupMenuItem(value: 'Name (A-Z)', child: Text('Name (A-Z)')),
         const PopupMenuItem(value: 'Name (Z-A)', child: Text('Name (Z-A)')),
         const PopupMenuItem(value: 'Role', child: Text('Job Role')),
-        const PopupMenuItem(value: 'Experience', child: Text('Experience (Most First)')),
+        const PopupMenuItem(
+          value: 'Experience',
+          child: Text('Experience (Most First)'),
+        ),
       ],
     );
   }
 
   // --- 5. VIEW STAFF DETAILS MODAL ---
   void _showStaffDetails(BuildContext context, AdminStaffModel staff) {
-    showModalBottomSheet(
+    showAdminBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -547,7 +615,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                 color: AppColors.lavenderLight,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: AppColors.lavender.withValues(alpha: 0.6),
+                                  color: AppColors.lavender.withValues(
+                                    alpha: 0.6,
+                                  ),
                                   width: 2.5,
                                 ),
                               ),
@@ -560,7 +630,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             const SizedBox(height: 10),
                             Text(
                               '${staff.title} ${staff.fullName}',
-                              style: AdminTextStyles.welcomeHeading(fontSize: 22),
+                              style: AdminTextStyles.welcomeHeading(
+                                fontSize: 22,
+                              ),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 6),
@@ -568,24 +640,32 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: AppColors.skyBlueLight,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     staff.staffDisplayId,
-                                    style: AdminTextStyles.badge(color: AppColors.skyBlueDark),
+                                    style: AdminTextStyles.badge(
+                                      color: AppColors.skyBlueDark,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 StatusChip(
                                   label: staff.employmentStatus.label,
-                                  type: staff.employmentStatus == StaffEmploymentStatus.active
+                                  type:
+                                      staff.employmentStatus ==
+                                          StaffEmploymentStatus.active
                                       ? StatusChipType.active
-                                      : staff.employmentStatus == StaffEmploymentStatus.onLeave
-                                          ? StatusChipType.pending
-                                          : StatusChipType.inactive,
+                                      : staff.employmentStatus ==
+                                            StaffEmploymentStatus.onLeave
+                                      ? StatusChipType.pending
+                                      : StatusChipType.inactive,
                                 ),
                               ],
                             ),
@@ -601,10 +681,22 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                         icon: Icons.work_outline_rounded,
                         accentColor: AppColors.lavenderDark,
                         children: [
-                          _buildDetailRow('Position / Role', staff.jobRole.label),
-                          _buildDetailRow('Employment Status', staff.employmentStatus.label),
-                          _buildDetailRow('Experience', '${staff.yearsOfExperience} Years in Early Childhood'),
-                          _buildDetailRow('Joining Date', staff.formattedJoiningDate),
+                          _buildDetailRow(
+                            'Position / Role',
+                            staff.jobRole.label,
+                          ),
+                          _buildDetailRow(
+                            'Employment Status',
+                            staff.employmentStatus.label,
+                          ),
+                          _buildDetailRow(
+                            'Experience',
+                            '${staff.yearsOfExperience} Years in Early Childhood',
+                          ),
+                          _buildDetailRow(
+                            'Joining Date',
+                            staff.formattedJoiningDate,
+                          ),
                         ],
                       ),
 
@@ -648,18 +740,29 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       const SizedBox(height: 14),
 
                       // Section 4: Qualifications & Bio
-                      if (staff.qualifications.isNotEmpty || staff.bio.isNotEmpty || staff.notes.isNotEmpty)
+                      if (staff.qualifications.isNotEmpty ||
+                          staff.bio.isNotEmpty ||
+                          staff.notes.isNotEmpty)
                         _buildProfileSectionCard(
                           title: 'Qualifications & Notes',
                           icon: Icons.school_outlined,
                           accentColor: AppColors.yellowDark,
                           children: [
                             if (staff.qualifications.isNotEmpty)
-                              _buildDetailRow('Qualifications', staff.qualifications.join(', ')),
+                              _buildDetailRow(
+                                'Qualifications',
+                                staff.qualifications.join(', '),
+                              ),
                             if (staff.bio.isNotEmpty)
-                              _buildDetailRow('Bio & Specialization', staff.bio),
+                              _buildDetailRow(
+                                'Bio & Specialization',
+                                staff.bio,
+                              ),
                             if (staff.notes.isNotEmpty)
-                              _buildDetailRow('Administrative Notes', staff.notes),
+                              _buildDetailRow(
+                                'Administrative Notes',
+                                staff.notes,
+                              ),
                           ],
                         ),
 
@@ -672,9 +775,15 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.skyBlueDark,
-                                side: const BorderSide(color: AppColors.skyBlueDark),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                side: const BorderSide(
+                                  color: AppColors.skyBlueDark,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
                               ),
                               onPressed: () {
                                 Navigator.pop(ctx);
@@ -691,14 +800,21 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                 backgroundColor: AppColors.mintGreenDark,
                                 foregroundColor: Colors.white,
                                 elevation: 0,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
                               ),
                               onPressed: () {
                                 Navigator.pop(ctx);
                                 _openAssignmentModal(context, staff: staff);
                               },
-                              icon: const Icon(Icons.meeting_room_outlined, size: 18),
+                              icon: const Icon(
+                                Icons.meeting_room_outlined,
+                                size: 18,
+                              ),
                               label: const Text('Assignment'),
                             ),
                           ),
@@ -770,7 +886,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               style: AdminTextStyles.bodyMedium(
                 fontSize: 13.5,
                 color: valueColor ?? AppColors.primaryText,
-                fontWeight: valueColor != null ? FontWeight.w600 : FontWeight.w400,
+                fontWeight: valueColor != null
+                    ? FontWeight.w600
+                    : FontWeight.w400,
               ),
             ),
           ),
@@ -794,24 +912,43 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     final titleController = TextEditingController(text: staff?.title ?? 'Ms.');
     final emailController = TextEditingController(text: staff?.email ?? '');
     final phoneController = TextEditingController(text: staff?.phone ?? '');
-    final expController = TextEditingController(text: (staff?.yearsOfExperience ?? 5).toString());
-    final qualificationsController = TextEditingController(text: staff?.qualifications.join(', ') ?? '');
+    final expController = TextEditingController(
+      text: (staff?.yearsOfExperience ?? 5).toString(),
+    );
+    final qualificationsController = TextEditingController(
+      text: staff?.qualifications.join(', ') ?? '',
+    );
     final bioController = TextEditingController(text: staff?.bio ?? '');
     final notesController = TextEditingController(text: staff?.notes ?? '');
 
     StaffJobRole selectedRole = staff?.jobRole ?? StaffJobRole.leadTeacher;
-    StaffEmploymentStatus selectedStatus = staff?.employmentStatus ?? StaffEmploymentStatus.active;
+    StaffEmploymentStatus selectedStatus =
+        staff?.employmentStatus ?? StaffEmploymentStatus.active;
     DateTime selectedJoiningDate = staff?.joiningDate ?? DateTime.now();
     String selectedAvatarEmoji = staff?.avatarEmoji ?? '👩‍🏫';
 
-    String selectedPrimaryClassId = staff?.primaryClassroomId ??
-        (staff?.assignedClassroomIds.isNotEmpty == true ? staff!.assignedClassroomIds.first : '');
-    List<String> selectedClassIds = List.from(staff?.assignedClassroomIds ?? []);
+    String selectedPrimaryClassId =
+        staff?.primaryClassroomId ??
+        (staff?.assignedClassroomIds.isNotEmpty == true
+            ? staff!.assignedClassroomIds.first
+            : '');
+    List<String> selectedClassIds = List.from(
+      staff?.assignedClassroomIds ?? [],
+    );
 
     String? formError;
-    final avatarOptions = ['👩‍🏫', '👨‍🏫', '👩‍💼', '👨‍💼', '👩‍⚕️', '🧑‍🏫', '🌟', '🎨'];
+    final avatarOptions = [
+      '👩‍🏫',
+      '👨‍🏫',
+      '👩‍💼',
+      '👨‍💼',
+      '👩‍⚕️',
+      '🧑‍🏫',
+      '🌟',
+      '🎨',
+    ];
 
-    showModalBottomSheet(
+    showAdminBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -918,13 +1055,18 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
                           child: Text(
-                            isEditing ? 'Edit Staff Profile' : 'Add Staff Member',
+                            isEditing
+                                ? 'Edit Staff Profile'
+                                : 'Add Staff Member',
                             style: AdminTextStyles.welcomeHeading(fontSize: 19),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -953,37 +1095,55 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             if (formError != null)
                               FormValidationMessage(
                                 message: formError!,
-                                onDismiss: () => setModalState(() => formError = null),
+                                onDismiss: () =>
+                                    setModalState(() => formError = null),
                               ),
 
                             // ==================== SECTION 1: PERSONAL INFORMATION ====================
-                            _buildFormSectionHeader('1. Personal Information', Icons.person_outline, AppColors.skyBlueDark),
+                            _buildFormSectionHeader(
+                              '1. Personal Information',
+                              Icons.person_outline,
+                              AppColors.skyBlueDark,
+                            ),
                             const SizedBox(height: 10),
 
                             // Avatar picker
-                            Text('Staff Profile Avatar', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                            Text(
+                              'Staff Profile Avatar',
+                              style: AdminTextStyles.formLabel(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 6),
                             SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: Row(
                                 children: avatarOptions.map((emoji) {
-                                  final isSelected = selectedAvatarEmoji == emoji;
+                                  final isSelected =
+                                      selectedAvatarEmoji == emoji;
                                   return GestureDetector(
-                                    onTap: () => setModalState(() => selectedAvatarEmoji = emoji),
+                                    onTap: () => setModalState(
+                                      () => selectedAvatarEmoji = emoji,
+                                    ),
                                     child: Container(
                                       margin: const EdgeInsets.only(right: 8),
                                       width: 44,
                                       height: 44,
                                       decoration: BoxDecoration(
-                                        color: isSelected ? AppColors.lavenderLight : AppColors.backgroundCream,
+                                        color: isSelected
+                                            ? AppColors.lavenderLight
+                                            : AppColors.backgroundCream,
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: isSelected ? AppColors.lavenderDark : AppColors.cardBorder,
+                                          color: isSelected
+                                              ? AppColors.lavenderDark
+                                              : AppColors.cardBorder,
                                           width: isSelected ? 2.5 : 1,
                                         ),
                                       ),
                                       alignment: Alignment.center,
-                                      child: Text(emoji, style: const TextStyle(fontSize: 22)),
+                                      child: Text(
+                                        emoji,
+                                        style: const TextStyle(fontSize: 22),
+                                      ),
                                     ),
                                   );
                                 }).toList(),
@@ -1032,8 +1192,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                               keyboardType: TextInputType.emailAddress,
                               prefixIcon: Icons.email_outlined,
                               validator: (val) {
-                                if (val == null || val.trim().isEmpty) return 'Email is required.';
-                                if (!val.contains('@') || !val.contains('.')) return 'Valid email is required.';
+                                if (val == null || val.trim().isEmpty) {
+                                  return 'Email is required.';
+                                }
+                                if (!val.contains('@') || !val.contains('.')) {
+                                  return 'Valid email is required.';
+                                }
                                 return null;
                               },
                             ),
@@ -1047,8 +1211,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                               keyboardType: TextInputType.phone,
                               prefixIcon: Icons.phone_outlined,
                               validator: (val) {
-                                if (val == null || val.trim().isEmpty) return 'Phone number is required.';
-                                if (val.trim().length < 8) return 'Enter a valid phone number.';
+                                if (val == null || val.trim().isEmpty) {
+                                  return 'Phone number is required.';
+                                }
+                                if (val.trim().length < 8) {
+                                  return 'Enter a valid phone number.';
+                                }
                                 return null;
                               },
                             ),
@@ -1093,31 +1261,48 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             ],
 
                             // ==================== SECTION 2: EMPLOYMENT INFORMATION ====================
-                            _buildFormSectionHeader('2. Employment Information', Icons.work_outline_rounded, AppColors.lavenderDark),
+                            _buildFormSectionHeader(
+                              '2. Employment Information',
+                              Icons.work_outline_rounded,
+                              AppColors.lavenderDark,
+                            ),
                             const SizedBox(height: 10),
 
                             // Role Selection
-                            Text('Position / Role *', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                            Text(
+                              'Position / Role *',
+                              style: AdminTextStyles.formLabel(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<StaffJobRole>(
                               isExpanded: true,
                               initialValue: selectedRole,
                               style: AdminTextStyles.formText(),
                               decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.cardBorder,
+                                  ),
                                 ),
                               ),
                               items: StaffJobRole.values.map((r) {
                                 return DropdownMenuItem(
                                   value: r,
-                                  child: Text(r.label, overflow: TextOverflow.ellipsis),
+                                  child: Text(
+                                    r.label,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 );
                               }).toList(),
                               onChanged: (val) {
-                                if (val != null) setModalState(() => selectedRole = val);
+                                if (val != null) {
+                                  setModalState(() => selectedRole = val);
+                                }
                               },
                             ),
                             const SizedBox(height: 14),
@@ -1136,29 +1321,54 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text('Employment Status', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                                      Text(
+                                        'Employment Status',
+                                        style: AdminTextStyles.formLabel(
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
                                       const SizedBox(height: 6),
-                                      DropdownButtonFormField<StaffEmploymentStatus>(
+                                      DropdownButtonFormField<
+                                        StaffEmploymentStatus
+                                      >(
                                         isExpanded: true,
                                         initialValue: selectedStatus,
                                         style: AdminTextStyles.formText(),
                                         decoration: InputDecoration(
-                                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 14,
+                                                vertical: 12,
+                                              ),
                                           border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(12),
-                                            borderSide: const BorderSide(color: AppColors.cardBorder),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            borderSide: const BorderSide(
+                                              color: AppColors.cardBorder,
+                                            ),
                                           ),
                                         ),
-                                        items: StaffEmploymentStatus.values.map((s) {
-                                          return DropdownMenuItem(
-                                            value: s,
-                                            child: Text(s.label, overflow: TextOverflow.ellipsis),
-                                          );
-                                        }).toList(),
+                                        items: StaffEmploymentStatus.values.map(
+                                          (s) {
+                                            return DropdownMenuItem(
+                                              value: s,
+                                              child: Text(
+                                                s.label,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            );
+                                          },
+                                        ).toList(),
                                         onChanged: (val) {
-                                          if (val != null) setModalState(() => selectedStatus = val);
+                                          if (val != null) {
+                                            setModalState(
+                                              () => selectedStatus = val,
+                                            );
+                                          }
                                         },
                                       ),
                                     ],
@@ -1172,7 +1382,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Joining Date', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                                Text(
+                                  'Joining Date',
+                                  style: AdminTextStyles.formLabel(
+                                    fontSize: 13.5,
+                                  ),
+                                ),
                                 const SizedBox(height: 6),
                                 InkWell(
                                   onTap: () async {
@@ -1180,26 +1395,40 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                       context: context,
                                       initialDate: selectedJoiningDate,
                                       firstDate: DateTime(2015),
-                                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                                      lastDate: DateTime.now().add(
+                                        const Duration(days: 365),
+                                      ),
                                     );
                                     if (picked != null) {
-                                      setModalState(() => selectedJoiningDate = picked);
+                                      setModalState(
+                                        () => selectedJoiningDate = picked,
+                                      );
                                     }
                                   },
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 12,
+                                    ),
                                     decoration: BoxDecoration(
-                                      border: Border.all(color: AppColors.cardBorder),
+                                      border: Border.all(
+                                        color: AppColors.cardBorder,
+                                      ),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
                                           '${selectedJoiningDate.year}-${selectedJoiningDate.month.toString().padLeft(2, '0')}-${selectedJoiningDate.day.toString().padLeft(2, '0')}',
                                           style: AdminTextStyles.formText(),
                                         ),
-                                        const Icon(Icons.calendar_month_outlined, size: 18, color: AppColors.textSecondary),
+                                        const Icon(
+                                          Icons.calendar_month_outlined,
+                                          size: 18,
+                                          color: AppColors.textSecondary,
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -1210,27 +1439,44 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             const SizedBox(height: 20),
 
                             // ==================== SECTION 3: CLASSROOM ASSIGNMENT ====================
-                            _buildFormSectionHeader('3. Classroom Assignment', Icons.meeting_room_outlined, AppColors.mintGreenDark),
+                            _buildFormSectionHeader(
+                              '3. Classroom Assignment',
+                              Icons.meeting_room_outlined,
+                              AppColors.mintGreenDark,
+                            ),
                             const SizedBox(height: 10),
 
                             // Primary Classroom Dropdown
-                            Text('Primary Classroom', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                            Text(
+                              'Primary Classroom',
+                              style: AdminTextStyles.formLabel(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
-                              initialValue: selectedPrimaryClassId.isEmpty ? '' : selectedPrimaryClassId,
+                              initialValue: selectedPrimaryClassId.isEmpty
+                                  ? ''
+                                  : selectedPrimaryClassId,
                               style: AdminTextStyles.formText(),
                               decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.cardBorder,
+                                  ),
                                 ),
                               ),
                               items: [
                                 const DropdownMenuItem(
                                   value: '',
-                                  child: Text('None (Floating / Specialist)', overflow: TextOverflow.ellipsis),
+                                  child: Text(
+                                    'None (Floating / Specialist)',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                                 ...repo.classrooms.map((c) {
                                   return DropdownMenuItem(
@@ -1245,25 +1491,38 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                               onChanged: (val) {
                                 setModalState(() {
                                   selectedPrimaryClassId = val ?? '';
-                                  if (selectedPrimaryClassId.isNotEmpty && !selectedClassIds.contains(selectedPrimaryClassId)) {
-                                    selectedClassIds.add(selectedPrimaryClassId);
+                                  if (selectedPrimaryClassId.isNotEmpty &&
+                                      !selectedClassIds.contains(
+                                        selectedPrimaryClassId,
+                                      )) {
+                                    selectedClassIds.add(
+                                      selectedPrimaryClassId,
+                                    );
                                   }
                                 });
                               },
                             ),
                             const SizedBox(height: 14),
 
-                            Text('All Assigned Classrooms (Multi-Select)', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                            Text(
+                              'All Assigned Classrooms (Multi-Select)',
+                              style: AdminTextStyles.formLabel(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 6),
                             Wrap(
                               spacing: 8,
                               runSpacing: 6,
                               children: repo.classrooms.map((cls) {
-                                final isSelected = selectedClassIds.contains(cls.id);
-                                final isPrimary = selectedPrimaryClassId == cls.id;
+                                final isSelected = selectedClassIds.contains(
+                                  cls.id,
+                                );
+                                final isPrimary =
+                                    selectedPrimaryClassId == cls.id;
                                 return FilterChip(
                                   label: Text(
-                                    isPrimary ? '${cls.emoji} ${cls.name} (Primary)' : '${cls.emoji} ${cls.name}',
+                                    isPrimary
+                                        ? '${cls.emoji} ${cls.name} (Primary)'
+                                        : '${cls.emoji} ${cls.name}',
                                   ),
                                   selected: isSelected,
                                   onSelected: (selected) {
@@ -1276,15 +1535,24 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                       } else {
                                         selectedClassIds.remove(cls.id);
                                         if (selectedPrimaryClassId == cls.id) {
-                                          selectedPrimaryClassId = selectedClassIds.isNotEmpty ? selectedClassIds.first : '';
+                                          selectedPrimaryClassId =
+                                              selectedClassIds.isNotEmpty
+                                              ? selectedClassIds.first
+                                              : '';
                                         }
                                       }
                                     });
                                   },
-                                  selectedColor: isPrimary ? AppColors.mintGreenDark : AppColors.skyBlueDark,
+                                  selectedColor: isPrimary
+                                      ? AppColors.mintGreenDark
+                                      : AppColors.skyBlueDark,
                                   labelStyle: TextStyle(
-                                    color: isSelected ? Colors.white : AppColors.primaryText,
-                                    fontWeight: isPrimary ? FontWeight.w700 : FontWeight.w600,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : AppColors.primaryText,
+                                    fontWeight: isPrimary
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
                                   ),
                                 );
                               }).toList(),
@@ -1293,7 +1561,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             const SizedBox(height: 20),
 
                             // ==================== SECTION 4: QUALIFICATIONS & NOTES ====================
-                            _buildFormSectionHeader('4. Qualifications & Notes', Icons.description_outlined, AppColors.yellowDark),
+                            _buildFormSectionHeader(
+                              '4. Qualifications & Notes',
+                              Icons.description_outlined,
+                              AppColors.yellowDark,
+                            ),
                             const SizedBox(height: 10),
 
                             FormTextField(
@@ -1329,7 +1601,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primarySkyBlue,
                                   foregroundColor: AppColors.primaryText,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
                                   elevation: 0,
                                 ),
                                 onPressed: saving ? null : submit,
@@ -1361,7 +1635,10 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
   }
 
   // --- 7. MANAGE ASSIGNMENT QUICK MODAL ---
-  void _openAssignmentModal(BuildContext context, {required AdminStaffModel staff}) {
+  void _openAssignmentModal(
+    BuildContext context, {
+    required AdminStaffModel staff,
+  }) {
     if (!repo.canManageStaff) return;
     if (repo.usesStaffAccounts &&
         (staff.employmentStatus != StaffEmploymentStatus.active ||
@@ -1380,7 +1657,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     List<String> assigned = List.from(staff.assignedClassroomIds);
     String primary = staff.primaryClassroomId;
 
-    showModalBottomSheet(
+    showAdminBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1405,7 +1682,10 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -1415,7 +1695,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             children: [
                               Text(
                                 'Classroom Allocation',
-                                style: AdminTextStyles.welcomeHeading(fontSize: 19),
+                                style: AdminTextStyles.welcomeHeading(
+                                  fontSize: 19,
+                                ),
                               ),
                               Text(
                                 '${staff.title} ${staff.fullName} (${staff.jobRole.label})',
@@ -1446,26 +1728,44 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                           final isLead = cls.leadTeacherId == staff.id;
                           return Container(
                             margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
-                              color: isAssigned ? AppColors.mintGreenLight : Colors.white,
+                              color: isAssigned
+                                  ? AppColors.mintGreenLight
+                                  : Colors.white,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: isAssigned ? AppColors.mintGreenDark : AppColors.cardBorder,
+                                color: isAssigned
+                                    ? AppColors.mintGreenDark
+                                    : AppColors.cardBorder,
                               ),
                             ),
                             child: Row(
                               children: [
-                                Text(cls.emoji, style: const TextStyle(fontSize: 22)),
+                                Text(
+                                  cls.emoji,
+                                  style: const TextStyle(fontSize: 22),
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text(cls.name, style: AdminTextStyles.cardTitle(fontSize: 15)),
+                                      Text(
+                                        cls.name,
+                                        style: AdminTextStyles.cardTitle(
+                                          fontSize: 15,
+                                        ),
+                                      ),
                                       Text(
                                         '${cls.ageGroup} • ${cls.roomNumber} ${isLead ? '• Currently Lead Teacher' : ''}',
-                                        style: AdminTextStyles.caption(fontSize: 11.5),
+                                        style: AdminTextStyles.caption(
+                                          fontSize: 11.5,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1481,7 +1781,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                       } else {
                                         assigned.remove(cls.id);
                                         if (primary == cls.id) {
-                                          primary = assigned.isNotEmpty ? assigned.first : '';
+                                          primary = assigned.isNotEmpty
+                                              ? assigned.first
+                                              : '';
                                         }
                                       }
                                     });
@@ -1503,7 +1805,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.mintGreenDark,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                           elevation: 0,
                         ),
                         onPressed: saving
@@ -1517,7 +1821,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                 );
                                 if (!modalCtx.mounted ||
                                     !context.mounted ||
-                                    ModalRoute.of(modalCtx)?.isCurrent != true) {
+                                    ModalRoute.of(modalCtx)?.isCurrent !=
+                                        true) {
                                   return;
                                 }
                                 if (error != null) {
@@ -1539,7 +1844,10 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                               },
                         child: Text(
                           'Save Classroom Assignments',
-                          style: AdminTextStyles.button(color: Colors.white, fontSize: 15),
+                          style: AdminTextStyles.button(
+                            color: Colors.white,
+                            fontSize: 15,
+                          ),
                         ),
                       ),
                     ),
@@ -1573,7 +1881,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
   void _confirmDeleteStaff(BuildContext context, AdminStaffModel staff) async {
     final messenger = ScaffoldMessenger.of(context);
     final retainRecord = repo.usesStaffAccounts;
-    final activeRooms = repo.classrooms.where((c) => c.leadTeacherId == staff.id).toList();
+    final activeRooms = repo.classrooms
+        .where((c) => c.leadTeacherId == staff.id)
+        .toList();
 
     final result = await ConfirmationDialog.show(
       context,

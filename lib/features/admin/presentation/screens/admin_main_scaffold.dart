@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/admin_repository.dart';
+import '../../data/repositories/admin_account_repository.dart';
+import '../../data/repositories/admin_reporting_repository.dart';
+import '../../data/repositories/admin_events_repository.dart';
+import '../widgets/admin_scope.dart';
 import '../widgets/admin_app_bar.dart';
 import '../widgets/admin_bottom_navigation.dart';
 import 'admin_dashboard_screen.dart';
@@ -14,8 +18,19 @@ import 'student_management_screen.dart';
 
 class AdminMainScaffold extends StatefulWidget {
   final int initialIndex;
+  final AdminRepository? repository;
+  final AdminAccountRepository? account;
+  final AdminReportingCall? reportingCall;
+  final AdminEventsRepository? events;
 
-  const AdminMainScaffold({super.key, this.initialIndex = 0});
+  const AdminMainScaffold({
+    super.key,
+    this.initialIndex = 0,
+    this.repository,
+    this.account,
+    this.reportingCall,
+    this.events,
+  });
 
   @override
   State<AdminMainScaffold> createState() => _AdminMainScaffoldState();
@@ -23,11 +38,28 @@ class AdminMainScaffold extends StatefulWidget {
 
 class _AdminMainScaffoldState extends State<AdminMainScaffold> {
   late int _currentIndex;
+  late final repository = widget.repository ?? AdminRepository.instance;
+  late final account =
+      widget.account ?? AdminAccountRepository.forAdmin(repository);
+
+  @override
+  void dispose() {
+    if (widget.account == null) account.dispose();
+    super.dispose();
+  }
+
+  Widget _scope(Widget child) => AdminScope(
+    repository: repository,
+    account: account,
+    reportingCall: widget.reportingCall,
+    events: widget.events,
+    child: child,
+  );
 
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
+    _currentIndex = widget.initialIndex.clamp(0, 4);
   }
 
   void _onTabTapped(int index) {
@@ -66,78 +98,74 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
       ),
     ];
 
-    return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
-      appBar: AdminAppBar(
-        title: _currentTitle,
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.event_available_rounded,
-              color: AppColors.skyBlueDark,
-            ),
-            tooltip: 'Nursery Events',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AdminEventsScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.receipt_long_rounded,
-              color: AppColors.yellowDark,
-            ),
-            tooltip: 'Fee Management',
-            onPressed: () {
-              Navigator.of(context).push(
+    return _scope(
+      Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        appBar: AdminAppBar(
+          title: _currentTitle,
+          actions: [
+            IconButton(
+              icon: const Icon(
+                Icons.event_available_rounded,
+                color: AppColors.skyBlueDark,
+              ),
+              tooltip: 'Nursery Events',
+              onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) =>
-                      const FeeManagementScreen(showBackButton: true),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-      body: ListenableBuilder(
-        listenable: AdminRepository.instance,
-        builder: (context, child) {
-          final repository = AdminRepository.instance;
-          final error = repository.error;
-          if (error != null) {
-            return Center(
-              child: Text(error.message, textAlign: TextAlign.center),
-            );
-          }
-          if (repository.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (repository.canWrite) return child!;
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(
-                  repository.canManageBilling
-                      ? 'Live classroom, student, staff, and billing management enabled'
-                      : repository.canManageClassrooms
-                      ? 'Live classroom, student, and staff management enabled'
-                      : repository.canManageStudents &&
-                            repository.canManageStaff
-                      ? 'Live student enrollment and staff management enabled'
-                      : repository.canManageStudents
-                      ? 'Live student enrollment enabled'
-                      : 'Live nursery records · Read only',
+                  builder: (_) => _scope(const AdminEventsScreen()),
                 ),
               ),
-              Expanded(child: child!),
-            ],
-          );
-        },
-        child: IndexedStack(index: _currentIndex, children: screens),
-      ),
-      bottomNavigationBar: AdminBottomNavigation(
-        currentIndex: _currentIndex,
-        onTap: _onTabTapped,
+            ),
+            IconButton(
+              icon: const Icon(
+                Icons.receipt_long_rounded,
+                color: AppColors.yellowDark,
+              ),
+              tooltip: 'Fee Management',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        _scope(const FeeManagementScreen(showBackButton: true)),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        body: ListenableBuilder(
+          listenable: repository,
+          builder: (context, child) {
+            final error = repository.error;
+            if (error != null) {
+              return Center(
+                child: Text(error.message, textAlign: TextAlign.center),
+              );
+            }
+            if (repository.isLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (repository.canWrite) return child!;
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    repository.canManageBilling
+                        ? 'Nursery records are up to date'
+                        : 'Some actions are unavailable for this account.',
+                  ),
+                ),
+                Expanded(child: child!),
+              ],
+            );
+          },
+          child: IndexedStack(index: _currentIndex, children: screens),
+        ),
+        bottomNavigationBar: AdminBottomNavigation(
+          currentIndex: _currentIndex,
+          onTap: _onTabTapped,
+        ),
       ),
     );
   }

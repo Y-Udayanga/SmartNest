@@ -9,6 +9,7 @@ import '../../data/models/admin_models.dart';
 import '../../data/repositories/admin_repository.dart';
 import 'form_text_field.dart';
 import 'form_validation_message.dart';
+import 'admin_scope.dart';
 
 String? _required(String? value) =>
     value == null || value.trim().isEmpty ? 'This field is required.' : null;
@@ -81,15 +82,21 @@ class _LineControllers {
 }
 
 class InvoiceForm extends StatefulWidget {
+  final AdminRepository? repository;
   final AdminFeeModel? fee;
   final String? initialStudentId;
-  const InvoiceForm({super.key, this.fee, this.initialStudentId});
+  const InvoiceForm({
+    super.key,
+    this.fee,
+    this.initialStudentId,
+    this.repository,
+  });
   @override
   State<InvoiceForm> createState() => _InvoiceFormState();
 }
 
 class _InvoiceFormState extends State<InvoiceForm> {
-  final repo = AdminRepository.instance;
+  late final repo = widget.repository ?? AdminScope.repositoryOf(context);
   final form = GlobalKey<FormState>();
   late final TextEditingController description, period, discount, notes;
   late final List<_LineControllers> lines;
@@ -402,14 +409,15 @@ class _InvoiceFormState extends State<InvoiceForm> {
 }
 
 class MockPaymentForm extends StatefulWidget {
+  final AdminRepository? repository;
   final String invoiceId;
-  const MockPaymentForm({super.key, required this.invoiceId});
+  const MockPaymentForm({super.key, required this.invoiceId, this.repository});
   @override
   State<MockPaymentForm> createState() => _MockPaymentFormState();
 }
 
 class _MockPaymentFormState extends State<MockPaymentForm> {
-  final repo = AdminRepository.instance;
+  late final repo = widget.repository ?? AdminScope.repositoryOf(context);
   final form = GlobalKey<FormState>();
   late final TextEditingController amount;
   final reference = TextEditingController(), note = TextEditingController();

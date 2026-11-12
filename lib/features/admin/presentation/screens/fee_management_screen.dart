@@ -5,8 +5,8 @@ import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/payment_model.dart';
 import '../../data/models/admin_models.dart';
-import '../../data/repositories/admin_repository.dart';
 import '../widgets/admin_app_bar.dart';
+import '../widgets/admin_scope.dart';
 import '../widgets/confirmation_dialog.dart';
 import '../widgets/empty_state_widget.dart';
 import '../widgets/fee_summary_card.dart';
@@ -31,7 +31,7 @@ class FeeManagementScreen extends StatefulWidget {
 }
 
 class _FeeManagementScreenState extends State<FeeManagementScreen> {
-  final repo = AdminRepository.instance;
+  late final repo = AdminScope.repositoryOf(context);
   final search = TextEditingController();
   String? classroomId;
   String? month;
@@ -65,12 +65,15 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
       _feedback('Billing is unavailable in this session.', '');
       return;
     }
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await showAdminBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) =>
-          InvoiceForm(fee: fee, initialStudentId: widget.initialStudentId),
+      builder: (_) => InvoiceForm(
+        repository: repo,
+        fee: fee,
+        initialStudentId: widget.initialStudentId,
+      ),
     );
     if (saved == true) {
       _feedback(null, fee == null ? 'Invoice created.' : 'Invoice updated.');
@@ -82,11 +85,11 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
       _feedback('Billing is unavailable in this session.', '');
       return;
     }
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await showAdminBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => MockPaymentForm(invoiceId: fee.id),
+      builder: (_) => MockPaymentForm(repository: repo, invoiceId: fee.id),
     );
     if (saved == true) _feedback(null, 'Mock payment recorded.');
   }
@@ -98,7 +101,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
     }
     final hasPayments = fee.transactions.isNotEmpty || fee.paidAmount > 0;
     if (repo.usesBillingLedger || hasPayments) {
-      final reason = await showDialog<String>(
+      final reason = await showAdminDialog<String>(
         context: context,
         builder: (_) => const VoidInvoiceDialog(),
       );
@@ -124,7 +127,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
 
   void _details(AdminFeeModel initial) {
     final ledger = repo.watchFeeTransactions(initial.id);
-    showModalBottomSheet<void>(
+    showAdminBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

@@ -95,6 +95,7 @@ abstract class AdminRepository extends ChangeNotifier {
   bool get usesBillingLedger => false;
   List<String> get billingPaymentMethods => paymentMethods;
   AdminRepositoryException? get error => null;
+  int get sessionRevision => 0;
   final _changes = StreamController<void>.broadcast();
 
   Stream<List<AdminStudentModel>> watchStudents() => _watch(() => students);
