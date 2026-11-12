@@ -323,7 +323,9 @@ class FirebaseAuthService {
     }
   }
 
-  /// Send Password Reset Email
+  /// Send Password Reset Email.
+  /// Anti-Enumeration Rule: If user-not-found is returned, swallow it so callers
+  /// receive uniform generic confirmation, preventing email enumeration attacks.
   Future<void> sendPasswordResetEmail(String email) async {
     final trimmed = email.trim().toLowerCase();
     if (trimmed.isEmpty) {
@@ -331,6 +333,23 @@ class FirebaseAuthService {
     }
     try {
       await _auth.sendPasswordResetEmail(email: trimmed);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') {
+        // Uniform generic response to prevent account enumeration
+        return;
+      }
+      throw _mapFirebaseAuthException(e);
+    }
+  }
+
+  /// Sends email verification to current authenticated user.
+  Future<void> sendEmailVerification() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthException('No authenticated user session to verify.');
+    }
+    try {
+      await user.sendEmailVerification();
     } on FirebaseAuthException catch (e) {
       throw _mapFirebaseAuthException(e);
     }

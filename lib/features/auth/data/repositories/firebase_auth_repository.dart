@@ -491,6 +491,8 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
     }
   }
 
+  final Map<String, DateTime> _lastResetRequests = {};
+
   @override
   Future<void> sendPasswordReset(
     String email, {
@@ -508,6 +510,15 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
     if (trimmed.isEmpty) {
       throw const AuthException('Please enter an email address.');
     }
+
+    final now = DateTime.now();
+    final lastTime = _lastResetRequests[trimmed];
+    if (lastTime != null && now.difference(lastTime).inSeconds < 10) {
+      throw const AuthException(
+        'Reset instructions were recently requested. Please check your inbox or wait a moment.',
+      );
+    }
+    _lastResetRequests[trimmed] = now;
 
     try {
       await _service.sendPasswordResetEmail(trimmed);

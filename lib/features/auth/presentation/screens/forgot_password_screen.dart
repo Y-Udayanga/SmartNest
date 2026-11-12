@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/auth_exception.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../widgets/forgot_password_illustration.dart';
 
@@ -17,11 +18,13 @@ import '../widgets/forgot_password_illustration.dart';
 class ForgotPasswordScreen extends StatefulWidget {
   final bool enableContinuousAnimation;
   final bool simulateErrorOnSubmit;
+  final AuthRepository? authRepository;
 
   const ForgotPasswordScreen({
     super.key,
     this.enableContinuousAnimation = true,
     this.simulateErrorOnSubmit = false,
+    this.authRepository,
   });
 
   @override
@@ -79,7 +82,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     try {
       final email = _emailController.text.trim();
-      await MockAuthRepository.instance.sendPasswordReset(
+      final repo = widget.authRepository ?? AuthRepositoryProvider.instance;
+      await repo.sendPasswordReset(
         email,
         simulateError: widget.simulateErrorOnSubmit,
       );
