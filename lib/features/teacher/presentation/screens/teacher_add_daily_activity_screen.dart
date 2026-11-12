@@ -28,6 +28,7 @@ class TeacherAddDailyActivityScreen extends StatefulWidget {
   final PlannedClassroomActivity? prefilledFromPlannedActivity;
   final bool showAppBarBackButton;
   final LiveDailyActivities? liveActivities;
+  final DailyActivityVersion? initialLiveActivity;
   final VoidCallback? onBack;
 
   const TeacherAddDailyActivityScreen({
@@ -36,6 +37,7 @@ class TeacherAddDailyActivityScreen extends StatefulWidget {
     this.prefilledFromPlannedActivity,
     this.showAppBarBackButton = true,
     this.liveActivities,
+    this.initialLiveActivity,
     this.onBack,
   });
 
@@ -195,6 +197,15 @@ class _TeacherAddDailyActivityScreenState
 
     if (live != null) {
       _resetFormDefaults();
+      final initial = widget.initialLiveActivity;
+      if (initial != null) {
+        _versions[initial.record.id] = initial;
+        if (initial.publication == DailyActivityPublication.published) {
+          _tabController.index = 1;
+        } else {
+          _loadActivityForEditing(initial.record);
+        }
+      }
       _loadRecent();
     } else if (widget.initialActivityToEdit != null) {
       _loadActivityForEditing(widget.initialActivityToEdit!);
@@ -696,6 +707,10 @@ class _TeacherAddDailyActivityScreenState
           ..addEntries(
             activities.map((version) => MapEntry(version.record.id, version)),
           );
+        final initial = widget.initialLiveActivity;
+        if (initial != null) {
+          _versions.putIfAbsent(initial.record.id, () => initial);
+        }
       });
     } catch (error) {
       if (!mounted) return;

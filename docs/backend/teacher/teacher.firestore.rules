@@ -183,24 +183,48 @@ service cloud.firestore {
           && teacherProfile().nurseryId == resource.data.nurseryId));
     }
 
+    match /classroom_activities/{activityId} {
+      allow get, list: if request.auth != null && (
+        (assignedTeacher(resource.data.nurseryId, resource.data.classId)
+          && resource.data.teacherUid == request.auth.uid)
+        || (request.auth.token.role == 'admin'
+          && request.auth.token.nurseryId == resource.data.nurseryId
+          && teacherProfile().role == 'admin' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == resource.data.nurseryId));
+    }
+
+    match /meals/{mealId} {
+      function enrolledStudent(data) {
+        let student = attendanceStudent(data.studentId);
+        return student.nurseryId == data.nurseryId && student.classroomId == data.classId
+          && student.status == 'active';
+      }
+      allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classId)
+        && enrolledStudent(resource.data);
+    }
+
+    match /students/{studentId}/meal_timeline/{mealId} {
+      allow get, list: if request.auth != null && linkedGuardian(studentId, resource.data.nurseryId);
+    }
+
     match /daily_activities/{activityId} {
       allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classId)
         && resource.data.authorUid == request.auth.uid;
     }
 
-    match /students/{studentId}/daily_activity_timeline/{activityId} {
-      function linkedGuardian(nurseryId) {
-        let student = get(/databases/$(database)/documents/students/$(studentId)).data;
-        return request.auth.token.role == 'parent'
-          && request.auth.token.nurseryId == nurseryId
-          && teacherProfile().nurseryId == nurseryId
-          && teacherProfile().role == 'parent'
-          && teacherProfile().status == 'active'
-          && student.nurseryId == nurseryId
-          && request.auth.uid in student.guardianUids;
-      }
+    function linkedGuardian(studentId, nurseryId) {
+      let student = get(/databases/$(database)/documents/students/$(studentId)).data;
+      return request.auth.token.role == 'parent'
+        && request.auth.token.nurseryId == nurseryId
+        && teacherProfile().nurseryId == nurseryId
+        && teacherProfile().role == 'parent'
+        && teacherProfile().status == 'active'
+        && student.nurseryId == nurseryId
+        && request.auth.uid in student.guardianUids;
+    }
 
-      allow get, list: if request.auth != null && linkedGuardian(resource.data.nurseryId);
+    match /students/{studentId}/daily_activity_timeline/{activityId} {
+      allow get, list: if request.auth != null && linkedGuardian(studentId, resource.data.nurseryId);
     }
   }
 }

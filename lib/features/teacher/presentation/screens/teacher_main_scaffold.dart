@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../data/firebase_classroom_operations.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
 import '../../data/firebase_teacher_lesson_plans.dart';
@@ -28,6 +29,7 @@ class TeacherMainScaffold extends StatefulWidget {
   final FirebaseDailyActivityRepository? dailyActivityRepository;
   final TeacherObservationsFactory? observationsFactory;
   final TeacherLessonPlansFactory? lessonPlansFactory;
+  final ClassroomOperationsFactory? classroomOperationsFactory;
 
   const TeacherMainScaffold({
     super.key,
@@ -37,6 +39,7 @@ class TeacherMainScaffold extends StatefulWidget {
     this.dailyActivityRepository,
     this.observationsFactory,
     this.lessonPlansFactory,
+    this.classroomOperationsFactory,
   });
 
   @override
@@ -50,6 +53,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   FirebaseDailyActivityRepository? _defaultDailyActivityRepository;
   TeacherObservationsFactory? _defaultObservationsFactory;
   TeacherLessonPlansFactory? _defaultLessonPlansFactory;
+  ClassroomOperationsFactory? _defaultClassroomOperationsFactory;
   late final bool _firebaseMode;
 
   @override
@@ -83,6 +87,16 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
           ? 'https://us-central1-$projectId.cloudfunctions.net'
           : origin;
       final lessonCallable = Uri.parse('$base/mutateTeacherLessonPlan');
+      final classroomCallable = Uri.parse('$base/mutateTeacherClassroom');
+      _defaultClassroomOperationsFactory =
+          (identity, classroomId, classroomName) => FirebaseClassroomOperations(
+            auth,
+            firestore,
+            classroomCallable,
+            identity,
+            classroomId,
+            classroomName,
+          );
       _defaultLessonPlansFactory = (identity, classroomId, classroomName) =>
           FirebaseTeacherLessonPlans(
             auth,
@@ -123,6 +137,9 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
             widget.observationsFactory ?? _defaultObservationsFactory,
         lessonPlansFactory:
             widget.lessonPlansFactory ?? _defaultLessonPlansFactory,
+        classroomOperationsFactory:
+            widget.classroomOperationsFactory ??
+            _defaultClassroomOperationsFactory,
       );
     }
     if (_firebaseMode) {

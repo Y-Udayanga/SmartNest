@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/classroom_model.dart';
+import '../../data/firebase_classroom_operations.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
 import '../../data/firebase_teacher_lesson_plans.dart';
@@ -13,8 +14,21 @@ import 'teacher_attendance_marking_screen.dart';
 import 'teacher_add_daily_activity_screen.dart';
 import 'firebase_teacher_observations_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
+import 'firebase_classroom_operations_screen.dart';
 
-enum _ClassroomTool { attendance, dailyActivities, observations, lessonPlans }
+enum _ClassroomTool {
+  attendance,
+  dailyActivities,
+  observations,
+  lessonPlans,
+  classroomOperations,
+}
+
+typedef ClassroomOperationsFactory = ClassroomOperations Function(
+  TeacherIdentity identity,
+  String classId,
+  String classroomName,
+);
 
 typedef TeacherLessonPlansFactory = TeacherLessonPlans Function(
   TeacherIdentity identity,
@@ -36,6 +50,7 @@ class FirebaseTeacherRosterScreen extends StatefulWidget {
     this.dailyActivityRepository,
     this.observationsFactory,
     this.lessonPlansFactory,
+    this.classroomOperationsFactory,
   });
 
   final FirebaseTeacherRepository repository;
@@ -43,6 +58,7 @@ class FirebaseTeacherRosterScreen extends StatefulWidget {
   final FirebaseDailyActivityRepository? dailyActivityRepository;
   final TeacherObservationsFactory? observationsFactory;
   final TeacherLessonPlansFactory? lessonPlansFactory;
+  final ClassroomOperationsFactory? classroomOperationsFactory;
 
   @override
   State<FirebaseTeacherRosterScreen> createState() =>
@@ -145,6 +161,15 @@ class _FirebaseTeacherRosterScreenState
         ? classroomId
         : students.first.className;
     void onBack() => setState(() => _selection = null);
+    final dailyRepository = widget.dailyActivityRepository;
+    final LiveDailyActivities? dailyScope = dailyRepository == null
+        ? null
+        : (
+            repository: dailyRepository,
+            classroomId: classroomId,
+            classroomName: classroomName,
+            students: students,
+          );
     final child = switch (tool) {
       _ClassroomTool.attendance when widget.attendanceRepository != null =>
         TeacherAttendanceMarkingScreen(
@@ -197,6 +222,40 @@ class _FirebaseTeacherRosterScreenState
             assistantTeacherName: '',
           ),
           onBack: onBack,
+        ),
+      _ClassroomTool.classroomOperations
+          when identity != null && widget.classroomOperationsFactory != null =>
+        FirebaseClassroomOperationsScreen(
+          repository: widget.classroomOperationsFactory!(
+            identity,
+            classroomId,
+            classroomName,
+          ),
+          classId: classroomId,
+          classroomName: classroomName,
+          students: students,
+          onBack: onBack,
+          openDailyActivity: dailyScope == null
+              ? null
+              : (context, id) async {
+                  final version = await dailyScope.repository.loadOne(
+                    id,
+                    classId: classroomId,
+                    classroomName: classroomName,
+                    studentNames: {
+                      for (final student in students) student.id: student.name,
+                    },
+                  );
+                  if (!context.mounted) return;
+                  await Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => TeacherAddDailyActivityScreen(
+                        liveActivities: dailyScope,
+                        initialLiveActivity: version,
+                      ),
+                    ),
+                  );
+                },
         ),
       _ => null,
     };
@@ -312,6 +371,21 @@ class _FirebaseTeacherRosterScreenState
               ],
             ),
           ),
+          if (widget.classroomOperationsFactory != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                icon: const Icon(Icons.event_note_outlined),
+                label: const Text('Classroom Plans & Meals'),
+                onPressed: () => setState(() {
+                  _selection = (
+                    identity: identity,
+                    classroomId: classroom.key,
+                    tool: _ClassroomTool.classroomOperations,
+                  );
+                }),
+              ),
+            ),
           if (matches.isEmpty)
             ListTile(
               title: Text(

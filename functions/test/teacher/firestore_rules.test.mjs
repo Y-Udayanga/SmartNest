@@ -379,6 +379,131 @@ test('attendance writes are deterministic, atomic per batch, and scoped', async 
 
 const dailyCallable = process.env.SMARTNEST_TEST_DAILY_ACTIVITY_URL;
 const lessonCallable = process.env.SMARTNEST_TEST_LESSON_PLAN_URL;
+const classroomCallable = process.env.SMARTNEST_TEST_CLASSROOM_URL;
+
+test('classroom plans hand off once and meal publication stays scoped', {
+  skip: !classroomCallable,
+}, async () => {
+  assert.match(classroomCallable, /^http:\/\/(localhost|127\.0\.0\.1):\d+\/demo-smartnest-teacher\/us-central1\/mutateTeacherClassroom$/);
+  const [teacher, unassigned, parent, otherParent] = await Promise.all([
+    createAccount('classroom-teacher'), createAccount('classroom-unassigned'),
+    createAccount('meal-guardian', 'parent'), createAccount('meal-other-guardian', 'parent'),
+  ]);
+  const classId = 'ops-fixture-room';
+  const studentId = 'ops-fixture-student';
+  const nurseryId = 'nursery-a';
+  const newId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 20);
+  const [id, lessonPlanId, wrongLessonId, firstItem, secondItem] = Array.from({ length: 5 }, newId);
+  const planPath = documents + '/classroom_activities/' + id;
+  const dailyPath = documents + '/daily_activities/' + id;
+  const seedLesson = (id, room) => request(documents + '/lesson_plans/' + id, 'PATCH', 'owner', {
+    fields: {
+      nurseryId: stringValue(nurseryId), classId: stringValue(room),
+      teacherUid: stringValue(teacher.uid), status: stringValue('planned'),
+    },
+  });
+  await Promise.all([
+    setProfile(teacher.uid, [classId]),
+    setProfile(unassigned.uid, ['ops-other-room']),
+    setProfile(parent.uid, [], { role: 'parent' }),
+    setProfile(otherParent.uid, [], { role: 'parent' }),
+    request(documents + '/classrooms/' + classId, 'PATCH', 'owner', {
+      fields: { nurseryId: stringValue(nurseryId) },
+    }),
+    seedLesson(lessonPlanId, classId),
+    seedLesson(wrongLessonId, 'ops-other-room'),
+    seedDailyStudent(studentId, nurseryId, classId, [parent.uid]),
+    seedDailyStudent('ops-other-student', nurseryId, 'ops-other-room', [otherParent.uid]),
+  ]);
+  const startsAt = Date.parse('2025-03-04T03:30:00Z');
+  const endsAt = startsAt + 30 * 60_000;
+  const record = {
+    title: 'Paper shapes', description: 'Sort cutout shapes', category: 'Learning',
+    startsAt, endsAt, lessonPlanId,
+    learningObjectives: ['Name a circle'], materialsUsed: 'Paper',
+    checklist: [{ id: firstItem, label: 'Cut shapes' }, { id: secondItem, label: 'Set tables' }],
+  };
+  const invoke = (data, token = teacher.token, status = 200) =>
+    request(classroomCallable, 'POST', token, { data: { classId, ...data } }, status);
+  const plan = { action: 'savePlan', id, revision: 0, record };
+  await invoke({ ...plan, record: { ...record, lessonPlanId: wrongLessonId } }, teacher.token, 403);
+  assert.deepEqual((await invoke(plan)).result, { id, revision: 1 });
+  assert.deepEqual((await invoke(plan)).result, { id, revision: 1 });
+  await request(planPath, 'GET', unassigned.token, undefined, 403);
+  const check = (itemId, revision, checked = true, expected = false) => ({
+    action: 'checkItem', id, revision, record: { itemId, checked, expected },
+  });
+  await Promise.all([invoke(check(firstItem, 1)), invoke(check(secondItem, 1))]);
+  const checklist = (await request(planPath, 'GET', teacher.token)).fields.checklist.arrayValue.values;
+  assert.deepEqual(checklist.map((item) => item.mapValue.fields.checked.booleanValue), [true, true]);
+  await invoke(check(firstItem, 3, false, true));
+  await invoke(check(firstItem, 1), teacher.token, 409);
+  const handoff = { action: 'recordActivity', id, revision: 4 };
+  await Promise.all([invoke(handoff), invoke(handoff)]);
+  const daily = (await request(dailyPath, 'GET', teacher.token)).fields;
+  assert.equal(daily.classroomActivityId.stringValue, id);
+  assert.equal(daily.publicationStatus.stringValue, 'draft');
+  assert.equal(daily.studentIds.arrayValue.values?.length ?? 0, 0);
+  assert.equal((await request(planPath, 'GET', teacher.token)).fields.dailyActivityId.stringValue, id);
+  if (dailyCallable) {
+    await dailyMutation(teacher.token, { action: 'saveDraft', id, classId, revision: 1, record: {
+      title: 'Paper circles', description: record.description, category: record.category,
+      startsAt, endsAt, learningObjectives: record.learningObjectives,
+      materialsUsed: record.materialsUsed, teacherNotes: '', participations: [],
+    } });
+    assert.equal((await request(dailyPath, 'GET', teacher.token)).fields.classroomActivityId.stringValue, id);
+  }
+
+  const date = '2025-03-04';
+  const mealId = [nurseryId, studentId, date, 'lunch'].join('~');
+  const mealPath = documents + '/meals/' + mealId;
+  const timeline = documents + '/students/' + studentId + '/meal_timeline';
+  const loadMeals = async (collectionId, token, filters, parentPath = documents, status = 200) =>
+    request(parentPath + ':runQuery', 'POST', token, {
+      structuredQuery: {
+        from: [{ collectionId }],
+        where: { compositeFilter: { op: 'AND', filters: Object.entries(filters).map(([fieldPath, value]) => ({
+          fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: stringValue(value) },
+        })) } },
+      },
+    }, status);
+  const publishedMeals = async (token = parent.token, status = 200) =>
+    loadMeals('meal_timeline', token, { nurseryId, date }, documents + '/students/' + studentId, status);
+  const meal = {
+    action: 'saveMeal', revision: 0, record: {
+      studentId, date, mealType: 'lunch', time: '12:15', foodItems: ['Rice'],
+      consumptionStatus: 'some', dietNotes: 'Private dietary observation',
+      parentNote: 'Ate some rice.', publicationStatus: 'draft',
+    },
+  };
+  await invoke(meal, unassigned.token, 403);
+  await invoke(meal, parent.token, 403);
+  await invoke({ ...meal, record: { ...meal.record, studentId: 'ops-other-student' } }, teacher.token, 403);
+  await invoke({ ...meal, record: { ...meal.record, date: '2025-02-30' } }, teacher.token, 400);
+  await invoke(meal);
+  const staffMeals = await loadMeals('meals', teacher.token, { nurseryId, classId, studentId, date });
+  assert.equal(staffMeals[0].document.fields.dietNotes.stringValue, meal.record.dietNotes);
+  assert.equal((await publishedMeals()).filter((row) => row.document).length, 0);
+  const publish = { ...meal, revision: 1, record: { ...meal.record, publicationStatus: 'published' } };
+  await invoke({ ...publish, record: { ...publish.record, consumptionStatus: 'notRecorded' } }, teacher.token, 400);
+  assert.deepEqual((await invoke(publish)).result, { id: mealId, revision: 2 });
+  const firstVersion = (await request(mealPath, 'GET', teacher.token)).fields;
+  assert.deepEqual((await invoke(publish)).result, { id: mealId, revision: 2 });
+  const repeated = (await request(mealPath, 'GET', teacher.token)).fields;
+  assert.equal(repeated.updatedAt.timestampValue, firstVersion.updatedAt.timestampValue);
+  const visible = (await publishedMeals())[0].document.fields;
+  assert.equal(visible.consumptionStatus.stringValue, 'some');
+  assert.equal(visible.parentNote.stringValue, meal.record.parentNote);
+  assert.equal(visible.dietNotes, undefined);
+  await publishedMeals(otherParent.token, 403);
+  await request(mealPath, 'GET', parent.token, undefined, 403);
+  await request(timeline + '/' + mealId, 'PATCH', teacher.token, { fields: visible }, 403);
+  await setProfile(teacher.uid, []);
+  await invoke({ ...meal, revision: 2 }, teacher.token, 403);
+  await setProfile(teacher.uid, [classId]);
+  await invoke({ ...meal, revision: 2 });
+  assert.equal((await publishedMeals()).filter((row) => row.document).length, 0);
+});
 
 test('lesson callable validates lifecycle, classroom schedules and approved AI handoffs', {
   skip: !lessonCallable,

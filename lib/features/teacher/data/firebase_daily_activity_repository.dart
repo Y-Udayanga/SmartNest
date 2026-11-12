@@ -21,6 +21,10 @@ abstract interface class DailyActivityGateway {
   Future<void> mutate(Map<String, Object> command);
 }
 
+abstract interface class DailyActivityLookup {
+  Future<DailyActivityDocument> loadOne(String id);
+}
+
 const _nurseryOffset = Duration(hours: 5, minutes: 30);
 
 DateTime dailyActivityInstant(DateTime day, int hour, int minute) =>
@@ -48,55 +52,81 @@ class FirebaseDailyActivityRepository {
     required Map<String, String> studentNames,
   }) async {
     final rows = await _gateway.loadClassroom(classId);
+    return rows
+        .map((row) => _decode(row, classId, classroomName, studentNames))
+        .toList();
+  }
+
+  Future<DailyActivityVersion> loadOne(
+    String id, {
+    required String classId,
+    required String classroomName,
+    required Map<String, String> studentNames,
+  }) async {
+    final lookup = _gateway;
+    if (lookup is! DailyActivityLookup) {
+      throw UnsupportedError('Daily activity lookup is unavailable.');
+    }
+    final row = await (lookup as DailyActivityLookup).loadOne(id);
+    if (row.data['classId'] != classId) {
+      throw StateError('The daily activity belongs to another classroom.');
+    }
+    return _decode(row, classId, classroomName, studentNames);
+  }
+
+  DailyActivityVersion _decode(
+    DailyActivityDocument row,
+    String classId,
+    String classroomName,
+    Map<String, String> studentNames,
+  ) {
     final time = DateFormat('hh:mm a', 'en_US');
-    return rows.map((row) {
-      final data = row.data;
-      final publication = DailyActivityPublication.values.byName(
-        data['publicationStatus'] as String,
-      );
-      final start = dailyActivityWallTime(
-        (data['startsAt'] as Timestamp).toDate(),
-      );
-      final end = dailyActivityWallTime((data['endsAt'] as Timestamp).toDate());
-      final entries = (data['participations'] as List)
-          .cast<Map<String, dynamic>>();
-      return (
-        revision: data['revision'] as int,
-        publication: publication,
-        record: ClassroomActivityRecord(
-          id: row.id,
-          classroomId: classId,
-          classroomName: classroomName,
-          title: data['title'] as String,
-          date: DateTime(start.year, start.month, start.day),
-          startTime: time.format(start),
-          endTime: time.format(end),
-          category: data['category'] as String,
-          description: data['description'] as String,
-          learningObjectives: List<String>.from(
-            data['learningObjectives'] as List,
-          ),
-          materialsUsed: data['materialsUsed'] as String,
-          teacherNotes: data['teacherNotes'] as String,
-          studentParticipations: {
-            for (final entry in entries)
-              entry['studentId'] as String: StudentParticipationEntry(
-                studentId: entry['studentId'] as String,
-                studentName:
-                    studentNames[entry['studentId']] ??
-                    entry['studentId'] as String,
-                status: StudentParticipationStatus.values.byName(
-                  entry['status'] as String,
-                ),
-                notes: entry['notes'] as String,
-              ),
-          },
-          isPublished: publication == DailyActivityPublication.published,
-          createdAt: (data['createdAt'] as Timestamp).toDate(),
-          updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+    final data = row.data;
+    final publication = DailyActivityPublication.values.byName(
+      data['publicationStatus'] as String,
+    );
+    final start = dailyActivityWallTime(
+      (data['startsAt'] as Timestamp).toDate(),
+    );
+    final end = dailyActivityWallTime((data['endsAt'] as Timestamp).toDate());
+    final entries = (data['participations'] as List)
+        .cast<Map<String, dynamic>>();
+    return (
+      revision: data['revision'] as int,
+      publication: publication,
+      record: ClassroomActivityRecord(
+        id: row.id,
+        classroomId: classId,
+        classroomName: classroomName,
+        title: data['title'] as String,
+        date: DateTime(start.year, start.month, start.day),
+        startTime: time.format(start),
+        endTime: time.format(end),
+        category: data['category'] as String,
+        description: data['description'] as String,
+        learningObjectives: List<String>.from(
+          data['learningObjectives'] as List,
         ),
-      );
-    }).toList();
+        materialsUsed: data['materialsUsed'] as String,
+        teacherNotes: data['teacherNotes'] as String,
+        studentParticipations: {
+          for (final entry in entries)
+            entry['studentId'] as String: StudentParticipationEntry(
+              studentId: entry['studentId'] as String,
+              studentName:
+                  studentNames[entry['studentId']] ??
+                  entry['studentId'] as String,
+              status: StudentParticipationStatus.values.byName(
+                entry['status'] as String,
+              ),
+              notes: entry['notes'] as String,
+            ),
+        },
+        isPublished: publication == DailyActivityPublication.published,
+        createdAt: (data['createdAt'] as Timestamp).toDate(),
+        updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+      ),
+    );
   }
 
   Future<void> save(

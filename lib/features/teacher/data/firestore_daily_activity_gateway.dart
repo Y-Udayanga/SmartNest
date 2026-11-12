@@ -8,7 +8,8 @@ import 'package:http/http.dart' as http;
 
 import 'firebase_daily_activity_repository.dart';
 
-class FirestoreDailyActivityGateway implements DailyActivityGateway {
+class FirestoreDailyActivityGateway
+    implements DailyActivityGateway, DailyActivityLookup {
   const FirestoreDailyActivityGateway(
     this._auth,
     this._firestore, {
@@ -53,6 +54,25 @@ class FirestoreDailyActivityGateway implements DailyActivityGateway {
       );
     }
     return [for (final doc in snapshot.docs) (id: doc.id, data: doc.data())];
+  }
+
+  @override
+  Future<DailyActivityDocument> loadOne(String id) async {
+    final uid = _auth.currentUser?.uid;
+    final snapshot = await _activities
+        .doc(id)
+        .get(const GetOptions(source: Source.server));
+    final data = snapshot.data();
+    if (uid == null ||
+        _auth.currentUser?.uid != uid ||
+        data == null ||
+        data['authorUid'] != uid) {
+      throw FirebaseException(
+        plugin: 'daily_activity',
+        code: 'permission-denied',
+      );
+    }
+    return (id: id, data: data);
   }
 
   @override

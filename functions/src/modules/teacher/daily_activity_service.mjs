@@ -37,7 +37,7 @@ function boundedText(value, max, required = false) {
   return value.trim();
 }
 
-function normalizeRecord(record) {
+export function normalizeRecord(record) {
   checkKeys(record, [
     'title', 'description', 'category', 'startsAt', 'endsAt', 'participations',
     'learningObjectives', 'materialsUsed', 'teacherNotes',
@@ -163,6 +163,7 @@ export function createDailyActivityMutation({ db, fromMillis, serverTimestamp })
       const endsAt = fromMillis(record.endsAt);
       transaction.set(ref, {
         ...record, nurseryId, classId, authorUid: uid, startsAt, endsAt,
+        ...(current?.classroomActivityId ? { classroomActivityId: current.classroomActivityId } : {}),
         publicationStatus, revision: nextRevision, updatedAt,
         createdAt: current?.createdAt ?? updatedAt,
         publishedAt: published ? updatedAt : current?.publishedAt ?? null,
