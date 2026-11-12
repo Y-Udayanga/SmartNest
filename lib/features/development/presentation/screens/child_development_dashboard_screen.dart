@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../data/models/development_models.dart';
 import '../../data/repositories/development_repository.dart';
 import '../widgets/development_header.dart';
@@ -24,10 +25,12 @@ import 'development_monthly_report_screen.dart';
 /// Establishes the module's visual foundation and interactive navigation.
 class ChildDevelopmentDashboardScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final DevelopmentRepository? repository;
 
   const ChildDevelopmentDashboardScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.repository,
   });
 
   @override
@@ -38,7 +41,8 @@ class ChildDevelopmentDashboardScreen extends StatefulWidget {
 class _ChildDevelopmentDashboardScreenState
     extends State<ChildDevelopmentDashboardScreen>
     with SingleTickerProviderStateMixin {
-  final _repo = DevelopmentRepository.instance;
+  DevelopmentRepository get _repo =>
+      widget.repository ?? DevelopmentRepository.instance;
 
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
@@ -100,7 +104,10 @@ class _ChildDevelopmentDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DevelopmentCategoryDetailScreen(initialCategory: category),
+        builder: (_) => DevelopmentCategoryDetailScreen(
+          initialCategory: category,
+          repository: _repo,
+        ),
       ),
     );
   }
@@ -109,7 +116,10 @@ class _ChildDevelopmentDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DevelopmentObservationHistoryScreen(initialCategory: filterCategory),
+        builder: (_) => DevelopmentObservationHistoryScreen(
+          initialCategory: filterCategory,
+          repository: _repo,
+        ),
       ),
     );
   }
@@ -118,7 +128,9 @@ class _ChildDevelopmentDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const DevelopmentProgressChartsScreen(),
+        builder: (_) => DevelopmentProgressChartsScreen(
+          repository: _repo,
+        ),
       ),
     );
   }
@@ -127,7 +139,9 @@ class _ChildDevelopmentDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const DevelopmentGrowthPassportScreen(),
+        builder: (_) => DevelopmentGrowthPassportScreen(
+          repository: _repo,
+        ),
       ),
     );
   }
@@ -136,13 +150,56 @@ class _ChildDevelopmentDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const DevelopmentMonthlyReportScreen(),
+        builder: (_) => DevelopmentMonthlyReportScreen(
+          repository: _repo,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_repo.hasPermissionError) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: Center(
+          key: const Key('development_permission_denied'),
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: AppErrorState(
+              title: 'Access Restricted',
+              message: _repo.errorMessage ??
+                  'You do not have permission to view development records for this student.',
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_repo.isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: Center(
+          key: Key('development_loading_indicator'),
+          child: AppLoadingIndicator(
+            message: 'Loading learning journey...',
+          ),
+        ),
+      );
+    }
+
+    if (_repo.errorMessage != null) {
+      return Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: Center(
+          key: const Key('development_error_state'),
+          child: AppErrorState(
+            message: _repo.errorMessage!,
+            onRetry: () => _repo.loadLiveChildData(_repo.selectedChildId),
+          ),
+        ),
+      );
+    }
     final currentChild = _repo.currentChild;
     final stats = _repo.getSummaryStats(currentChild.id);
     final categorySummaries = _repo.getCategorySummaries(currentChild.id);
@@ -175,7 +232,11 @@ class _ChildDevelopmentDashboardScreenState
       body: RefreshIndicator(
         color: AppColors.skyBlueDark,
         onRefresh: () async {
-          setState(() {});
+          if (_repo.isLiveMode) {
+            await _repo.loadLiveChildData(_repo.selectedChildId);
+          } else {
+            setState(() {});
+          }
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(

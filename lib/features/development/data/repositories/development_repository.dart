@@ -5,6 +5,10 @@ import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
 import '../../../../data/models/child_summary_model.dart';
 import '../../data/models/development_models.dart';
+import 'development_monthly_report_repository.dart';
+import 'development_recommendation_repository.dart';
+import 'growth_passport_repository.dart';
+import 'scoped_development_repository.dart';
 
 /// Central repository managing Child Development records, milestones, highlights,
 /// passport stamps, and privacy rules.
@@ -13,6 +17,47 @@ class DevelopmentRepository extends ChangeNotifier {
   DevelopmentRepository._internal() {
     _initializeData();
   }
+
+  /// Creates an isolated instance of [DevelopmentRepository] (useful for tests and live scopes).
+  DevelopmentRepository.create({bool startEmpty = false}) {
+    if (startEmpty) {
+      _children = [];
+      _selectedChildId = '';
+      _observations = [];
+      _passportEntries = [];
+      _highlights = [];
+      _aiInsights = [];
+      _classroomActivities = {};
+      _homeSuggestions = {};
+      _teacherFeedbacks = {};
+    } else {
+      _initializeData();
+    }
+  }
+
+  // Live Mode & Async Loading State
+  bool _isLiveMode = false;
+  bool get isLiveMode => _isLiveMode;
+
+  bool _isLoading = false;
+  bool get isLoading => _isLoading;
+
+  String? _errorMessage;
+  String? get errorMessage => _errorMessage;
+
+  bool _hasPermissionError = false;
+  bool get hasPermissionError => _hasPermissionError;
+
+  ScopedDevelopmentRepository? _scopedRepo;
+  GrowthPassportRepository? _passportRepo;
+  DevelopmentMonthlyReportRepository? _reportRepo;
+  DevelopmentRecommendationRepository? _recommendationRepo;
+  DevelopmentIdentityProvider? _identityProvider;
+
+  ScopedDevelopmentRepository? get scopedRepo => _scopedRepo;
+  GrowthPassportRepository? get passportRepo => _passportRepo;
+  DevelopmentMonthlyReportRepository? get reportRepo => _reportRepo;
+  DevelopmentRecommendationRepository? get recommendationRepo => _recommendationRepo;
 
   // Stable Child Profiles
   late List<ChildModel> _children;
@@ -1189,15 +1234,190 @@ class DevelopmentRepository extends ChangeNotifier {
   String get selectedChildId => _selectedChildId;
 
   ChildModel get currentChild =>
-      _children.firstWhere((c) => c.id == _selectedChildId, orElse: () => _children.first);
+      _children.firstWhere(
+        (c) => c.id == _selectedChildId,
+        orElse: () => _children.isNotEmpty
+            ? _children.first
+            : const ChildModel(
+                id: 'unknown',
+                name: 'Student',
+                age: 3,
+                birthDate: '',
+                className: 'Classroom',
+                teacherName: 'Teacher',
+                nurseryName: 'Nursery',
+                avatarEmoji: '👧',
+                bloodGroup: 'Unknown',
+                allergies: [],
+                emergencyContact: '',
+                parentName: 'Parent',
+              ),
+      );
 
   void selectChild(String id) {
     if (_selectedChildId != id) {
       _selectedChildId = id;
-      // Also update MockParentRepository selected child for app-wide sync
-      MockParentRepository.instance.selectChild(id);
+      if (_isLiveMode) {
+        loadLiveChildData(id);
+      } else {
+        // Also update MockParentRepository selected child for app-wide sync
+        MockParentRepository.instance.selectChild(id);
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Configures live repository integration for development records.
+  void configureLiveMode({
+    required ScopedDevelopmentRepository scopedRepo,
+    GrowthPassportRepository? passportRepo,
+    DevelopmentMonthlyReportRepository? reportRepo,
+    DevelopmentRecommendationRepository? recommendationRepo,
+    DevelopmentIdentityProvider? identityProvider,
+  }) {
+    _scopedRepo = scopedRepo;
+    _passportRepo = passportRepo;
+    _reportRepo = reportRepo;
+    _recommendationRepo = recommendationRepo;
+    _identityProvider = identityProvider;
+    _isLiveMode = true;
+    _isLoading = false;
+    _errorMessage = null;
+    _hasPermissionError = false;
+    notifyListeners();
+  }
+
+  /// Sets loaded live state directly (useful for tests or emulator scenarios).
+  void setLiveState({
+    required List<ChildModel> children,
+    required List<ChildObservationModel> observations,
+    List<GrowthPassportEntry>? passports,
+    List<DevelopmentAiInsight>? aiInsights,
+    bool isEducator = false,
+    bool isLoading = false,
+    String? errorMessage,
+    bool hasPermissionError = false,
+  }) {
+    _children = children;
+    if (children.isNotEmpty && !children.any((c) => c.id == _selectedChildId)) {
+      _selectedChildId = children.first.id;
+    }
+    _observations = observations;
+    if (passports != null) {
+      _passportEntries = passports;
+    }
+    if (aiInsights != null) {
+      _aiInsights = aiInsights;
+    }
+    _isEducatorView = isEducator;
+    _isLoading = isLoading;
+    _errorMessage = errorMessage;
+    _hasPermissionError = hasPermissionError;
+    _isLiveMode = true;
+    notifyListeners();
+  }
+
+  /// Loads live child development data for [studentId].
+  Future<void> loadLiveChildData(String studentId) async {
+    if (!_isLiveMode || _scopedRepo == null) return;
+
+    _isLoading = true;
+    _errorMessage = null;
+    _hasPermissionError = false;
+    notifyListeners();
+
+    try {
+      final identity = await (_identityProvider?.verifiedIdentity() ??
+          _scopedRepo!.identityProvider.verifiedIdentity());
+      _isEducatorView = identity.role != DevelopmentAccessRole.parent;
+
+      final children = await _scopedRepo!.loadChildren();
+      final child = children.where((c) => c.id == studentId).firstOrNull;
+      if (child == null) {
+        throw StateError('The signed-in user is not authorized for student $studentId.');
+      }
+
+      final obs = await _scopedRepo!.loadObservations(studentId);
+
+      List<GrowthPassportEntry> passports = [];
+      if (_passportRepo != null) {
+        final rawPassports = await _passportRepo!.getPassports(studentId);
+        passports = rawPassports
+            .map((p) => GrowthPassportEntry(
+                  id: p.id,
+                  childId: p.studentId,
+                  milestoneTitle: p.caption,
+                  category: p.category,
+                  stampAsset: p.assetRef,
+                  celebrationNote: p.caption,
+                  badgeIcon: '🌟',
+                  badgeColor: AppColors.peachMedium,
+                  date: p.createdAt,
+                  isParentVisible: p.publicationState ==
+                      GrowthPassportPublicationState.published,
+                  isDraft: p.publicationState ==
+                      GrowthPassportPublicationState.draft,
+                  linkedObservationId: p.sourceObservationId,
+                ))
+            .toList();
+      }
+
+      if (_recommendationRepo != null) {
+        final recs = await _recommendationRepo!.getRecommendations(studentId);
+        if (recs.isNotEmpty) {
+          final firstRec = recs.first;
+          _aiInsights = [
+            DevelopmentAiInsight(
+              id: firstRec.id,
+              childId: studentId,
+              headline: firstRec.title,
+              observationContext: firstRec.description,
+              homeFollowUpSuggestion: firstRec.homeFollowUpActivity,
+              relevantCategory: firstRec.category,
+              recommendedActivityTitle: firstRec.title,
+              isDemo: false,
+            ),
+          ];
+        }
+      }
+
+      _children = children;
+      _selectedChildId = studentId;
+      _observations = obs;
+      if (passports.isNotEmpty) {
+        _passportEntries = passports;
+      }
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      final err = e.toString();
+      if (err.contains('not authorized') ||
+          err.contains('permission-denied') ||
+          err.contains('StateError')) {
+        _hasPermissionError = true;
+        _errorMessage =
+            'Access denied: You are not authorized to view development records for student $studentId.';
+      } else {
+        _errorMessage = 'Failed to load live child development records: $e';
+      }
       notifyListeners();
     }
+  }
+
+  /// Disables live mode and restores demo / in-memory repository behavior.
+  void resetToDemoMode() {
+    _isLiveMode = false;
+    _scopedRepo = null;
+    _passportRepo = null;
+    _reportRepo = null;
+    _recommendationRepo = null;
+    _identityProvider = null;
+    _isLoading = false;
+    _errorMessage = null;
+    _hasPermissionError = false;
+    _initializeData();
+    notifyListeners();
   }
 
   /// Calculates dynamic dashboard counts from mock records without any overall score.
