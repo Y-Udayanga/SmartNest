@@ -32,6 +32,13 @@ abstract interface class TeacherAttendanceStore {
   );
 }
 
+abstract interface class TeacherAttendanceWatchSource {
+  Stream<Map<String, AttendanceRecord>> watchRegister(
+    TeacherAttendanceScope scope,
+    DateTime date,
+  );
+}
+
 DateTime attendanceDate(DateTime date) =>
     DateTime.utc(date.year, date.month, date.day);
 
@@ -67,6 +74,19 @@ class FirebaseTeacherAttendanceRepository {
   ) async {
     final scope = await _scope(classroomId);
     return _store.readRegister(scope, attendanceDate(date));
+  }
+
+  Stream<Map<String, AttendanceRecord>> watch(
+    String classroomId, DateTime date,
+  ) async* {
+    final scope = await _scope(classroomId);
+    final store = _store;
+    final day = attendanceDate(date);
+    if (store is TeacherAttendanceWatchSource) {
+      yield* (store as TeacherAttendanceWatchSource).watchRegister(scope, day);
+    } else {
+      yield await store.readRegister(scope, day);
+    }
   }
 
   Future<void> save(

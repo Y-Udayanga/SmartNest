@@ -9,16 +9,18 @@ import 'package:http/http.dart' as http;
 import 'firebase_daily_activity_repository.dart';
 
 class FirestoreDailyActivityGateway
-    implements DailyActivityGateway, DailyActivityLookup {
+    implements DailyActivityGateway, DailyActivityLookup, DailyActivityWatchSource {
   const FirestoreDailyActivityGateway(
     this._auth,
     this._firestore, {
     required this._callable,
+    this.expectedUid,
   });
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final Uri _callable;
+  final String? expectedUid;
 
   CollectionReference<Map<String, dynamic>> get _activities =>
       _firestore.collection('daily_activities');
@@ -27,11 +29,12 @@ class FirestoreDailyActivityGateway
   String newId() => _activities.doc().id;
 
   @override
-  Future<List<DailyActivityDocument>> loadClassroom(String classId) async {
+  Future<({Query<Map<String, dynamic>> query, String uid})> _scope(String classId) async {
     final user = _auth.currentUser;
     final token = await user?.getIdTokenResult();
     final nursery = token?.claims?['nurseryId'];
     if (user == null ||
+        (expectedUid != null && user.uid != expectedUid) ||
         token?.claims?['role'] != 'teacher' ||
         nursery is! String ||
         _auth.currentUser?.uid != user.uid) {
@@ -40,20 +43,38 @@ class FirestoreDailyActivityGateway
         code: 'permission-denied',
       );
     }
-    final snapshot = await _activities
+    final query = _activities
         .where('nurseryId', isEqualTo: nursery)
         .where('classId', isEqualTo: classId)
         .where('authorUid', isEqualTo: user.uid)
         .orderBy('updatedAt', descending: true)
-        .limit(50)
-        .get(const GetOptions(source: Source.server));
-    if (_auth.currentUser?.uid != user.uid) {
+        .limit(50);
+    return (query: query, uid: user.uid);
+  }
+
+  List<DailyActivityDocument> _readRows(QuerySnapshot<Map<String, dynamic>> snapshot, String uid) {
+    if (_auth.currentUser?.uid != uid) {
       throw FirebaseException(
         plugin: 'daily_activity',
         code: 'unauthenticated',
       );
     }
-    return [for (final doc in snapshot.docs) (id: doc.id, data: doc.data())];
+    return [for (final doc in snapshot.docs)
+      if (!doc.metadata.hasPendingWrites) (id: doc.id, data: doc.data())];
+  }
+
+  @override
+  Future<List<DailyActivityDocument>> loadClassroom(String classId) async {
+    final scope = await _scope(classId);
+    return _readRows(await scope.query.get(const GetOptions(source: Source.server)), scope.uid);
+  }
+
+  @override
+  Stream<List<DailyActivityDocument>> watchClassroom(String classId) async* {
+    final scope = await _scope(classId);
+    yield* scope.query.snapshots(includeMetadataChanges: true)
+        .where((snapshot) => !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites)
+        .map((snapshot) => _readRows(snapshot, scope.uid));
   }
 
   @override
@@ -63,7 +84,7 @@ class FirestoreDailyActivityGateway
         .doc(id)
         .get(const GetOptions(source: Source.server));
     final data = snapshot.data();
-    if (uid == null ||
+    if (uid == null || (expectedUid != null && uid != expectedUid) ||
         _auth.currentUser?.uid != uid ||
         data == null ||
         data['authorUid'] != uid) {
@@ -77,7 +98,7 @@ class FirestoreDailyActivityGateway
 
   @override
   Future<void> mutate(Map<String, Object> command) =>
-      callTeacherMutation(_auth, _callable, command, plugin: 'daily_activity');
+      callTeacherMutation(_auth, _callable, command, plugin: 'daily_activity', expectedUid: expectedUid);
 }
 
 Future<void> callTeacherMutation(

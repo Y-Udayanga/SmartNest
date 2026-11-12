@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
@@ -35,6 +37,10 @@ abstract interface class TeacherMonthlyReports {
     TeacherReportMonth month,
     MonthlyTeacherReflection reflection,
   );
+}
+
+abstract interface class TeacherMonthlyReportsWatchSource {
+  Stream<TeacherMonthlyReportModel> watch(TeacherReportMonth month);
 }
 
 const emptyTeacherReflection = MonthlyTeacherReflection(
@@ -145,7 +151,8 @@ MonthlyObservationStats summarizeReportObservations(
   );
 }
 
-class FirebaseTeacherMonthlyReports implements TeacherMonthlyReports {
+class FirebaseTeacherMonthlyReports
+    implements TeacherMonthlyReports, TeacherMonthlyReportsWatchSource {
   const FirebaseTeacherMonthlyReports(
     this._auth,
     this._db,
@@ -196,34 +203,75 @@ class FirebaseTeacherMonthlyReports implements TeacherMonthlyReports {
       .where(field, isGreaterThanOrEqualTo: Timestamp.fromDate(start))
       .where(field, isLessThan: Timestamp.fromDate(end));
 
-  @override
-  Future<TeacherMonthlyReportModel> load(TeacherReportMonth month) async {
-    _checkSession();
-    const server = GetOptions(source: Source.server);
-    final snapshots = await Future.wait([
+  List<Query<Map<String, dynamic>>> _queries(TeacherReportMonth month) => [
       _range(
         _scope('attendance', classField: 'classroomId'),
         'date',
         month.start,
         month.end,
-      ).get(server),
+      ),
       _range(
         _own('lesson_plans'),
         'startsAt',
         month.nurseryStart,
         month.nurseryEnd,
-      ).get(server),
+      ),
       _range(
         _own('observations'),
         'date',
         month.nurseryStart,
         month.nurseryEnd,
-      ).get(server),
+      ),
       _own('teacher_reports')
           .where('month', isEqualTo: month.key)
-          .limit(1)
-          .get(server),
-    ]);
+          .limit(1),
+    ];
+
+  @override
+  Future<TeacherMonthlyReportModel> load(TeacherReportMonth month) async {
+    _checkSession();
+    const server = GetOptions(source: Source.server);
+    final snapshots = await Future.wait(_queries(month).map((query) => query.get(server)));
+    return _compose(month, snapshots);
+  }
+
+  @override
+  Stream<TeacherMonthlyReportModel> watch(TeacherReportMonth month) {
+    final queries = _queries(month);
+    final latest = List<QuerySnapshot<Map<String, dynamic>>?>.filled(queries.length, null);
+    final subscriptions = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    late final StreamController<TeacherMonthlyReportModel> controller;
+    controller = StreamController(
+      onListen: () {
+        try {
+          _checkSession();
+          for (final (index, query) in queries.indexed) {
+            subscriptions.add(query.snapshots(includeMetadataChanges: true).listen((snapshot) {
+              if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) return;
+              latest[index] = snapshot;
+              if (latest.any((entry) => entry == null)) return;
+              try {
+                controller.add(_compose(month, latest.cast<QuerySnapshot<Map<String, dynamic>>>()));
+              } catch (error, stack) {
+                controller.addError(error, stack);
+              }
+            }, onError: (Object error, StackTrace stack) {
+              latest[index] = null;
+              controller.addError(error, stack);
+            }));
+          }
+        } catch (error, stack) {
+          controller.addError(error, stack);
+        }
+      },
+      onCancel: () => Future.wait(subscriptions.map((subscription) => subscription.cancel())),
+    );
+    return controller.stream;
+  }
+
+  TeacherMonthlyReportModel _compose(
+    TeacherReportMonth month, List<QuerySnapshot<Map<String, dynamic>>> snapshots,
+  ) {
     _checkSession();
     Iterable<Map<String, dynamic>> committedRows(int index) => snapshots[index]
         .docs

@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -16,6 +15,7 @@ import '../../data/firebase_teacher_repository.dart';
 import '../../data/firestore_teacher_attendance_store.dart';
 import '../../data/firestore_teacher_roster_source.dart';
 import '../../data/firestore_daily_activity_gateway.dart';
+import '../../data/teacher_live_mode.dart';
 import 'firebase_teacher_roster_screen.dart';
 import 'teacher_home_dashboard_screen.dart';
 import 'teacher_student_list_screen.dart';
@@ -52,8 +52,8 @@ class TeacherMainScaffold extends StatefulWidget {
 class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   late int _currentIndex;
   FirebaseTeacherRepository? _defaultRosterRepository;
-  FirebaseTeacherAttendanceRepository? _defaultAttendanceRepository;
-  FirebaseDailyActivityRepository? _defaultDailyActivityRepository;
+  FirebaseTeacherAttendanceRepository Function(TeacherIdentity)? _attendanceForIdentity;
+  FirebaseDailyActivityRepository Function(TeacherIdentity)? _dailyActivitiesForIdentity;
   TeacherObservationsFactory? _defaultObservationsFactory;
   TeacherLessonPlansFactory? _defaultLessonPlansFactory;
   ClassroomOperationsFactory? _defaultClassroomOperationsFactory;
@@ -63,11 +63,9 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
+    _currentIndex = widget.initialIndex.clamp(0, 4);
     final auth = Firebase.apps.isEmpty ? null : FirebaseAuth.instance;
-    const dataMode = String.fromEnvironment('SMARTNEST_DATA_MODE');
-    _firebaseMode =
-        kReleaseMode || dataMode == 'firebase' || auth?.currentUser != null;
+    _firebaseMode = useLiveTeacherData();
     if (_firebaseMode && auth != null) {
       final firestore = FirebaseFirestore.instance;
       _defaultMonthlyReportsFactory =
@@ -90,8 +88,8 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
       _defaultRosterRepository = FirebaseTeacherRepository(
         FirestoreTeacherRosterSource(auth, firestore),
       );
-      _defaultAttendanceRepository = FirebaseTeacherAttendanceRepository(
-        FirestoreTeacherAttendanceStore(auth, firestore),
+      _attendanceForIdentity = (identity) => FirebaseTeacherAttendanceRepository(
+        FirestoreTeacherAttendanceStore(auth, firestore, expectedUid: identity.uid),
       );
       const origin = String.fromEnvironment(
         'SMARTNEST_TEACHER_CALLABLE_ORIGIN',
@@ -120,11 +118,12 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
             classroomId,
             classroomName,
           );
-      _defaultDailyActivityRepository = FirebaseDailyActivityRepository(
+      _dailyActivitiesForIdentity = (identity) => FirebaseDailyActivityRepository(
         FirestoreDailyActivityGateway(
           auth,
           firestore,
           callable: Uri.parse('$base/mutateTeacherDailyActivity'),
+          expectedUid: identity.uid,
         ),
       );
     }
@@ -143,10 +142,13 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
     if (rosterRepository != null) {
       return FirebaseTeacherRosterScreen(
         repository: rosterRepository,
-        attendanceRepository:
-            widget.attendanceRepository ?? _defaultAttendanceRepository,
-        dailyActivityRepository:
-            widget.dailyActivityRepository ?? _defaultDailyActivityRepository,
+        attendanceRepository: widget.attendanceRepository,
+        dailyActivityRepository: widget.dailyActivityRepository,
+        attendanceForIdentity: widget.attendanceRepository == null ? _attendanceForIdentity : null,
+        dailyActivitiesForIdentity: widget.dailyActivityRepository == null ? _dailyActivitiesForIdentity : null,
+        workflowTab: _currentIndex,
+        onShowStudents: () => _onTabTapped(1),
+        navigationBar: _navigationBar(),
         observationsFactory:
             widget.observationsFactory ?? _defaultObservationsFactory,
         lessonPlansFactory:
@@ -175,7 +177,11 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
 
     return Scaffold(
       body: IndexedStack(index: _currentIndex, children: screens),
-      bottomNavigationBar: Container(
+      bottomNavigationBar: _navigationBar(),
+    );
+  }
+
+  Widget _navigationBar() => Container(
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
@@ -235,7 +241,5 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
             ],
           ),
         ),
-      ),
-    );
-  }
+      );
 }

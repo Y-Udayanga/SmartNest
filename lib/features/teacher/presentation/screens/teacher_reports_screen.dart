@@ -1,6 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -10,6 +7,7 @@ import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/teacher_monthly_report_model.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_monthly_reports.dart';
+import '../../data/teacher_live_mode.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
 
@@ -38,6 +36,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
   TeacherMonthlyReportModel? _liveReport;
   bool _loadFailed = false;
   int _request = 0;
+  StreamSubscription<TeacherMonthlyReportModel>? _reportSubscription;
   DateTime get _now =>
       _demo ? DateTime.now() : dailyActivityWallTime(DateTime.now());
 
@@ -59,12 +58,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
   @override
   void initState() {
     super.initState();
-    const mode = String.fromEnvironment('SMARTNEST_DATA_MODE');
-    _demo =
-        widget.liveReports == null &&
-        !kReleaseMode &&
-        mode != 'firebase' &&
-        (Firebase.apps.isEmpty || FirebaseAuth.instance.currentUser == null);
+    _demo = widget.liveReports == null && !useLiveTeacherData();
     final now = _now;
     _selectedYear = now.year;
     _selectedMonth = now.month;
@@ -77,6 +71,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
 
   @override
   void dispose() {
+    unawaited(_reportSubscription?.cancel());
     if (_demo) repo.removeListener(_onRepoChanged);
     super.dispose();
   }
@@ -89,18 +84,30 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     final live = widget.liveReports;
     if (live == null) return;
     final request = ++_request;
+    unawaited(_reportSubscription?.cancel());
     setState(() {
       _liveReport = null;
       _loadFailed = false;
     });
-    try {
-      final report = await live.load(
-        TeacherReportMonth(_selectedYear, _selectedMonth),
-      );
-      if (mounted && request == _request) setState(() => _liveReport = report);
-    } catch (_) {
-      if (mounted && request == _request) setState(() => _loadFailed = true);
-    }
+    final month = TeacherReportMonth(_selectedYear, _selectedMonth);
+    final stream = live is TeacherMonthlyReportsWatchSource
+        ? (live as TeacherMonthlyReportsWatchSource).watch(month)
+        : live.load(month).asStream();
+    _reportSubscription = stream.listen((report) {
+      if (mounted && request == _request) {
+        setState(() {
+          _liveReport = report;
+          _loadFailed = false;
+        });
+      }
+    }, onError: (Object error) {
+      if (mounted && request == _request) {
+        setState(() {
+          _liveReport = null;
+          _loadFailed = true;
+        });
+      }
+    });
   }
 
   void _previousMonth() {
@@ -2205,3 +2212,5 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     );
   }
 }
+import 'dart:async';
+

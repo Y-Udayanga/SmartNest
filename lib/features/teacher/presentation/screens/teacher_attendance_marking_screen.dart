@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -46,6 +48,8 @@ class _TeacherAttendanceMarkingScreenState
   bool _loading = false;
   bool _saving = false;
   String? _loadError;
+  StreamSubscription<Map<String, AttendanceRecord>>? _registerSubscription;
+  int _registerGeneration = 0;
   final _persistedStudentIds = <String>{};
 
   List<ChildModel> get _students =>
@@ -84,6 +88,8 @@ class _TeacherAttendanceMarkingScreenState
 
   @override
   void dispose() {
+    _registerGeneration++;
+    unawaited(_registerSubscription?.cancel());
     _demo?.removeListener(_onRepoUpdated);
     _searchController.dispose();
     super.dispose();
@@ -105,32 +111,34 @@ class _TeacherAttendanceMarkingScreenState
       _loading = true;
       _loadError = null;
     });
-    try {
-      final records = await live.repository.load(
-        live.classroomId,
-        _selectedDate,
-      );
-      if (mounted) _applyRegister(records);
-    } catch (error) {
-      if (!mounted) return;
+    final generation = ++_registerGeneration;
+    unawaited(_registerSubscription?.cancel());
+    var first = true;
+    _registerSubscription = live.repository.watch(live.classroomId, _selectedDate).listen((records) {
+      if (!mounted || generation != _registerGeneration || _saving) return;
+      _applyRegister(records, keepEdits: !first);
+      first = false;
+    }, onError: (Object error) {
+      if (!mounted || generation != _registerGeneration) return;
       setState(() {
         _loading = false;
         _loadError = _permissionDenied(error)
             ? 'You do not have permission to view this register.'
             : 'Unable to load the attendance register.';
       });
-    }
+    });
   }
 
-  void _applyRegister(Map<String, AttendanceRecord> records) {
+  void _applyRegister(Map<String, AttendanceRecord> records, {bool keepEdits = false}) {
     setState(() {
       _loading = false;
+      _loadError = null;
       _persistedStudentIds
         ..clear()
         ..addAll(records.keys);
-      _workingAttendance.clear();
+      if (!keepEdits) _workingAttendance.clear();
       _savedAttendance.clear();
-      _unsavedStudentIds.clear();
+      if (!keepEdits) _unsavedStudentIds.clear();
 
       for (final s in _students) {
         final existing = records[s.id];
@@ -143,7 +151,7 @@ class _TeacherAttendanceMarkingScreenState
               date: _selectedDate,
               status: AttendanceStatus.unmarked,
             );
-        _workingAttendance[s.id] = record;
+        if (!_unsavedStudentIds.contains(s.id)) _workingAttendance[s.id] = record;
         _savedAttendance[s.id] = record;
       }
     });

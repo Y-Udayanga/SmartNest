@@ -4,11 +4,16 @@ import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/classroom_model.dart';
 
+typedef ClassroomOverviewCounts = ({
+  int students, int? present, int? absent, int? late, int? unmarked,
+});
+
 class ClassroomOverviewCard extends StatelessWidget {
   final ClassroomModel classroom;
   final List<ClassroomModel> availableClassrooms;
   final ValueChanged<String> onClassroomSelected;
   final VoidCallback onAttendanceTap;
+  final ClassroomOverviewCounts? liveCounts;
 
   const ClassroomOverviewCard({
     super.key,
@@ -16,6 +21,7 @@ class ClassroomOverviewCard extends StatelessWidget {
     required this.availableClassrooms,
     required this.onClassroomSelected,
     required this.onAttendanceTap,
+    this.liveCounts,
   });
 
   void _showClassroomPicker(BuildContext context) {
@@ -114,8 +120,8 @@ class ClassroomOverviewCard extends StatelessWidget {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
+                              if (liveCounts == null) const SizedBox(height: 2),
+                              if (liveCounts == null) Text(
                                 '${c.ageGroup} • ${c.roomNumber} • Lead: ${c.leadTeacherName}',
                                 style: TeacherTextStyles.caption(fontSize: 12),
                               ),
@@ -142,12 +148,12 @@ class ClassroomOverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repo = MockTeacherRepository.instance;
-    final totalStudents = repo.totalStudentsCount;
-    final present = repo.presentCount;
-    final absent = repo.absentCount;
-    final late = repo.lateCount;
-    final unmarked = repo.unmarkedCount;
+    final counts = liveCounts ?? _demoCounts();
+    final totalStudents = counts.students;
+    final present = counts.present;
+    final absent = counts.absent;
+    final late = counts.late;
+    final unmarked = counts.unmarked;
 
     return Container(
       decoration: BoxDecoration(
@@ -242,7 +248,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'SmartNest Preschool • ${classroom.roomNumber}',
+                      liveCounts == null ? 'SmartNest Preschool • ${classroom.roomNumber}' : 'Assigned classroom',
                       style: TeacherTextStyles.caption(
                         color: AppColors.textSecondary,
                         fontSize: 12.5,
@@ -257,7 +263,7 @@ class ClassroomOverviewCard extends StatelessWidget {
           const SizedBox(height: 12),
 
           // Teacher Assignment & Room Info
-          Container(
+          if (liveCounts == null) Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: AppColors.backgroundCream,
@@ -356,7 +362,7 @@ class ClassroomOverviewCard extends StatelessWidget {
               ),
               _buildStatPill(
                 label: 'Present',
-                value: '$present',
+                value: present?.toString() ?? '—',
                 color: AppColors.mintGreenDark,
                 bgColor: AppColors.mintGreenLight,
                 borderColor: AppColors.secondaryMintGreen,
@@ -364,7 +370,7 @@ class ClassroomOverviewCard extends StatelessWidget {
               ),
               _buildStatPill(
                 label: 'Absent',
-                value: '$absent',
+                value: absent?.toString() ?? '—',
                 color: AppColors.error,
                 bgColor: const Color(0xFFFFEBEE),
                 borderColor: const Color(0xFFFFCDD2),
@@ -372,13 +378,13 @@ class ClassroomOverviewCard extends StatelessWidget {
               ),
               _buildStatPill(
                 label: 'Late',
-                value: '$late',
+                value: late?.toString() ?? '—',
                 color: const Color(0xFFE65100),
                 bgColor: const Color(0xFFFFF3E0),
                 borderColor: const Color(0xFFFFCC80),
                 icon: Icons.schedule_rounded,
               ),
-              if (unmarked > 0)
+              if ((unmarked ?? 0) > 0)
                 _buildStatPill(
                   label: 'Unmarked',
                   value: '$unmarked',
@@ -391,6 +397,17 @@ class ClassroomOverviewCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  ClassroomOverviewCounts _demoCounts() {
+    final repo = MockTeacherRepository.instance;
+    return (
+      students: repo.totalStudentsCount,
+      present: repo.presentCount,
+      absent: repo.absentCount,
+      late: repo.lateCount,
+      unmarked: repo.unmarkedCount,
     );
   }
 

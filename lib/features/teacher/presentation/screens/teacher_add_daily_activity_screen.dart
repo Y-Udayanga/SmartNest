@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -58,6 +60,7 @@ class _TeacherAddDailyActivityScreenState
   String? _recentError;
   String? _pendingId;
   int _editingRevision = 0;
+  StreamSubscription<List<DailyActivityVersion>>? _recentSubscription;
 
   List<ClassroomActivityRecord> get _recent =>
       _demo?.classroomActivities ??
@@ -206,7 +209,16 @@ class _TeacherAddDailyActivityScreenState
           _loadActivityForEditing(initial.record);
         }
       }
-      _loadRecent();
+      final stream = live.repository.watchClassroom(
+        live.classroomId, classroomName: live.classroomName,
+        studentNames: {for (final student in live.students) student.id: student.name},
+      );
+      if (stream == null) {
+        _loadRecent();
+      } else {
+        _loadingRecent = true;
+        _recentSubscription = stream.listen(_applyRecent, onError: _recentFailed);
+      }
     } else if (widget.initialActivityToEdit != null) {
       _loadActivityForEditing(widget.initialActivityToEdit!);
     } else if (widget.prefilledFromPlannedActivity != null) {
@@ -244,6 +256,7 @@ class _TeacherAddDailyActivityScreenState
 
   @override
   void dispose() {
+    unawaited(_recentSubscription?.cancel());
     _tabController.dispose();
     _titleController.dispose();
     _descController.dispose();
@@ -700,30 +713,33 @@ class _TeacherAddDailyActivityScreenState
           for (final student in live.students) student.id: student.name,
         },
       );
-      if (!mounted) return;
-      setState(() {
-        _versions
-          ..clear()
-          ..addEntries(
-            activities.map((version) => MapEntry(version.record.id, version)),
-          );
-        final initial = widget.initialLiveActivity;
-        if (initial != null) {
-          _versions.putIfAbsent(initial.record.id, () => initial);
-        }
-      });
+      _applyRecent(activities);
     } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _versions.clear();
-        _recentError =
-            error is FirebaseException && error.code == 'permission-denied'
-            ? 'You do not have access to these activities.'
-            : 'Unable to load recent activities.';
-      });
-    } finally {
-      if (mounted) setState(() => _loadingRecent = false);
+      _recentFailed(error);
     }
+  }
+
+  void _applyRecent(List<DailyActivityVersion> activities) {
+    if (!mounted) return;
+    setState(() {
+      _loadingRecent = false;
+      _recentError = null;
+      _versions
+        ..clear()
+        ..addEntries(activities.map((version) => MapEntry(version.record.id, version)));
+      final initial = widget.initialLiveActivity;
+      if (initial != null) _versions.putIfAbsent(initial.record.id, () => initial);
+    });
+  }
+
+  void _recentFailed(Object error) {
+    if (!mounted) return;
+    setState(() {
+      _loadingRecent = false;
+      _versions.clear();
+      _recentError = error is FirebaseException && error.code == 'permission-denied'
+          ? 'You do not have access to these activities.' : 'Unable to load recent activities.';
+    });
   }
 
   Future<bool> _saveLive(Future<void> Function() action) async {

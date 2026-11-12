@@ -5,16 +5,19 @@ import '../../../data/models/attendance_model.dart';
 import 'firebase_teacher_attendance_repository.dart';
 import 'firebase_teacher_repository.dart';
 
-class FirestoreTeacherAttendanceStore implements TeacherAttendanceStore {
-  const FirestoreTeacherAttendanceStore(this._auth, this._firestore);
+class FirestoreTeacherAttendanceStore
+    implements TeacherAttendanceStore, TeacherAttendanceWatchSource {
+  const FirestoreTeacherAttendanceStore(this._auth, this._firestore, {String? expectedUid})
+      : _expectedUid = expectedUid;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+  final String? _expectedUid;
 
   @override
   Future<TeacherIdentity?> currentIdentity() async {
     final user = _auth.currentUser;
-    if (user == null) return null;
+    if (user == null || (_expectedUid != null && user.uid != _expectedUid)) return null;
     final claims = (await user.getIdTokenResult()).claims;
     _requireCurrentUser(user.uid);
     final role = claims?['role'];
@@ -35,13 +38,31 @@ class FirestoreTeacherAttendanceStore implements TeacherAttendanceStore {
     DateTime date,
   ) async {
     _requireCurrentUser(scope.authorUid);
-    final snapshot = await _attendance
-        .where('nurseryId', isEqualTo: scope.nurseryId)
-        .where('classroomId', isEqualTo: scope.classroomId)
-        .where('date', isEqualTo: Timestamp.fromDate(date))
+    final snapshot = await _registerQuery(scope, date)
         .get(const GetOptions(source: Source.server));
     _requireCurrentUser(scope.authorUid);
-    return {
+    return _marks(snapshot, scope, date);
+  }
+
+  Query<Map<String, dynamic>> _registerQuery(TeacherAttendanceScope scope, DateTime date) =>
+      _attendance
+        .where('nurseryId', isEqualTo: scope.nurseryId)
+        .where('classroomId', isEqualTo: scope.classroomId)
+        .where('date', isEqualTo: Timestamp.fromDate(date));
+
+  @override
+  Stream<Map<String, AttendanceRecord>> watchRegister(
+    TeacherAttendanceScope scope, DateTime date,
+  ) => _registerQuery(scope, date).snapshots(includeMetadataChanges: true)
+      .where((snapshot) => !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites)
+      .map((snapshot) {
+        _requireCurrentUser(scope.authorUid);
+        return _marks(snapshot, scope, date);
+      });
+
+  Map<String, AttendanceRecord> _marks(
+    QuerySnapshot<Map<String, dynamic>> snapshot, TeacherAttendanceScope scope, DateTime date,
+  ) => {
       for (final doc in snapshot.docs)
         if (!doc.metadata.hasPendingWrites &&
             doc.id ==
@@ -52,7 +73,6 @@ class FirestoreTeacherAttendanceStore implements TeacherAttendanceStore {
                 ))
           doc.data()['studentId'] as String: _readMark(doc, date),
     };
-  }
 
   AttendanceRecord _readMark(
     QueryDocumentSnapshot<Map<String, dynamic>> doc,

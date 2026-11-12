@@ -25,6 +25,10 @@ abstract interface class DailyActivityLookup {
   Future<DailyActivityDocument> loadOne(String id);
 }
 
+abstract interface class DailyActivityWatchSource {
+  Stream<List<DailyActivityDocument>> watchClassroom(String classId);
+}
+
 const _nurseryOffset = Duration(hours: 5, minutes: 30);
 
 DateTime dailyActivityInstant(DateTime day, int hour, int minute) =>
@@ -45,6 +49,18 @@ class FirebaseDailyActivityRepository {
   final DailyActivityGateway _gateway;
 
   String newId() => _gateway.newId();
+
+  Stream<List<DailyActivityVersion>>? watchClassroom(
+    String classId, {
+    required String classroomName,
+    required Map<String, String> studentNames,
+  }) {
+    final gateway = _gateway;
+    if (gateway is! DailyActivityWatchSource) return null;
+    return (gateway as DailyActivityWatchSource).watchClassroom(classId).map(
+      (rows) => rows.map((row) => _decode(row, classId, classroomName, studentNames)).toList(),
+    );
+  }
 
   Future<List<DailyActivityVersion>> loadClassroom(
     String classId, {
