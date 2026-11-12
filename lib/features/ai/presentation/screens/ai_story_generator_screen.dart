@@ -31,12 +31,14 @@ class AIStoryGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AIStoryGeneratorScreen({
     super.key,
     this.initialPrompt,
     this.initialParameters = const {},
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -49,7 +51,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   final _formKey = GlobalKey();
-  final _controller = AIController.instance;
+  late final AIController _controller;
   final _session = AIStorySession.instance;
   final _repository = AIResultRepository.instance;
   String? _readerId;
@@ -66,6 +68,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _session.ensureReady();
     if (widget.initialParameters.isNotEmpty) {
       _session.applyStored(widget.initialParameters);
@@ -177,7 +180,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
             materials: 'A comfortable reading spot',
             activities: story,
             notes:
-                'Age group: ${_body(result, 'Age group') ?? _session.ageBand}. ${AIResult.demoDisclaimer} Review and edit before saving. This draft is not published.',
+                'Age group: ${_body(result, 'Age group') ?? _session.ageBand}. ${result.attribution} Review and edit before saving. This draft is not published.',
             durationMinutes: minutes,
             classroomName: MockTeacherRepository.instance.currentClassroom.name,
           ),

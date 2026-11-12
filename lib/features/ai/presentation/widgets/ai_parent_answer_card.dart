@@ -55,7 +55,7 @@ class AIParentAnswerCard extends StatelessWidget {
             Text(result.title, style: AppTextStyles.cardTitle(fontSize: 18)),
             const SizedBox(height: 8),
             Text(
-              AIResult.demoDisclaimer,
+              result.attribution,
               style: AppTextStyles.caption(color: AppColors.textMuted),
             ),
             if (suggestions != null && suggestions.bullets.isNotEmpty) ...[

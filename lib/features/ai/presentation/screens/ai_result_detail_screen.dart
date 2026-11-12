@@ -24,8 +24,13 @@ import '../widgets/ai_result_presentation.dart';
 
 class AIResultDetailScreen extends StatefulWidget {
   final String resultId;
+  final AIController? assistant;
 
-  const AIResultDetailScreen({super.key, required this.resultId});
+  const AIResultDetailScreen({
+    super.key,
+    required this.resultId,
+    this.assistant,
+  });
 
   @override
   State<AIResultDetailScreen> createState() => _AIResultDetailScreenState();
@@ -33,12 +38,13 @@ class AIResultDetailScreen extends StatefulWidget {
 
 class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   final _repository = AIResultRepository.instance;
-  final _controller = AIController.instance;
+  late final AIController _controller;
   late String _resultId;
 
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _resultId = widget.resultId;
     _repository.addListener(_refresh);
     _controller.addListener(_refresh);
@@ -211,7 +217,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  AIResult.demoDisclaimer,
+                  result.attribution,
                   style: AppTextStyles.caption(color: AppColors.lavenderDark),
                 ),
                 const SizedBox(height: 16),

@@ -41,6 +41,7 @@ class GeminiAiService implements AIService {
           promptSnapshot: 'Redirected question',
           parameters: const {},
           isSafetyRedirect: true,
+          fromCallable: true,
         );
       }
     }
@@ -120,6 +121,7 @@ class GeminiAiService implements AIService {
       ownerUserId: request.ownerUserId,
       promptSnapshot: decision.prompt!,
       parameters: request.parameters,
+      fromCallable: true,
     );
   }
 

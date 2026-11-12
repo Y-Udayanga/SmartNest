@@ -21,12 +21,14 @@ class AIStudioScreen extends StatefulWidget {
   final AIFeatureType feature;
   final String? initialPrompt;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AIStudioScreen({
     super.key,
     required this.feature,
     this.initialPrompt,
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -37,13 +39,14 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
   final _prompt = TextEditingController();
   final _focus = FocusNode();
   final _repository = AIResultRepository.instance;
-  final _controller = AIController.instance;
+  late final AIController _controller;
   late Map<String, String> _parameters;
   String? _resultId;
 
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _prompt.text = widget.initialPrompt ?? '';
     _parameters = AIAudienceContext.defaultParameters(widget.feature);
     _controller.prepareForScreen();

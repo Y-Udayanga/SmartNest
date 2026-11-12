@@ -32,12 +32,14 @@ class AIParentCoachScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AIParentCoachScreen({
     super.key,
     this.initialPrompt,
     this.initialParameters = const {},
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -125,7 +127,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
   static const _ages = ['2–3 years', '3–4 years', '4–5 years', '5–6 years'];
 
   final _session = AIParentCoachSession.instance;
-  final _controller = AIController.instance;
+  late final AIController _controller;
   final _repository = AIResultRepository.instance;
   final _auth = MockAuthRepository.instance;
   final _composer = TextEditingController();
@@ -135,6 +137,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _session.addListener(_refresh);
     _controller.addListener(_refresh);
     _repository.addListener(_refresh);
