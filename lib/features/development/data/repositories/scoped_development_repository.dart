@@ -5,7 +5,7 @@ import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
 import '../models/development_models.dart';
 
-enum DevelopmentAccessRole { parent, teacher }
+enum DevelopmentAccessRole { parent, teacher, admin }
 
 enum DevelopmentObservationVisibility { published, all }
 
@@ -88,9 +88,9 @@ class FirebaseDevelopmentIdentityProvider
     final claims = token.claims ?? const <String, dynamic>{};
     final role = claims['role'];
     final nurseryId = claims['nurseryId'];
-    if (role != 'parent' && role != 'teacher') {
+    if (role != 'parent' && role != 'teacher' && role != 'admin') {
       throw StateError(
-        'Development access requires a verified parent or teacher role.',
+        'Development access requires a verified parent, teacher, or admin role.',
       );
     }
     if (nurseryId is! String || nurseryId.isEmpty) {
@@ -101,7 +101,9 @@ class FirebaseDevelopmentIdentityProvider
       uid: user.uid,
       role: role == 'parent'
           ? DevelopmentAccessRole.parent
-          : DevelopmentAccessRole.teacher,
+          : (role == 'admin'
+                ? DevelopmentAccessRole.admin
+                : DevelopmentAccessRole.teacher),
       nurseryId: nurseryId,
       assignedClassroomIds: _stringList(claims['assignedClassroomIds']),
     );
@@ -141,7 +143,7 @@ class FirestoreDevelopmentDocumentStore implements DevelopmentDocumentStore {
 
     if (identity.role == DevelopmentAccessRole.parent) {
       query = query.where('guardianUids', arrayContains: identity.uid);
-    } else {
+    } else if (identity.role == DevelopmentAccessRole.teacher) {
       if (identity.assignedClassroomIds.isEmpty) return const [];
       query = query.where(
         'classroomId',
@@ -166,7 +168,7 @@ class FirestoreDevelopmentDocumentStore implements DevelopmentDocumentStore {
     if (identity.role == DevelopmentAccessRole.parent) {
       // Publication is enforced in the query as well as by Firestore rules.
       query = query.where('reviewStatus', isEqualTo: 'published');
-    } else {
+    } else if (identity.role == DevelopmentAccessRole.teacher) {
       query = query.where(
         'classId',
         whereIn: identity.assignedClassroomIds.take(30).toList(),
@@ -238,7 +240,9 @@ class FirestoreDevelopmentDocumentStore implements DevelopmentDocumentStore {
 
     final snapshot = await query.get();
     return DevelopmentObservationPage(
-      records: snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList(),
+      records: snapshot.docs
+          .map((doc) => {'id': doc.id, ...doc.data()})
+          .toList(),
       nextCursor: snapshot.docs.length < observationQuery.pageSize
           ? null
           : DevelopmentObservationCursor(snapshot.docs.last),

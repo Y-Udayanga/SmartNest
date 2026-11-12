@@ -7,7 +7,8 @@ import 'development_models.dart';
 enum DevelopmentReportStatus {
   draft,
   approved,
-  published;
+  published,
+  retracted;
 
   static DevelopmentReportStatus fromString(String? value) {
     switch (value?.toLowerCase().trim()) {
@@ -19,6 +20,9 @@ enum DevelopmentReportStatus {
       case 'parent-visible':
       case 'parentvisible':
         return DevelopmentReportStatus.published;
+      case 'retracted':
+      case 'revoked':
+        return DevelopmentReportStatus.retracted;
       case 'draft':
       default:
         return DevelopmentReportStatus.draft;
@@ -33,10 +37,98 @@ enum DevelopmentReportStatus {
         return 'Approved';
       case DevelopmentReportStatus.published:
         return 'Published';
+      case DevelopmentReportStatus.retracted:
+        return 'Revoked';
     }
   }
 
   bool get isParentVisible => this == DevelopmentReportStatus.published;
+}
+
+/// The specific review action performed on a development report.
+enum ReportRevisionAction {
+  created,
+  edited,
+  refreshed,
+  approved,
+  published,
+  revoked,
+  reopened,
+}
+
+/// Immutable audit record of a review or publication transition.
+class ReportRevisionEntry {
+  final int version;
+  final ReportRevisionAction action;
+  final String actorUid;
+  final String actorRole;
+  final DateTime timestamp;
+  final String comment;
+  final DevelopmentReportStatus previousStatus;
+  final DevelopmentReportStatus newStatus;
+
+  const ReportRevisionEntry({
+    required this.version,
+    required this.action,
+    required this.actorUid,
+    required this.actorRole,
+    required this.timestamp,
+    required this.previousStatus,
+    required this.newStatus,
+    this.comment = '',
+  });
+
+  Map<String, dynamic> toMap() => {
+    'version': version,
+    'action': action.name,
+    'actorUid': actorUid,
+    'actorRole': actorRole,
+    'timestamp': timestamp.toIso8601String(),
+    'comment': comment,
+    'previousStatus': previousStatus.name,
+    'newStatus': newStatus.name,
+  };
+
+  factory ReportRevisionEntry.fromMap(Map<String, dynamic> map) {
+    return ReportRevisionEntry(
+      version: (map['version'] as num?)?.toInt() ?? 1,
+      action: ReportRevisionAction.values.firstWhere(
+        (a) => a.name == map['action'],
+        orElse: () => ReportRevisionAction.edited,
+      ),
+      actorUid: map['actorUid']?.toString() ?? '',
+      actorRole: map['actorRole']?.toString() ?? '',
+      timestamp: _parseDateTime(map['timestamp']) ?? DateTime.now(),
+      comment: map['comment']?.toString() ?? '',
+      previousStatus: DevelopmentReportStatus.fromString(
+        map['previousStatus']?.toString(),
+      ),
+      newStatus: DevelopmentReportStatus.fromString(
+        map['newStatus']?.toString(),
+      ),
+    );
+  }
+}
+
+/// Thrown when an update detects that the underlying document was modified concurrently.
+class DevelopmentConcurrentUpdateException implements Exception {
+  final String reportId;
+  final int expectedVersion;
+  final int actualVersion;
+  final String message;
+
+  DevelopmentConcurrentUpdateException({
+    required this.reportId,
+    required this.expectedVersion,
+    required this.actualVersion,
+    String? message,
+  }) : message =
+           message ??
+           'Optimistic concurrency conflict on report $reportId: '
+               'current version is $actualVersion, but expected $expectedVersion.';
+
+  @override
+  String toString() => 'DevelopmentConcurrentUpdateException: $message';
 }
 
 /// Identifies a child, year, and month reporting scope with deterministic bounds.
@@ -266,6 +358,12 @@ class DevelopmentMonthlyReportRecord {
   final String teacherReflection;
   final String authorUid;
   final String? reviewedBy;
+  final DateTime? reviewedAt;
+  final String? revokedBy;
+  final DateTime? revokedAt;
+  final String? reopenedBy;
+  final DateTime? reopenedAt;
+  final List<ReportRevisionEntry> revisionHistory;
   final List<MonthlyCategorySummary> categorySummaries;
   final MonthlyActivitySummary activitySummary;
   final List<MonthlyPassportHighlight> passportHighlights;
@@ -286,6 +384,12 @@ class DevelopmentMonthlyReportRecord {
     required this.teacherReflection,
     required this.authorUid,
     this.reviewedBy,
+    this.reviewedAt,
+    this.revokedBy,
+    this.revokedAt,
+    this.reopenedBy,
+    this.reopenedAt,
+    this.revisionHistory = const [],
     required this.categorySummaries,
     required this.activitySummary,
     required this.passportHighlights,
@@ -308,6 +412,12 @@ class DevelopmentMonthlyReportRecord {
     int? version,
     String? teacherReflection,
     String? reviewedBy,
+    DateTime? reviewedAt,
+    String? revokedBy,
+    DateTime? revokedAt,
+    String? reopenedBy,
+    DateTime? reopenedAt,
+    List<ReportRevisionEntry>? revisionHistory,
     List<MonthlyCategorySummary>? categorySummaries,
     MonthlyActivitySummary? activitySummary,
     List<MonthlyPassportHighlight>? passportHighlights,
@@ -327,6 +437,12 @@ class DevelopmentMonthlyReportRecord {
       teacherReflection: teacherReflection ?? this.teacherReflection,
       authorUid: authorUid,
       reviewedBy: reviewedBy ?? this.reviewedBy,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
+      revokedBy: revokedBy ?? this.revokedBy,
+      revokedAt: revokedAt ?? this.revokedAt,
+      reopenedBy: reopenedBy ?? this.reopenedBy,
+      reopenedAt: reopenedAt ?? this.reopenedAt,
+      revisionHistory: revisionHistory ?? this.revisionHistory,
       categorySummaries: categorySummaries ?? this.categorySummaries,
       activitySummary: activitySummary ?? this.activitySummary,
       passportHighlights: passportHighlights ?? this.passportHighlights,
@@ -351,6 +467,12 @@ class DevelopmentMonthlyReportRecord {
       'teacherReflection': teacherReflection,
       'authorUid': authorUid,
       if (reviewedBy != null) 'reviewedBy': reviewedBy,
+      if (reviewedAt != null) 'reviewedAt': Timestamp.fromDate(reviewedAt!),
+      if (revokedBy != null) 'revokedBy': revokedBy,
+      if (revokedAt != null) 'revokedAt': Timestamp.fromDate(revokedAt!),
+      if (reopenedBy != null) 'reopenedBy': reopenedBy,
+      if (reopenedAt != null) 'reopenedAt': Timestamp.fromDate(reopenedAt!),
+      'revisionHistory': revisionHistory.map((r) => r.toMap()).toList(),
       'categorySummaries': categorySummaries.map((c) => c.toMap()).toList(),
       'activitySummary': activitySummary.toMap(),
       'passportHighlights': passportHighlights.map((p) => p.toMap()).toList(),
@@ -396,6 +518,18 @@ class DevelopmentMonthlyReportRecord {
         ? rawObservationIds.map((e) => e.toString()).toList()
         : <String>[];
 
+    final rawHistory = data['revisionHistory'];
+    final revisionHistory = <ReportRevisionEntry>[];
+    if (rawHistory is List) {
+      for (final item in rawHistory) {
+        if (item is Map) {
+          revisionHistory.add(
+            ReportRevisionEntry.fromMap(Map<String, dynamic>.from(item)),
+          );
+        }
+      }
+    }
+
     final statusString =
         data['reportingStatus']?.toString() ?? data['status']?.toString();
 
@@ -412,6 +546,12 @@ class DevelopmentMonthlyReportRecord {
       teacherReflection: data['teacherReflection']?.toString() ?? '',
       authorUid: data['authorUid']?.toString() ?? '',
       reviewedBy: data['reviewedBy']?.toString(),
+      reviewedAt: _parseDateTime(data['reviewedAt']),
+      revokedBy: data['revokedBy']?.toString(),
+      revokedAt: _parseDateTime(data['revokedAt']),
+      reopenedBy: data['reopenedBy']?.toString(),
+      reopenedAt: _parseDateTime(data['reopenedAt']),
+      revisionHistory: revisionHistory,
       categorySummaries: categorySummaries,
       activitySummary: activitySummary,
       passportHighlights: passportHighlights,

@@ -103,3 +103,18 @@ Key security and privacy guarantees:
 4. **Role Validation:** Only verified teachers assigned to the student's
    classroom can create, refresh, or update report publication states. Parents
    have read-only access to published reports for their authorized children.
+
+## Review publication workflow
+
+Review boundaries are enforced for both monthly reports and growth passport milestones:
+- Only assigned teachers or administrators with verified nursery scope can submit,
+  publish, revoke, or re-open review states.
+- Any content edit or evidence refresh executed on an approved or published report
+  automatically resets its review state to `draft` to ensure edits never bypass review.
+- Concurrency conflicts are prevented via optimistic concurrency control using
+  `expectedVersion`. Stale updates throw `DevelopmentConcurrentUpdateException`.
+- Every transition appends an immutable entry to `revisionHistory` capturing actor UID,
+  role, action, timestamp, previous status, new status, and reason notes.
+- Batch classroom publications and external parent notification dispatches are routed
+  through privileged callable Cloud Functions. Client writes remain strictly constrained
+  to authorized classroom draft/review transitions.

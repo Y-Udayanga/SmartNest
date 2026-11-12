@@ -251,7 +251,7 @@ class GrowthPassportRepository {
   Future<GrowthPassportRecord> create(GrowthPassportDraft draft) async {
     final identity = await _identityProvider.verifiedIdentity();
     _validateDraft(draft);
-    await _requireTeacher(identity);
+    await _requireTeacherOrAdmin(identity);
     await _requireAuthorizedStudent(identity, draft.studentId);
     await _requireSourceObservation(identity, draft);
     final record = await _passportStore.createPassport(identity, draft);
@@ -265,14 +265,23 @@ class GrowthPassportRepository {
     required String assetRef,
   }) async {
     final identity = await _identityProvider.verifiedIdentity();
-    await _requireTeacher(identity);
+    await _requireTeacherOrAdmin(identity);
     _validateCaptionAndAsset(caption, assetRef);
     final existing = await _findTeacherRecord(identity, passportId);
-    final record = await _passportStore.updatePassport(identity, passportId, {
+    final changes = <String, dynamic>{
       'category': category.name,
       'caption': caption,
       'assetRef': assetRef,
-    });
+    };
+    // Edits on published milestones reset to draft so edits cannot bypass review
+    if (existing.publicationState == GrowthPassportPublicationState.published) {
+      changes['publicationState'] = GrowthPassportPublicationState.draft.name;
+    }
+    final record = await _passportStore.updatePassport(
+      identity,
+      passportId,
+      changes,
+    );
     if (record['sourceObservationId'] != existing.sourceObservationId ||
         record['studentId'] != existing.studentId) {
       throw StateError('Passport source links cannot be changed.');
@@ -286,12 +295,15 @@ class GrowthPassportRepository {
   Future<GrowthPassportRecord> retract(String passportId) =>
       _setState(passportId, GrowthPassportPublicationState.retracted);
 
+  Future<GrowthPassportRecord> reopen(String passportId) =>
+      _setState(passportId, GrowthPassportPublicationState.draft);
+
   Future<GrowthPassportRecord> _setState(
     String passportId,
     GrowthPassportPublicationState state,
   ) async {
     final identity = await _identityProvider.verifiedIdentity();
-    await _requireTeacher(identity);
+    await _requireTeacherOrAdmin(identity);
     await _findTeacherRecord(identity, passportId);
     final record = await _passportStore.updatePassport(identity, passportId, {
       'publicationState': state.name,
@@ -337,10 +349,13 @@ class GrowthPassportRepository {
     }
   }
 
-  Future<void> _requireTeacher(VerifiedDevelopmentIdentity identity) async {
-    if (identity.role != DevelopmentAccessRole.teacher) {
+  Future<void> _requireTeacherOrAdmin(
+    VerifiedDevelopmentIdentity identity,
+  ) async {
+    if (identity.role != DevelopmentAccessRole.teacher &&
+        identity.role != DevelopmentAccessRole.admin) {
       throw StateError(
-        'Only an authorized teacher may change a growth passport.',
+        'Only an authorized teacher or administrator may change a growth passport.',
       );
     }
   }

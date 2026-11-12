@@ -252,22 +252,36 @@ class DevelopmentMonthlyReportRepository {
 
   /// Saves an authored monthly report at `development_reports/{studentId_yyyyMM}`.
   ///
-  /// Only an authorized teacher may save reports. Re-compiling the summary
-  /// increments the document version.
+  /// Only an authorized teacher or administrator may save reports.
+  /// If the report was already approved or published, saving content edits
+  /// automatically resets its status to `draft` to ensure edits never bypass review.
   Future<DevelopmentMonthlyReportRecord> saveReport({
     required DevelopmentMonthScope scope,
     required String teacherReflection,
     DevelopmentReportStatus status = DevelopmentReportStatus.draft,
+    int? expectedVersion,
+    String? note,
   }) async {
     final identity = await identityProvider.verifiedIdentity();
-    await _requireTeacher(identity);
+    await _requireTeacherOrAdmin(identity);
     final student = await _findAuthorizedStudent(identity, scope.studentId);
 
-    // Read existing report if present to preserve version and createdAt
+    // Read existing report if present to preserve version, createdAt, and audit
     final existingData = await reportStore.readReport(identity, scope.reportId);
     final existingRecord = existingData != null
         ? DevelopmentMonthlyReportRecord.fromMap(existingData)
         : null;
+
+    // Optimistic concurrency control check
+    if (existingRecord != null && expectedVersion != null) {
+      if (existingRecord.version != expectedVersion) {
+        throw DevelopmentConcurrentUpdateException(
+          reportId: scope.reportId,
+          expectedVersion: expectedVersion,
+          actualVersion: existingRecord.version,
+        );
+      }
+    }
 
     final rawObservations = await reportStore.readObservationsForPeriod(
       identity,
@@ -295,15 +309,55 @@ class DevelopmentMonthlyReportRepository {
         ? existingRecord!.authorUid
         : identity.uid;
 
+    // Review boundary enforcement:
+    // If an approved or published report is edited, it resets to draft to prevent bypassing review!
+    DevelopmentReportStatus targetStatus = status;
+    ReportRevisionAction action = existingRecord == null
+        ? ReportRevisionAction.created
+        : ReportRevisionAction.edited;
+    String revisionComment =
+        note ??
+        (existingRecord == null ? 'Report created.' : 'Report content edited.');
+
+    if (existingRecord != null &&
+        (existingRecord.status == DevelopmentReportStatus.published ||
+            existingRecord.status == DevelopmentReportStatus.approved)) {
+      targetStatus = DevelopmentReportStatus.draft;
+      revisionComment =
+          note ?? 'Content modified after review; status reset to draft.';
+    }
+
     final reviewedBy =
-        (status == DevelopmentReportStatus.approved ||
-            status == DevelopmentReportStatus.published)
+        (targetStatus == DevelopmentReportStatus.approved ||
+            targetStatus == DevelopmentReportStatus.published)
         ? identity.uid
         : existingRecord?.reviewedBy;
 
-    final publishedAt = status == DevelopmentReportStatus.published
+    final reviewedAt =
+        (targetStatus == DevelopmentReportStatus.approved ||
+            targetStatus == DevelopmentReportStatus.published)
+        ? (existingRecord?.reviewedAt ?? now)
+        : null;
+
+    final publishedAt = targetStatus == DevelopmentReportStatus.published
         ? (existingRecord?.publishedAt ?? now)
         : null;
+
+    final revisionEntry = ReportRevisionEntry(
+      version: newVersion,
+      action: action,
+      actorUid: identity.uid,
+      actorRole: identity.role.name,
+      timestamp: now,
+      previousStatus: existingRecord?.status ?? DevelopmentReportStatus.draft,
+      newStatus: targetStatus,
+      comment: revisionComment,
+    );
+
+    final updatedHistory = <ReportRevisionEntry>[
+      ...?existingRecord?.revisionHistory,
+      revisionEntry,
+    ];
 
     final record = _buildRecordFromRawData(
       scope: scope,
@@ -312,11 +366,13 @@ class DevelopmentMonthlyReportRepository {
       rawObservations: rawObservations,
       rawActivities: rawActivities,
       rawPassports: rawPassports,
-      status: status,
+      status: targetStatus,
       version: newVersion,
       teacherReflection: teacherReflection.trim(),
       authorUid: authorUid,
       reviewedBy: reviewedBy,
+      reviewedAt: reviewedAt,
+      revisionHistory: updatedHistory,
       createdAt: createdAt,
       updatedAt: now,
       publishedAt: publishedAt,
@@ -332,12 +388,15 @@ class DevelopmentMonthlyReportRepository {
   }
 
   /// Refreshes an existing report's derived summaries from updated evidence,
-  /// incrementing its version.
+  /// incrementing its version. If the report was approved or published,
+  /// refreshing new evidence resets status to `draft` to ensure review is not bypassed.
   Future<DevelopmentMonthlyReportRecord> refreshReport(
-    DevelopmentMonthScope scope,
-  ) async {
+    DevelopmentMonthScope scope, {
+    int? expectedVersion,
+    String? note,
+  }) async {
     final identity = await identityProvider.verifiedIdentity();
-    await _requireTeacher(identity);
+    await _requireTeacherOrAdmin(identity);
     await _findAuthorizedStudent(identity, scope.studentId);
 
     final existingData = await reportStore.readReport(identity, scope.reportId);
@@ -348,39 +407,83 @@ class DevelopmentMonthlyReportRepository {
     }
     final existing = DevelopmentMonthlyReportRecord.fromMap(existingData);
 
+    // Optimistic concurrency check
+    if (expectedVersion != null && existing.version != expectedVersion) {
+      throw DevelopmentConcurrentUpdateException(
+        reportId: scope.reportId,
+        expectedVersion: expectedVersion,
+        actualVersion: existing.version,
+      );
+    }
+
+    final targetStatus =
+        (existing.status == DevelopmentReportStatus.published ||
+            existing.status == DevelopmentReportStatus.approved)
+        ? DevelopmentReportStatus.draft
+        : existing.status;
+
+    final comment =
+        note ??
+        (targetStatus == DevelopmentReportStatus.draft &&
+                existing.status != DevelopmentReportStatus.draft
+            ? 'Refreshed with new evidence; status reset to draft.'
+            : 'Refreshed month summaries with current evidence.');
+
     return saveReport(
       scope: scope,
       teacherReflection: existing.teacherReflection,
-      status: existing.status,
+      status: targetStatus,
+      expectedVersion: expectedVersion,
+      note: comment,
     );
   }
 
-  /// Updates the publication status (draft -> approved -> published).
-  Future<DevelopmentMonthlyReportRecord> updateStatus(
-    DevelopmentMonthScope scope,
-    DevelopmentReportStatus newStatus,
-  ) async {
+  /// Submits and marks a report as approved for publication.
+  Future<DevelopmentMonthlyReportRecord> submitForReview({
+    required DevelopmentMonthScope scope,
+    int? expectedVersion,
+    String? note,
+  }) async {
     final identity = await identityProvider.verifiedIdentity();
-    await _requireTeacher(identity);
+    await _requireTeacherOrAdmin(identity);
     await _findAuthorizedStudent(identity, scope.studentId);
 
     final existingData = await reportStore.readReport(identity, scope.reportId);
     if (existingData == null) {
       throw StateError(
-        'Cannot update status: report ${scope.reportId} was not found.',
+        'Cannot submit for review: report ${scope.reportId} was not found.',
       );
     }
     final existing = DevelopmentMonthlyReportRecord.fromMap(existingData);
 
+    if (expectedVersion != null && existing.version != expectedVersion) {
+      throw DevelopmentConcurrentUpdateException(
+        reportId: scope.reportId,
+        expectedVersion: expectedVersion,
+        actualVersion: existing.version,
+      );
+    }
+
     final now = DateTime.now();
+    final newVersion = existing.version + 1;
+    final entry = ReportRevisionEntry(
+      version: newVersion,
+      action: ReportRevisionAction.approved,
+      actorUid: identity.uid,
+      actorRole: identity.role.name,
+      timestamp: now,
+      previousStatus: existing.status,
+      newStatus: DevelopmentReportStatus.approved,
+      comment: note ?? 'Submitted and approved for review.',
+    );
+
     final updated = existing.copyWith(
-      status: newStatus,
-      version: existing.version + 1,
+      status: DevelopmentReportStatus.approved,
+      version: newVersion,
       reviewedBy: identity.uid,
+      reviewedAt: now,
       updatedAt: now,
-      publishedAt: newStatus == DevelopmentReportStatus.published
-          ? (existing.publishedAt ?? now)
-          : null,
+      revisionHistory: [...existing.revisionHistory, entry],
     );
 
     final saved = await reportStore.writeReport(
@@ -388,8 +491,225 @@ class DevelopmentMonthlyReportRepository {
       scope.reportId,
       updated.toFirestoreMap(),
     );
-
     return DevelopmentMonthlyReportRecord.fromMap(saved);
+  }
+
+  /// Formally publishes a reviewed report, making it parent-visible.
+  Future<DevelopmentMonthlyReportRecord> publishReport({
+    required DevelopmentMonthScope scope,
+    int? expectedVersion,
+    String? note,
+  }) async {
+    final identity = await identityProvider.verifiedIdentity();
+    await _requireTeacherOrAdmin(identity);
+    await _findAuthorizedStudent(identity, scope.studentId);
+
+    final existingData = await reportStore.readReport(identity, scope.reportId);
+    if (existingData == null) {
+      throw StateError(
+        'Cannot publish report: report ${scope.reportId} was not found.',
+      );
+    }
+    final existing = DevelopmentMonthlyReportRecord.fromMap(existingData);
+
+    if (expectedVersion != null && existing.version != expectedVersion) {
+      throw DevelopmentConcurrentUpdateException(
+        reportId: scope.reportId,
+        expectedVersion: expectedVersion,
+        actualVersion: existing.version,
+      );
+    }
+
+    final now = DateTime.now();
+    final newVersion = existing.version + 1;
+    final entry = ReportRevisionEntry(
+      version: newVersion,
+      action: ReportRevisionAction.published,
+      actorUid: identity.uid,
+      actorRole: identity.role.name,
+      timestamp: now,
+      previousStatus: existing.status,
+      newStatus: DevelopmentReportStatus.published,
+      comment: note ?? 'Published to parent view.',
+    );
+
+    final updated = existing.copyWith(
+      status: DevelopmentReportStatus.published,
+      version: newVersion,
+      reviewedBy: identity.uid,
+      reviewedAt: now,
+      publishedAt: now,
+      updatedAt: now,
+      revisionHistory: [...existing.revisionHistory, entry],
+    );
+
+    final saved = await reportStore.writeReport(
+      identity,
+      scope.reportId,
+      updated.toFirestoreMap(),
+    );
+    return DevelopmentMonthlyReportRecord.fromMap(saved);
+  }
+
+  /// Revokes/retracts a published report, making it immediately invisible to parents.
+  Future<DevelopmentMonthlyReportRecord> revokeReport({
+    required DevelopmentMonthScope scope,
+    int? expectedVersion,
+    required String reason,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw ArgumentError.value(
+        reason,
+        'reason',
+        'Revocation reason must not be empty.',
+      );
+    }
+    final identity = await identityProvider.verifiedIdentity();
+    await _requireTeacherOrAdmin(identity);
+    await _findAuthorizedStudent(identity, scope.studentId);
+
+    final existingData = await reportStore.readReport(identity, scope.reportId);
+    if (existingData == null) {
+      throw StateError(
+        'Cannot revoke report: report ${scope.reportId} was not found.',
+      );
+    }
+    final existing = DevelopmentMonthlyReportRecord.fromMap(existingData);
+
+    if (expectedVersion != null && existing.version != expectedVersion) {
+      throw DevelopmentConcurrentUpdateException(
+        reportId: scope.reportId,
+        expectedVersion: expectedVersion,
+        actualVersion: existing.version,
+      );
+    }
+
+    final now = DateTime.now();
+    final newVersion = existing.version + 1;
+    final entry = ReportRevisionEntry(
+      version: newVersion,
+      action: ReportRevisionAction.revoked,
+      actorUid: identity.uid,
+      actorRole: identity.role.name,
+      timestamp: now,
+      previousStatus: existing.status,
+      newStatus: DevelopmentReportStatus.retracted,
+      comment: reason.trim(),
+    );
+
+    final updated = existing.copyWith(
+      status: DevelopmentReportStatus.retracted,
+      version: newVersion,
+      revokedBy: identity.uid,
+      revokedAt: now,
+      updatedAt: now,
+      revisionHistory: [...existing.revisionHistory, entry],
+    );
+
+    final saved = await reportStore.writeReport(
+      identity,
+      scope.reportId,
+      updated.toFirestoreMap(),
+    );
+    return DevelopmentMonthlyReportRecord.fromMap(saved);
+  }
+
+  /// Re-opens a report back to `draft` for educator modifications.
+  Future<DevelopmentMonthlyReportRecord> reopenReport({
+    required DevelopmentMonthScope scope,
+    int? expectedVersion,
+    required String reason,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw ArgumentError.value(
+        reason,
+        'reason',
+        'Reopen reason must not be empty.',
+      );
+    }
+    final identity = await identityProvider.verifiedIdentity();
+    await _requireTeacherOrAdmin(identity);
+    await _findAuthorizedStudent(identity, scope.studentId);
+
+    final existingData = await reportStore.readReport(identity, scope.reportId);
+    if (existingData == null) {
+      throw StateError(
+        'Cannot reopen report: report ${scope.reportId} was not found.',
+      );
+    }
+    final existing = DevelopmentMonthlyReportRecord.fromMap(existingData);
+
+    if (expectedVersion != null && existing.version != expectedVersion) {
+      throw DevelopmentConcurrentUpdateException(
+        reportId: scope.reportId,
+        expectedVersion: expectedVersion,
+        actualVersion: existing.version,
+      );
+    }
+
+    final now = DateTime.now();
+    final newVersion = existing.version + 1;
+    final entry = ReportRevisionEntry(
+      version: newVersion,
+      action: ReportRevisionAction.reopened,
+      actorUid: identity.uid,
+      actorRole: identity.role.name,
+      timestamp: now,
+      previousStatus: existing.status,
+      newStatus: DevelopmentReportStatus.draft,
+      comment: reason.trim(),
+    );
+
+    final updated = existing.copyWith(
+      status: DevelopmentReportStatus.draft,
+      version: newVersion,
+      reopenedBy: identity.uid,
+      reopenedAt: now,
+      updatedAt: now,
+      revisionHistory: [...existing.revisionHistory, entry],
+    );
+
+    final saved = await reportStore.writeReport(
+      identity,
+      scope.reportId,
+      updated.toFirestoreMap(),
+    );
+    return DevelopmentMonthlyReportRecord.fromMap(saved);
+  }
+
+  /// Updates the publication status (draft -> approved -> published -> retracted).
+  Future<DevelopmentMonthlyReportRecord> updateStatus(
+    DevelopmentMonthScope scope,
+    DevelopmentReportStatus newStatus, {
+    int? expectedVersion,
+    String? note,
+  }) async {
+    switch (newStatus) {
+      case DevelopmentReportStatus.approved:
+        return submitForReview(
+          scope: scope,
+          expectedVersion: expectedVersion,
+          note: note,
+        );
+      case DevelopmentReportStatus.published:
+        return publishReport(
+          scope: scope,
+          expectedVersion: expectedVersion,
+          note: note,
+        );
+      case DevelopmentReportStatus.retracted:
+        return revokeReport(
+          scope: scope,
+          expectedVersion: expectedVersion,
+          reason: note ?? 'Report revoked.',
+        );
+      case DevelopmentReportStatus.draft:
+        return reopenReport(
+          scope: scope,
+          expectedVersion: expectedVersion,
+          reason: note ?? 'Report re-opened.',
+        );
+    }
   }
 
   /// Reads a monthly report by scope, enforcing role visibility.
@@ -428,6 +748,8 @@ class DevelopmentMonthlyReportRepository {
     required String teacherReflection,
     required String authorUid,
     String? reviewedBy,
+    DateTime? reviewedAt,
+    List<ReportRevisionEntry> revisionHistory = const [],
     required DateTime createdAt,
     required DateTime updatedAt,
     DateTime? publishedAt,
@@ -552,6 +874,8 @@ class DevelopmentMonthlyReportRepository {
       teacherReflection: teacherReflection,
       authorUid: authorUid,
       reviewedBy: reviewedBy,
+      reviewedAt: reviewedAt,
+      revisionHistory: revisionHistory,
       categorySummaries: categorySummaries,
       activitySummary: activitySummary,
       passportHighlights: passportHighlights,
@@ -580,10 +904,13 @@ class DevelopmentMonthlyReportRepository {
     return student;
   }
 
-  Future<void> _requireTeacher(VerifiedDevelopmentIdentity identity) async {
-    if (identity.role != DevelopmentAccessRole.teacher) {
+  Future<void> _requireTeacherOrAdmin(
+    VerifiedDevelopmentIdentity identity,
+  ) async {
+    if (identity.role != DevelopmentAccessRole.teacher &&
+        identity.role != DevelopmentAccessRole.admin) {
       throw StateError(
-        'Only an authorized teacher may create, edit, or publish development reports.',
+        'Only an authorized teacher or administrator may create, edit, or publish development reports.',
       );
     }
   }
