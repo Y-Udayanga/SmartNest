@@ -389,8 +389,15 @@ class ScopedDevelopmentRepository {
       date: observationDate,
       domain: primaryCategory,
       title: _string(record['title'], fallback: primaryCategory),
-      description: _string(record['description'] ?? record['observationNotes']),
-      observationNotes: _string(record['observationNotes'] ?? record['notes']),
+      description: _string(
+        record['description'] ??
+            (role == DevelopmentAccessRole.parent
+                ? 'Classroom learning observation'
+                : record['observationNotes']),
+      ),
+      observationNotes: role == DevelopmentAccessRole.parent
+          ? ''
+          : _string(record['observationNotes'] ?? record['notes']),
       aiSuggestedSummary: _string(record['aiSuggestedSummary']),
       isParentVisible: parentVisible,
       tags: _stringList(record['tags']),
