@@ -1,3 +1,5 @@
+import { ageLimits } from "./lesson_plan";
+
 /**
  * Curated text returned to the app and included in the model system instruction.
  * Keep the Dart constant `educationalSafetyInstructions` identical to this string.
@@ -12,6 +14,23 @@ export function buildModelSystemInstruction(): string {
     "Answer only the learning request for the stated age band.",
     "Do not invent private records, names, or medical advice.",
     "Use plain sentences a teacher or parent can edit.",
+  ].join(" ");
+}
+
+/** Teacher copilot must return the closed lesson object for the requested age band. */
+export function buildLessonSystemInstruction(feature: string, ageBand: string): string {
+  if (feature !== "teacherCopilot") return buildModelSystemInstruction();
+  const limits = ageLimits(ageBand);
+  return [
+    buildModelSystemInstruction(),
+    "Return one JSON object and no other text.",
+    "Use only these fields: title, ageRange, durationMinutes, objectives, materials, steps, adaptation, safety.",
+    `Set ageRange to ${ageBand}.`,
+    `durationMinutes is an integer from 5 to ${limits.maxMinutes}.`,
+    `Use 1 to ${limits.maxMaterials} large classroom materials and 2 to ${limits.maxSteps} steps.`,
+    "The age band is the only age parameter. Do not include a child's name, a student id, or a private record.",
+    "Do not use small parts, heat, or harsh materials.",
+    "safety must say that an adult supervises the activity.",
   ].join(" ");
 }
 

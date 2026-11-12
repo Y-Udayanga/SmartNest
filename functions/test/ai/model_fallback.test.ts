@@ -4,6 +4,7 @@ import test from "node:test";
 import { APPROVED_MODELS } from "../../src/modules/ai/constants";
 import { callerFromAuthToken } from "../../src/modules/ai/contract";
 import { handleGenerateAi } from "../../src/modules/ai/generate_handler";
+import { sampleTeacherLesson } from "../../src/modules/ai/lesson_plan";
 import {
   backoffDelayMs,
   createFallbackGenerator,
@@ -100,7 +101,7 @@ function scripted(options: {
 }
 
 const input = {
-  feature: "teacherCopilot",
+  feature: "activityGeneration",
   prompt: "Plan a counting game",
   ageBand: "3–4 years",
   requestId: "ai_req_fallback",
@@ -289,7 +290,7 @@ test("the handler reports the fallback model rather than the first candidate", a
     async generate(model) {
       calls.push(model);
       if (model === "gemini-3.8-flash") throw { status: 429 };
-      return "Count the cups.";
+      return sampleTeacherLesson("3–4 years");
     },
   };
   const generator = createFallbackGenerator({
@@ -322,7 +323,7 @@ test("the handler reports the fallback model rather than the first candidate", a
   if (result.ok) {
     assert.equal(result.response.modelUsed, "gemini-3.6-flash");
     assert.notEqual(result.response.modelUsed, "gemini-3.8-flash");
-    assert.equal(result.response.output, "Count the cups.");
+    assert.equal(result.response.output, sampleTeacherLesson("3–4 years"));
     assert.equal(result.response.safetyInstructions.length > 0, true);
   }
   assert.deepEqual(calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);

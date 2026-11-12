@@ -9,6 +9,7 @@ import {
   FALLBACK_MAX_LATENCY_MS,
 } from "./constants";
 import type { AiGenerator, AiGeneratorInput, AiGeneratorResult } from "./generate_handler";
+import { LessonPlanRejected, reviewTeacherLessonOutput } from "./lesson_plan";
 
 export type StopReason =
   | "auth"
@@ -241,16 +242,25 @@ export function createFallbackGenerator(options: FallbackOptions): AiGenerator {
 
       let calls = 0;
       let fallbackIndex = 0;
+      const advance = async (model: string, index: number): Promise<boolean> => {
+        breaker.recordFallback(model, clock.now());
+        if (index >= candidates.length - 1) return false;
+        const delay = backoffDelayMs(fallbackIndex, random, budgets);
+        fallbackIndex += 1;
+        if (clock.now() - started + delay > budgets.maxTotalLatencyMs) return false;
+        await clock.sleep(delay);
+        return true;
+      };
       for (let index = 0; index < candidates.length; index += 1) {
         const model = candidates[index];
         if (calls >= budgets.maxGenerationCalls) break;
         if (clock.now() - started >= budgets.maxTotalLatencyMs) break;
         calls += 1;
+        let output: string;
         try {
-          const output = await options.caller.generate(model, input);
-          breaker.recordSuccess(model);
-          return { modelUsed: model, output };
+          output = await options.caller.generate(model, input);
         } catch (error) {
+          if (error instanceof LessonPlanRejected) throw error;
           const classified = classifyProviderFailure(error);
           if (classified.class === "stop") {
             if (classified.reason === "auth" || classified.reason === "permission") {
@@ -258,14 +268,21 @@ export function createFallbackGenerator(options: FallbackOptions): AiGenerator {
             }
             throw new FallbackStopped(classified.reason);
           }
-          breaker.recordFallback(model, clock.now());
-          const hasNext = index < candidates.length - 1;
-          if (!hasNext) break;
-          const delay = backoffDelayMs(fallbackIndex, random, budgets);
-          fallbackIndex += 1;
-          if (clock.now() - started + delay > budgets.maxTotalLatencyMs) break;
-          await clock.sleep(delay);
+          if (await advance(model, index)) continue;
+          break;
         }
+
+        if (input.feature === "teacherCopilot") {
+          const review = reviewTeacherLessonOutput(output, input.ageBand);
+          if (review.action === "stop") throw new LessonPlanRejected(review.reason);
+          if (review.action === "retry") {
+            if (await advance(model, index)) continue;
+            break;
+          }
+          output = review.canonical;
+        }
+        breaker.recordSuccess(model);
+        return { modelUsed: model, output };
       }
       throw new FallbackStopped("exhausted");
     },

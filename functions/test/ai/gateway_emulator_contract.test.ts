@@ -9,7 +9,9 @@ import {
   type AiGenerator,
 } from "../../src/modules/ai/generate_handler";
 import { MemoryAiQuota } from "../../src/modules/ai/quota";
+import { sampleTeacherLesson } from "../../src/modules/ai/lesson_plan";
 import {
+  buildLessonSystemInstruction,
   buildModelSystemInstruction,
   EDUCATIONAL_SAFETY_INSTRUCTIONS,
 } from "../../src/modules/ai/safety";
@@ -26,7 +28,7 @@ function valid(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function countingGenerator(output = "Count the cups."): AiGenerator {
+function countingGenerator(output = sampleTeacherLesson()): AiGenerator {
   return {
     async generate() {
       return { modelUsed: "gemini-3.8-flash", output };
@@ -188,11 +190,14 @@ test("a completed payload carries the curated safety instructions", async () => 
       async generate(input) {
         systemInstruction = input.systemInstruction;
         assert.equal(input.model, "gemini-3.8-flash");
-        return { modelUsed: input.model, output: "Sort the cups by color." };
+        return { modelUsed: input.model, output: sampleTeacherLesson() };
       },
     },
   });
-  assert.equal(systemInstruction, buildModelSystemInstruction());
+  assert.equal(
+    systemInstruction,
+    buildLessonSystemInstruction("teacherCopilot", "3\u20134 years"),
+  );
   assert.equal(systemInstruction.includes(EDUCATIONAL_SAFETY_INSTRUCTIONS), true);
   assert.equal(result.ok, true);
   if (result.ok) {
@@ -201,7 +206,7 @@ test("a completed payload carries the curated safety instructions", async () => 
     const view = clientView(result);
     assert.equal(view.status, "success");
     if (view.status === "success") {
-      assert.equal(view.body.output, "Sort the cups by color.");
+      assert.equal(view.body.output, sampleTeacherLesson());
     }
   }
 });

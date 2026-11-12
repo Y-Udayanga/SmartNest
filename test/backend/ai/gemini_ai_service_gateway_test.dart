@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartnest/features/ai/data/contracts/ai_callable_contract.dart';
+import 'package:smartnest/features/ai/data/contracts/teacher_lesson_plan.dart';
 import 'package:smartnest/features/ai/data/contracts/ai_generation_gateway.dart';
 import 'package:smartnest/features/ai/data/models/ai_feature_type.dart';
 import 'package:smartnest/features/ai/data/models/ai_request.dart';
@@ -100,12 +101,13 @@ void main() {
   });
 
   test('a completed gateway response keeps the server request id', () async {
+    final lesson = TeacherLessonPlan.sample('3–4 years');
     final gateway = _RecordingGateway(
-      const AiCallableResponse(
+      AiCallableResponse(
         requestId: 'ai_req_server',
         modelUsed: 'gemini-3.8-flash',
         generationState: AiGenerationState.completed,
-        output: 'Count the cups together.',
+        output: lesson,
         safetyInstructions: AiCallableContract.educationalSafetyInstructions,
       ),
     );
@@ -127,7 +129,18 @@ void main() {
     expect(gateway.last?.toJson().toString(), isNot(contains('Amaya')));
     expect(result.requestId, 'ai_req_server');
     expect(result.requestId, isNot(made.id));
-    expect(result.content, 'Count the cups together.');
+    expect(result.title, 'Counting with cups');
+    expect(result.content, lesson);
+    expect(result.content, isNot(contains('Amaya')));
+    expect(
+      result.sections.map((section) => section.heading),
+      containsAll([
+        'Learning objectives',
+        'Materials',
+        'Steps',
+        'Safety guidance',
+      ]),
+    );
     expect(result.ownerUserId, 'user_teacher_01');
   });
 

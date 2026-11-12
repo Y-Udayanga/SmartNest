@@ -1,6 +1,6 @@
 # Authenticated Gemini callable
 
-Task 2 wires `generateAi` to the Google GenAI Node SDK. The ordered fallback is in `docs/backend/ai/model-fallback.md`. Firestore persistence and the screen swap stay in later tasks.
+Task 2 wires `generateAi` to the Google GenAI Node SDK. The ordered fallback is in `docs/backend/ai/model-fallback.md`. Teacher lesson JSON and draft saving are in `docs/backend/ai/teacher-lesson-plan.md`. Firestore persistence of `ai_results` and the screen swap stay in later tasks.
 
 ## Call
 

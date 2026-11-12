@@ -8,6 +8,7 @@ import {
   handleGenerateAi,
   type AiGenerator,
 } from "../../src/modules/ai/generate_handler";
+import { sampleTeacherLesson } from "../../src/modules/ai/lesson_plan";
 
 const teacher = () =>
   callerFromAuthToken("teacher_uid", { role: "teacher", nurseryId: "nursery_a" });
@@ -46,7 +47,7 @@ test("accepts a prompt at the 800 character bound when the caller is allowed", a
     createRequestId: () => "ai_req_fixed",
     generator: {
       async generate() {
-        return { modelUsed: "gemini-3.8-flash", output: "Count together." };
+        return { modelUsed: "gemini-3.8-flash", output: sampleTeacherLesson() };
       },
     },
   });
@@ -55,7 +56,7 @@ test("accepts a prompt at the 800 character bound when the caller is allowed", a
     assert.equal(result.response.requestId, "ai_req_fixed");
     assert.equal(result.response.modelUsed, "gemini-3.8-flash");
     assert.equal(result.response.generationState, "completed");
-    assert.equal(result.response.output, "Count together.");
+    assert.equal(result.response.output, sampleTeacherLesson());
   }
 });
 
@@ -193,7 +194,7 @@ test("normalizes a hyphen age band and trims the prompt sent to the generator", 
     generator: {
       async generate(input) {
         seen = { prompt: input.prompt, ageBand: input.ageBand };
-        return { modelUsed: "gemini-3.8-flash", output: "Count the cups." };
+        return { modelUsed: "gemini-3.8-flash", output: sampleTeacherLesson() };
       },
     },
   });
@@ -203,7 +204,7 @@ test("normalizes a hyphen age band and trims the prompt sent to the generator", 
   if (result.ok) {
     assert.equal(result.response.modelUsed, "gemini-3.8-flash");
     assert.equal(result.response.generationState, "completed");
-    assert.equal(result.response.output, "Count the cups.");
+    assert.equal(result.response.output, sampleTeacherLesson());
     assert.deepEqual(Object.keys(result.response).sort(), [
       "generationState",
       "modelUsed",

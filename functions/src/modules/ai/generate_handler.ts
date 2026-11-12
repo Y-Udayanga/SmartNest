@@ -14,7 +14,12 @@ import {
 } from "./contract";
 import { type AiQuota, MemoryAiQuota } from "./quota";
 import {
-  buildModelSystemInstruction,
+  LessonPlanRejected,
+  lessonFailureMessage,
+  parseTeacherLesson,
+} from "./lesson_plan";
+import {
+  buildLessonSystemInstruction,
   containsSensitiveMaterial,
   EDUCATIONAL_SAFETY_INSTRUCTIONS,
 } from "./safety";
@@ -176,9 +181,17 @@ async function completeWithGenerator(
       ageBand: value.ageBand,
       requestId,
       model: PRIMARY_MODEL,
-      systemInstruction: buildModelSystemInstruction(),
+      systemInstruction: buildLessonSystemInstruction(value.feature, value.ageBand),
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof LessonPlanRejected) {
+      return fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: error.reason,
+        message: lessonFailureMessage(error.reason),
+      });
+    }
     return fail(requestId, {
       ok: false,
       code: "failed-precondition",
@@ -206,13 +219,27 @@ async function completeWithGenerator(
     });
   }
 
+  let returned = output;
+  if (value.feature === "teacherCopilot") {
+    const lesson = parseTeacherLesson(output, value.ageBand);
+    if (!lesson.ok) {
+      return fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: lesson.reason,
+        message: lessonFailureMessage(lesson.reason),
+      });
+    }
+    returned = lesson.canonical;
+  }
+
   return {
     ok: true,
     response: {
       requestId,
       modelUsed,
       generationState: "completed",
-      output,
+      output: returned,
       safetyInstructions: EDUCATIONAL_SAFETY_INSTRUCTIONS,
     },
   };

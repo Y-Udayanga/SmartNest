@@ -1,5 +1,6 @@
 import '../data/contracts/ai_callable_contract.dart';
 import '../data/contracts/ai_generation_gateway.dart';
+import '../data/contracts/teacher_lesson_plan.dart';
 import '../data/models/ai_feature_type.dart';
 import '../data/models/ai_ids.dart';
 import '../data/models/ai_request.dart';
@@ -36,13 +37,19 @@ class GeminiAiService implements AIService {
       ),
     );
     final completed = _requireCompleted(response);
+    final lesson = request.type == AIFeatureType.teacherCopilot
+        ? TeacherLessonPlan.parse(completed.output!.trim(), decision.ageBand!)
+        : null;
+    if (lesson != null && (!lesson.ok || lesson.plan == null)) {
+      throw AIServiceException(lesson.message);
+    }
     return AIResult(
       id: AIIds.next('ai_res'),
       requestId: completed.requestId,
       type: request.type,
-      title: request.type.title,
-      content: completed.output!.trim(),
-      sections: const [],
+      title: lesson?.plan?.title ?? request.type.title,
+      content: lesson?.canonical ?? completed.output!.trim(),
+      sections: lesson?.plan?.sections ?? const [],
       createdAt: DateTime.now(),
       mockStatus: AIMockStatus.generated,
       isSaved: false,
