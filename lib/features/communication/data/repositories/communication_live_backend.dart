@@ -3,15 +3,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:smartnest/features/communication/data/repositories/firestore_announcement_repository.dart';
 import 'package:smartnest/features/communication/data/repositories/firestore_conversation_repository.dart';
+import 'package:smartnest/features/communication/data/repositories/firestore_notification_repository.dart';
 import 'package:smartnest/features/communication/data/sources/announcement_security_ports.dart';
 import 'package:smartnest/features/communication/data/sources/cloud_firestore_announcement_gateway.dart';
 import 'package:smartnest/features/communication/data/sources/cloud_firestore_conversation_gateway.dart';
+import 'package:smartnest/features/communication/data/sources/cloud_firestore_notification_gateway.dart';
 import 'package:smartnest/features/communication/data/sources/conversation_security_ports.dart';
+import 'package:smartnest/features/communication/data/sources/notification_security_ports.dart';
 
 /// Composition root for live communication features.
 ///
-/// [commands] must call the authenticated cloud functions or publication service.
-/// This module does not write privileged documents directly with the client SDK.
+/// Privileged writes (conversations, announcements, notifications fan-out)
+/// use authenticated cloud functions and server validation.
 class CommunicationLiveBackend {
   static FirestoreConversationRepository firebase({
     required ConversationCommandTransport commands,
@@ -36,6 +39,22 @@ class CommunicationLiveBackend {
       store: CloudFirestoreAnnouncementGateway(firestore: firestore),
       directory: directory,
       commands: commands,
+    );
+  }
+
+  static FirestoreNotificationRepository notifications({
+    required Future<Map<String, dynamic>?> Function() readClaims,
+    FirebaseFirestore? firestore,
+    NotificationStorePort? store,
+    FcmTokenRegistrationPort? fcmTokens,
+  }) {
+    final gateway = (store == null || fcmTokens == null)
+        ? CloudFirestoreNotificationGateway(firestore: firestore)
+        : null;
+    return FirestoreNotificationRepository(
+      session: AuthClaimsCallerSession(readClaims),
+      store: store ?? gateway!,
+      fcmTokens: fcmTokens ?? gateway,
     );
   }
 }

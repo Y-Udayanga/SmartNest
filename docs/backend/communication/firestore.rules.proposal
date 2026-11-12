@@ -1,16 +1,15 @@
 rules_version = '2';
 
 // Module-owned proposal. Do not replace the root firestore.rules with this
-// file. The coordinator merges the conversations and announcements matches
-// into the foundation ruleset, which must keep default deny for every other path.
+// file. The coordinator merges the conversations, announcements, and notifications
+// matches into the foundation ruleset, which must keep default deny for every other path.
 //
 // Shared contract required before these rules can be deployed:
 // - Auth tokens carry server-assigned role (parent|teacher|admin) and nurseryId.
-// - users/{uid}.linkedStudentIds and students/{studentId}.guardianUids are
-//   server-controlled.
+// - users/{uid}.linkedStudentIds and students/{studentId}.guardianUids are server-controlled.
 // - classrooms/{classroomId}.staffUids stores Auth UIDs.
 // - staff/{authUid} document id equals staff.authUid.
-// - announcements mutations are handled exclusively through server callables.
+// - announcements and notifications mutations are handled exclusively through server callables / fan-out.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {
@@ -118,6 +117,28 @@ service cloud.firestore {
     match /announcements/{announcementId} {
       allow read: if announcementAllows(resource.data);
       allow create, update, delete: if false;
+    }
+
+    // Recipient-owned in-app notifications
+    match /notifications/{notificationId} {
+      allow read, delete: if signedIn()
+        && resource.data.recipientUid == request.auth.uid
+        && resource.data.nurseryId == claimNursery();
+
+      // Recipient may transition unread status
+      allow update: if signedIn()
+        && resource.data.recipientUid == request.auth.uid
+        && resource.data.nurseryId == claimNursery()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt', 'updatedAt']);
+
+      allow create: if false; // Created via privileged server fan-out only
+    }
+
+    // Private per-user FCM device tokens
+    match /users/{uid}/fcm_tokens/{tokenId} {
+      allow read, write: if signedIn()
+        && request.auth.uid == uid
+        && claimNursery() == get(userPath(uid)).data.nurseryId;
     }
   }
 }
