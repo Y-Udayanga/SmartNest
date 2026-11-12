@@ -1,6 +1,6 @@
 # Authenticated Gemini callable
 
-Task 2 wires `generateAi` to the Google GenAI Node SDK. Model fallback, Firestore persistence, and the screen swap stay in later tasks.
+Task 2 wires `generateAi` to the Google GenAI Node SDK. The ordered fallback is in `docs/backend/ai/model-fallback.md`. Firestore persistence and the screen swap stay in later tasks.
 
 ## Call
 
@@ -22,7 +22,7 @@ Success:
 | Field | Value |
 |---|---|
 | `requestId` | `ai_req_` plus a UUID |
-| `modelUsed` | `gemini-3.8-flash` for this task |
+| `modelUsed` | The candidate that actually returned text. The chain starts at `gemini-3.8-flash`. |
 | `generationState` | `completed` |
 | `output` | Model text, dropped if it contains credential-shaped text |
 | `safetyInstructions` | The curated nursery paragraph below |

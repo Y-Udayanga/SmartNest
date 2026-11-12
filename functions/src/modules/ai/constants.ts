@@ -43,9 +43,9 @@ export const AGE_BANDS = [
 ] as const;
 
 /**
- * Team model chain. The retired client flash default and the bare third-generation
- * flash id (without the preview suffix) are intentionally absent.
- * Fallback execution is a later task; this list only approves modelUsed.
+ * Ordered fallback chain. A bare third-generation flash id is not a candidate;
+ * the preview id is the verified replacement. `modelUsed` must be the model
+ * that actually returned text.
  */
 export const APPROVED_MODELS = [
   "gemini-3.8-flash",
@@ -60,8 +60,16 @@ export const APPROVED_MODELS = [
 
 export type ApprovedModel = (typeof APPROVED_MODELS)[number];
 
-/** First model the callable asks for. Fallback across the chain is a later task. */
+/** First candidate. Later models are used only after a classified availability failure. */
 export const PRIMARY_MODEL: ApprovedModel = APPROVED_MODELS[0];
+
+export const FALLBACK_BASE_BACKOFF_MS = 200;
+export const FALLBACK_MAX_BACKOFF_MS = 4_000;
+export const FALLBACK_JITTER_RATIO = 0.2;
+export const FALLBACK_MAX_LATENCY_MS = 20_000;
+export const FALLBACK_MAX_CALLS = APPROVED_MODELS.length;
+export const CIRCUIT_FAILURE_THRESHOLD = 3;
+export const CIRCUIT_OPEN_MS = 60_000;
 
 /** Per signed-in user. A shared store across instances is a later persistence task. */
 export const QUOTA_MAX_REQUESTS = 8;

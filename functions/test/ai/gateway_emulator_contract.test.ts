@@ -241,6 +241,9 @@ test("the GenAI adapter sends the safety instruction and not the key", async () 
     | undefined;
   const generator = createGeminiGenerator({
     models: {
+      async list() {
+        return [{ name: "models/gemini-3.8-flash", supportedActions: ["generateContent"] }];
+      },
       async generateContent(params) {
         seen = {
           model: params.model,

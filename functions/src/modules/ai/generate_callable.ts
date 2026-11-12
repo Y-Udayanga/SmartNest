@@ -4,9 +4,11 @@ import { callerFromAuthToken } from "./contract";
 import { createGoogleGenAiGenerator } from "./gemini_client";
 import { geminiApiKey } from "./gemini_secret";
 import { type AiGenerator, clientView, handleGenerateAi } from "./generate_handler";
+import { ModelCircuitBreaker } from "./model_fallback";
 import { MemoryAiQuota } from "./quota";
 
 const quota = new MemoryAiQuota();
+const modelBreaker = new ModelCircuitBreaker();
 
 /**
  * Callable `generateAi`.
@@ -28,7 +30,7 @@ export const generateAi = onCall(
     let generator: AiGenerator | undefined;
     if (secret != null) {
       try {
-        generator = await createGoogleGenAiGenerator(secret);
+        generator = await createGoogleGenAiGenerator(secret, { breaker: modelBreaker });
       } catch {
         generator = {
           async generate() {
