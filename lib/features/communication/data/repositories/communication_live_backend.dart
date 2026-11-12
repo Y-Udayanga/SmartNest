@@ -14,6 +14,10 @@ import 'package:smartnest/features/emergency/data/repositories/firestore_emergen
 import 'package:smartnest/features/emergency/data/sources/cloud_firestore_emergency_gateway.dart';
 import 'package:smartnest/features/emergency/data/sources/emergency_security_ports.dart';
 import 'package:smartnest/features/emergency/domain/emergency_security.dart';
+import 'package:smartnest/features/pickup/data/repositories/firestore_pickup_repository.dart';
+import 'package:smartnest/features/pickup/data/sources/cloud_firestore_pickup_gateway.dart';
+import 'package:smartnest/features/pickup/data/sources/pickup_security_ports.dart';
+import 'package:smartnest/features/pickup/domain/pickup_security.dart';
 
 /// Composition root for live communication and safety features.
 ///
@@ -71,6 +75,19 @@ class CommunicationLiveBackend {
     return FirestoreEmergencyRepository(
       session: AuthClaimsCallerSession(readClaims),
       store: store ?? CloudFirestoreEmergencyGateway(firestore: firestore),
+      directory: directory,
+    );
+  }
+
+  static FirestorePickupRepository pickup({
+    required PickupDirectoryPort directory,
+    required Future<Map<String, dynamic>?> Function() readClaims,
+    FirebaseFirestore? firestore,
+    PickupStorePort? store,
+  }) {
+    return FirestorePickupRepository(
+      session: AuthClaimsCallerSession(readClaims),
+      store: store ?? CloudFirestorePickupGateway(firestore: firestore),
       directory: directory,
     );
   }

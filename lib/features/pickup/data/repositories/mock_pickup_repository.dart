@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/pickup_models.dart';
@@ -10,12 +9,15 @@ import '../../../notification/data/models/notification_model.dart';
 
 class MockPickupRepository {
   MockPickupRepository._privateConstructor();
-  static final MockPickupRepository instance = MockPickupRepository._privateConstructor();
+  static final MockPickupRepository instance =
+      MockPickupRepository._privateConstructor();
 
   final List<PickupContactModel> _contacts = [];
   final List<PickupRequestModel> _requests = [];
-  final ValueNotifier<List<PickupContactModel>> contactsNotifier = ValueNotifier([]);
-  final ValueNotifier<List<PickupRequestModel>> requestsNotifier = ValueNotifier([]);
+  final ValueNotifier<List<PickupContactModel>> contactsNotifier =
+      ValueNotifier([]);
+  final ValueNotifier<List<PickupRequestModel>> requestsNotifier =
+      ValueNotifier([]);
 
   // Seed demo data for the current mock user (parent or teacher)
   void seed(UserProfileModel currentUser) {
@@ -26,6 +28,7 @@ class MockPickupRepository {
     for (final childId in currentUser.linkedChildren) {
       _contacts.add(PickupContactModel(
         id: 'c_${childId}_1',
+        nurseryId: 'nursery_1',
         childId: childId,
         fullName: 'John Doe',
         relationship: PickupRelationship.father,
@@ -42,6 +45,7 @@ class MockPickupRepository {
     if (currentUser.linkedChildren.isNotEmpty) {
       _requests.add(PickupRequestModel(
         id: 'r_${currentUser.linkedChildren.first}_1',
+        nurseryId: 'nursery_1',
         childId: currentUser.linkedChildren.first,
         contactId: _contacts.first.id,
         plannedPickup: now.add(const Duration(days: 1, hours: 3)),
@@ -62,7 +66,7 @@ class MockPickupRepository {
   void addContact(PickupContactModel contact) {
     _contacts.add(contact);
     _notifyContacts();
-    _notifyStatusChange(contact, "Contact added (draft)");
+    _notifyStatusChange(contact, 'Contact added (draft)');
   }
 
   void updateContact(String id, PickupContactModel updated) {
@@ -70,7 +74,7 @@ class MockPickupRepository {
     if (idx != -1) {
       _contacts[idx] = updated;
       _notifyContacts();
-      _notifyStatusChange(updated, "Contact updated");
+      _notifyStatusChange(updated, 'Contact updated');
     }
   }
 
@@ -79,7 +83,7 @@ class MockPickupRepository {
     if (index != -1) {
       final contact = _contacts.removeAt(index);
       _notifyContacts();
-      _notifyStatusChange(contact, "Contact removed");
+      _notifyStatusChange(contact, 'Contact removed');
     }
   }
 
@@ -92,7 +96,7 @@ class MockPickupRepository {
   void addRequest(PickupRequestModel request) {
     _requests.add(request);
     _notifyRequests();
-    _notifyStatusChange(request, "Pickup request created (pending)");
+    _notifyStatusChange(request, 'Pickup request created (pending)');
   }
 
   void updateRequest(String id, PickupRequestModel updated) {
@@ -100,7 +104,7 @@ class MockPickupRepository {
     if (idx != -1) {
       _requests[idx] = updated;
       _notifyRequests();
-      _notifyStatusChange(updated, "Pickup request updated");
+      _notifyStatusChange(updated, 'Pickup request updated');
     }
   }
 
@@ -110,7 +114,7 @@ class MockPickupRepository {
       final r = _requests[idx];
       _requests[idx] = r.copyWith(status: PickupRequestStatus.cancelled);
       _notifyRequests();
-      _notifyStatusChange(_requests[idx], "Pickup request cancelled");
+      _notifyStatusChange(_requests[idx], 'Pickup request cancelled');
     }
   }
 
@@ -119,23 +123,27 @@ class MockPickupRepository {
     // For demo purposes we generate a generic safety notification.
     final notif = NotificationModel(
       id: 'notif_${DateTime.now().millisecondsSinceEpoch}',
-      recipientId: 'mock_recipient', // UI will filter by role/audience later
+      recipientId: 'mock_recipient',
+      nurseryId: 'nursery_1',
       category: NotificationCategory.safety,
       title: 'Pickup record change',
       body: action,
       timestamp: DateTime.now(),
       priority: NotificationPriority.standard,
       targetReference: null,
+      deliveryStatus: 'in_app_persisted',
+      externalDeliveryStatus: 'not_sent',
     );
     MockNotificationRepository.instance.add(notif);
   }
 
   // ---------- NOTIFIERS ----------
-  void _notifyContacts() => contactsNotifier.value = List.unmodifiable(_contacts);
-  void _notifyRequests() => requestsNotifier.value = List.unmodifiable(_requests);
+  void _notifyContacts() =>
+      contactsNotifier.value = List.unmodifiable(_contacts);
+  void _notifyRequests() =>
+      requestsNotifier.value = List.unmodifiable(_requests);
   void _notifyAll() {
     _notifyContacts();
     _notifyRequests();
   }
 }
-

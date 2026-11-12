@@ -173,5 +173,33 @@ service cloud.firestore {
       // Incident creation, activation, resolution, and cancellation are verified by server
       allow create, update, delete: if false;
     }
+
+    function pickupAllows(data) {
+      let student = get(studentPath(data.studentId)).data;
+      let classroom = get(classroomPath(student.classroomId)).data;
+      let profile = get(userPath(request.auth.uid)).data;
+      let sameNursery = data.nurseryId == claimNursery()
+        && student.nurseryId == data.nurseryId;
+      let isAdmin = claimRole() == 'admin';
+      let isTeacher = claimRole() == 'teacher'
+        && student.classroomId in get(staffPath(request.auth.uid)).data.assignedClassroomIds;
+      let isParent = claimRole() == 'parent'
+        && data.studentId in profile.linkedStudentIds
+        && request.auth.uid in student.guardianUids;
+      return signedIn() && sameNursery && (isAdmin || isTeacher || isParent);
+    }
+
+    // Authorized pickup contacts
+    match /pickup_authorizations/{authorizationId} {
+      allow read: if pickupAllows(resource.data);
+      // Status transitions (review, approval, revocation) and creation verified by backend
+      allow create, update, delete: if false;
+    }
+
+    // Scheduled pickup requests
+    match /pickup_requests/{requestId} {
+      allow read: if pickupAllows(resource.data);
+      allow create, update, delete: if false;
+    }
   }
 }
