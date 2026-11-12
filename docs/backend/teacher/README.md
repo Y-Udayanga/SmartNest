@@ -43,11 +43,8 @@ rules because Firestore grants access when any matching allow condition succeeds
 Connect the shared Firebase sign-in and deployment mode to the existing teacher
 route. Deploy the merged rules before enabling live teacher access.
 
-`ChildObservationModel` remains the presentation model. Its existing display
-fields and draft flags provide no authorization. The observation migration
-should reference the roster's canonical student ID and use the frozen
-`classId`, `teacherUid`, `categories`, `indicator`, and `reviewStatus`
-fields, with server verification of the author and student scope.
+See [Teacher observation publishing](observations.md) for the canonical
+observation fields, private notes, and the Development module's published query.
 
 ## Focused verification
 

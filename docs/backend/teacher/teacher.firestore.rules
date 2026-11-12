@@ -84,6 +84,95 @@ service cloud.firestore {
         && validAttendanceWrite(attendanceId, request.resource.data);
     }
 
+    match /observations/{observationId} {
+      function author(data) {
+        return assignedTeacher(data.nurseryId, data.classId)
+          && data.teacherUid == request.auth.uid;
+      }
+
+      function currentStudent(data) {
+        let student = attendanceStudent(data.studentId);
+        return student.nurseryId == data.nurseryId
+          && student.classroomId == data.classId && student.status == 'active';
+      }
+
+      function guardian(data) {
+        let student = attendanceStudent(data.studentId);
+        return request.auth != null && request.auth.token.role == 'parent'
+          && request.auth.token.nurseryId == data.nurseryId
+          && teacherProfile().role == 'parent' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == data.nurseryId
+          && student.nurseryId == data.nurseryId
+          && request.auth.uid in student.guardianUids;
+      }
+
+      function valid(data) {
+        let fields = ['nurseryId', 'classId', 'classroomId', 'studentId',
+          'teacherUid', 'title', 'categories', 'indicator', 'date',
+          'parentSummary', 'reviewStatus', 'revision', 'createdAt',
+          'updatedAt', 'reviewedAt'];
+        return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && isAttendanceIdPart(data.studentId) && isAttendanceIdPart(data.classId)
+          && data.classId == data.classroomId
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+          && data.categories is list && data.categories.size() > 0
+          && data.categories.size() == data.categories.toSet().size()
+          && data.categories.hasOnly(['Communication & Language', 'Creative Expression',
+            'Social Interaction', 'Emotional Expression', 'Fine Motor Activities',
+            'Gross Motor Activities', 'Early Mathematics', 'Problem-Solving', 'Independence'])
+          && data.indicator in ['exploring', 'practicing', 'showingConfidence', 'notObserved']
+          && data.date is timestamp && data.date <= request.time
+          && data.parentSummary is string && data.parentSummary.size() <= 2000
+          && data.revision is int && data.updatedAt == request.time
+          && author(data) && currentStudent(data);
+      }
+
+      function draft(data) {
+        return data.reviewStatus == 'draft' && data.reviewedAt == null;
+      }
+
+      function matchingNotes(data) {
+        return getAfter(/databases/$(database)/documents/observations/$(observationId)/staff/notes)
+          .data.revision == data.revision;
+      }
+
+      allow get, list: if author(resource.data)
+        || (resource.data.reviewStatus == 'published' && guardian(resource.data));
+      allow create: if valid(request.resource.data) && draft(request.resource.data)
+        && request.resource.data.revision == 1
+        && request.resource.data.createdAt == request.time
+        && matchingNotes(request.resource.data);
+      allow update: if valid(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['nurseryId', 'classId', 'classroomId', 'studentId', 'teacherUid', 'createdAt'])
+        && ((draft(request.resource.data) && matchingNotes(request.resource.data))
+          || (resource.data.reviewStatus == 'draft'
+            && request.resource.data.reviewStatus == 'published'
+            && request.resource.data.reviewedAt == request.time
+            && request.resource.data.parentSummary.matches('(?s).*[^[:space:]].*')
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['revision', 'updatedAt', 'reviewStatus', 'reviewedAt'])));
+
+      match /staff/notes {
+        function observation() {
+          return get(/databases/$(database)/documents/observations/$(observationId)).data;
+        }
+
+        function updatedObservation() {
+          return getAfter(/databases/$(database)/documents/observations/$(observationId)).data;
+        }
+
+        allow get: if author(observation());
+        allow create, update: if author(updatedObservation())
+          && currentStudent(updatedObservation())
+          && draft(updatedObservation()) && updatedObservation().updatedAt == request.time
+          && request.resource.data.keys().hasOnly(['notes', 'revision'])
+          && request.resource.data.revision == updatedObservation().revision
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000;
+      }
+    }
+
     match /daily_activities/{activityId} {
       allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classId)
         && resource.data.authorUid == request.auth.uid;

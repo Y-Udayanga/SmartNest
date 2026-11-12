@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
+import '../../data/firebase_teacher_observations.dart';
 import '../../data/firebase_teacher_repository.dart';
 import '../../data/firestore_teacher_attendance_store.dart';
 import '../../data/firestore_teacher_roster_source.dart';
@@ -24,6 +25,7 @@ class TeacherMainScaffold extends StatefulWidget {
   final FirebaseTeacherRepository? rosterRepository;
   final FirebaseTeacherAttendanceRepository? attendanceRepository;
   final FirebaseDailyActivityRepository? dailyActivityRepository;
+  final TeacherObservationsFactory? observationsFactory;
 
   const TeacherMainScaffold({
     super.key,
@@ -31,6 +33,7 @@ class TeacherMainScaffold extends StatefulWidget {
     this.rosterRepository,
     this.attendanceRepository,
     this.dailyActivityRepository,
+    this.observationsFactory,
   });
 
   @override
@@ -42,6 +45,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   FirebaseTeacherRepository? _defaultRosterRepository;
   FirebaseTeacherAttendanceRepository? _defaultAttendanceRepository;
   FirebaseDailyActivityRepository? _defaultDailyActivityRepository;
+  TeacherObservationsFactory? _defaultObservationsFactory;
   late final bool _firebaseMode;
 
   @override
@@ -54,6 +58,13 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
         kReleaseMode || dataMode == 'firebase' || auth?.currentUser != null;
     if (_firebaseMode && auth != null) {
       final firestore = FirebaseFirestore.instance;
+      _defaultObservationsFactory = (identity, classroomId, students) =>
+          FirebaseTeacherObservations(
+            firestore,
+            identity,
+            classroomId,
+            students,
+          );
       _defaultRosterRepository = FirebaseTeacherRepository(
         FirestoreTeacherRosterSource(auth, firestore),
       );
@@ -94,6 +105,8 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
             widget.attendanceRepository ?? _defaultAttendanceRepository,
         dailyActivityRepository:
             widget.dailyActivityRepository ?? _defaultDailyActivityRepository,
+        observationsFactory:
+            widget.observationsFactory ?? _defaultObservationsFactory,
       );
     }
     if (_firebaseMode) {

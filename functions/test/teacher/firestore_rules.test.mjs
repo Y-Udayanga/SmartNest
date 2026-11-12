@@ -52,6 +52,113 @@ async function createAccount(label, role = 'teacher', nurseryId = 'nursery-a') {
 
 const stringValue = (value) => ({ stringValue: value });
 
+test('observation drafts and staff notes are private and publication requires classroom assignment', async () => {
+  const [teacher, parent, otherParent] = await Promise.all([
+    createAccount('observation-teacher'),
+    createAccount('observation-parent', 'parent'),
+    createAccount('observation-other-parent', 'parent'),
+  ]);
+  const studentId = 'observation-student';
+  const classroomId = 'observation-class';
+  const nurseryId = 'nursery-a';
+  const observationId = 'observation-fixture';
+  const record = 'observations/' + observationId;
+  const note = record + '/staff/notes';
+  const name = (path) => 'projects/' + project + '/databases/(default)/documents/' + path;
+  const commit = (writes, token = teacher.token, status = 200) =>
+    request(documents + ':commit', 'POST', token, { writes }, status);
+  const timestamp = (fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' });
+  const integer = (value) => ({ integerValue: String(value) });
+  const empty = { nullValue: null };
+  await Promise.all([
+    setProfile(teacher.uid, [classroomId]),
+    setProfile(parent.uid, [], { role: 'parent' }),
+    setProfile(otherParent.uid, [], { role: 'parent' }),
+    request(documents + '/students/' + studentId, 'PATCH', 'owner', {
+      fields: {
+        nurseryId: stringValue(nurseryId),
+        classroomId: stringValue(classroomId),
+        status: stringValue('active'),
+        guardianUids: { arrayValue: { values: [stringValue(parent.uid)] } },
+      },
+    }),
+  ]);
+  const fields = {
+    nurseryId: stringValue(nurseryId),
+    classroomId: stringValue(classroomId),
+    classId: stringValue(classroomId),
+    studentId: stringValue(studentId),
+    teacherUid: stringValue(teacher.uid),
+    title: stringValue('Building together'),
+    categories: { arrayValue: { values: [stringValue('Social Interaction')] } },
+    indicator: stringValue('practicing'),
+    parentSummary: stringValue('Took turns.\nShared blocks.'),
+    date: { timestampValue: '2025-01-01T00:00:00Z' },
+    reviewStatus: stringValue('draft'),
+    reviewedAt: empty,
+    revision: integer(1),
+  };
+  const notes = (revision) => ({
+    update: { name: name(note), fields: { notes: stringValue('Private staff notes'), revision: integer(revision) } },
+  });
+  const create = (overrides = {}) => ({
+    update: { name: name(record), fields: { ...fields, ...overrides } },
+    updateTransforms: [timestamp('createdAt'), timestamp('updatedAt')],
+  });
+  const patch = (fields, transforms = []) => ({
+    update: { name: name(record), fields },
+    updateMask: { fieldPaths: Object.keys(fields) },
+    updateTransforms: [timestamp('updatedAt'), ...transforms],
+  });
+  const publish = (revision, overrides = {}) => patch({
+    revision: integer(revision), reviewStatus: stringValue('published'), ...overrides,
+  }, [timestamp('reviewedAt')]);
+  const query = async (token, filters, status = 200) => request(documents + ':runQuery', 'POST', token, {
+    structuredQuery: {
+      from: [{ collectionId: 'observations' }],
+      where: { compositeFilter: { op: 'AND', filters: Object.entries(filters).map(([fieldPath, value]) => ({
+        fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: stringValue(value) },
+      })) } },
+    },
+  }, status);
+  const parentFilters = { nurseryId, studentId, reviewStatus: 'published' };
+  const visible = async () => (await query(parent.token, parentFilters))
+    .flatMap((result) => result.document ? [result.document] : []);
+
+  await commit([create({ reviewStatus: stringValue('published') }), notes(1)], teacher.token, 403);
+  await commit([create({ diagnosisScore: integer(90) }), notes(1)], teacher.token, 403);
+  await commit([create(), notes(1)], parent.token, 403);
+  await commit([create()], teacher.token, 403);
+  await commit([create(), notes(1)]);
+  assert.equal((await query(teacher.token, { nurseryId, classId: classroomId, teacherUid: teacher.uid }))[0].document.name, name(record));
+  assert.deepEqual(await visible(), []);
+  await query(parent.token, { nurseryId, studentId }, 403);
+  await request(documents + '/' + record, 'GET', parent.token, undefined, 403);
+  await request(documents + '/' + note, 'GET', teacher.token);
+
+  await setProfile(teacher.uid, []);
+  await commit([publish(2)], teacher.token, 403);
+  await setProfile(teacher.uid, [classroomId]);
+  await commit([publish(2, { title: stringValue('Unreviewed replacement') })], teacher.token, 403);
+  await commit([publish(2)]);
+  const published = await visible();
+  assert.deepEqual(published.map((doc) => doc.name), [name(record)]);
+  assert.equal(published[0].fields.parentSummary.stringValue, fields.parentSummary.stringValue);
+  assert.equal(published[0].fields.notes, undefined);
+  await request(documents + '/' + note, 'GET', parent.token, undefined, 403);
+  await query(otherParent.token, parentFilters, 403);
+
+  await commit([patch({
+    title: stringValue('Building and sharing'),
+    reviewStatus: stringValue('draft'),
+    reviewedAt: empty,
+    revision: integer(3),
+  }), notes(3)]);
+  assert.deepEqual(await visible(), []);
+  await commit([publish(4)]);
+  assert.equal((await visible())[0].name, name(record));
+});
+
 function setProfile(uid, ids, options = {}, token = 'owner', status = 200) {
   return request(documents + '/users/' + uid, 'PATCH', token, {
     fields: {

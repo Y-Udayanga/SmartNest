@@ -5,11 +5,19 @@ import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/child_model.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
+import '../../data/firebase_teacher_observations.dart';
 import '../../data/firebase_teacher_repository.dart';
 import 'teacher_attendance_marking_screen.dart';
 import 'teacher_add_daily_activity_screen.dart';
+import 'firebase_teacher_observations_screen.dart';
 
-enum _ClassroomTool { attendance, dailyActivities }
+enum _ClassroomTool { attendance, dailyActivities, observations }
+
+typedef TeacherObservationsFactory = TeacherObservations Function(
+  TeacherIdentity identity,
+  String classroomId,
+  List<ChildModel> students,
+);
 
 class FirebaseTeacherRosterScreen extends StatefulWidget {
   const FirebaseTeacherRosterScreen({
@@ -17,11 +25,13 @@ class FirebaseTeacherRosterScreen extends StatefulWidget {
     required this.repository,
     this.attendanceRepository,
     this.dailyActivityRepository,
+    this.observationsFactory,
   });
 
   final FirebaseTeacherRepository repository;
   final FirebaseTeacherAttendanceRepository? attendanceRepository;
   final FirebaseDailyActivityRepository? dailyActivityRepository;
+  final TeacherObservationsFactory? observationsFactory;
 
   @override
   State<FirebaseTeacherRosterScreen> createState() =>
@@ -65,6 +75,7 @@ class _FirebaseTeacherRosterScreenState
           if (students != null) {
             final tool = _buildClassroomTool(
               selection.tool,
+              selection.identity,
               selection.classroomId,
               students,
             );
@@ -114,6 +125,7 @@ class _FirebaseTeacherRosterScreenState
 
   Widget? _buildClassroomTool(
     _ClassroomTool tool,
+    TeacherIdentity? identity,
     String classroomId,
     List<ChildModel> students,
   ) {
@@ -142,6 +154,17 @@ class _FirebaseTeacherRosterScreenState
             classroomName: classroomName,
             students: students,
           ),
+          onBack: onBack,
+        ),
+      _ClassroomTool.observations
+          when identity != null && widget.observationsFactory != null =>
+        FirebaseTeacherObservationsScreen(
+          repository: widget.observationsFactory!(
+            identity,
+            classroomId,
+            students,
+          ),
+          students: students,
           onBack: onBack,
         ),
       _ => null,
@@ -228,6 +251,18 @@ class _FirebaseTeacherRosterScreenState
                         identity: identity,
                         classroomId: classroom.key,
                         tool: _ClassroomTool.dailyActivities,
+                      );
+                    }),
+                  ),
+                if (widget.observationsFactory != null)
+                  IconButton(
+                    tooltip: 'Child Observations',
+                    icon: const Icon(Icons.note_alt_outlined),
+                    onPressed: () => setState(() {
+                      _selection = (
+                        identity: identity,
+                        classroomId: classroom.key,
+                        tool: _ClassroomTool.observations,
                       );
                     }),
                   ),
