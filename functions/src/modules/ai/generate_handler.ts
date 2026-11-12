@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 
 import {
   APPROVED_MODELS,
-  type AiGenerationState,
+  type AiErrorCode,
   MAX_OUTPUT_LENGTH,
+  PRIMARY_MODEL,
 } from "./constants";
 import {
   type AiRejection,
@@ -11,23 +12,41 @@ import {
   evaluate,
   type VerifiedAiCaller,
 } from "./contract";
+import { type AiQuota, MemoryAiQuota } from "./quota";
+import {
+  buildModelSystemInstruction,
+  containsSensitiveMaterial,
+  EDUCATIONAL_SAFETY_INSTRUCTIONS,
+} from "./safety";
 
 export interface AiSuccessResponse {
   requestId: string;
-  modelUsed: string | null;
-  generationState: AiGenerationState;
-  output: string | null;
+  modelUsed: string;
+  generationState: "completed";
+  output: string;
+  safetyInstructions: string;
+}
+
+export interface AiFailurePayload {
+  ok: false;
+  requestId: string;
+  code: AiErrorCode;
+  reason: string;
+  message: string;
+  safetyInstructions: string;
 }
 
 export type GenerateHandlerResult =
   | { ok: true; response: AiSuccessResponse }
-  | AiRejection;
+  | AiFailurePayload;
 
 export interface AiGeneratorInput {
   feature: string;
   prompt: string;
   ageBand: string;
   requestId: string;
+  model: string;
+  systemInstruction: string;
 }
 
 export interface AiGeneratorResult {
@@ -35,7 +54,7 @@ export interface AiGeneratorResult {
   output: string;
 }
 
-/** Port for a later Gemini call. This task does not invoke a model SDK. */
+/** Port implemented by the Google GenAI adapter. Tests pass a fake. */
 export interface AiGenerator {
   generate(input: AiGeneratorInput): Promise<AiGeneratorResult>;
 }
@@ -43,9 +62,29 @@ export interface AiGenerator {
 export interface GenerateHandlerInput {
   data: unknown;
   caller: VerifiedAiCaller | null;
+  /** Verified App Check token. Missing tokens fail closed. */
+  appCheckPresent?: boolean;
   secretPresent: boolean;
   generator?: AiGenerator;
+  quota?: AiQuota;
+  nowMs?: number;
   createRequestId?: () => string;
+}
+
+export interface ClientSuccessView {
+  status: "success";
+  body: AiSuccessResponse;
+}
+
+export interface ClientFailureView {
+  status: "failure";
+  code: AiErrorCode;
+  message: string;
+  details: {
+    requestId: string;
+    reason: string;
+    safetyInstructions: string;
+  };
 }
 
 export function createAiRequestId(): string {
@@ -53,23 +92,75 @@ export function createAiRequestId(): string {
 }
 
 export function handleGenerateAi(input: GenerateHandlerInput): Promise<GenerateHandlerResult> {
-  const decision = evaluate(input.data, input.caller);
-  if (!decision.ok) return Promise.resolve(decision);
-
   const requestId = (input.createRequestId ?? createAiRequestId)();
+  const decision = evaluate(input.data, input.caller);
+  if (!decision.ok) return Promise.resolve(fail(requestId, decision));
+
+  if (input.appCheckPresent !== true) {
+    return Promise.resolve(
+      fail(requestId, {
+        ok: false,
+        code: "unauthenticated",
+        reason: "app_check_required",
+        message: "The app could not be verified.",
+      }),
+    );
+  }
+
   if (!input.secretPresent || input.generator == null) {
-    return Promise.resolve({
-      ok: true,
-      response: {
-        requestId,
-        modelUsed: null,
-        generationState: "unavailable",
-        output: null,
-      },
-    });
+    return Promise.resolve(
+      fail(requestId, {
+        ok: false,
+        code: "failed-precondition",
+        reason: "missing_secret",
+        message: "The assistant is not available right now.",
+      }),
+    );
+  }
+
+  const caller = input.caller;
+  if (caller == null) {
+    return Promise.resolve(
+      fail(requestId, {
+        ok: false,
+        code: "unauthenticated",
+        reason: "unauthenticated",
+        message: "Sign in is required.",
+      }),
+    );
+  }
+
+  const quota = input.quota ?? new MemoryAiQuota();
+  const slot = quota.tryConsume(caller.uid, input.nowMs ?? Date.now());
+  if (!slot.allowed) {
+    return Promise.resolve(
+      fail(requestId, {
+        ok: false,
+        code: "resource-exhausted",
+        reason: "quota_exceeded",
+        message: "The assistant is pausing briefly. Please try again in a minute.",
+      }),
+    );
   }
 
   return completeWithGenerator(input.generator, decision.value, requestId);
+}
+
+/** Maps a handler result to the callable body or a redacted HttpsError detail. */
+export function clientView(result: GenerateHandlerResult): ClientSuccessView | ClientFailureView {
+  if (result.ok) {
+    return { status: "success", body: result.response };
+  }
+  return {
+    status: "failure",
+    code: result.code,
+    message: result.message,
+    details: {
+      requestId: result.requestId,
+      reason: result.reason,
+      safetyInstructions: result.safetyInstructions,
+    },
+  };
 }
 
 async function completeWithGenerator(
@@ -84,33 +175,35 @@ async function completeWithGenerator(
       prompt: value.prompt,
       ageBand: value.ageBand,
       requestId,
+      model: PRIMARY_MODEL,
+      systemInstruction: buildModelSystemInstruction(),
     });
   } catch {
-    return {
+    return fail(requestId, {
       ok: false,
       code: "failed-precondition",
       reason: "generation_failed",
       message: "The assistant could not finish that request.",
-    };
+    });
   }
 
   const modelUsed = generated.modelUsed.trim();
   const output = generated.output.trim();
   if (!(APPROVED_MODELS as readonly string[]).includes(modelUsed)) {
-    return {
+    return fail(requestId, {
       ok: false,
       code: "failed-precondition",
       reason: "unapproved_model",
       message: "The assistant could not use an approved model.",
-    };
+    });
   }
-  if (output.length === 0 || output.length > MAX_OUTPUT_LENGTH) {
-    return {
+  if (output.length === 0 || output.length > MAX_OUTPUT_LENGTH || containsSensitiveMaterial(output)) {
+    return fail(requestId, {
       ok: false,
       code: "failed-precondition",
-      reason: output.length === 0 ? "generation_failed" : "oversized_output",
+      reason: output.length > MAX_OUTPUT_LENGTH ? "oversized_output" : "generation_failed",
       message: "The assistant could not finish that request.",
-    };
+    });
   }
 
   return {
@@ -120,7 +213,19 @@ async function completeWithGenerator(
       modelUsed,
       generationState: "completed",
       output,
+      safetyInstructions: EDUCATIONAL_SAFETY_INSTRUCTIONS,
     },
+  };
+}
+
+function fail(requestId: string, rejection: AiRejection): AiFailurePayload {
+  return {
+    ok: false,
+    requestId,
+    code: rejection.code,
+    reason: rejection.reason,
+    message: rejection.message,
+    safetyInstructions: EDUCATIONAL_SAFETY_INSTRUCTIONS,
   };
 }
 

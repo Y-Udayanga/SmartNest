@@ -41,15 +41,21 @@ test("accepts a prompt at the 800 character bound when the caller is allowed", a
   const result = await handleGenerateAi({
     data: valid({ prompt: "a".repeat(800) }),
     caller: teacher(),
-    secretPresent: false,
+    appCheckPresent: true,
+    secretPresent: true,
     createRequestId: () => "ai_req_fixed",
+    generator: {
+      async generate() {
+        return { modelUsed: "gemini-3.8-flash", output: "Count together." };
+      },
+    },
   });
   assert.equal(result.ok, true);
   if (result.ok) {
     assert.equal(result.response.requestId, "ai_req_fixed");
-    assert.equal(result.response.modelUsed, null);
-    assert.equal(result.response.generationState, "unavailable");
-    assert.equal(result.response.output, null);
+    assert.equal(result.response.modelUsed, "gemini-3.8-flash");
+    assert.equal(result.response.generationState, "completed");
+    assert.equal(result.response.output, "Count together.");
   }
 });
 
@@ -181,6 +187,7 @@ test("normalizes a hyphen age band and trims the prompt sent to the generator", 
       ageBand: "3-4 years",
     }),
     caller: teacher(),
+    appCheckPresent: true,
     secretPresent: true,
     createRequestId: () => "ai_req_fixed",
     generator: {
@@ -202,6 +209,7 @@ test("normalizes a hyphen age band and trims the prompt sent to the generator", 
       "modelUsed",
       "output",
       "requestId",
+      "safetyInstructions",
     ]);
   }
 });
@@ -211,7 +219,9 @@ test("does not call the generator when the secret is absent", async () => {
   const result = await handleGenerateAi({
     data: valid(),
     caller: teacher(),
+    appCheckPresent: true,
     secretPresent: false,
+    createRequestId: () => "ai_req_fixed",
     generator: {
       async generate() {
         calls += 1;
@@ -220,10 +230,11 @@ test("does not call the generator when the secret is absent", async () => {
     },
   });
   assert.equal(calls, 0);
-  assert.equal(result.ok, true);
-  if (result.ok) {
-    assert.equal(result.response.generationState, "unavailable");
-    assert.equal(result.response.modelUsed, null);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.reason, "missing_secret");
+    assert.equal(result.requestId, "ai_req_fixed");
+    assert.equal(result.message.includes("GEMINI_API_KEY"), false);
   }
 });
 
@@ -231,6 +242,7 @@ test("fails closed for gemini-1.5-flash and does not report that model", async (
   const result = await handleGenerateAi({
     data: valid(),
     caller: teacher(),
+    appCheckPresent: true,
     secretPresent: true,
     generator: {
       async generate() {
@@ -250,6 +262,7 @@ test("generator failures do not leak secret material", async () => {
   const result = await handleGenerateAi({
     data: valid(),
     caller: teacher(),
+    appCheckPresent: true,
     secretPresent: true,
     generator: {
       async generate() {

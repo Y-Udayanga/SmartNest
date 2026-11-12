@@ -18,14 +18,28 @@ test("the Gemini credential is a Functions secret, not a client define", () => {
   const constants = source("constants.ts");
   const callable = source("generate_callable.ts");
   const handler = source("generate_handler.ts");
-  const combined = [secret, constants, callable, handler, source("contract.ts")].join(
-    "\n",
-  );
+  const client = source("gemini_client.ts");
+  const safety = source("safety.ts");
+  const combined = [
+    secret,
+    constants,
+    callable,
+    handler,
+    client,
+    safety,
+    source("contract.ts"),
+    source("quota.ts"),
+  ].join("\n");
 
   assert.match(secret, /defineSecret\(GEMINI_SECRET_NAME\)/);
   assert.match(constants, /GEMINI_API_KEY/);
   assert.match(callable, /secrets:\s*\[geminiApiKey\]/);
+  assert.match(callable, /enforceAppCheck:\s*true/);
+  assert.match(callable, /geminiApiKey\.value\(\)/);
+  assert.match(client, /@google\/genai/);
+  assert.match(client, /new loaded\.GoogleGenAI\(\{ apiKey: trimmed \}\)/);
   assert.match(secret, /functions\/\.secret\.local/);
+  assert.equal(combined.includes("console."), false);
   assert.equal(combined.includes("--dart-define"), false);
   assert.equal(combined.includes("fromEnvironment"), false);
   assert.equal(combined.includes("google_generative_ai"), false);

@@ -56,9 +56,10 @@ A parent or teacher also needs a non-empty `nurseryId` claim. The body cannot su
 | Field | Rule |
 |---|---|
 | `requestId` | Server id, `ai_req_` plus a UUID. Not a timestamp and not a client id. |
-| `modelUsed` | Approved model id when `generationState` is `completed`. `null` when generation did not run. |
-| `generationState` | `completed` or `unavailable`. |
-| `output` | Sanitized text when completed, otherwise `null`. Capped at 8000 characters. |
+| `modelUsed` | Approved model id. This gateway asks for `gemini-3.8-flash`. |
+| `generationState` | `completed` when the model returns usable text. |
+| `output` | Sanitized text when completed. Capped at 8000 characters. |
+| `safetyInstructions` | Curated nursery paragraph. The same paragraph is attached to failures. |
 
 Approved `modelUsed` values, in team order:
 
@@ -73,7 +74,7 @@ Approved `modelUsed` values, in team order:
 
 `gemini-1.5-flash` and bare `gemini-3-flash` are rejected. A failed generator does not return the provider error text, so a secret cannot leak through the message.
 
-This task does not call Gemini. A valid caller with no bound secret, or with no generator port, receives `generationState: "unavailable"` and `modelUsed: null`. The Flutter default gateway does not call the network; it fails closed. Demo screens keep using `MockAIService`.
+This task does not choose among the fallback models. The callable asks `@google/genai` for `gemini-3.8-flash` only. A missing secret is rejected with `missing_secret` and a redacted message. See `docs/backend/ai/gemini-callable.md`. The Flutter default gateway does not call the network. Demo screens keep using `MockAIService`.
 
 ## Secret
 

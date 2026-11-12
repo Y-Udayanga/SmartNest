@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartnest/features/ai/data/contracts/ai_callable_contract.dart';
 import 'package:smartnest/features/ai/data/contracts/ai_generation_gateway.dart';
 import 'package:smartnest/features/ai/data/models/ai_feature_type.dart';
 import 'package:smartnest/features/ai/data/models/ai_request.dart';
@@ -31,7 +32,9 @@ void main() {
     expect(source, isNot(contains('google_generative_ai')));
     expect(source, isNot(contains('gemini-1.5-flash')));
     expect(source, isNot(contains('localApiKey')));
-    expect(source, isNot(contains('GEMINI_API_KEY')));
+    expect(source, isNot(contains('HttpClient')));
+    expect(source, isNot(contains('generativelanguage')));
+    expect(source, isNot(contains('package:http')));
   });
 
   test('the default gateway fails closed without a client key', () async {
@@ -103,6 +106,7 @@ void main() {
         modelUsed: 'gemini-3.8-flash',
         generationState: AiGenerationState.completed,
         output: 'Count the cups together.',
+        safetyInstructions: AiCallableContract.educationalSafetyInstructions,
       ),
     );
     final service = GeminiAiService(gateway: gateway);
@@ -184,9 +188,26 @@ void main() {
       'modelUsed': 'gemini-3.8-flash',
       'generationState': 'completed',
       'output': 'Count the cups.',
+      'safetyInstructions': AiCallableContract.educationalSafetyInstructions,
     });
     expect(parsed.modelUsed, 'gemini-3.8-flash');
     expect(parsed.generationState, AiGenerationState.completed);
+    expect(
+      parsed.safetyInstructions,
+      AiCallableContract.educationalSafetyInstructions,
+    );
+
+    final failure = AiCallableFailure.parse(const {
+      'requestId': 'ai_req_server',
+      'reason': 'missing_secret',
+      'code': 'failed-precondition',
+      'message': 'GEMINI_API_KEY=hidden-value',
+      'safetyInstructions': AiCallableContract.educationalSafetyInstructions,
+    });
+    expect(failure.reason, 'missing_secret');
+    expect(failure.message, AiCallableFailure.genericMessage);
+    expect(failure.message, isNot(contains('hidden-value')));
+    expect(failure.message, isNot(contains('GEMINI_API_KEY')));
   });
 }
 

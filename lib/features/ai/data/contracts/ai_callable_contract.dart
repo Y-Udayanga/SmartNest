@@ -14,6 +14,10 @@ class AiCallableContract {
   static const maxOutputLength = 8000;
   static const geminiSecretName = 'GEMINI_API_KEY';
 
+  /// Same paragraph the callable returns. An adult reviews this before use.
+  static const educationalSafetyInstructions =
+      "SmartNest ideas are for nursery play and learning. An adult should read the idea and adapt it before children try it. Keep the activity gentle and supervised, with no small parts, heat, or harsh materials. This assistant cannot diagnose, treat, or assess a child's health or development. Do not send a child's name, contact details, or health information.";
+
   static const allowedFields = ['feature', 'prompt', 'ageBand'];
 
   static const ageBands = [

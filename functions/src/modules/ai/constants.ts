@@ -60,6 +60,13 @@ export const APPROVED_MODELS = [
 
 export type ApprovedModel = (typeof APPROVED_MODELS)[number];
 
+/** First model the callable asks for. Fallback across the chain is a later task. */
+export const PRIMARY_MODEL: ApprovedModel = APPROVED_MODELS[0];
+
+/** Per signed-in user. A shared store across instances is a later persistence task. */
+export const QUOTA_MAX_REQUESTS = 8;
+export const QUOTA_WINDOW_MS = 60_000;
+
 export const HEALTH_TERMS = [
   "diagnos",
   "disorder",
@@ -88,6 +95,7 @@ export type AiErrorCode =
   | "invalid-argument"
   | "unauthenticated"
   | "permission-denied"
+  | "resource-exhausted"
   | "failed-precondition";
 
 export type AiGenerationState = "completed" | "unavailable";

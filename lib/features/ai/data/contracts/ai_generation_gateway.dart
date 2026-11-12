@@ -9,12 +9,14 @@ class AiCallableResponse {
   final String? modelUsed;
   final AiGenerationState generationState;
   final String? output;
+  final String? safetyInstructions;
 
   const AiCallableResponse({
     required this.requestId,
     required this.modelUsed,
     required this.generationState,
     required this.output,
+    this.safetyInstructions,
   });
 
   static const _fields = {
@@ -22,6 +24,7 @@ class AiCallableResponse {
     'modelUsed',
     'generationState',
     'output',
+    'safetyInstructions',
   };
 
   factory AiCallableResponse.parse(Map<String, Object?> json) {
@@ -62,6 +65,7 @@ class AiCallableResponse {
     }
     final modelUsed = json['modelUsed'];
     final output = json['output'];
+    final safety = json['safetyInstructions'];
     if (modelUsed is! String ||
         !AiCallableContract.approvedModels.contains(modelUsed.trim()) ||
         output is! String ||
@@ -71,11 +75,93 @@ class AiCallableResponse {
         'The assistant could not use an approved model.',
       );
     }
+    if (safety is! String ||
+        safety != AiCallableContract.educationalSafetyInstructions) {
+      throw const AIServiceException(
+        'The assistant response could not be read.',
+      );
+    }
+    if (_containsSensitive(output)) {
+      throw const AIServiceException(
+        'The assistant could not finish that request.',
+      );
+    }
     return AiCallableResponse(
       requestId: requestId,
       modelUsed: modelUsed.trim(),
       generationState: AiGenerationState.completed,
       output: output.trim(),
+      safetyInstructions: safety,
+    );
+  }
+}
+
+bool _containsSensitive(String value) {
+  final lowered = value.toLowerCase();
+  if (lowered.contains('gemini_api_key')) return true;
+  if (RegExp(r'AIza[0-9A-Za-z_-]{8,}').hasMatch(value)) return true;
+  if (RegExp(r'AQ\.[0-9A-Za-z_-]{8,}').hasMatch(value)) return true;
+  return false;
+}
+
+/// Failure details from `generateAi`. Provider text is not shown.
+class AiCallableFailure {
+  final String requestId;
+  final String reason;
+  final String message;
+  final String safetyInstructions;
+
+  const AiCallableFailure({
+    required this.requestId,
+    required this.reason,
+    required this.message,
+    required this.safetyInstructions,
+  });
+
+  static const _fields = {
+    'requestId',
+    'reason',
+    'message',
+    'safetyInstructions',
+    'code',
+  };
+
+  static const genericMessage = 'The assistant could not finish that request.';
+
+  factory AiCallableFailure.parse(Map<String, Object?> json) {
+    if (json.keys.any((key) => !_fields.contains(key)) ||
+        !json.containsKey('requestId') ||
+        !json.containsKey('reason') ||
+        !json.containsKey('safetyInstructions')) {
+      throw const AIServiceException(
+        'The assistant response could not be read.',
+      );
+    }
+    final requestId = json['requestId'];
+    final reason = json['reason'];
+    final safety = json['safetyInstructions'];
+    if (requestId is! String ||
+        !requestId.startsWith('ai_req_') ||
+        reason is! String ||
+        reason.trim().isEmpty ||
+        safety is! String ||
+        safety != AiCallableContract.educationalSafetyInstructions) {
+      throw const AIServiceException(
+        'The assistant response could not be read.',
+      );
+    }
+    final rawMessage = json['message'];
+    final message =
+        rawMessage is String &&
+            rawMessage.trim().isNotEmpty &&
+            !_containsSensitive(rawMessage)
+        ? rawMessage.trim()
+        : genericMessage;
+    return AiCallableFailure(
+      requestId: requestId,
+      reason: reason,
+      message: message,
+      safetyInstructions: safety,
     );
   }
 }

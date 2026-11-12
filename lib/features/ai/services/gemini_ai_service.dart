@@ -72,6 +72,12 @@ class GeminiAiService implements AIService {
         'The assistant response could not be read.',
       );
     }
+    if (response.safetyInstructions !=
+        AiCallableContract.educationalSafetyInstructions) {
+      throw const AIServiceException(
+        'The assistant response could not be read.',
+      );
+    }
     return response;
   }
 }
