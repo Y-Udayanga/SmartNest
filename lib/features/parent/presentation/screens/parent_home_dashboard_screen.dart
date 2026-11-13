@@ -4,7 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/section_header.dart';
-import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../../data/dashboard/parent_dashboard_controller.dart';
 import '../../data/models/parent_dashboard_snapshot.dart';
@@ -49,7 +50,6 @@ class ParentHomeDashboardScreen extends StatefulWidget {
 
 class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
     with ParentChildViewSync {
-  final repo = MockParentRepository.instance;
   int _unreadNotifications = 2;
 
   @override
@@ -138,16 +138,23 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
   }
 
   Widget _buildReady(BuildContext context, ParentDashboardSnapshot? live) {
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_dashboard_disconnected',
+        title: 'Dashboard is not connected',
+      );
+    }
     final currentChild = ParentChildSelection.childOf(context);
     final activities = live != null
         ? live.activities
         : ParentChildSelection.isDemoCatalogChild(currentChild.id)
-        ? repo.dailyActivities
-        : repo.dailyActivities
+        ? demo!.dailyActivities
+        : demo!.dailyActivities
               .where((activity) => activity.childId == currentChild.id)
               .toList();
-    final topInsight = repo.aiInsights.first;
-    final events = live != null ? live.events : repo.upcomingEvents;
+    final topInsight = live == null ? demo!.aiInsights.first : null;
+    final events = live != null ? live.events : demo!.upcomingEvents;
 
     // 4 Overview Cards for Section C
     final todayOverviewCards = [
@@ -288,7 +295,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
       QuickAccessItem(
         title: 'Attendance',
-        badgeText: '${repo.attendanceRatePercentage.toStringAsFixed(0)}%',
+        badgeText: live == null
+            ? '${demo!.attendanceRatePercentage.toStringAsFixed(0)}%'
+            : 'Record',
         badgeColor: AppColors.mintGreenDark,
         badgeTextColor: Colors.white,
         icon: Icons.how_to_reg_outlined,
@@ -307,7 +316,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
       QuickAccessItem(
         title: 'Meals & Diet',
-        badgeText: '4 Meals',
+        badgeText: live == null ? '4 Meals' : 'Menu',
         badgeColor: AppColors.yellowDark,
         badgeTextColor: Colors.white,
         icon: Icons.restaurant_menu_outlined,
@@ -326,7 +335,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
       QuickAccessItem(
         title: 'Home Play',
-        badgeText: 'AI 3',
+        badgeText: live == null ? 'AI 3' : 'Live',
         badgeColor: AppColors.lavenderDark,
         badgeTextColor: Colors.white,
         icon: Icons.auto_awesome_outlined,
@@ -368,7 +377,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
       QuickAccessItem(
         title: 'Fees & Invoices',
-        badgeText: '1 Due',
+        badgeText: live == null ? '1 Due' : 'Fees',
         badgeColor: AppColors.peachDark,
         badgeTextColor: Colors.white,
         icon: Icons.receipt_long_outlined,
@@ -500,7 +509,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
                 const SizedBox(height: 24),
 
-                if (live == null) ...[
+                if (live == null && topInsight != null) ...[
                   SectionHeader(
                     title: 'SmartNest AI Insight',
                     subtitle: 'Simulated developmental observation & home tip',
@@ -512,7 +521,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
                     insight: topInsight,
                     onFavoriteToggle: () {
                       setState(() {
-                        repo.toggleInsightFavorite(topInsight.id);
+                        demo?.toggleInsightFavorite(topInsight.id);
                       });
                     },
                     onViewAll: _showAllInsightsDialog,
@@ -536,7 +545,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
                       ? (live.teacherNote ??
                             'No teacher note has been published today.')
                       : ParentChildSelection.isDemoCatalogChild(currentChild.id)
-                      ? repo.todayTeacherNote
+                      ? demo!.todayTeacherNote
                       : 'Teacher updates will appear here when the nursery publishes them.',
                 ),
 
@@ -854,51 +863,53 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
               style: AppTextStyles.caption(),
             ),
             const SizedBox(height: 16),
-            ...repo.aiInsights.map((insight) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+            ...(ParentModuleEnvironment.instance.demoCatalog?.aiInsights ??
+                    const [])
+                .map((insight) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.backgroundCream,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            insight.iconEmoji,
-                            style: const TextStyle(fontSize: 20),
+                          Row(
+                            children: [
+                              Text(
+                                insight.iconEmoji,
+                                style: const TextStyle(fontSize: 20),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  insight.title,
+                                  style: AppTextStyles.cardTitle(fontSize: 15),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              insight.title,
-                              style: AppTextStyles.cardTitle(fontSize: 15),
+                          const SizedBox(height: 6),
+                          Text(
+                            insight.observation,
+                            style: AppTextStyles.body(fontSize: 13),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '💡 Home tip: ${insight.recommendation}',
+                            style: AppTextStyles.caption(
+                              color: AppColors.lavenderDark,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        insight.observation,
-                        style: AppTextStyles.body(fontSize: 13),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '💡 Home tip: ${insight.recommendation}',
-                        style: AppTextStyles.caption(
-                          color: AppColors.lavenderDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
+                    ),
+                  );
+                }),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,

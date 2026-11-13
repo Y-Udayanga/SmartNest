@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/services/firebase_service.dart';
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/mock/mock_parent_data.dart';
 import '../../data/meals/firestore_parent_meal_gateway.dart';
 import '../../data/meals/parent_meal_codec.dart';
 import '../../data/meals/parent_meal_controller.dart';
@@ -92,7 +92,7 @@ class _MealsNutritionOverviewScreenState
       injected.watchMeals(subject, _selectedDate);
       return;
     }
-    if (!FirebaseService.isInitialized) return;
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
     final repository =
         ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
     if (repository is! FirebaseParentRepository) return;
@@ -164,14 +164,20 @@ class _MealsNutritionOverviewScreenState
   }
 
   Widget _buildReady(BuildContext context, ParentMealSnapshot? live) {
-    final repo = MockParentRepository.instance;
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_meals_disconnected',
+        title: 'Meals are not connected',
+      );
+    }
     final child = ParentChildSelection.childOf(context);
     final liveMeals = live?.meals ?? const <ParentMealLog>[];
     final meals = live == null
-        ? repo.getMealsForDate(_selectedDate, child.id)
+        ? demo!.getMealsForDate(_selectedDate, child.id)
         : liveMeals.map((meal) => meal.record).toList();
     final nutritionSummary = live == null
-        ? repo.getDailyNutritionSummary(_selectedDate, child.id)
+        ? demo!.getDailyNutritionSummary(_selectedDate, child.id)
         : parentPublishedMealSummary(
             date: _selectedDate,
             childId: child.id,
@@ -180,7 +186,7 @@ class _MealsNutritionOverviewScreenState
     final repository =
         ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
     final dietaryProfile = live == null
-        ? repo.getDietaryProfile(child.id)
+        ? demo!.getDietaryProfile(child.id)
         : parentDietFromProfile(repository?.selectedStudentProfile);
     final publishedNote = live == null
         ? null
@@ -190,7 +196,7 @@ class _MealsNutritionOverviewScreenState
             date: _selectedDate,
           );
     final teacherObservation = live == null
-        ? repo.getTeacherMealObservation(_selectedDate, child.id)
+        ? demo!.getTeacherMealObservation(_selectedDate, child.id)
         : publishedNote ??
               TeacherMealObservation(
                 teacherName: child.teacherName,
@@ -199,7 +205,9 @@ class _MealsNutritionOverviewScreenState
                 date: _selectedDate,
                 comment: 'No meal note has been published for this day.',
               );
-    final homeTips = repo.getHomeNutritionTips();
+    final homeTips = live == null
+        ? demo!.getHomeNutritionTips()
+        : const <HomeNutritionTip>[];
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,

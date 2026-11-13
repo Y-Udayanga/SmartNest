@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/services/firebase_service.dart';
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/mock/mock_parent_data.dart';
 import '../../data/fees/firestore_parent_fee_gateway.dart';
 import '../../data/fees/parent_fee_codec.dart';
 import '../../data/fees/parent_fee_controller.dart';
@@ -97,7 +97,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       injected.watch(subject);
       return;
     }
-    if (!FirebaseService.isInitialized) return;
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
     final repository =
         ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
     if (repository is! FirebaseParentRepository) return;
@@ -747,8 +747,10 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       child: ElevatedButton.icon(
                         onPressed: () {
                           if (_fees != null) return;
-                          // Perform mock payment processing
-                          MockParentRepository.instance.processDemoPayment(
+                          final demo =
+                              ParentModuleEnvironment.instance.demoCatalog;
+                          if (demo == null) return;
+                          demo.processDemoPayment(
                             invoice.id,
                             invoice.outstandingAmount,
                             _selectedPaymentMethod,
@@ -939,35 +941,41 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
   }
 
   Widget _buildReady(BuildContext context, ParentFeeSnapshot? live) {
-    final repo = MockParentRepository.instance;
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_fees_disconnected',
+        title: 'Fees are not connected',
+      );
+    }
     final child = ParentChildSelection.childOf(context);
     final invoices = live == null
-        ? repo.getFeeInvoicesForChild(child.id)
+        ? demo!.getFeeInvoicesForChild(child.id)
         : live.invoices;
     final totalFees = live == null
-        ? repo.getTotalFeesForChild(child.id)
+        ? demo!.getTotalFeesForChild(child.id)
         : invoices.fold<double>(0, (sum, invoice) => sum + invoice.amount);
     final totalPaid = live == null
-        ? repo.getTotalPaidForChild(child.id)
+        ? demo!.getTotalPaidForChild(child.id)
         : invoices.fold<double>(0, (sum, invoice) => sum + invoice.paidAmount);
     final outstanding = live == null
-        ? repo.getOutstandingBalanceForChild(child.id)
+        ? demo!.getOutstandingBalanceForChild(child.id)
         : invoices.fold<double>(
             0,
             (sum, invoice) => sum + invoice.outstandingAmount,
           );
     final nextDueDate = live == null
-        ? repo.getNextDueDateForChild(child.id)
+        ? demo!.getNextDueDateForChild(child.id)
         : parentNextFeeDue(invoices);
     final currentInvoice = live == null
-        ? repo.getCurrentFeeInvoice(child.id)
+        ? demo!.getCurrentFeeInvoice(child.id)
         : parentCurrentInvoice(invoices);
     final monthly = live == null
-        ? repo.getMonthlyFinancialOverview(child.id)
+        ? demo!.getMonthlyFinancialOverview(child.id)
         : parentMonthlyFees(invoices);
 
     final allTransactions = live == null
-        ? repo.getPaymentTransactionsForChild(child.id)
+        ? demo!.getPaymentTransactionsForChild(child.id)
         : live.transactions;
     final filteredTransactions = _selectedFilter == 'All'
         ? allTransactions

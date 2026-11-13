@@ -1,5 +1,6 @@
-import '../../../core/services/firebase_service.dart';
+import 'parent_module_environment.dart';
 import 'repositories/demo_parent_child_repository.dart';
+import 'repositories/disconnected_parent_repository.dart';
 import 'repositories/firebase_parent_repository.dart';
 import 'repositories/parent_child_repository.dart';
 import 'sources/firebase_parent_auth_session.dart';
@@ -13,21 +14,20 @@ class ParentRepositoryFactory {
   const ParentRepositoryFactory();
 
   static ParentChildRepository create() {
-    if (!FirebaseService.isInitialized) {
+    final environment = ParentModuleEnvironment.instance;
+    if (environment.isDemo) {
       return DemoParentChildRepository();
     }
+    if (!environment.attachFirestore) {
+      return DisconnectedParentRepository();
+    }
     try {
-      final session = FirebaseParentAuthSession();
-      final uid = session.uid?.trim();
-      if (uid == null || uid.isEmpty) {
-        return DemoParentChildRepository();
-      }
       return FirebaseParentRepository(
-        authSession: session,
+        authSession: FirebaseParentAuthSession(),
         gateway: FirestoreParentDirectoryGateway(),
       );
     } catch (_) {
-      return DemoParentChildRepository();
+      return DisconnectedParentRepository();
     }
   }
 }

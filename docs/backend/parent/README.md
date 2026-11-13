@@ -190,6 +190,26 @@ Admins must write `fees` with `nurseryId`, `studentId`, `amountMinor`,
 `indicator` (`exploring`, `practicing`, or `showingConfidence`), and
 `observationNotes` or `parentVisibleSummary`.
 
+## Screen handoff
+
+`ParentModuleEnvironment` is the only switch between the demo catalog and
+Firestore. Demo mode is the default when Firebase is not initialized. Live
+mode hides the mock catalog. If live mode is requested and Firebase is not
+reachable, `ParentRepositoryFactory` returns `DisconnectedParentRepository`
+instead of demo children. A signed-in Firebase session uses
+`FirebaseParentRepository` even when the Auth UID is empty; that load is
+permission denied and does not read students.
+
+The eight screens are Home, Activities, Attendance, Meals, Home activities,
+Calendar, Fees, and Child summary. Each one builds a Firestore controller only
+when `ParentModuleEnvironment.attachFirestore` is true and the scoped
+repository is `FirebaseParentRepository`. With no controller and no demo
+catalog, the screen shows a disconnected empty state rather than mock records.
+
+Manual steps for a linked parent and an unrelated parent are in
+`emulator-verification.md`. Rules and indexes stay in
+`firestore.rules.parent.proposal` and `firestore.indexes.parent.json`.
+
 ## Coordinator follow-up
 
 Merge the rules fragment in `firestore.rules.parent.proposal` into the root

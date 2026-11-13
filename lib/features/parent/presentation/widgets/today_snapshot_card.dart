@@ -6,7 +6,7 @@ import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
-import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/parent_module_environment.dart';
 import '../session/parent_child_selection.dart';
 import '../screens/child_attendance_history_screen.dart';
 
@@ -26,19 +26,19 @@ class TodaySnapshotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repo = MockParentRepository.instance;
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
     final demoChild = ParentChildSelection.isDemoCatalogChild(child.id);
     final live = useLiveSummaries;
     final record = liveAttendance;
-    final attendanceRate = !live && demoChild
-        ? repo.attendanceRatePercentage.toStringAsFixed(0)
+    final attendanceRate = !live && demoChild && demo != null
+        ? demo.attendanceRatePercentage.toStringAsFixed(0)
         : null;
     final bannerTitle = !live
         ? (demoChild ? 'Present Today' : 'Attendance')
         : (record == null ? 'Attendance' : record.statusLabel);
     final bannerDetail = !live
-        ? (demoChild
-              ? repo.currentAttendanceStatus
+        ? (demoChild && demo != null
+              ? demo.currentAttendanceStatus
               : 'Opens when the nursery publishes today\'s record.')
         : (record == null
               ? 'Not recorded today'

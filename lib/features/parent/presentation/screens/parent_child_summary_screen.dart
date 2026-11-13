@@ -2,14 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/services/firebase_service.dart';
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/mock/mock_parent_data.dart';
 import '../../data/repositories/firebase_parent_repository.dart';
 import '../../data/sources/firebase_parent_auth_session.dart';
 import '../../data/summary/firestore_parent_summary_gateway.dart';
@@ -110,7 +110,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
       injected.watch(subject);
       return;
     }
-    if (!FirebaseService.isInitialized) return;
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
     final repository =
         ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
     if (repository is! FirebaseParentRepository) return;
@@ -181,19 +181,56 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
   }
 
   Widget _buildReady(BuildContext context, ParentSummarySnapshot? live) {
-    final repo = MockParentRepository.instance;
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_summary_disconnected',
+        title: 'Child summary is not connected',
+      );
+    }
     final child = ParentChildSelection.childOf(context);
-    final stats = repo.getChildSummaryStats(child.id, _selectedPeriod);
+    final stats = live == null
+        ? demo!.getChildSummaryStats(child.id, _selectedPeriod)
+        : PeriodSummaryStats(
+            period: _selectedPeriod,
+            daysAttended: 0,
+            totalPossibleDays: 0,
+            activitiesCount: 0,
+            mealsRecorded: 0,
+            homeActivitiesCount: 0,
+            upcomingEventsCount: 0,
+            attendanceRate: 0,
+          );
     final milestones = live == null
-        ? repo.getDevelopmentMilestones(child.id)
+        ? demo!.getDevelopmentMilestones(child.id)
         : parentSummaryMilestones(live.notes, period: _selectedPeriod);
     final teacherFeedback = live == null
-        ? repo.getTeacherJourneyFeedback(child.id, _selectedPeriod)
+        ? demo!.getTeacherJourneyFeedback(child.id, _selectedPeriod)
         : parentSummaryFeedback(live.reports, period: _selectedPeriod);
-    final aiInsight = repo.getChildAiLearningInsight(child.id);
-    final recommendedHome = repo.getSummaryRecommendedActivities(child.id);
-    final dietaryProfile = repo.getDietaryProfile(child.id);
-    final dailyHighlight = repo.getDailyHighlight(DateTime.now(), child.id);
+    final aiInsight = live == null
+        ? demo!.getChildAiLearningInsight(child.id)
+        : null;
+    final recommendedHome = live == null
+        ? demo!.getSummaryRecommendedActivities(child.id)
+        : const <HomeActivitySuggestion>[];
+    final dietaryProfile = live == null
+        ? demo!.getDietaryProfile(child.id)
+        : const DietaryProfile(
+            allergies: [],
+            dietaryRestrictions: [],
+            foodPreferences: [],
+          );
+    final dailyHighlight = live == null
+        ? demo!.getDailyHighlight(DateTime.now(), child.id)
+        : DailyHighlightModel(
+            id: '',
+            childId: child.id,
+            date: DateTime.now(),
+            bestMoment:
+                'Published activities are on the daily activity screen.',
+            newSkillPracticed: 'Not recorded on this summary.',
+            teacherObservation: 'Open the activity screen for published notes.',
+          );
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -273,7 +310,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     const SizedBox(height: 22),
 
                     // 10. SmartNest AI Development Insights
-                    if (live == null)
+                    if (live == null && aiInsight != null)
                       _buildSmartNestAiInsightsSection(context, aiInsight),
 
                     const SizedBox(height: 22),

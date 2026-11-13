@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/models/child_model.dart';
+import '../../data/parent_module_environment.dart';
 import '../../data/repositories/parent_child_repository.dart';
 import '../widgets/child_switcher_sheet.dart';
 import 'parent_child_scope.dart';
@@ -12,6 +12,24 @@ import 'parent_child_scope.dart';
 /// including existing widget tests, keep reading [MockParentRepository].
 class ParentChildSelection {
   const ParentChildSelection._();
+
+  static const ChildModel _unavailableChild = ChildModel(
+    id: '',
+    name: 'Child',
+    age: 0,
+    birthDate: '',
+    className: '',
+    teacherName: '',
+    nurseryName: '',
+    avatarEmoji: '👶',
+    bloodGroup: '',
+    allergies: [],
+    emergencyContact: '',
+    parentName: '',
+    enrollmentDate: '',
+    interests: [],
+    favoriteActivities: [],
+  );
 
   static ParentChildRepository? repositoryOf(BuildContext context) {
     return ParentChildScope.maybeOf(context) ??
@@ -24,9 +42,9 @@ class ParentChildSelection {
   }
 
   static bool isDemoCatalogChild(String childId) {
-    return MockParentRepository.instance.children.any(
-      (child) => child.id == childId,
-    );
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (demo == null) return false;
+    return demo.children.any((child) => child.id == childId);
   }
 
   static ChildModel childOf(BuildContext context) {
@@ -42,20 +60,22 @@ class ParentChildSelection {
     if (repository != null && repository.state.isReady && selected != null) {
       return selected;
     }
-    return MockParentRepository.instance.currentChild;
+    return ParentModuleEnvironment.instance.demoCatalog?.currentChild ??
+        _unavailableChild;
   }
 
   static List<ChildModel> _children(ParentChildRepository? repository) {
     if (repository != null && repository.state.isReady) {
       return repository.authorizedChildren;
     }
-    return MockParentRepository.instance.children;
+    return ParentModuleEnvironment.instance.demoCatalog?.children ?? const [];
   }
 
   static bool select(BuildContext context, String studentId) {
     final repository = peek(context);
     if (repository != null) return repository.selectChild(studentId);
-    final mock = MockParentRepository.instance;
+    final mock = ParentModuleEnvironment.instance.demoCatalog;
+    if (mock == null) return false;
     final allowed = mock.children.any((child) => child.id == studentId);
     if (!allowed) return false;
     mock.selectChild(studentId);

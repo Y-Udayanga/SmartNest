@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/services/firebase_service.dart';
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
@@ -8,7 +9,6 @@ import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/mock/mock_parent_data.dart';
 import '../../data/home/firestore_parent_home_activity_gateway.dart';
 import '../../data/home/parent_home_activity_controller.dart';
 import '../../data/home/parent_home_activity_snapshot.dart';
@@ -111,7 +111,7 @@ class _ParentHomeActivitySuggestionsScreenState
       injected.watch(subject);
       return;
     }
-    if (!FirebaseService.isInitialized) return;
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
     final repository =
         ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
     if (repository is! FirebaseParentRepository) return;
@@ -650,11 +650,17 @@ class _ParentHomeActivitySuggestionsScreenState
   }
 
   Widget _buildReady(BuildContext context, ParentHomeActivitySnapshot? live) {
-    final repo = MockParentRepository.instance;
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_home_disconnected',
+        title: 'Home activities are not connected',
+      );
+    }
     final child = ParentChildSelection.childOf(context);
-    final allActivities = live == null ? repo.homeActivities : live.activities;
+    final allActivities = live == null ? demo!.homeActivities : live.activities;
     final featuredActivity = live == null
-        ? repo.getFeaturedAiRecommendation(child.id)
+        ? demo!.getFeaturedAiRecommendation(child.id)
         : live.featured;
 
     // Filter activities by selected category

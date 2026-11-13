@@ -3,14 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/services/firebase_service.dart';
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/mock/mock_parent_data.dart';
 import '../../data/history/firestore_parent_history_gateway.dart';
 import '../../data/history/parent_history_codec.dart';
 import '../../data/history/parent_history_controller.dart';
@@ -99,7 +99,7 @@ class _ChildAttendanceHistoryScreenState
       injected.watchAttendance(subject, range);
       return;
     }
-    if (!FirebaseService.isInitialized) return;
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
     final repository =
         ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
     if (repository is! FirebaseParentRepository) return;
@@ -190,13 +190,19 @@ class _ChildAttendanceHistoryScreenState
   }
 
   Widget _buildReady(BuildContext context, ParentHistorySnapshot? live) {
-    final repo = MockParentRepository.instance;
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_attendance_disconnected',
+        title: 'Attendance is not connected',
+      );
+    }
     final child = ParentChildSelection.childOf(context);
     final monthRecords = live == null
-        ? repo.getAttendanceForMonth(_selectedMonth, child.id)
+        ? demo!.getAttendanceForMonth(_selectedMonth, child.id)
         : parentAttendanceForMonth(live.attendance, _selectedMonth);
     final monthlyStats = live == null
-        ? repo.getMonthlyStats(_selectedMonth, child.id)
+        ? demo!.getMonthlyStats(_selectedMonth, child.id)
         : _liveStats(live.attendance);
     AttendanceRecord? selectedRecord;
     for (final record in monthRecords) {

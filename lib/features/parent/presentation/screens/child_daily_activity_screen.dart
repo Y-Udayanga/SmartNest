@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/services/firebase_service.dart';
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/dashboard_states.dart';
-import '../../../../data/mock/mock_parent_data.dart';
 import '../../data/history/firestore_parent_history_gateway.dart';
 import '../../data/history/parent_history_codec.dart';
 import '../../data/history/parent_history_controller.dart';
@@ -99,7 +99,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
       injected.watchActivities(subject, range);
       return;
     }
-    if (!FirebaseService.isInitialized) return;
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
     final repository =
         ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
     if (repository is! FirebaseParentRepository) return;
@@ -206,7 +206,13 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
   }
 
   Widget _buildReady(BuildContext context, ParentHistorySnapshot? live) {
-    final repo = MockParentRepository.instance;
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_activities_disconnected',
+        title: 'Activities are not connected',
+      );
+    }
     final child = ParentChildSelection.childOf(context);
     final now = DateTime.now();
     final isToday =
@@ -218,14 +224,14 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
     );
 
     final activitiesForDate = live == null
-        ? repo.getActivitiesForDate(_selectedDate, child.id)
+        ? demo!.getActivitiesForDate(_selectedDate, child.id)
         : live.activities;
     final filteredActivities = filterParentActivities(
       activitiesForDate,
       _selectedCategory,
     );
     final highlight = live == null
-        ? repo.getDailyHighlight(_selectedDate, child.id)
+        ? demo!.getDailyHighlight(_selectedDate, child.id)
         : null;
     final publishedNote = live == null ? null : _publishedNote(live.activities);
 

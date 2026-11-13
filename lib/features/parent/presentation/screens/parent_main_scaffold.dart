@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/services/firebase_service.dart';
+import '../../data/parent_module_environment.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/dashboard_states.dart';
@@ -46,7 +46,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
     if (_repository.state.isLoading) {
       unawaited(_repository.loadAuthorizedChildren());
     }
-    if (FirebaseService.isInitialized &&
+    if (ParentModuleEnvironment.instance.attachFirestore &&
         _repository is FirebaseParentRepository) {
       _dashboard = ParentDashboardController(
         gateway: FirestoreParentDashboardGateway(),

@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/services/firebase_service.dart';
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/mock/mock_parent_data.dart';
 import '../../data/calendar/firestore_parent_calendar_gateway.dart';
 import '../../data/calendar/parent_calendar_codec.dart';
 import '../../data/calendar/parent_calendar_controller.dart';
@@ -82,8 +82,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
     _animController.forward();
 
     if (widget.calendar != null) return;
-    // Initialize mock RSVPs and reminder preferences from repo events
-    for (final event in MockParentRepository.instance.upcomingEvents) {
+    final demoEvents = ParentModuleEnvironment.instance.demoCatalog;
+    if (demoEvents == null) return;
+    for (final event in demoEvents.upcomingEvents) {
       if (event.parentRsvpStatus != null) {
         _rsvpState[event.id] = event.parentRsvpStatus;
       }
@@ -120,7 +121,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
       injected.watch(subject, _focusedMonth.year, _focusedMonth.month);
       return;
     }
-    if (!FirebaseService.isInitialized) return;
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
     final repository =
         ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
     if (repository is! FirebaseParentRepository) return;
@@ -1067,16 +1068,22 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
   }
 
   Widget _buildReady(BuildContext context, ParentCalendarSnapshot? live) {
-    final repo = MockParentRepository.instance;
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_events_disconnected',
+        title: 'Events are not connected',
+      );
+    }
     final child = ParentChildSelection.childOf(context);
-    final allEvents = live == null ? repo.upcomingEvents : live.events;
+    final allEvents = live == null ? demo!.upcomingEvents : live.events;
     final announcements = live == null
-        ? repo.nurseryAnnouncements
+        ? demo!.nurseryAnnouncements
         : live.announcements;
 
     // Filter events for the view
     final displayedEvents = live == null
-        ? repo.getFilteredEvents(
+        ? demo!.getFilteredEvents(
             _selectedCategory,
             _isCalendarView ? _selectedDate : null,
             _isCalendarView,
