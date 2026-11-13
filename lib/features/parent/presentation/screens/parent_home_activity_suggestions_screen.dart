@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/home/firestore_parent_home_activity_gateway.dart';
+import '../../data/home/parent_home_activity_controller.dart';
+import '../../data/home/parent_home_activity_snapshot.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../session/parent_child_scope.dart';
+import '../session/parent_child_selection.dart';
+import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../../../data/models/child_model.dart';
-import '../widgets/child_switcher_sheet.dart';
 
 class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -18,11 +27,13 @@ class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
   ///
   /// Showing it does not add, complete, or assign an activity.
   final String? demoIdeaTitle;
+  final ParentHomeActivityController? homeActivities;
 
   const ParentHomeActivitySuggestionsScreen({
     super.key,
     this.showAppBarBackButton = true,
     this.demoIdeaTitle,
+    this.homeActivities,
   });
 
   @override
@@ -32,12 +43,16 @@ class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
 
 class _ParentHomeActivitySuggestionsScreenState
     extends State<ParentHomeActivitySuggestionsScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ParentChildViewSync {
   String _selectedCategory = 'All';
   final Set<String> _completedIds = {
     'ha_1',
   }; // Default 1 completed for immediate visual progress
   final Set<String> _favoriteIds = {'ha_1', 'ha_5'};
+  ParentHomeActivityController? _ownedHomeActivities;
+
+  ParentHomeActivityController? get _homeActivities =>
+      widget.homeActivities ?? _ownedHomeActivities;
 
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
@@ -69,8 +84,54 @@ class _ParentHomeActivitySuggestionsScreenState
 
   @override
   void dispose() {
+    _ownedHomeActivities?.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindHomeActivities();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindHomeActivities();
+    super.onParentChildChanged();
+  }
+
+  void _bindHomeActivities() {
+    if (!mounted) return;
+    final subject =
+        ParentChildScope.readOf(context)?.dashboardSubject ??
+        ParentChildSessionBinding.attached?.dashboardSubject;
+    final injected = widget.homeActivities;
+    if (injected != null) {
+      injected.watch(subject);
+      return;
+    }
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    if (repository is! FirebaseParentRepository) return;
+    _ownedHomeActivities ??= ParentHomeActivityController(
+      gateway: FirestoreParentHomeActivityGateway(),
+      authSession: FirebaseParentAuthSession(),
+    );
+    _ownedHomeActivities!.watch(repository.dashboardSubject);
+  }
+
+  bool _isDone(String id) {
+    final live = _homeActivities;
+    if (live != null) return live.isCompleted(id);
+    return _completedIds.contains(id);
+  }
+
+  bool _isFav(String id) {
+    final live = _homeActivities;
+    if (live != null) return live.isFavorite(id);
+    return _favoriteIds.contains(id);
   }
 
   void _onCategorySelected(String category) {
@@ -82,7 +143,17 @@ class _ParentHomeActivitySuggestionsScreenState
     _animController.forward();
   }
 
-  void _toggleCompleted(String id, String title) {
+  Future<void> _toggleCompleted(String id, String title) async {
+    final live = _homeActivities;
+    if (live != null) {
+      final next = await live.toggleCompleted(id);
+      if (!mounted || next == null) {
+        _showNotice(live.notice);
+        return;
+      }
+      _showCompletedSnack(title, next.completed);
+      return;
+    }
     setState(() {
       if (_completedIds.contains(id)) {
         _completedIds.remove(id);
@@ -91,7 +162,10 @@ class _ParentHomeActivitySuggestionsScreenState
       }
     });
 
-    final isDone = _completedIds.contains(id);
+    _showCompletedSnack(title, _completedIds.contains(id));
+  }
+
+  void _showCompletedSnack(String title, bool isDone) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -123,7 +197,26 @@ class _ParentHomeActivitySuggestionsScreenState
     );
   }
 
-  void _toggleFavorite(String id) {
+  void _showNotice(String? message) {
+    if (message == null || message.isEmpty || !mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const Key('parent_home_activity_offline'),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.primaryText,
+        content: Text(message),
+      ),
+    );
+  }
+
+  Future<void> _toggleFavorite(String id) async {
+    final live = _homeActivities;
+    if (live != null) {
+      final next = await live.toggleFavorite(id);
+      if (!mounted || next == null) _showNotice(live.notice);
+      return;
+    }
     setState(() {
       if (_favoriteIds.contains(id)) {
         _favoriteIds.remove(id);
@@ -134,15 +227,9 @@ class _ParentHomeActivitySuggestionsScreenState
   }
 
   void _openChildSwitcher(BuildContext context) {
-    final repo = MockParentRepository.instance;
-    ChildSwitcherSheet.show(
+    ParentChildSelection.openSwitcher(
       context,
-      selectedChildId: repo.currentChild.id,
-      onSelect: (newId) {
-        setState(() {
-          repo.selectChild(newId);
-        });
-      },
+      onChanged: () => setState(() {}),
     );
   }
 
@@ -157,8 +244,8 @@ class _ParentHomeActivitySuggestionsScreenState
       builder: (modalCtx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            final modalIsDone = _completedIds.contains(activity.id);
-            final modalIsFav = _favoriteIds.contains(activity.id);
+            final modalIsDone = _isDone(activity.id);
+            final modalIsFav = _isFav(activity.id);
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.88,
@@ -247,8 +334,8 @@ class _ParentHomeActivitySuggestionsScreenState
                                       : AppColors.textMuted,
                                   size: 24,
                                 ),
-                                onPressed: () {
-                                  _toggleFavorite(activity.id);
+                                onPressed: () async {
+                                  await _toggleFavorite(activity.id);
                                   setModalState(() {});
                                 },
                               ),
@@ -463,8 +550,11 @@ class _ParentHomeActivitySuggestionsScreenState
                       children: [
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: () {
-                              _toggleCompleted(activity.id, activity.title);
+                            onPressed: () async {
+                              await _toggleCompleted(
+                                activity.id,
+                                activity.title,
+                              );
                               setModalState(() {});
                             },
                             icon: Icon(
@@ -518,10 +608,60 @@ class _ParentHomeActivitySuggestionsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final repo = MockParentRepository.instance;
-    final child = repo.currentChild;
-    final allActivities = repo.homeActivities;
-    final featuredActivity = repo.getFeaturedAiRecommendation(child.id);
+    final home = _homeActivities;
+    if (home == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: home,
+      builder: (context, _) {
+        final snapshot = home.snapshot;
+        if (snapshot.isLoading) {
+          return const Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppLoadingIndicator(
+              key: Key('parent_home_activity_loading'),
+              message: 'Loading home activities',
+            ),
+          );
+        }
+        if (snapshot.isPermissionDenied) {
+          return Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppErrorState(
+              key: const Key('parent_home_activity_denied'),
+              title: 'Home activities unavailable',
+              message: snapshot.message,
+            ),
+          );
+        }
+        if (snapshot.isFailure) {
+          return Scaffold(
+            backgroundColor: AppColors.backgroundCream,
+            body: AppErrorState(
+              key: const Key('parent_home_activity_failure'),
+              title: 'Home activities unavailable',
+              message: snapshot.message,
+              onRetry: _bindHomeActivities,
+            ),
+          );
+        }
+        return _buildReady(context, snapshot);
+      },
+    );
+  }
+
+  Widget _buildReady(BuildContext context, ParentHomeActivitySnapshot? live) {
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_home_disconnected',
+        title: 'Home activities are not connected',
+      );
+    }
+    final child = ParentChildSelection.childOf(context);
+    final allActivities = live == null ? demo!.homeActivities : live.activities;
+    final featuredActivity = live == null
+        ? demo!.getFeaturedAiRecommendation(child.id)
+        : live.featured;
 
     // Filter activities by selected category
     final filteredActivities = _selectedCategory == 'All'
@@ -529,8 +669,15 @@ class _ParentHomeActivitySuggestionsScreenState
         : allActivities.where((a) => a.category == _selectedCategory).toList();
 
     final completedCount = allActivities
-        .where((a) => _completedIds.contains(a.id))
+        .where(
+          (activity) => live == null
+              ? _completedIds.contains(activity.id)
+              : activity.isCompleted,
+        )
         .length;
+    final favoriteCount = live == null
+        ? _favoriteIds.length
+        : allActivities.where((activity) => activity.isFavorite).length;
     final totalCount = allActivities.length;
     final progressFraction = totalCount > 0 ? completedCount / totalCount : 0.0;
 
@@ -563,22 +710,33 @@ class _ParentHomeActivitySuggestionsScreenState
                 ),
               ],
 
+              if (_homeActivities?.notice != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _homeActivities!.notice!,
+                  key: const Key('parent_home_activity_notice'),
+                  style: AppTextStyles.caption(color: AppColors.peachDark),
+                ),
+              ],
+
               const SizedBox(height: 18),
 
               // 2. Personalized AI Recommendations Section ("Recommended for Amaya")
-              _buildPersonalizedRecommendationCard(
-                context,
-                child,
-                featuredActivity,
-              ),
-
-              const SizedBox(height: 18),
+              if (featuredActivity != null) ...[
+                _buildPersonalizedRecommendationCard(
+                  context,
+                  child,
+                  featuredActivity,
+                ),
+                const SizedBox(height: 18),
+              ],
 
               // 6. Activity Progress & Stats Banner
               _buildActivityProgressBanner(
                 completedCount,
                 totalCount,
                 progressFraction,
+                favoriteCount,
               ),
 
               const SizedBox(height: 18),
@@ -921,6 +1079,7 @@ class _ParentHomeActivitySuggestionsScreenState
     int completedCount,
     int totalCount,
     double progressFraction,
+    int favoriteCount,
   ) {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -982,7 +1141,7 @@ class _ParentHomeActivitySuggestionsScreenState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${_favoriteIds.length} Saved Favorites ❤️',
+                '$favoriteCount Saved Favorites ❤️',
                 style: AppTextStyles.caption().copyWith(fontSize: 11),
               ),
               Text(
@@ -1062,8 +1221,8 @@ class _ParentHomeActivitySuggestionsScreenState
     BuildContext context,
     HomeActivitySuggestion activity,
   ) {
-    final isDone = _completedIds.contains(activity.id);
-    final isFav = _favoriteIds.contains(activity.id);
+    final isDone = _isDone(activity.id);
+    final isFav = _isFav(activity.id);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -1111,6 +1270,7 @@ class _ParentHomeActivitySuggestionsScreenState
                           ),
                           // Heart favorite button
                           InkWell(
+                            key: Key('parent_home_favorite_${activity.id}'),
                             onTap: () => _toggleFavorite(activity.id),
                             borderRadius: BorderRadius.circular(20),
                             child: Padding(
@@ -1198,6 +1358,7 @@ class _ParentHomeActivitySuggestionsScreenState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 InkWell(
+                  key: Key('parent_home_complete_${activity.id}'),
                   onTap: () => _toggleCompleted(activity.id, activity.title),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
