@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_generation_phase.dart';
 import '../../data/models/ai_request.dart';
@@ -100,7 +100,7 @@ class AIController extends ChangeNotifier {
       return null;
     }
 
-    final user = MockAuthRepository.instance.currentUser;
+    final user = AuthRepositoryProvider.instance.currentUser;
     if (user == null || !AIFeatureAccess.allows(user.role, type)) {
       _failValidation(
         'This demo tool is not available for the current account.',

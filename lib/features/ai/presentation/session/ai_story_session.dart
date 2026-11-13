@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 
 /// In-session story form. Nothing here is saved to a child profile.
 class AIStorySession extends ChangeNotifier {
@@ -71,7 +71,7 @@ class AIStorySession extends ChangeNotifier {
 
   void ensureReady() {
     if (ready) return;
-    final role = MockAuthRepository.instance.currentUser?.role;
+    final role = AuthRepositoryProvider.instance.currentUser?.role;
     ageBand = _ageForRole(role);
     theme = 'Friendship';
     character = 'Bunny';
@@ -159,7 +159,7 @@ class AIStorySession extends ChangeNotifier {
       return '3–4 years';
     }
     if (role == UserRole.parent) {
-      final user = MockAuthRepository.instance.currentUser;
+      final user = AuthRepositoryProvider.instance.currentUser;
       final childId = user?.linkedChildren.isNotEmpty == true
           ? user!.linkedChildren.first
           : '';

@@ -4,7 +4,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
-import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/role_selection_illustration.dart';
 import '../widgets/smartnest_brand_widget.dart';
@@ -15,8 +14,7 @@ enum RoleSelectionMode {
   /// Admin accounts are strictly restricted and cannot be requested.
   registration,
 
-  /// Demonstration exploration mode: allows selecting Parent, Teacher, or Admin
-  /// to log into the corresponding predefined mock account.
+  /// Legacy entry mode: Parent/Teacher selection leads to credential sign-in.
   demoEntry,
 
   /// Viewing role information when already authenticated.
@@ -33,7 +31,7 @@ class _RoleFeatureItem {
 }
 
 /// Interactive Role Selection Screen allowing users to explore and select
-/// their SmartNest experience across Parent, Teacher, and Administrator roles.
+/// their SmartNest experience for Parent and Teacher accounts.
 class RoleSelectionScreen extends StatefulWidget {
   final RoleSelectionMode? mode;
   final UserRole? initialRole;
@@ -59,7 +57,7 @@ class RoleSelectionScreen extends StatefulWidget {
 class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
   late RoleSelectionMode _effectiveMode;
   late UserRole _selectedRole;
-  bool _isLoading = false;
+  final bool _isLoading = false;
   String? _infoBannerMessage;
   bool _isInfoBannerError = false;
 
@@ -118,8 +116,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         break;
 
       case RoleSelectionMode.authenticated:
-        final currentRole =
-            MockAuthRepository.instance.currentUser?.role ?? _selectedRole;
+        final currentRole = _repo.currentUser?.role ?? _selectedRole;
         if (tappedRole != currentRole) {
           setState(() {
             _isInfoBannerError = true;
@@ -133,6 +130,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         break;
 
       case RoleSelectionMode.demoEntry:
+        if (tappedRole == UserRole.admin) return;
         setState(() {
           _selectedRole = tappedRole;
         });
@@ -150,31 +148,14 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         break;
 
       case RoleSelectionMode.demoEntry:
-        // Log in to pre-configured demo account and navigate to role dashboard
-        setState(() => _isLoading = true);
-        try {
-          await _repo.demoLoginAsRole(
-            _selectedRole,
-            delay: widget.demoLoginDelay,
-          );
-          if (!mounted) return;
-          RoleNavigationService.navigateToRoleDashboard(context, _selectedRole);
-        } catch (_) {
-          if (!mounted) return;
-          setState(() {
-            _isLoading = false;
-            _isInfoBannerError = true;
-            _infoBannerMessage =
-                'Failed to launch demo session for ${_selectedRole.label}.';
-          });
-        }
+        RoleNavigationService.navigateToLogin(context);
         break;
 
       case RoleSelectionMode.authenticated:
         // Always navigate strictly according to verified assigned role stored in account
         final currentUser = _repo.currentUser;
         final verifiedRole = currentUser?.role ?? _selectedRole;
-        final isVerified = currentUser?.isRoleVerified ?? true;
+        final isVerified = currentUser?.isRoleVerified ?? false;
         RoleNavigationService.navigateToRoleDashboard(
           context,
           verifiedRole,
@@ -306,32 +287,34 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    _buildRoleCard(
-                      role: UserRole.admin,
-                      keyName: 'role_card_admin',
-                      title: "I'm an Administrator",
-                      description: "Manage nursery operations, staff, and classroom information.",
-                      icon: Icons.admin_panel_settings_rounded,
-                      accentColor: AppColors.peachDark,
-                      lightColor: AppColors.peachLight,
-                      isRestricted:
-                          _effectiveMode == RoleSelectionMode.registration,
-                      features: const [
-                        _RoleFeatureItem(
-                          'Nursery management',
-                          Icons.apartment_outlined,
-                        ),
-                        _RoleFeatureItem(
-                          'Staff management',
-                          Icons.badge_outlined,
-                        ),
-                        _RoleFeatureItem(
-                          'Classroom administration',
-                          Icons.meeting_room_outlined,
-                        ),
-                        _RoleFeatureItem('Reports', Icons.analytics_outlined),
-                      ],
-                    ),
+                    if (_effectiveMode == RoleSelectionMode.authenticated &&
+                        _repo.currentUser?.role == UserRole.admin)
+                      _buildRoleCard(
+                        role: UserRole.admin,
+                        keyName: 'role_card_admin',
+                        title: "I'm an Administrator",
+                        description: "Manage nursery operations, staff, and classroom information.",
+                        icon: Icons.admin_panel_settings_rounded,
+                        accentColor: AppColors.peachDark,
+                        lightColor: AppColors.peachLight,
+                        isRestricted:
+                            _effectiveMode == RoleSelectionMode.registration,
+                        features: const [
+                          _RoleFeatureItem(
+                            'Nursery management',
+                            Icons.apartment_outlined,
+                          ),
+                          _RoleFeatureItem(
+                            'Staff management',
+                            Icons.badge_outlined,
+                          ),
+                          _RoleFeatureItem(
+                            'Classroom administration',
+                            Icons.meeting_room_outlined,
+                          ),
+                          _RoleFeatureItem('Reports', Icons.analytics_outlined),
+                        ],
+                      ),
                     const SizedBox(height: 22),
 
                     // Primary Continue Button
@@ -423,20 +406,20 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         break;
 
       case RoleSelectionMode.demoEntry:
-        tag = 'DEMO EXPLORATION MODE';
-        description = 'Test pre-configured mock accounts. Non-production simulation with no real credentials.';
+        tag = 'ACCOUNT TYPE';
+        description = 'Choose Parent or Teacher, then sign in with your email and password.';
         tagColor = AppColors.mintGreenDark;
         tagBg = AppColors.mintGreenLight;
         icon = Icons.science_outlined;
         break;
 
       case RoleSelectionMode.authenticated:
-        final current = MockAuthRepository.instance.currentUser;
+        final current = _repo.currentUser;
         final name = current?.fullName ?? 'Authenticated User';
         final roleLabel = current?.role.label ?? _selectedRole.label;
         tag = 'ACTIVE PROFILE: $roleLabel';
         description =
-            '$name • Role assignment is locked to your authenticated mock credentials.';
+            '$name • Role assignment is locked to your authenticated account.';
         tagColor = AppColors.peachDark;
         tagBg = AppColors.peachLight;
         icon = Icons.verified_user_outlined;

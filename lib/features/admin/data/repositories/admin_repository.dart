@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../../core/config/dashboard_data_policy.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -21,10 +23,7 @@ part 'mock_admin_repository.dart';
 /// Synchronous UI projections of the current repository snapshot.
 abstract class AdminRepository extends ChangeNotifier {
   static final AdminRepository instance = select(
-    mode: const String.fromEnvironment(
-      'SMARTNEST_BACKEND',
-      defaultValue: kDebugMode ? 'mock' : 'firebase',
-    ),
+    mode: DashboardDataPolicy.useFixtures ? 'mock' : 'firebase',
     createMock: MockAdminRepository.new,
     createLive: () {
       final source = FirebaseAdminFirestoreSource(
@@ -744,7 +743,7 @@ abstract class AdminRepository extends ChangeNotifier {
   int get overdueInvoicesCount => _fees.where((f) => f.isOverdue).length;
 
   double get collectionRatePercentage {
-    if (totalBilledAmount == 0.0) return 100.0;
+    if (totalBilledAmount == 0.0) return 0.0;
     return (totalCollectedAmount / totalBilledAmount) * 100.0;
   }
 

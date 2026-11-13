@@ -7,7 +7,7 @@ import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/classroom_model.dart';
 import '../../../../data/models/lesson_plan_model.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../../teacher/presentation/screens/teacher_lesson_plans_screen.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_refine_request.dart';
@@ -100,7 +100,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
   String? _validation;
 
   bool get _allowed {
-    final role = MockAuthRepository.instance.currentUser?.role;
+    final role = AuthRepositoryProvider.instance.currentUser?.role;
     return AIFeatureAccess.allows(role, AIFeatureType.teacherCopilot);
   }
 

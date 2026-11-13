@@ -7,7 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
@@ -290,7 +290,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   bool _canReview(AIResult result) {
-    final role = MockAuthRepository.instance.currentUser?.role;
+    final role = AuthRepositoryProvider.instance.currentUser?.role;
     if (role != UserRole.teacher) {
       return false;
     }
@@ -300,7 +300,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   String? _handoffLabel(AIResult result) {
-    final role = MockAuthRepository.instance.currentUser?.role;
+    final role = AuthRepositoryProvider.instance.currentUser?.role;
     switch (result.type) {
       case AIFeatureType.teacherCopilot:
         return role == UserRole.teacher ? 'Use in Lesson Planner' : null;

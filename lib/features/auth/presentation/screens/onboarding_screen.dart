@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
-import '../../data/repositories/mock_auth_repository.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../widgets/onboarding_illustrations.dart';
 import '../widgets/onboarding_page_indicator.dart';
 import '../widgets/smartnest_brand_widget.dart';
@@ -154,7 +154,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   void _completeOnboarding() {
-    MockAuthRepository.instance.completeOnboarding();
+    AuthRepositoryProvider.instance.completeOnboarding();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>

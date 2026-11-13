@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/config/dashboard_data_policy.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/user_profile_model.dart';
@@ -209,6 +211,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_repo.currentUser == null && !DashboardDataPolicy.useFixtures) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Profile')),
+        body: const Center(child: Text('Sign in to view your profile.')),
+      );
+    }
     final user = _resolveUser();
 
     return Scaffold(
@@ -522,7 +530,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow(
             'Nursery Association',
-            user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo',
+            user.nurseryInfo ?? user.nurseryId ?? 'Not assigned',
           ),
           const Divider(height: 14, color: AppColors.cardBorder),
           const Text(
@@ -535,46 +543,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.skyBlueLight.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.skyBlueDark.withValues(alpha: 0.25),
-              ),
-            ),
-            child: Row(
-              children: const [
-                Text('👧', style: TextStyle(fontSize: 22)),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Amaya Perera',
-                        style: TextStyle(
-                          fontFamily: 'Outfit',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryText,
-                        ),
-                      ),
-                      Text(
-                        'Pre-K Explorers • Little Explorers Class',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11.5,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _buildInfoRow('Linked children', '${user.linkedStudentIds.length}'),
         ];
         break;
 
@@ -590,18 +559,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow(
             'Assigned Classroom',
-            user.assignedClassroom ?? 'Little Explorers Class',
+            user.assignedClassroom ?? 'Not assigned',
           ),
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow(
             'Nursery Association',
-            user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo',
+            user.nurseryInfo ?? user.nurseryId ?? 'Not assigned',
           ),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow(
-            'Teaching Scope',
-            'Lead Early Childhood Educator & Curriculum Mentor',
-          ),
+          _buildInfoRow('Teaching Scope', user.role.label),
         ];
         break;
 
@@ -617,7 +583,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow(
             'Nursery Name',
-            user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo',
+            user.nurseryInfo ?? user.nurseryId ?? 'Not assigned',
           ),
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow(
@@ -773,7 +739,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const SizedBox(height: 12),
           _buildInfoRow(
             'Nursery Centre',
-            user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo',
+            user.nurseryInfo ?? user.nurseryId ?? 'Not assigned',
           ),
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Campus Location', 'Colombo Central Campus, Sri Lanka'),
@@ -860,7 +826,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 ),
                 value: user.pushNotificationsEnabled,
                 onChanged: (val) async {
-                  await MockAuthRepository.instance.updateProfile(
+                  await _repo.updateProfile(
                     fullName: user.fullName,
                     phoneNumber: user.phoneNumber,
                     pushNotificationsEnabled: val,
@@ -893,7 +859,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 ),
                 value: user.activityAlertsEnabled,
                 onChanged: (val) async {
-                  await MockAuthRepository.instance.updateProfile(
+                  await _repo.updateProfile(
                     fullName: user.fullName,
                     phoneNumber: user.phoneNumber,
                     activityAlertsEnabled: val,

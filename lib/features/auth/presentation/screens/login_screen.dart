@@ -3,20 +3,16 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/auth_exception.dart';
-import '../../data/models/demo_account.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
-import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/login_illustration.dart';
 import '../widgets/smartnest_brand_widget.dart';
 import 'forgot_password_screen.dart';
 import 'onboarding_screen.dart';
 import 'register_screen.dart';
-import 'role_selection_screen.dart';
 
-/// Professional, welcoming Login Screen for SmartNest supporting mock
-/// authentication, inline validation, demo accounts panel, and role-based navigation.
+/// Email/password sign-in with public Parent and Teacher account choices.
 class LoginScreen extends StatefulWidget {
   final bool enableContinuousAnimation;
   final AuthRepository? authRepository;
@@ -41,7 +37,7 @@ class _LoginScreenState extends State<LoginScreen>
   bool _isPasswordObscured = true;
   bool _isLoading = false;
   String? _errorMessage;
-  UserRole? _selectedDemoRole;
+  UserRole _selectedRole = UserRole.parent;
   AutovalidateMode _autoValidateMode = AutovalidateMode.disabled;
 
   @override
@@ -62,16 +58,6 @@ class _LoginScreenState extends State<LoginScreen>
     _passwordController.dispose();
     _floatAnimController.dispose();
     super.dispose();
-  }
-
-  /// Autofill demo account credentials from repository fixture
-  void _fillDemoAccount(DemoAccount account) {
-    setState(() {
-      _emailController.text = account.email;
-      _passwordController.text = account.password;
-      _selectedDemoRole = account.role;
-      _errorMessage = null;
-    });
   }
 
   /// Primary Sign In submission
@@ -116,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen>
       if (!mounted) return;
       setState(() {
         _errorMessage =
-            'Invalid email or password. Please verify your demo credentials.';
+            'Unable to sign in. Please check your connection and try again.';
         _isLoading = false;
       });
     }
@@ -129,9 +115,6 @@ class _LoginScreenState extends State<LoginScreen>
         prefersReducedMotion || !widget.enableContinuousAnimation
         ? const AlwaysStoppedAnimation(0.0)
         : _floatAnimController;
-
-    final repo = widget.authRepository ?? AuthRepositoryProvider.instance;
-    final showDemoShortcuts = repo is MockAuthRepository;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -231,11 +214,8 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                     const SizedBox(height: 20),
 
-                    // Demo Accounts Selector Panel (Hidden in Live Mode)
-                    if (showDemoShortcuts) ...[
-                      _buildDemoAccountsPanel(),
-                      const SizedBox(height: 20),
-                    ],
+                    _buildAccountTypeSelector(),
+                    const SizedBox(height: 20),
 
                     // Inline Error Feedback Banner
                     if (_errorMessage != null) ...[
@@ -298,7 +278,7 @@ class _LoginScreenState extends State<LoginScreen>
                             textInputAction: TextInputAction.next,
                             autocorrect: false,
                             decoration: InputDecoration(
-                              hintText: 'e.g. parent@smartnest.demo',
+                              hintText: 'Enter your email address',
                               prefixIcon: const Icon(
                                 Icons.mail_outline_rounded,
                                 color: AppColors.textSecondary,
@@ -532,7 +512,9 @@ class _LoginScreenState extends State<LoginScreen>
                             onPressed: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (_) => const RegisterScreen(),
+                                  builder: (_) => RegisterScreen(
+                                    initialRole: _selectedRole,
+                                  ),
                                 ),
                               );
                             },
@@ -581,182 +563,31 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   /// Clearly labeled "Demo Accounts" panel that fills the form
-  Widget _buildDemoAccountsPanel() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.primarySkyBlue.withValues(alpha: 0.3),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.skyBlueLight,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    'DEMO ACCOUNTS',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.skyBlueDark,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
+  Widget _buildAccountTypeSelector() {
+    return Row(
+      children: [
+        for (final role in [UserRole.parent, UserRole.teacher])
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: ChoiceChip(
+                key: Key('login_role_${role.id}'),
+                label: Text(role == UserRole.parent ? 'Parent' : 'Teacher'),
+                avatar: Icon(
+                  role == UserRole.parent
+                      ? Icons.family_restroom_rounded
+                      : Icons.school_rounded,
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  'Tap any role to auto-fill credentials',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: MockAuthRepository.demoAccounts.map((account) {
-              final isSelected = _selectedDemoRole == account.role;
-              Color roleColor;
-              switch (account.role) {
-                case UserRole.parent:
-                  roleColor = AppColors.primarySkyBlue;
-                  break;
-                case UserRole.teacher:
-                  roleColor = AppColors.secondaryMintGreen;
-                  break;
-                case UserRole.admin:
-                  roleColor = AppColors.accentPeach;
-                  break;
-              }
-
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3.0),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _fillDemoAccount(account),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? roleColor.withValues(alpha: 0.22)
-                            : AppColors.backgroundCream,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSelected ? roleColor : AppColors.cardBorder,
-                          width: isSelected ? 1.6 : 1.0,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            account.avatarEmoji,
-                            style: const TextStyle(fontSize: 18),
-                          ),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              account.label,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w600,
-                                color: AppColors.primaryText,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: InkWell(
-              key: const Key('browse_roles_button'),
-              borderRadius: BorderRadius.circular(8),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => RoleSelectionScreen(
-                      mode: RoleSelectionMode.demoEntry,
-                      enableContinuousAnimation:
-                          widget.enableContinuousAnimation,
-                    ),
-                  ),
-                );
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(
-                        Icons.visibility_outlined,
-                        size: 14,
-                        color: AppColors.skyBlueDark,
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        'Browse Role Experiences & Features',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.skyBlueDark,
-                        ),
-                      ),
-                      SizedBox(width: 2),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 10,
-                        color: AppColors.skyBlueDark,
-                      ),
-                    ],
-                  ),
-                ),
+                selected: _selectedRole == role,
+                onSelected: _isLoading
+                    ? null
+                    : (_) {
+                        setState(() => _selectedRole = role);
+                      },
               ),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }

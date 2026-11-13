@@ -124,7 +124,7 @@ void main() {
     });
 
     testWidgets(
-      'LoginScreen shows demo shortcuts in mock mode but hides them in live mode',
+      'LoginScreen never exposes demo shortcuts or a public Admin option',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1600);
         tester.view.devicePixelRatio = 1.0;
@@ -144,7 +144,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('DEMO ACCOUNTS'), findsOneWidget);
+        expect(find.text('DEMO ACCOUNTS'), findsNothing);
+        expect(find.text('Admin'), findsNothing);
+        expect(find.text('Parent'), findsOneWidget);
+        expect(find.text('Teacher'), findsOneWidget);
 
         // 2. In Live Mode: Demo shortcuts must be hidden
         final liveRepo = FakeProductionAuthAdapter();

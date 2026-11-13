@@ -236,6 +236,7 @@ class _DevelopmentProgressChartsScreenState
                     const SizedBox(height: 16),
 
                     // 8. Simulated AI Learning Insight Card
+                    if (!_repo.isLiveMode)
                     _buildAiLearningInsightCard(aggregator.computeInsightText(child.name)),
                     const SizedBox(height: 20),
                   ],

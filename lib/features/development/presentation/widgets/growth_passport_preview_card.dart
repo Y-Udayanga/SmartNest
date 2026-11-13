@@ -21,8 +21,9 @@ class GrowthPassportPreviewCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             Row(
               children: [
@@ -131,8 +132,9 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Top Row: Category tag, date, and passport stamp
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -149,14 +151,14 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                           children: [
                             Text(latestEntry!.category.emoji, style: const TextStyle(fontSize: 11)),
                             const SizedBox(width: 4),
-                            Text(
+                            Flexible(child: Text(
                               latestEntry!.category.displayName,
                               style: AppTextStyles.caption(
                                 color: latestEntry!.category.accentColor,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 11,
                               ),
-                            ),
+                            )),
                           ],
                         ),
                       ),

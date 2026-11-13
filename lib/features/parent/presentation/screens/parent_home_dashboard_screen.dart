@@ -6,7 +6,8 @@ import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../data/parent_module_environment.dart';
 import '../session/parent_live_gate.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
+import '../../../notification/presentation/screens/notification_inbox_screen.dart';
 import '../../data/dashboard/parent_dashboard_controller.dart';
 import '../../data/models/parent_dashboard_snapshot.dart';
 import '../session/parent_child_scope.dart';
@@ -31,7 +32,6 @@ import 'parent_profile_screen.dart';
 import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
-import '../../../communication/presentation/screens/chat_detail_screen.dart';
 
 class ParentHomeDashboardScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -50,17 +50,17 @@ class ParentHomeDashboardScreen extends StatefulWidget {
 
 class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
     with ParentChildViewSync {
-  int _unreadNotifications = 2;
+  final int _unreadNotifications = 0;
 
   @override
   void initState() {
     super.initState();
-    MockAuthRepository.instance.addListener(_onAuthChanged);
+    AuthRepositoryProvider.instance.addListener(_onAuthChanged);
   }
 
   @override
   void dispose() {
-    MockAuthRepository.instance.removeListener(_onAuthChanged);
+    AuthRepositoryProvider.instance.removeListener(_onAuthChanged);
     super.dispose();
   }
 
@@ -417,7 +417,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
       QuickAccessItem(
         title: 'AI Buddy',
-        badgeText: 'Demo',
+        badgeText: '',
         badgeColor: AppColors.lavenderDark,
         badgeTextColor: Colors.white,
         icon: Icons.auto_awesome_outlined,
@@ -454,9 +454,9 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
                 WelcomeHeader(
                   childName: currentChild.name,
                   guardianName:
-                      MockAuthRepository.instance.currentUser?.fullName,
+                      AuthRepositoryProvider.instance.currentUser?.fullName,
                   avatarEmoji:
-                      MockAuthRepository.instance.currentUser?.avatarEmoji,
+                      AuthRepositoryProvider.instance.currentUser?.avatarEmoji,
                   unreadCount: _unreadNotifications,
                   onNotificationTap: _showNotificationsSheet,
                   onProfileTap: () {
@@ -657,173 +657,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
   }
 
   void _showNotificationsSheet() {
-    setState(() {
-      _unreadNotifications = 0;
-    });
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardSurface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Preschool Notifications',
-                  style: AppTextStyles.cardTitle().copyWith(fontSize: 18),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.mintGreenLight,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    'Live Feed',
-                    style: AppTextStyles.badge(color: AppColors.mintGreenDark),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _buildNotificationItem(
-              icon: Icons.forum_rounded,
-              iconColor: AppColors.skyBlueDark,
-              iconBg: AppColors.skyBlueLight,
-              title: 'New Message from Ms. Nethmi',
-              message: 'Amaya is enjoying story time with puppet characters...',
-              time: '10:30 AM',
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ChatDetailScreen(
-                      conversationId: 'conv_amaya_nethmi',
-                      forcedViewerRole: UserRole.parent,
-                    ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            _buildNotificationItem(
-              icon: Icons.how_to_reg_rounded,
-              iconColor: AppColors.mintGreenDark,
-              iconBg: AppColors.mintGreenLight,
-              title: 'Morning Check-in Recorded',
-              message: 'Amaya was checked in at 08:15 AM by Mrs. Perera. Temp: 36.6°C.',
-              time: '2 hours ago',
-            ),
-            const SizedBox(height: 12),
-            _buildNotificationItem(
-              icon: Icons.photo_library_outlined,
-              iconColor: AppColors.skyBlueDark,
-              iconBg: AppColors.skyBlueLight,
-              title: 'Activity Photos Uploaded',
-              message: 'Ms. Nethmi added 4 new pictures to "Creative Painting Workshop".',
-              time: '3 hours ago',
-            ),
-            const SizedBox(height: 12),
-            _buildNotificationItem(
-              icon: Icons.restaurant_rounded,
-              iconColor: AppColors.yellowDark,
-              iconBg: AppColors.yellowLight,
-              title: 'Lunch Completed',
-              message: 'Amaya enjoyed steamed organic lunch & fruit wedges (100% finished).',
-              time: '12:30 PM',
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Mark All as Read'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNotificationItem({
-    VoidCallback? onTap,
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String title,
-    required String message,
-    required String time,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.backgroundCream,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-              child: Icon(icon, size: 18, color: iconColor),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTextStyles.dashboardLabel(fontSize: 13),
-                      ),
-                      Text(time, style: AppTextStyles.caption(fontSize: 11)),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    message,
-                    style: AppTextStyles.caption(color: AppColors.primaryText),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const NotificationInboxScreen()),
     );
   }
 

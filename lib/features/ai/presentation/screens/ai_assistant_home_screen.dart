@@ -5,7 +5,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../../auth/services/role_navigation_service.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
@@ -37,13 +37,13 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
   void initState() {
     super.initState();
     _repository.addListener(_refresh);
-    MockAuthRepository.instance.addListener(_refresh);
+    AuthRepositoryProvider.instance.addListener(_refresh);
   }
 
   @override
   void dispose() {
     _repository.removeListener(_refresh);
-    MockAuthRepository.instance.removeListener(_refresh);
+    AuthRepositoryProvider.instance.removeListener(_refresh);
     super.dispose();
   }
 
@@ -62,7 +62,7 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
   }
 
   void _showAccount() {
-    final user = MockAuthRepository.instance.currentUser;
+    final user = AuthRepositoryProvider.instance.currentUser;
     if (user == null) {
       RoleNavigationService.navigateToLogin(context);
       return;
@@ -98,7 +98,7 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = MockAuthRepository.instance.currentUser;
+    final user = AuthRepositoryProvider.instance.currentUser;
     final role = user?.role;
     final features = AIFeatureAccess.forRole(role);
     final suggestions = AIPromptSuggestions.forRole(role);
@@ -209,10 +209,10 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
           if (recent.isEmpty)
             AIEmptyState(
               compact: true,
-              title: 'No demo results yet',
+              title: 'No AI results yet',
               message: role == UserRole.admin
-                  ? 'Administrator accounts keep nursery records separate from these demo ideas.'
-                  : 'Your sample ideas will show up here after you generate one.',
+                  ? 'Administrator accounts keep nursery records separate from AI suggestions.'
+                  : 'Your generated ideas will appear here.',
               actionLabel: suggestions.isEmpty ? null : 'See inspiration',
               onAction: suggestions.isEmpty ? null : _scrollToInspiration,
             )
@@ -297,7 +297,7 @@ class _IntroCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AiBadge(label: 'Demonstration'),
+                const AiBadge(label: 'AI Assistant'),
                 const SizedBox(height: 8),
                 Text(
                   'Meet Your SmartNest AI Buddy!',
@@ -310,7 +310,7 @@ class _IntroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  AIResult.demoDisclaimer,
+                  'Review generated ideas before using them.',
                   style: AppTextStyles.caption(color: AppColors.lavenderDark),
                 ),
               ],
@@ -365,7 +365,7 @@ class _UsageCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'AI responses are simulated in this demonstration. Teachers and parents should review every suggestion before use. Keep children\'s personal information out of prompts.',
+            'Teachers and parents should review every suggestion before use. Keep children\'s personal information out of prompts.',
             style: AppTextStyles.body(fontSize: 14, height: 1.4),
           ),
         ],

@@ -1,6 +1,7 @@
 import '../../../data/mock/mock_parent_data.dart';
+import '../../../core/config/dashboard_data_policy.dart';
 import '../../auth/data/models/user_role.dart';
-import '../../auth/data/repositories/mock_auth_repository.dart';
+import '../../auth/data/repositories/auth_repository.dart';
 import '../data/models/ai_feature_type.dart';
 
 /// Reads the signed-in mock user for greeting and non-identifying options.
@@ -8,30 +9,32 @@ import '../data/models/ai_feature_type.dart';
 /// Age band is a broad range used to keep activities suitable. Child names,
 /// health details, and contact data are not placed on AI requests.
 class AIAudienceContext {
-  static UserRole? get role => MockAuthRepository.instance.currentUser?.role;
+  static UserRole? get role =>
+      AuthRepositoryProvider.instance.currentUser?.role;
 
-  static String? get userId => MockAuthRepository.instance.currentUser?.id;
+  static String? get userId => AuthRepositoryProvider.instance.currentUser?.id;
 
   static String get displayName {
-    final name = MockAuthRepository.instance.currentUser?.fullName.trim();
+    final name = AuthRepositoryProvider.instance.currentUser?.fullName.trim();
     if (name == null || name.isEmpty) return 'there';
     return name.split(' ').first;
   }
 
   static String get avatarEmoji {
-    final emoji = MockAuthRepository.instance.currentUser?.avatarEmoji;
+    final emoji = AuthRepositoryProvider.instance.currentUser?.avatarEmoji;
     if (emoji == null || emoji.isEmpty) return '👤';
     return emoji;
   }
 
   /// Broad age band for the linked child, or a preschool default.
   static String defaultAgeBand() {
-    final user = MockAuthRepository.instance.currentUser;
+    final user = AuthRepositoryProvider.instance.currentUser;
     if (user == null ||
         user.role != UserRole.parent ||
         user.linkedChildren.isEmpty) {
       return '3–5 years';
     }
+    if (!DashboardDataPolicy.useFixtures) return '3–5 years';
     final childId = user.linkedChildren.first;
     final matches = MockParentRepository.instance.children.where(
       (child) => child.id == childId,

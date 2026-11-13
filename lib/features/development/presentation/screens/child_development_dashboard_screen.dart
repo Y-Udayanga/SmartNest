@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../data/models/development_models.dart';
@@ -59,13 +60,10 @@ class _ChildDevelopmentDashboardScreenState
       parent: _animController,
       curve: Curves.easeOut,
     );
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.04),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _animController,
-      curve: Curves.easeOutCubic,
-    ));
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(
+          CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
+        );
 
     _repo.addListener(_onRepoChanged);
     _animController.forward();
@@ -104,21 +102,20 @@ class _ChildDevelopmentDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DevelopmentCategoryDetailScreen(
-          initialCategory: category,
-          repository: _repo,
-        ),
+        builder: (_) =>
+            DevelopmentCategoryDetailScreen(initialCategory: category),
       ),
     );
   }
 
-  void _navigateToObservationHistory([DevelopmentCategoryType? filterCategory]) {
+  void _navigateToObservationHistory([
+    DevelopmentCategoryType? filterCategory,
+  ]) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => DevelopmentObservationHistoryScreen(
           initialCategory: filterCategory,
-          repository: _repo,
         ),
       ),
     );
@@ -128,9 +125,7 @@ class _ChildDevelopmentDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DevelopmentProgressChartsScreen(
-          repository: _repo,
-        ),
+        builder: (_) => const DevelopmentProgressChartsScreen(),
       ),
     );
   }
@@ -139,9 +134,7 @@ class _ChildDevelopmentDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DevelopmentGrowthPassportScreen(
-          repository: _repo,
-        ),
+        builder: (_) => const DevelopmentGrowthPassportScreen(),
       ),
     );
   }
@@ -149,11 +142,7 @@ class _ChildDevelopmentDashboardScreenState
   void _navigateToMonthlyReport() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => DevelopmentMonthlyReportScreen(
-          repository: _repo,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => const DevelopmentMonthlyReportScreen()),
     );
   }
 
@@ -168,8 +157,7 @@ class _ChildDevelopmentDashboardScreenState
             padding: const EdgeInsets.all(24.0),
             child: AppErrorState(
               title: 'Access Restricted',
-              message: _repo.errorMessage ??
-                  'You do not have permission to view development records for this student.',
+              message: _repo.errorMessage ?? 'You do not have permission to view development records for this student.',
             ),
           ),
         ),
@@ -181,9 +169,7 @@ class _ChildDevelopmentDashboardScreenState
         backgroundColor: AppColors.backgroundCream,
         body: Center(
           key: Key('development_loading_indicator'),
-          child: AppLoadingIndicator(
-            message: 'Loading learning journey...',
-          ),
+          child: AppLoadingIndicator(message: 'Loading learning journey...'),
         ),
       );
     }
@@ -195,15 +181,36 @@ class _ChildDevelopmentDashboardScreenState
           key: const Key('development_error_state'),
           child: AppErrorState(
             message: _repo.errorMessage!,
-            onRetry: () => _repo.loadLiveChildData(_repo.selectedChildId),
+            onRetry: () => _repo.selectedChildId.isEmpty
+                ? _repo.loadLiveChildren()
+                : _repo.loadLiveChildData(_repo.selectedChildId),
           ),
+        ),
+      );
+    }
+    if (_repo.children.isEmpty) {
+      return Scaffold(
+        appBar: widget.showAppBarBackButton
+            ? AppBar(title: const Text('Child Development'))
+            : null,
+        body: AppEmptyState(
+          key: const Key('development_no_children'),
+          title: 'No learning records yet',
+          message:
+              'Learning records appear when a child is linked to your account.',
+          icon: Icons.school_outlined,
+          actionLabel: 'Refresh',
+          onAction: _repo.loadLiveChildren,
         ),
       );
     }
     final currentChild = _repo.currentChild;
     final stats = _repo.getSummaryStats(currentChild.id);
     final categorySummaries = _repo.getCategorySummaries(currentChild.id);
-    final recentObservations = _repo.getRecentObservations(currentChild.id, limit: 3);
+    final recentObservations = _repo.getRecentObservations(
+      currentChild.id,
+      limit: 3,
+    );
     final highlights = _repo.getHighlights(currentChild.id);
     final latestPassportEntry = _repo.getLatestPassportEntry(currentChild.id);
     final aiInsight = _repo.getAiInsight(currentChild.id);
@@ -216,7 +223,11 @@ class _ChildDevelopmentDashboardScreenState
               elevation: 0,
               centerTitle: true,
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.primaryText, size: 20),
+                icon: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: AppColors.primaryText,
+                  size: 20,
+                ),
                 onPressed: () => Navigator.pop(context),
               ),
               title: const Text(
@@ -272,8 +283,11 @@ class _ChildDevelopmentDashboardScreenState
                     children: [
                       // 9. Quick Navigation (One-tap access to all 5 module sub-screens)
                       DevelopmentQuickNavigation(
-                        onCategoryDetails: () => _navigateToCategoryDetails(DevelopmentCategoryType.communicationAndLanguage),
-                        onObservationHistory: () => _navigateToObservationHistory(),
+                        onCategoryDetails: () => _navigateToCategoryDetails(
+                          DevelopmentCategoryType.communicationAndLanguage,
+                        ),
+                        onObservationHistory: () =>
+                            _navigateToObservationHistory(),
                         onProgressCharts: _navigateToProgressCharts,
                         onGrowthPassport: _navigateToGrowthPassport,
                         onMonthlyReport: _navigateToMonthlyReport,
@@ -283,18 +297,25 @@ class _ChildDevelopmentDashboardScreenState
                       // 3. Learning Overview (4 Summary Cards, no score)
                       LearningOverviewCards(
                         stats: stats,
-                        onObservationsTap: () => _navigateToObservationHistory(),
+                        onObservationsTap: () =>
+                            _navigateToObservationHistory(),
                         onActivitiesTap: () => _navigateToProgressCharts(),
                         onMilestonesTap: () => _navigateToGrowthPassport(),
-                        onCategoriesTap: () => _navigateToCategoryDetails(DevelopmentCategoryType.communicationAndLanguage),
+                        onCategoriesTap: () => _navigateToCategoryDetails(
+                          DevelopmentCategoryType.communicationAndLanguage,
+                        ),
                       ),
                       const SizedBox(height: 24),
 
                       // 8. SmartNest AI Learning Insight Card
-                      SmartNestAiInsightCard(
-                        insight: aiInsight,
-                        onTryActivity: () => _navigateToCategoryDetails(aiInsight.relevantCategory),
-                      ),
+                      if (!_repo.isLiveMode ||
+                          _repo.hasAiInsight(currentChild.id))
+                        SmartNestAiInsightCard(
+                          insight: aiInsight,
+                          onTryActivity: () => _navigateToCategoryDetails(
+                            aiInsight.relevantCategory,
+                          ),
+                        ),
                       const SizedBox(height: 24),
 
                       // 6. Learning Highlights Carousel

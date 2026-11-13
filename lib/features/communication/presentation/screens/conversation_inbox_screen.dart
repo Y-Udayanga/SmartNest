@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/config/dashboard_data_policy.dart';
+import '../../../../core/services/live_dashboard_repositories.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../data/models/conversation_model.dart';
 import '../../data/repositories/firestore_conversation_repository.dart';
 import '../../data/repositories/mock_communication_repository.dart';
@@ -32,8 +35,8 @@ class ConversationInboxScreen extends StatefulWidget {
 }
 
 class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
-  final MockCommunicationRepository _repo =
-      MockCommunicationRepository.instance;
+  MockCommunicationRepository get _repo => MockCommunicationRepository.instance;
+  late final FirestoreConversationRepository? _liveRepository;
   final TextEditingController _searchController = TextEditingController();
 
   late UserRole _activeRole;
@@ -46,27 +49,30 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
   @override
   void initState() {
     super.initState();
+    _liveRepository =
+        widget.liveRepository ??
+        (DashboardDataPolicy.useFixtures ? null : liveDashboardConversations());
     _activeRole =
         widget.initialRole ??
-        MockAuthRepository.instance.currentUser?.role ??
+        AuthRepositoryProvider.instance.currentUser?.role ??
         UserRole.parent;
 
-    _repo.addListener(_onRepoChanged);
+    if (_liveRepository == null) _repo.addListener(_onRepoChanged);
     _searchController.addListener(_onSearchChanged);
 
-    if (widget.liveRepository != null) {
+    if (_liveRepository != null) {
       _loadLiveConversations();
     }
   }
 
   Future<void> _loadLiveConversations() async {
-    if (widget.liveRepository == null) return;
+    if (_liveRepository == null) return;
     setState(() {
       _isLoadingLive = true;
       _liveError = null;
     });
     try {
-      final list = await widget.liveRepository!.listConversations();
+      final list = await _liveRepository.listConversations();
       if (mounted) {
         setState(() {
           _liveConversations = list;
@@ -85,7 +91,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
 
   @override
   void dispose() {
-    _repo.removeListener(_onRepoChanged);
+    if (_liveRepository == null) _repo.removeListener(_onRepoChanged);
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
@@ -121,13 +127,17 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filteredConversations = _repo.searchConversations(
-      role: _activeRole,
-      query: _searchQuery,
-      filter: _selectedFilter,
-    );
+    final filteredConversations = _liveRepository != null
+        ? <ConversationModel>[]
+        : _repo.searchConversations(
+            role: _activeRole,
+            query: _searchQuery,
+            filter: _selectedFilter,
+          );
 
-    final totalUnread = _repo.getTotalUnreadCount(_activeRole);
+    final totalUnread = _liveRepository == null
+        ? _repo.getTotalUnreadCount(_activeRole)
+        : 0;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -326,7 +336,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
 
           // Conversation List
           Expanded(
-            child: widget.liveRepository != null
+            child: _liveRepository != null
                 ? _buildLiveConversationList()
                 : (filteredConversations.isEmpty
                       ? _buildEmptyState()

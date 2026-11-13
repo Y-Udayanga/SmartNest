@@ -457,9 +457,9 @@ void main() {
 
       // Dashboard content rendered
       expect(find.byType(AdminDashboardScreen), findsOneWidget);
-      expect(find.text('Nursery Operations Overview'), findsOneWidget);
-      expect(find.text('Enrolled Students'), findsOneWidget);
-      expect(find.text('Teaching Staff'), findsOneWidget);
+      expect(find.text('Nursery Overview'), findsOneWidget);
+      expect(find.text('Total Students'), findsOneWidget);
+      expect(find.text('Active Teachers & Staff'), findsOneWidget);
     });
 
     testWidgets('Tab navigation switches to Student Management cleanly', (tester) async {
@@ -509,7 +509,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Rooms'));
+      await tester.tap(find.text('Rooms').first);
       await tester.pumpAndSettle();
 
       expect(find.byType(ClassroomManagementScreen), findsOneWidget);
@@ -531,10 +531,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AdminReportsScreen), findsOneWidget);
-      expect(find.text('Enrollment'), findsOneWidget);
-      expect(find.text('Staff & Ratios'), findsOneWidget);
-      expect(find.text('Finance'), findsOneWidget);
-      expect(find.text('AI Summary & Localized'), findsOneWidget);
+      expect(find.text('Student Enrollment Report'), findsOneWidget);
+      expect(find.text('Staff Overview Report'), findsOneWidget);
+      expect(find.text('Financial Report'), findsOneWidget);
+      expect(find.text('SmartNest AI Administrative Insights'), findsOneWidget);
     });
 
     testWidgets('Fee Management screen renders summary cards and fee list', (tester) async {
@@ -551,12 +551,12 @@ void main() {
       expect(find.text('Total Invoiced'), findsOneWidget);
       expect(find.text('Total Collected'), findsOneWidget);
       expect(find.text('Outstanding Balance'), findsOneWidget);
-      await tester.scrollUntilVisible(find.byType(FeeSummaryCard), 300, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.byType(FeeSummaryCard).first, 300, scrollable: find.byType(Scrollable).first);
       expect(find.byType(FeeSummaryCard), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Reports screen renders localized Sinhala and Tamil sections', (tester) async {
+    testWidgets('Reports screen renders insights based on current records', (tester) async {
       await tester.binding.setSurfaceSize(const Size(430, 932));
       await tester.pumpWidget(
         MaterialApp(
@@ -570,10 +570,9 @@ void main() {
       await tester.tap(find.text('AI Summary & Localized'));
       await tester.pumpAndSettle();
 
-      expect(find.text('AI Nursery Executive Forecast'), findsOneWidget);
-      expect(find.text('Localized Administrative Notices'), findsOneWidget);
-      expect(find.text('සිංහල (Sinhala Official Notice)'), findsOneWidget);
-      expect(find.text('தமிழ் (Tamil Official Notice)'), findsOneWidget);
+      expect(find.text('SmartNest AI Administrative Insights'), findsOneWidget);
+      expect(find.textContaining('Simulated • Deterministic suggestions'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Admin screens render on compact 320x568 screen with 0 overflows', (tester) async {

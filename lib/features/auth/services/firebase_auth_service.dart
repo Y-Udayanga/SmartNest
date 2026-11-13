@@ -166,7 +166,7 @@ class FirebaseAuthService {
         'email': trimmedEmail,
         'role': requestedRole.id, // server-controlled mirror / requested role
         'accountStatus': 'Pending Verification',
-        'phoneNumber': phoneNumber ?? '+94 77 123 4567',
+        'phoneNumber': phoneNumber ?? '',
         'assignedClassroom': assignedClassroom,
         'linkedChildren': linkedChildren,
         'linkedStudentIds': <String>[],
@@ -186,7 +186,7 @@ class FirebaseAuthService {
         fullName: trimmedName,
         email: trimmedEmail,
         role: requestedRole,
-        phoneNumber: phoneNumber ?? '+94 77 123 4567',
+        phoneNumber: phoneNumber ?? '',
         assignedClassroom: assignedClassroom,
         linkedChildren: linkedChildren,
         createdAt: DateTime.now(),

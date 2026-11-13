@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/config/dashboard_data_policy.dart';
+import '../../../../core/services/live_dashboard_repositories.dart';
+
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../data/models/attachment_model.dart';
 import '../../data/models/conversation_model.dart';
 import '../../data/repositories/mock_communication_repository.dart';
@@ -38,24 +42,24 @@ class ChatDetailScreen extends StatefulWidget {
 }
 
 class _ChatDetailScreenState extends State<ChatDetailScreen> {
-  final MockCommunicationRepository _repo =
-      MockCommunicationRepository.instance;
+  MockCommunicationRepository get _repo => MockCommunicationRepository.instance;
+  late final ConversationMessageFeed? _liveFeed;
   final ScrollController _scrollController = ScrollController();
   bool _isSimulatingReply = false;
 
   UserRole get _viewerRole {
     if (widget.forcedViewerRole != null) return widget.forcedViewerRole!;
-    return MockAuthRepository.instance.currentUser?.role ?? UserRole.parent;
+    return AuthRepositoryProvider.instance.currentUser?.role ?? UserRole.parent;
   }
 
   String get _currentUserId {
-    final user = MockAuthRepository.instance.currentUser;
+    final user = AuthRepositoryProvider.instance.currentUser;
     if (user != null) return user.id;
     return _viewerRole == UserRole.parent ? 'user_parent_01' : 'teacher_1';
   }
 
   String get _currentUserName {
-    final user = MockAuthRepository.instance.currentUser;
+    final user = AuthRepositoryProvider.instance.currentUser;
     if (user != null) return user.fullName;
     return _viewerRole == UserRole.parent
         ? 'Kasuni Perera'
@@ -65,11 +69,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.liveFeed != null) {
-      widget.liveFeed!.addListener(_onRepoChanged);
+    _liveFeed =
+        widget.liveFeed ??
+        (DashboardDataPolicy.useFixtures ? null : liveDashboardMessageFeed());
+    if (_liveFeed != null) {
+      _liveFeed.addListener(_onRepoChanged);
       Future<void>.microtask(() {
-        if (!mounted || widget.liveFeed == null) return;
-        widget.liveFeed!.open(widget.conversationId);
+        if (!mounted) return;
+        _liveFeed.open(widget.conversationId);
       });
       return;
     }
@@ -83,11 +90,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   @override
   void dispose() {
-    if (widget.liveFeed != null) {
-      widget.liveFeed!.removeListener(_onRepoChanged);
+    if (_liveFeed != null) {
+      _liveFeed.removeListener(_onRepoChanged);
     } else {
       _repo.removeListener(_onRepoChanged);
     }
+    if (widget.liveFeed == null) _liveFeed?.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -171,7 +179,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.liveFeed != null) {
+    if (_liveFeed != null) {
       return Scaffold(
         backgroundColor: AppColors.backgroundCream,
         appBar: AppBar(
@@ -183,7 +191,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             style: AppTextStyles.screenTitle(fontSize: 18),
           ),
         ),
-        body: LiveMessageTranscript(feed: widget.liveFeed!),
+        body: LiveMessageTranscript(feed: _liveFeed),
       );
     }
 

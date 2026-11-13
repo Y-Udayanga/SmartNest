@@ -2,10 +2,13 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/config/dashboard_data_policy.dart';
+import '../../../../core/services/live_dashboard_repositories.dart';
+
 import '../../data/models/notification_model.dart';
 import '../../data/repositories/mock_notification_repository.dart';
 import '../../../auth/data/models/user_profile_model.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../../communication/data/repositories/firestore_notification_repository.dart';
 
 /// Notification Inbox Screen presenting recipient-scoped in-app notifications.
@@ -21,6 +24,7 @@ class NotificationInboxScreen extends StatefulWidget {
 
 class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
   UserProfileModel? _currentUser;
+  late final FirestoreNotificationRepository? _liveRepository;
   bool _isLoading = false;
   String? _errorMessage;
   List<NotificationModel> _liveNotifications = [];
@@ -29,8 +33,11 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
   @override
   void initState() {
     super.initState();
-    _currentUser = MockAuthRepository.instance.currentUser;
-    if (widget.liveRepository != null) {
+    _liveRepository =
+        widget.liveRepository ??
+        (DashboardDataPolicy.useFixtures ? null : liveDashboardNotifications());
+    _currentUser = AuthRepositoryProvider.instance.currentUser;
+    if (_liveRepository != null) {
       _loadLiveNotifications();
     } else if (_currentUser != null) {
       MockNotificationRepository.instance.seed(_currentUser!);
@@ -38,14 +45,14 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
   }
 
   Future<void> _loadLiveNotifications() async {
-    if (widget.liveRepository == null) return;
+    if (_liveRepository == null) return;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
     try {
-      final list = await widget.liveRepository!.getNotifications(
+      final list = await _liveRepository.getNotifications(
         unreadOnly: _unreadOnly ? true : null,
       );
       if (mounted) {
@@ -71,12 +78,12 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
         title: const Text('Notifications'),
         leading: const BackButton(),
         actions: [
-          if (widget.liveRepository != null) ...[
+          if (_liveRepository != null) ...[
             IconButton(
               icon: const Icon(Icons.done_all),
               tooltip: 'Mark all as read',
               onPressed: () async {
-                await widget.liveRepository!.markAllAsRead();
+                await _liveRepository.markAllAsRead();
                 _loadLiveNotifications();
               },
             ),
@@ -137,7 +144,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
             onSelected: (val) {
               if (val) {
                 setState(() => _unreadOnly = false);
-                if (widget.liveRepository != null) _loadLiveNotifications();
+                if (_liveRepository != null) _loadLiveNotifications();
               }
             },
           ),
@@ -148,7 +155,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
             onSelected: (val) {
               if (val) {
                 setState(() => _unreadOnly = true);
-                if (widget.liveRepository != null) _loadLiveNotifications();
+                if (_liveRepository != null) _loadLiveNotifications();
               }
             },
           ),
@@ -158,7 +165,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
   }
 
   Widget _buildBody() {
-    if (widget.liveRepository != null) {
+    if (_liveRepository != null) {
       if (_isLoading) {
         return const Center(child: CircularProgressIndicator());
       }
@@ -206,7 +213,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
               child: const Icon(Icons.delete, color: Colors.white),
             ),
             onDismissed: (_) async {
-              await widget.liveRepository!.dismiss(item.id);
+              await _liveRepository.dismiss(item.id);
             },
             child: Card(
               color: item.isRead ? Colors.white : Colors.blue.shade50,
@@ -232,7 +239,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
                         icon: const Icon(Icons.check, size: 20),
                         tooltip: 'Mark as read',
                         onPressed: () async {
-                          await widget.liveRepository!.markAsRead(item.id);
+                          await _liveRepository.markAsRead(item.id);
                           _loadLiveNotifications();
                         },
                       )

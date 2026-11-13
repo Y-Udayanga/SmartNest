@@ -8,7 +8,7 @@ import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../../../data/models/child_model.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../../parent/presentation/screens/parent_home_activity_suggestions_screen.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_parent_coach_request.dart';
@@ -129,7 +129,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
   final _session = AIParentCoachSession.instance;
   late final AIController _controller;
   final _repository = AIResultRepository.instance;
-  final _auth = MockAuthRepository.instance;
+  final _auth = AuthRepositoryProvider.instance;
   final _composer = TextEditingController();
   final _scroll = ScrollController();
   String? _errorText;

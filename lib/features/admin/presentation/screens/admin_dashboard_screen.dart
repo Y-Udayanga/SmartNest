@@ -398,8 +398,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               DashboardSummaryCard(
                 title: 'Active Teachers & Staff',
                 value: '${repo.activeStaffCount}',
-                subtitle: 'Ratio ${repo.staffToChildRatio} • Compliant',
-                badgeText: 'Staffed',
+                subtitle: repo.activeStaffCount == 0 ? 'No staff recorded' : 'Ratio ${repo.staffToChildRatio}',
+                badgeText: 'Staff',
                 badgeColor: AppColors.mintGreenDark,
                 icon: Icons.badge_rounded,
                 iconColor: AppColors.mintGreenDark,
@@ -440,7 +440,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 title: 'Collected Fees',
                 value:
                     'Rs. ${(repo.totalCollectedAmount / 1000).toStringAsFixed(0)}k',
-                subtitle:
+                subtitle: repo.totalBilledAmount == 0 ? 'No invoices recorded' :
                     '${repo.collectionRatePercentage.toStringAsFixed(0)}% Collection Rate',
                 badgeText: 'Finance',
                 badgeColor: AppColors.mintGreenDark,

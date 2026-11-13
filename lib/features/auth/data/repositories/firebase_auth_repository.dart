@@ -10,7 +10,6 @@ import '../models/user_profile_model.dart';
 import '../models/user_role.dart';
 import '../../services/firebase_auth_service.dart';
 import 'auth_repository.dart';
-import 'mock_auth_repository.dart';
 
 /// Production Firebase Authentication Adapter for SmartNest.
 /// Implements [AuthRepository] using Firebase Auth, Custom Claims, and Cloud Firestore.
@@ -288,18 +287,9 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
     UserRole role, {
     Duration delay = const Duration(milliseconds: 600),
   }) async {
-    final demo = MockAuthRepository.demoAccounts.firstWhere(
-      (d) => d.role == role,
-      orElse: () => MockAuthRepository.demoAccounts.first,
+    throw const AuthException(
+      'Please sign in with your email address and password.',
     );
-
-    try {
-      return await login(demo.email, demo.password, delay: delay);
-    } catch (_) {
-      // If live demo user is not yet created in Firebase emulator/cloud,
-      // fall back to mock demo user so UI testing remains seamless
-      return MockAuthRepository.instance.demoLoginAsRole(role, delay: delay);
-    }
   }
 
   @override

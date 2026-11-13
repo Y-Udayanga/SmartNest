@@ -255,6 +255,8 @@ class ScopedDevelopmentRepository {
   final DevelopmentIdentityProvider _identityProvider;
   final DevelopmentDocumentStore _documentStore;
 
+  DevelopmentIdentityProvider get identityProvider => _identityProvider;
+
   ScopedDevelopmentRepository({
     required this._identityProvider,
     required this._documentStore,

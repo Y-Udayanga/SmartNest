@@ -110,11 +110,13 @@ class DevelopmentRecommendationRepository {
   final DevelopmentIdentityProvider identityProvider;
   final DevelopmentDocumentStore studentStore;
   final DevelopmentRecommendationDocumentStore recommendationStore;
+  final bool recordedOnly;
 
   DevelopmentRecommendationRepository({
     required this.identityProvider,
     required this.studentStore,
     required this.recommendationStore,
+    this.recordedOnly = false,
   });
 
   factory DevelopmentRecommendationRepository.firebase({
@@ -122,6 +124,7 @@ class DevelopmentRecommendationRepository {
     FirebaseFirestore? firestore,
   }) {
     return DevelopmentRecommendationRepository(
+      recordedOnly: true,
       identityProvider: FirebaseDevelopmentIdentityProvider(auth: auth),
       studentStore: FirestoreDevelopmentDocumentStore(firestore: firestore),
       recommendationStore: FirestoreDevelopmentRecommendationDocumentStore(
@@ -173,6 +176,7 @@ class DevelopmentRecommendationRepository {
 
     // 3. Handle empty state gracefully with safe foundational recommendations
     if (validObservations.isEmpty) {
+      if (recordedOnly) return const [];
       return _buildFoundationalRecommendations(
         studentId: studentId,
         nurseryId: identity.nurseryId,
@@ -297,6 +301,8 @@ class DevelopmentRecommendationRepository {
       final matchingSuggestion = suggestions
           .cast<Map<String, dynamic>?>()
           .firstWhere((s) => s?['category'] == cat.name, orElse: () => null);
+
+      if (recordedOnly && matchingSuggestion == null) continue;
 
       final title =
           matchingSuggestion?['title']?.toString() ?? _defaultTitleFor(cat);

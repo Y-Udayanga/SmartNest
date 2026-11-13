@@ -426,7 +426,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           title: 'Total Available Places',
           value: '${repo.totalAvailablePlaces}',
           subtitle: '${repo.totalCapacity} Total Seats',
-          badgeText:
+          badgeText: repo.totalCapacity == 0 ? 'No seats configured' :
               '${(100 - repo.overallOccupancyPercentage).clamp(0, 100).toStringAsFixed(0)}% Open',
           badgeColor: AppColors.peachDark,
           icon: Icons.event_seat_outlined,
@@ -437,7 +437,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           title: 'Unassigned Classrooms',
           value: '${repo.unassignedClassroomsCount}',
           subtitle: 'No Lead Educator Set',
-          badgeText: repo.unassignedClassroomsCount > 0
+          badgeText: repo.totalClassroomsCount == 0 ? 'No classrooms' : repo.unassignedClassroomsCount > 0
               ? 'Needs Staff'
               : 'All Staffed',
           badgeColor: repo.unassignedClassroomsCount > 0

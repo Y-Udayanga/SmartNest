@@ -2,14 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/services/firebase_service.dart';
+import 'core/services/dashboard_data_session.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/screens/splash_screen.dart';
+import 'features/auth/data/repositories/auth_repository.dart';
+import 'features/auth/data/repositories/firebase_auth_repository.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Initialize Firebase backend
   await FirebaseService.initialize();
+  if (FirebaseService.isInitialized) {
+    AuthRepositoryProvider.setInstance(FirebaseAuthRepository.instance);
+    AuthRepositoryProvider.useFirebase = true;
+    DashboardDataSession(AuthRepositoryProvider.instance).start();
+  }
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -19,7 +27,24 @@ void main() async {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
-  runApp(const SmartNestApp());
+  runApp(
+    SmartNestApp(
+      home: FirebaseService.isInitialized
+          ? null
+          : const Scaffold(
+              body: SafeArea(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Unable to connect to authentication. Please restart the app and try again.',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    ),
+  );
 }
 
 class SmartNestApp extends StatelessWidget {

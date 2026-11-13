@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:smartnest/data/mock/mock_teacher_data.dart';
 import 'package:smartnest/features/teacher/presentation/screens/teacher_reports_screen.dart';
 
@@ -73,7 +74,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // Should now show previous month (September 2026)
-    expect(find.text('September 2026'), findsWidgets);
+    final now = DateTime.now();
+    final previousMonth = DateTime(now.year, now.month - 1);
+    expect(find.text(DateFormat('MMMM yyyy').format(previousMonth)), findsWidgets);
 
     // Tap next month button to return to October
     final nextBtn = find.byTooltip('Next Month');
@@ -81,7 +84,7 @@ void main() {
     await tester.tap(nextBtn);
     await tester.pumpAndSettle();
 
-    expect(find.text('October 2026'), findsWidgets);
+    expect(find.text(DateFormat('MMMM yyyy').format(DateTime.now())), findsWidgets);
   });
 
   testWidgets('edits and saves teacher reflection in local mock state',

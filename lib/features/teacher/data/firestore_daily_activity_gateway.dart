@@ -28,7 +28,6 @@ class FirestoreDailyActivityGateway
   @override
   String newId() => _activities.doc().id;
 
-  @override
   Future<({Query<Map<String, dynamic>> query, String uid})> _scope(String classId) async {
     final user = _auth.currentUser;
     final token = await user?.getIdTokenResult();

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartnest/features/admin/presentation/screens/admin_profile_screen.dart';
 import 'package:smartnest/core/theme/app_theme.dart';
 import 'package:smartnest/features/auth/data/models/user_role.dart';
 import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.dart';
@@ -426,7 +427,7 @@ void main() {
       expect(find.text('Dushmanthi Nanayakkara'), findsWidgets);
     });
 
-    testWidgets('AdminPlaceholderScreen provides direct entry point to UserProfileScreen', (tester) async {
+    testWidgets('Admin dashboard opens the scoped administrator profile', (tester) async {
       await tester.binding.setSurfaceSize(const Size(420, 950));
       MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoAdmin);
 
@@ -443,7 +444,7 @@ void main() {
 
       await _ensureVisibleAndTap(tester, adminProfileBtn, settle: true);
 
-      expect(find.byType(UserProfileScreen), findsOneWidget);
+      expect(find.byType(AdminProfileScreen), findsOneWidget);
       expect(find.text('Dr. Sarah Jenkins'), findsWidgets);
     });
   });
