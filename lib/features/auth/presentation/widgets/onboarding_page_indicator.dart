@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 
 /// Attractive animated page indicator component for the SmartNest onboarding tour.

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/user_role.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/role_selection_illustration.dart';
@@ -39,6 +40,7 @@ class RoleSelectionScreen extends StatefulWidget {
   final ValueChanged<UserRole>? onRoleSelected;
   final bool enableContinuousAnimation;
   final Duration demoLoginDelay;
+  final AuthRepository? authRepository;
 
   const RoleSelectionScreen({
     super.key,
@@ -47,6 +49,7 @@ class RoleSelectionScreen extends StatefulWidget {
     this.onRoleSelected,
     this.enableContinuousAnimation = true,
     this.demoLoginDelay = const Duration(milliseconds: 600),
+    this.authRepository,
   });
 
   @override
@@ -60,10 +63,13 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
   String? _infoBannerMessage;
   bool _isInfoBannerError = false;
 
+  AuthRepository get _repo =>
+      widget.authRepository ?? AuthRepositoryProvider.instance;
+
   @override
   void initState() {
     super.initState();
-    final currentUser = MockAuthRepository.instance.currentUser;
+    final currentUser = _repo.currentUser;
 
     // Resolve mode
     if (widget.mode != null) {
@@ -75,7 +81,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     }
 
     // Resolve initial role
-    if (_effectiveMode == RoleSelectionMode.authenticated && currentUser != null) {
+    if (_effectiveMode == RoleSelectionMode.authenticated &&
+        currentUser != null) {
       _selectedRole = currentUser.role;
     } else if (widget.initialRole != null) {
       // In registration, prevent initial Admin selection
@@ -101,8 +108,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         if (tappedRole == UserRole.admin) {
           setState(() {
             _isInfoBannerError = true;
-            _infoBannerMessage =
-                'Administrator accounts require authorized preschool provisioning and cannot be created via public registration.';
+            _infoBannerMessage = 'Administrator accounts require authorized preschool provisioning and cannot be created via public registration.';
           });
           return;
         }
@@ -112,12 +118,12 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         break;
 
       case RoleSelectionMode.authenticated:
-        final currentRole = MockAuthRepository.instance.currentUser?.role ?? _selectedRole;
+        final currentRole =
+            MockAuthRepository.instance.currentUser?.role ?? _selectedRole;
         if (tappedRole != currentRole) {
           setState(() {
             _isInfoBannerError = true;
-            _infoBannerMessage =
-                'Role assignment is fixed to your authenticated profile. Ordinary selection cannot elevate or alter account privileges.';
+            _infoBannerMessage = 'Role assignment is fixed to your authenticated profile. Ordinary selection cannot elevate or alter account privileges.';
           });
           return;
         }
@@ -147,7 +153,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         // Log in to pre-configured demo account and navigate to role dashboard
         setState(() => _isLoading = true);
         try {
-          await MockAuthRepository.instance.demoLoginAsRole(
+          await _repo.demoLoginAsRole(
             _selectedRole,
             delay: widget.demoLoginDelay,
           );
@@ -158,15 +164,22 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
           setState(() {
             _isLoading = false;
             _isInfoBannerError = true;
-            _infoBannerMessage = 'Failed to launch demo session for ${_selectedRole.label}.';
+            _infoBannerMessage =
+                'Failed to launch demo session for ${_selectedRole.label}.';
           });
         }
         break;
 
       case RoleSelectionMode.authenticated:
-        // Always navigate strictly according to verified assigned role stored in mock account
-        final verifiedRole = MockAuthRepository.instance.currentUser?.role ?? _selectedRole;
-        RoleNavigationService.navigateToRoleDashboard(context, verifiedRole);
+        // Always navigate strictly according to verified assigned role stored in account
+        final currentUser = _repo.currentUser;
+        final verifiedRole = currentUser?.role ?? _selectedRole;
+        final isVerified = currentUser?.isRoleVerified ?? true;
+        RoleNavigationService.navigateToRoleDashboard(
+          context,
+          verifiedRole,
+          isVerified: isVerified,
+        );
         break;
     }
   }
@@ -192,7 +205,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
           child: Center(
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20.0,
+                vertical: 14.0,
+              ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 500),
                 child: Column(
@@ -206,7 +222,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                     Center(
                       child: RoleSelectionIllustration(
                         size: 150,
-                        enableContinuousAnimation: widget.enableContinuousAnimation,
+                        enableContinuousAnimation:
+                            widget.enableContinuousAnimation,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -221,7 +238,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 
                     // Info / Error Banner (e.g. Admin restriction or auth lock notice)
                     if (_infoBannerMessage != null) ...[
-                      _buildAlertBanner(_infoBannerMessage!, isError: _isInfoBannerError),
+                      _buildAlertBanner(
+                        _infoBannerMessage!,
+                        isError: _isInfoBannerError,
+                      ),
                       const SizedBox(height: 14),
                     ],
 
@@ -235,11 +255,23 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                       accentColor: AppColors.skyBlueDark,
                       lightColor: AppColors.skyBlueLight,
                       features: const [
-                        _RoleFeatureItem('Daily activities', Icons.auto_stories_outlined),
-                        _RoleFeatureItem('Attendance', Icons.how_to_reg_outlined),
+                        _RoleFeatureItem(
+                          'Daily activities',
+                          Icons.auto_stories_outlined,
+                        ),
+                        _RoleFeatureItem(
+                          'Attendance',
+                          Icons.how_to_reg_outlined,
+                        ),
                         _RoleFeatureItem('Meals', Icons.restaurant_outlined),
-                        _RoleFeatureItem('Events', Icons.event_available_outlined),
-                        _RoleFeatureItem('Child learning summary', Icons.insights_outlined),
+                        _RoleFeatureItem(
+                          'Events',
+                          Icons.event_available_outlined,
+                        ),
+                        _RoleFeatureItem(
+                          'Child learning summary',
+                          Icons.insights_outlined,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -253,11 +285,23 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                       accentColor: AppColors.mintGreenDark,
                       lightColor: AppColors.mintGreenLight,
                       features: const [
-                        _RoleFeatureItem('Student management', Icons.groups_outlined),
-                        _RoleFeatureItem('Attendance', Icons.checklist_outlined),
+                        _RoleFeatureItem(
+                          'Student management',
+                          Icons.groups_outlined,
+                        ),
+                        _RoleFeatureItem(
+                          'Attendance',
+                          Icons.checklist_outlined,
+                        ),
                         _RoleFeatureItem('Activities', Icons.palette_outlined),
-                        _RoleFeatureItem('Observations', Icons.visibility_outlined),
-                        _RoleFeatureItem('Lesson planning', Icons.assignment_outlined),
+                        _RoleFeatureItem(
+                          'Observations',
+                          Icons.visibility_outlined,
+                        ),
+                        _RoleFeatureItem(
+                          'Lesson planning',
+                          Icons.assignment_outlined,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -270,11 +314,21 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                       icon: Icons.admin_panel_settings_rounded,
                       accentColor: AppColors.peachDark,
                       lightColor: AppColors.peachLight,
-                      isRestricted: _effectiveMode == RoleSelectionMode.registration,
+                      isRestricted:
+                          _effectiveMode == RoleSelectionMode.registration,
                       features: const [
-                        _RoleFeatureItem('Nursery management', Icons.apartment_outlined),
-                        _RoleFeatureItem('Staff management', Icons.badge_outlined),
-                        _RoleFeatureItem('Classroom administration', Icons.meeting_room_outlined),
+                        _RoleFeatureItem(
+                          'Nursery management',
+                          Icons.apartment_outlined,
+                        ),
+                        _RoleFeatureItem(
+                          'Staff management',
+                          Icons.badge_outlined,
+                        ),
+                        _RoleFeatureItem(
+                          'Classroom administration',
+                          Icons.meeting_room_outlined,
+                        ),
                         _RoleFeatureItem('Reports', Icons.analytics_outlined),
                       ],
                     ),
@@ -324,7 +378,11 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
           )
         else
           const SizedBox(width: 40),
-        const SmartNestBrandWidget(compact: true, logoSize: 26, showText: false),
+        const SmartNestBrandWidget(
+          compact: true,
+          logoSize: 26,
+          showText: false,
+        ),
         const SizedBox(width: 40),
       ],
     );
@@ -377,7 +435,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         final name = current?.fullName ?? 'Authenticated User';
         final roleLabel = current?.role.label ?? _selectedRole.label;
         tag = 'ACTIVE PROFILE: $roleLabel';
-        description = '$name • Role assignment is locked to your authenticated mock credentials.';
+        description =
+            '$name • Role assignment is locked to your authenticated mock credentials.';
         tagColor = AppColors.peachDark;
         tagBg = AppColors.peachLight;
         icon = Icons.verified_user_outlined;
@@ -402,10 +461,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         children: [
           Container(
             padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: tagBg,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: tagBg, shape: BoxShape.circle),
             child: Icon(icon, size: 16, color: tagColor),
           ),
           const SizedBox(width: 10),
@@ -443,7 +499,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 
   Widget _buildAlertBanner(String message, {bool isError = false}) {
     final bgColor = isError ? const Color(0xFFFEF2F2) : AppColors.skyBlueLight;
-    final borderColor = isError ? const Color(0xFFFCA5A5) : AppColors.skyBlueDark;
+    final borderColor = isError
+        ? const Color(0xFFFCA5A5)
+        : AppColors.skyBlueDark;
     final textColor = isError ? const Color(0xFFB91C1C) : AppColors.skyBlueDark;
     final iconColor = isError ? const Color(0xFFEF4444) : AppColors.skyBlueDark;
 
@@ -503,16 +561,14 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         curve: Curves.easeInOut,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected
-              ? lightColor.withValues(alpha: 0.45)
-              : Colors.white,
+          color: isSelected ? lightColor.withValues(alpha: 0.45) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
                 ? accentColor
                 : (isRestricted
-                    ? AppColors.cardBorder.withValues(alpha: 0.6)
-                    : AppColors.cardBorder),
+                      ? AppColors.cardBorder.withValues(alpha: 0.6)
+                      : AppColors.cardBorder),
             width: isSelected ? 2.0 : 1.2,
           ),
           boxShadow: [
@@ -538,7 +594,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                   decoration: BoxDecoration(
                     color: lightColor,
                     shape: BoxShape.circle,
-                    border: Border.all(color: accentColor.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: accentColor.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Icon(icon, color: accentColor, size: 24),
                 ),
@@ -565,7 +623,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                           ),
                           if (isRestricted)
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFEE2E2),
                                 borderRadius: BorderRadius.circular(8),
@@ -573,7 +634,11 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: const [
-                                  Icon(Icons.lock_rounded, size: 11, color: Color(0xFFDC2626)),
+                                  Icon(
+                                    Icons.lock_rounded,
+                                    size: 11,
+                                    color: Color(0xFFDC2626),
+                                  ),
                                   SizedBox(width: 3),
                                   Text(
                                     'RESTRICTED',
@@ -611,7 +676,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? accentColor
-                        : (isRestricted ? const Color(0xFFF3F4F6) : Colors.white),
+                        : (isRestricted
+                              ? const Color(0xFFF3F4F6)
+                              : Colors.white),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isSelected ? accentColor : AppColors.cardBorder,
@@ -619,10 +686,18 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                     ),
                   ),
                   child: isSelected
-                      ? const Icon(Icons.check_rounded, color: Colors.white, size: 17)
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: Colors.white,
+                          size: 17,
+                        )
                       : (isRestricted
-                          ? const Icon(Icons.lock_outline_rounded, color: AppColors.textMuted, size: 14)
-                          : null),
+                            ? const Icon(
+                                Icons.lock_outline_rounded,
+                                color: AppColors.textMuted,
+                                size: 14,
+                              )
+                            : null),
                 ),
               ],
             ),
@@ -669,7 +744,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               runSpacing: 6,
               children: features.map((feature) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? Colors.white.withValues(alpha: 0.9)
@@ -690,7 +768,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                         Icon(
                           feature.icon,
                           size: 13,
-                          color: isSelected ? accentColor : AppColors.textSecondary,
+                          color: isSelected
+                              ? accentColor
+                              : AppColors.textSecondary,
                         ),
                         const SizedBox(width: 5),
                         Text(
@@ -699,7 +779,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                             fontFamily: 'Inter',
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
-                            color: isSelected ? AppColors.primaryText : AppColors.textSecondary,
+                            color: isSelected
+                                ? AppColors.primaryText
+                                : AppColors.textSecondary,
                           ),
                         ),
                       ],
@@ -713,7 +795,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               const SizedBox(height: 10),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFEF2F2),
                   borderRadius: BorderRadius.circular(8),
@@ -764,7 +849,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                 children: [
                   Text(
                     'Continue',
-                    style: AuthTextStyles.button(color: Colors.white, fontSize: 16),
+                    style: AuthTextStyles.button(
+                      color: Colors.white,
+                      fontSize: 16,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   const Icon(Icons.arrow_forward_rounded, size: 18),
@@ -796,7 +884,11 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         child: TextButton.icon(
           key: const Key('switch_to_login_button'),
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.login_rounded, size: 16, color: AppColors.skyBlueDark),
+          icon: const Icon(
+            Icons.login_rounded,
+            size: 16,
+            color: AppColors.skyBlueDark,
+          ),
           label: Text(
             'Return to Sign In',
             style: AuthTextStyles.formLabel(

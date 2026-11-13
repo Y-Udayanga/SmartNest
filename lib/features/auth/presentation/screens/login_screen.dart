@@ -5,6 +5,7 @@ import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/auth_exception.dart';
 import '../../data/models/demo_account.dart';
 import '../../data/models/user_role.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/login_illustration.dart';
@@ -18,10 +19,12 @@ import 'role_selection_screen.dart';
 /// authentication, inline validation, demo accounts panel, and role-based navigation.
 class LoginScreen extends StatefulWidget {
   final bool enableContinuousAnimation;
+  final AuthRepository? authRepository;
 
   const LoginScreen({
     super.key,
     this.enableContinuousAnimation = true,
+    this.authRepository,
   });
 
   @override
@@ -89,7 +92,8 @@ class _LoginScreenState extends State<LoginScreen>
     setState(() => _isLoading = true);
 
     try {
-      final user = await MockAuthRepository.instance.login(
+      final repo = widget.authRepository ?? AuthRepositoryProvider.instance;
+      final user = await repo.login(
         _emailController.text,
         _passwordController.text,
       );
@@ -97,7 +101,11 @@ class _LoginScreenState extends State<LoginScreen>
       if (!mounted) return;
 
       // Navigate based on resolved role and prevent back-navigation to Login
-      RoleNavigationService.navigateToRoleDashboard(context, user.role);
+      RoleNavigationService.navigateToRoleDashboard(
+        context,
+        user.role,
+        isVerified: user.isRoleVerified,
+      );
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -117,9 +125,13 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final prefersReducedMotion = MediaQuery.of(context).disableAnimations;
-    final floatAnimation = prefersReducedMotion || !widget.enableContinuousAnimation
+    final floatAnimation =
+        prefersReducedMotion || !widget.enableContinuousAnimation
         ? const AlwaysStoppedAnimation(0.0)
         : _floatAnimController;
+
+    final repo = widget.authRepository ?? AuthRepositoryProvider.instance;
+    final showDemoShortcuts = repo is MockAuthRepository;
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -219,9 +231,11 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                     const SizedBox(height: 20),
 
-                    // Demo Accounts Selector Panel
-                    _buildDemoAccountsPanel(),
-                    const SizedBox(height: 20),
+                    // Demo Accounts Selector Panel (Hidden in Live Mode)
+                    if (showDemoShortcuts) ...[
+                      _buildDemoAccountsPanel(),
+                      const SizedBox(height: 20),
+                    ],
 
                     // Inline Error Feedback Banner
                     if (_errorMessage != null) ...[
@@ -235,7 +249,8 @@ class _LoginScreenState extends State<LoginScreen>
                           color: const Color(0xFFFDE8E8),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: const Color(0xFFF87171).withValues(alpha: 0.4),
+                            color: const Color(0xFFF87171)
+                                .withValues(alpha: 0.4),
                           ),
                         ),
                         child: Row(
@@ -348,7 +363,9 @@ class _LoginScreenState extends State<LoginScreen>
                               children: [
                                 Text(
                                   'Password',
-                                  style: AuthTextStyles.formLabel(fontSize: 13.5),
+                                  style: AuthTextStyles.formLabel(
+                                    fontSize: 13.5,
+                                  ),
                                 ),
                                 const SizedBox(width: 24),
                                 TextButton(
@@ -460,8 +477,8 @@ class _LoginScreenState extends State<LoginScreen>
                           backgroundColor: AppColors.skyBlueDark,
                           foregroundColor: Colors.white,
                           elevation: 0,
-                          disabledBackgroundColor:
-                              AppColors.skyBlueDark.withValues(alpha: 0.6),
+                          disabledBackgroundColor: AppColors.skyBlueDark
+                              .withValues(alpha: 0.6),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -520,7 +537,9 @@ class _LoginScreenState extends State<LoginScreen>
                               );
                             },
                             style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
@@ -588,7 +607,10 @@ class _LoginScreenState extends State<LoginScreen>
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.skyBlueLight,
                     borderRadius: BorderRadius.circular(8),
@@ -649,9 +671,7 @@ class _LoginScreenState extends State<LoginScreen>
                             : AppColors.backgroundCream,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isSelected
-                              ? roleColor
-                              : AppColors.cardBorder,
+                          color: isSelected ? roleColor : AppColors.cardBorder,
                           width: isSelected ? 1.6 : 1.0,
                         ),
                       ),
@@ -695,7 +715,8 @@ class _LoginScreenState extends State<LoginScreen>
                   MaterialPageRoute(
                     builder: (_) => RoleSelectionScreen(
                       mode: RoleSelectionMode.demoEntry,
-                      enableContinuousAnimation: widget.enableContinuousAnimation,
+                      enableContinuousAnimation:
+                          widget.enableContinuousAnimation,
                     ),
                   ),
                 );

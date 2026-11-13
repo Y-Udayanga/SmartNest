@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
-import '../../data/repositories/mock_auth_repository.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../services/startup_routing_handler.dart';
 import '../widgets/animated_logo_component.dart';
 import '../widgets/splash_illustration.dart';
@@ -15,8 +15,8 @@ class SplashScreen extends StatefulWidget {
   final bool autoNavigate;
   final bool simulateError;
   final bool enableContinuousAnimation;
-
   final Duration initDelay;
+  final AuthRepository? authRepository;
 
   const SplashScreen({
     super.key,
@@ -25,6 +25,7 @@ class SplashScreen extends StatefulWidget {
     this.autoNavigate = true,
     this.simulateError = false,
     this.enableContinuousAnimation = true,
+    this.authRepository,
   });
 
   @override
@@ -77,7 +78,7 @@ class _SplashScreenState extends State<SplashScreen>
     final stopwatch = Stopwatch()..start();
 
     try {
-      final authRepo = MockAuthRepository.instance;
+      final authRepo = widget.authRepository ?? AuthRepositoryProvider.instance;
       final authState = await authRepo.initialize(
         simulateError: widget.simulateError,
         delay: widget.initDelay,
@@ -129,7 +130,7 @@ class _SplashScreenState extends State<SplashScreen>
     _hasNavigated = true;
     StartupRoutingHandler.navigateFromSplash(
       context,
-      MockAuthRepository.instance.state,
+      (widget.authRepository ?? AuthRepositoryProvider.instance).state,
     );
   }
 

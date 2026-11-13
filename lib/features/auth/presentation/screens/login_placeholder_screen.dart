@@ -15,8 +15,6 @@ class LoginPlaceholderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LoginScreen(
-      enableContinuousAnimation: enableContinuousAnimation,
-    );
+    return LoginScreen(enableContinuousAnimation: enableContinuousAnimation);
   }
 }

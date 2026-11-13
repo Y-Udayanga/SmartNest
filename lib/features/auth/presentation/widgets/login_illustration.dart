@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -9,10 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 class LoginIllustration extends StatelessWidget {
   final Animation<double> floatAnimation;
 
-  const LoginIllustration({
-    super.key,
-    required this.floatAnimation,
-  });
+  const LoginIllustration({super.key, required this.floatAnimation});
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +51,10 @@ class LoginIllustration extends StatelessWidget {
                 offset: Offset(0, floatOffset * 0.5),
                 child: Container(
                   width: 210,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(22),
@@ -95,7 +96,10 @@ class LoginIllustration extends StatelessWidget {
                               children: [
                                 _buildMiniBadge('A', AppColors.primarySkyBlue),
                                 const SizedBox(width: 4),
-                                _buildMiniBadge('B', AppColors.secondaryMintGreen),
+                                _buildMiniBadge(
+                                  'B',
+                                  AppColors.secondaryMintGreen,
+                                ),
                                 const SizedBox(width: 4),
                                 _buildMiniBadge('C', AppColors.accentPeach),
                               ],
@@ -205,9 +209,7 @@ class LoginIllustration extends StatelessWidget {
           ),
         ],
       ),
-      child: Center(
-        child: Text(emoji, style: const TextStyle(fontSize: 15)),
-      ),
+      child: Center(child: Text(emoji, style: const TextStyle(fontSize: 15))),
     );
   }
 }

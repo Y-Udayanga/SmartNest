@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/auth_exception.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../widgets/forgot_password_illustration.dart';
 
@@ -17,11 +18,13 @@ import '../widgets/forgot_password_illustration.dart';
 class ForgotPasswordScreen extends StatefulWidget {
   final bool enableContinuousAnimation;
   final bool simulateErrorOnSubmit;
+  final AuthRepository? authRepository;
 
   const ForgotPasswordScreen({
     super.key,
     this.enableContinuousAnimation = true,
     this.simulateErrorOnSubmit = false,
+    this.authRepository,
   });
 
   @override
@@ -79,7 +82,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     try {
       final email = _emailController.text.trim();
-      await MockAuthRepository.instance.sendPasswordReset(
+      final repo = widget.authRepository ?? AuthRepositoryProvider.instance;
+      await repo.sendPasswordReset(
         email,
         simulateError: widget.simulateErrorOnSubmit,
       );
@@ -102,8 +106,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _generalErrorMessage =
-            'An unexpected error occurred. Please verify your connection and try again.';
+        _generalErrorMessage = 'An unexpected error occurred. Please verify your connection and try again.';
       });
     }
   }
@@ -120,8 +123,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     if (!_isDemoPassValid) {
       setState(() {
-        _demoResetErrorMessage =
-            'Please ensure the new password is at least 8 characters with a letter and a number.';
+        _demoResetErrorMessage = 'Please ensure the new password is at least 8 characters with a letter and a number.';
       });
       return;
     }
@@ -197,10 +199,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             duration: const Duration(milliseconds: 350),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeInCubic,
-            child:
-                _isSubmitted
-                    ? _buildConfirmationView(key: const ValueKey('confirmation_view'))
-                    : _buildEntryFormView(key: const ValueKey('entry_form_view')),
+            child: _isSubmitted
+                ? _buildConfirmationView(
+                    key: const ValueKey('confirmation_view'),
+                  )
+                : _buildEntryFormView(key: const ValueKey('entry_form_view')),
           ),
         ),
       ),
@@ -376,38 +379,37 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     onPressed: _isLoading ? null : _handleSendResetInstructions,
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
-                      child:
-                          _isLoading
-                              ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2.2,
-                                ),
-                              )
-                              : FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.send_rounded,
-                                      size: 18,
-                                      color: Colors.white,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Send Reset Instructions',
-                                      style: AuthTextStyles.button(
-                                        color: Colors.white,
-                                        fontSize: 15.5,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.2,
                               ),
+                            )
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.send_rounded,
+                                    size: 18,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Send Reset Instructions',
+                                    style: AuthTextStyles.button(
+                                      color: Colors.white,
+                                      fontSize: 15.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -691,10 +693,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color:
-              _showDemoResetPanel
-                  ? AppColors.peachDark.withValues(alpha: 0.5)
-                  : AppColors.cardBorder,
+          color: _showDemoResetPanel
+              ? AppColors.peachDark.withValues(alpha: 0.5)
+              : AppColors.cardBorder,
         ),
       ),
       child: Column(
@@ -832,7 +833,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: AppColors.cardBorder),
+                        borderSide: const BorderSide(
+                          color: AppColors.cardBorder,
+                        ),
                       ),
                     ),
                   ),
@@ -892,26 +895,26 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed:
-                          _isDemoResetting ? null : _handleExecuteDemoReset,
-                      child:
-                          _isDemoResetting
-                              ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                              : const Text(
-                                'Update Mock Password',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                      onPressed: _isDemoResetting
+                          ? null
+                          : _handleExecuteDemoReset,
+                      child: _isDemoResetting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
                               ),
+                            )
+                          : const Text(
+                              'Update Mock Password',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
                 ],
@@ -927,10 +930,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color:
-            isSatisfied
-                ? AppColors.mintGreenLight
-                : AppColors.cardBorder.withValues(alpha: 0.3),
+        color: isSatisfied
+            ? AppColors.mintGreenLight
+            : AppColors.cardBorder.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
@@ -947,8 +949,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w500,
-              color:
-                  isSatisfied ? AppColors.mintGreenDark : AppColors.textMuted,
+              color: isSatisfied
+                  ? AppColors.mintGreenDark
+                  : AppColors.textMuted,
             ),
           ),
         ],

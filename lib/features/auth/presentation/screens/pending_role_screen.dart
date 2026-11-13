@@ -1,0 +1,297 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../services/role_navigation_service.dart';
+
+/// Screen displayed when an authenticated user has an unverified, missing,
+/// or malformed role claim.
+///
+/// Strictly blocks access to protected Parent, Teacher, and Admin dashboards
+/// until a preschool administrator assigns server-authoritative custom claims.
+class PendingRoleScreen extends StatefulWidget {
+  final AuthRepository? authRepository;
+
+  const PendingRoleScreen({super.key, this.authRepository});
+
+  @override
+  State<PendingRoleScreen> createState() => _PendingRoleScreenState();
+}
+
+class _PendingRoleScreenState extends State<PendingRoleScreen> {
+  bool _isChecking = false;
+  String? _statusFeedback;
+
+  AuthRepository get _repo =>
+      widget.authRepository ?? AuthRepositoryProvider.instance;
+
+  Future<void> _checkVerificationStatus() async {
+    setState(() {
+      _isChecking = true;
+      _statusFeedback = null;
+    });
+
+    try {
+      final state = await _repo.refreshSession();
+      if (!mounted) return;
+
+      if (state.isAuthenticated && state.currentUser != null) {
+        // User has been granted verified claims!
+        RoleNavigationService.navigateToRoleDashboard(
+          context,
+          state.currentUser!.role,
+          isVerified: true,
+        );
+        return;
+      }
+
+      setState(() {
+        _isChecking = false;
+        _statusFeedback = 'Account is still pending administrator authorization. Please contact your school.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isChecking = false;
+        _statusFeedback =
+            'Could not verify status. Please check your internet connection.';
+      });
+    }
+  }
+
+  Future<void> _handleSignOut() async {
+    await _repo.logout();
+    if (!mounted) return;
+    RoleNavigationService.navigateToLogin(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = _repo.currentUser;
+
+    return Scaffold(
+      backgroundColor: AppColors.backgroundCream,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Icon Header
+                  Center(
+                    child: Container(
+                      width: 96,
+                      height: 96,
+                      decoration: BoxDecoration(
+                        color: AppColors.peachLight,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.accentPeach,
+                          width: 2,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x14273449),
+                            blurRadius: 16,
+                            offset: Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.hourglass_empty_rounded,
+                        size: 48,
+                        color: AppColors.peachDark,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Title & Subtitle
+                  const Text(
+                    'Authorization Pending',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primaryText,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Your account has been registered, but a verified preschool role has not yet been assigned.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Status details card
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardSurface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.cardBorder),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.cardShadow,
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.peachLight,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text(
+                                'Role Status: Unverified',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.peachDark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        if (user != null) ...[
+                          _buildDetailRow('Account Name', user.fullName),
+                          const SizedBox(height: 8),
+                          _buildDetailRow('Email', user.email),
+                          const SizedBox(height: 8),
+                        ],
+                        _buildDetailRow(
+                          'Protected Access',
+                          'Blocked until verified by school administrator',
+                        ),
+                        const Divider(height: 24),
+                        const Text(
+                          'For child privacy and security, access to classroom feeds, attendance, and student developmental records requires administrator-verified custom claims.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textMuted,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  if (_statusFeedback != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.peachLight,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.accentPeach),
+                      ),
+                      child: Text(
+                        _statusFeedback!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.peachDark,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Check Status Button
+                  ElevatedButton(
+                    onPressed: _isChecking ? null : _checkVerificationStatus,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.skyBlueDark,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _isChecking
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Check Authorization Status',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Sign Out Button
+                  OutlinedButton(
+                    onPressed: _handleSignOut,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primaryText,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: const BorderSide(color: AppColors.cardBorder),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text('Sign Out'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textMuted,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primaryText,
+          ),
+        ),
+      ],
+    );
+  }
+}
