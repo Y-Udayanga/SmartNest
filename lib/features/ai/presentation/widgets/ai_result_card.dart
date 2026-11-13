@@ -83,7 +83,7 @@ class AIResultCard extends StatelessWidget {
               Text(when, style: AppTextStyles.caption(fontSize: 12)),
               const SizedBox(height: 6),
               Text(
-                AIResult.demoDisclaimer,
+                result.attribution,
                 style: AppTextStyles.caption(
                   fontSize: 12,
                   color: AppColors.lavenderDark,

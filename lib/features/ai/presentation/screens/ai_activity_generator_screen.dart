@@ -31,12 +31,14 @@ class AIActivityGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AIActivityGeneratorScreen({
     super.key,
     this.initialPrompt,
     this.initialParameters = const {},
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -49,7 +51,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   final _formKey = GlobalKey();
-  final _controller = AIController.instance;
+  late final AIController _controller;
   final _session = AIActivitySession.instance;
   final _repository = AIResultRepository.instance;
   String? _previewId;
@@ -66,6 +68,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _session.ensureReady();
     if (widget.initialParameters.isNotEmpty) {
       _session.applyStored(widget.initialParameters);
@@ -187,7 +190,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
                 : materials,
             activities: steps.isEmpty ? result.content : steps,
             notes:
-                '$tips ${AIResult.demoDisclaimer} Review and edit before saving. This draft is not published.',
+                '$tips ${result.attribution} Review and edit before saving. This draft is not published.',
             durationMinutes: minutes,
             classroomName: MockTeacherRepository.instance.currentClassroom.name,
           ),

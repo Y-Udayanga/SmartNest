@@ -6,17 +6,24 @@ import '../../data/models/ai_generation_phase.dart';
 import '../../data/models/ai_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
+import '../../data/contracts/ai_callable_client.dart';
 import '../../data/services/ai_service.dart';
 import '../../data/services/mock_ai_service.dart';
+import '../../services/gemini_ai_service.dart';
 import '../../domain/ai_feature_access.dart';
 
-/// Session controller for demo generation.
+/// Session controller for the assistant screens.
 ///
-/// Screens call [submit]. They do not choose the sample paragraphs themselves.
+/// The shared instance calls `generateAi`. [reset] restores [MockAIService]
+/// for the existing demo widget tests. A screen test can pass [AIController.inject].
 class AIController extends ChangeNotifier {
   AIController._()
-    : _service = MockAIService.instance,
+    : _service = GeminiAiService(gateway: const CallableAiGenerationGateway()),
       _repository = AIResultRepository.instance;
+
+  AIController.inject(AIService service, {AIResultRepository? repository})
+    : _service = service,
+      _repository = repository ?? AIResultRepository.instance;
 
   static final AIController instance = AIController._();
 
@@ -130,8 +137,9 @@ class AIController extends ChangeNotifier {
       return null;
     } catch (_) {
       _phase = AIGenerationPhase.error;
-      _errorMessage =
-          'The demo assistant could not finish that idea. Please try again.';
+      _errorMessage = _service is MockAIService
+          ? 'The demo assistant could not finish that idea. Please try again.'
+          : 'The assistant could not finish that request. Please try again.';
       _serviceFailed = true;
       notifyListeners();
       return null;

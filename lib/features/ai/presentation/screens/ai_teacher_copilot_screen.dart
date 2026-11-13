@@ -75,12 +75,14 @@ class AITeacherCopilotScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AITeacherCopilotScreen({
     super.key,
     this.initialPrompt,
     this.initialParameters = const {},
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -91,7 +93,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
   final _composer = TextEditingController();
   final _focus = FocusNode();
   final _scroll = ScrollController();
-  final _controller = AIController.instance;
+  late final AIController _controller;
   final _session = AICopilotSession.instance;
   final _repository = AIResultRepository.instance;
   final _teacherRepo = MockTeacherRepository.instance;
@@ -105,6 +107,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _composer.text = widget.initialPrompt ?? '';
     _session.ensureReady();
     if (widget.initialParameters.isNotEmpty) {
@@ -244,7 +247,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
                 : materials,
             activities: steps.isEmpty ? result.content : steps,
             notes:
-                'Age group: $age. $tips ${AIResult.demoDisclaimer} Review and edit before saving. This draft is not published.',
+                'Age group: $age. $tips ${result.attribution} Review and edit before saving. This draft is not published.',
             durationMinutes: minutes,
             classroomName:
                 result.parameters['classroom'] ?? _session.classroom.name,

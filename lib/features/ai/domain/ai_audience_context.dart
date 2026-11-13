@@ -44,15 +44,16 @@ class AIAudienceContext {
   }
 
   static Map<String, String> defaultParameters(AIFeatureType feature) {
+    final ageBand = defaultAgeBand();
     switch (feature) {
       case AIFeatureType.activityGeneration:
-        return {'ageBand': defaultAgeBand(), 'setting': 'Indoor'};
+        return {'ageBand': ageBand, 'setting': 'Indoor'};
       case AIFeatureType.storyGeneration:
-        return {'mood': 'Calm'};
+        return {'ageBand': ageBand, 'mood': 'Calm'};
       case AIFeatureType.parentCoaching:
-        return {'moment': 'Home play'};
+        return {'ageBand': ageBand, 'moment': 'Home play'};
       case AIFeatureType.teacherCopilot:
-        return {'group': 'Circle time'};
+        return {'ageBand': ageBand, 'group': 'Circle time'};
     }
   }
 }
