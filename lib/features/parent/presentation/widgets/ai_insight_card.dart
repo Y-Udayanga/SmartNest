@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/models/ai_insight_model.dart';
-import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/parent_module_environment.dart';
 
 class AiInsightCard extends StatefulWidget {
   final AiInsightModel insight;
@@ -31,11 +32,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
     return CustomCard(
       padding: const EdgeInsets.all(18),
       gradient: const LinearGradient(
-        colors: [
-          Color(0xFFFBF6FF),
-          Color(0xFFF2F8FF),
-          Color(0xFFFFF9F2),
-        ],
+        colors: [Color(0xFFFBF6FF), Color(0xFFF2F8FF), Color(0xFFFFF9F2)],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -70,7 +67,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                     InkWell(
                       onTap: widget.onViewAll,
                       child: Text(
-                        'All (${MockParentRepository.instance.aiInsights.length})',
+                        'All (${ParentModuleEnvironment.instance.demoCatalog?.aiInsights.length ?? 0})',
                         style: AppTextStyles.dashboardLabel(
                           color: AppColors.lavenderDark,
                           fontSize: 12,
@@ -155,9 +152,8 @@ class _AiInsightCardState extends State<AiInsightCard> {
                 Expanded(
                   child: Text(
                     widget.insight.observation,
-                    style: AppTextStyles.body(
-                      color: AppColors.primaryText,
-                    ).copyWith(fontSize: 13.5),
+                    style: AppTextStyles.body(color: AppColors.primaryText)
+                        .copyWith(fontSize: 13.5),
                   ),
                 ),
               ],
@@ -171,9 +167,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
               decoration: BoxDecoration(
                 color: AppColors.mintGreenLight,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppColors.secondaryMintGreen,
-                ),
+                border: Border.all(color: AppColors.secondaryMintGreen),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,9 +193,8 @@ class _AiInsightCardState extends State<AiInsightCard> {
                   const SizedBox(height: 6),
                   Text(
                     widget.insight.recommendation,
-                    style: AppTextStyles.body(
-                      color: AppColors.primaryText,
-                    ).copyWith(fontSize: 13),
+                    style: AppTextStyles.body(color: AppColors.primaryText)
+                        .copyWith(fontSize: 13),
                   ),
                 ],
               ),
@@ -256,7 +249,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                       ),
                       content: Text(
                         _feedbackGiven
-                            ? 'Thank you! We will tailor suggestions for Amaya.'
+                            ? 'Thank you. This suggestion stays on your dashboard.'
                             : 'Feedback removed.',
                         style: AppTextStyles.caption(color: Colors.white),
                       ),
@@ -265,9 +258,14 @@ class _AiInsightCardState extends State<AiInsightCard> {
                   );
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
-                    color: _feedbackGiven ? AppColors.mintGreenLight : Colors.white,
+                    color: _feedbackGiven
+                        ? AppColors.mintGreenLight
+                        : Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _feedbackGiven

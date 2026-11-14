@@ -7,7 +7,7 @@ import '../../../../data/models/child_model.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
-import '../../services/firebase_auth_service.dart';
+import '../../services/auth_session_controller.dart';
 import '../widgets/logout_confirmation_dialog.dart';
 import '../widgets/smartnest_brand_widget.dart';
 import 'edit_profile_screen.dart';
@@ -38,12 +38,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   void initState() {
     super.initState();
-    FirebaseAuthService.instance.addListener(_onAuthRepoChanged);
+    AuthSessionController.instance.addListener(_onAuthRepoChanged);
   }
 
   @override
   void dispose() {
-    FirebaseAuthService.instance.removeListener(_onAuthRepoChanged);
+    AuthSessionController.instance.removeListener(_onAuthRepoChanged);
     super.dispose();
   }
 
@@ -52,7 +52,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   UserProfileModel? _resolveUser() {
-    final auth = FirebaseAuthService.instance;
+    final auth = AuthSessionController.instance;
     final current = auth.currentUser;
     if (auth.isLiveSession) {
       return current;
@@ -74,6 +74,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   ChildModel? _linkedChild(String token) {
+    if (AuthSessionController.instance.isLiveSession) return null;
     final needle = token.trim().toLowerCase();
     for (final child in MockParentRepository.instance.children) {
       if (child.id.toLowerCase() == needle || child.name.toLowerCase() == needle) {
@@ -86,13 +87,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   String _nurseryLabel(UserProfileModel user) {
     final nursery = user.nurseryInfo?.trim();
     if (nursery != null && nursery.isNotEmpty) return nursery;
-    if (FirebaseAuthService.instance.isLiveSession) {
+    if (AuthSessionController.instance.isLiveSession) {
       return 'Nursery details unavailable';
     }
     return 'SmartNest Early Learning Centre - Colombo';
   }
 
   List<Widget> _linkedChildTiles(UserProfileModel user) {
+    if (AuthSessionController.instance.isLiveSession) {
+      return [_buildInfoRow('Linked children', '${user.linkedStudentIds.length}')];
+    }
     if (user.linkedChildren.isEmpty) {
       return const [
         Text(
@@ -738,7 +742,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             _nurseryLabel(user),
           ),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Campus Location', 'Colombo Central Campus, Sri Lanka'),
+          _buildInfoRow('Campus Location', AuthSessionController.instance.isLiveSession ? 'Not provided' : 'Colombo Central Campus, Sri Lanka'),
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Accreditation', 'Licensed Pre-School • ECCE Certified'),
           const Divider(height: 14, color: AppColors.cardBorder),
@@ -811,7 +815,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ),
             value: user.pushNotificationsEnabled,
             onChanged: (val) async {
-              await FirebaseAuthService.instance.updateProfile(
+              await AuthSessionController.instance.updateProfile(
                 fullName: user.fullName,
                 phoneNumber: user.phoneNumber,
                 pushNotificationsEnabled: val,
@@ -835,12 +839,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
             ),
             subtitle: const Text(
-              'Receive simulated tailored learning recommendations',
+              'Receive learning activity notifications',
               style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
             ),
             value: user.activityAlertsEnabled,
             onChanged: (val) async {
-              await FirebaseAuthService.instance.updateProfile(
+              await AuthSessionController.instance.updateProfile(
                 fullName: user.fullName,
                 phoneNumber: user.phoneNumber,
                 activityAlertsEnabled: val,
@@ -1023,7 +1027,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              onPressed: FirebaseAuthService.instance.isLogoutInProgress ? null : _handleLogout,
+              onPressed: AuthSessionController.instance.isLogoutInProgress ? null : _handleLogout,
               icon: const Icon(Icons.logout_rounded, size: 18),
               label: const Text(
                 'Log Out',

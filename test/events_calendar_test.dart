@@ -231,7 +231,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify modal notice is open
-      expect(find.textContaining('outdoor gymnastics and gross motor skills day'), findsOneWidget);
+      final announcement = MockParentRepository.instance.nurseryAnnouncements.firstWhere((a) => a.title.startsWith('Uniform Reminder:'));
+      expect(find.text(announcement.fullContent), findsOneWidget);
       expect(find.text('Close'), findsOneWidget);
 
       await tester.tap(find.text('Close'));

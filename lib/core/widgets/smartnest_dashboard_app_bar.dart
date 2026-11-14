@@ -9,7 +9,7 @@ import '../../features/auth/data/repositories/mock_auth_repository.dart';
 import '../../features/auth/presentation/screens/user_profile_screen.dart';
 import '../../features/auth/presentation/widgets/logout_confirmation_dialog.dart';
 import '../../features/auth/presentation/widgets/smartnest_brand_widget.dart';
-import '../../features/auth/services/firebase_auth_service.dart';
+import '../../features/auth/services/auth_session_controller.dart';
 
 /// Unified, responsive dashboard header shared across Parent, Teacher, and Admin portals.
 ///
@@ -22,6 +22,7 @@ import '../../features/auth/services/firebase_auth_service.dart';
 /// - Optional notification action with unread badge counter
 /// - Overflow-safe responsive layout suitable for compact screens (320px+)
 class SmartNestDashboardAppBar extends StatefulWidget implements PreferredSizeWidget {
+  final Widget? leading;
   final String title;
   final String? subtitle;
   final UserRole role;
@@ -45,6 +46,7 @@ class SmartNestDashboardAppBar extends StatefulWidget implements PreferredSizeWi
 
   const SmartNestDashboardAppBar({
     super.key,
+    this.leading,
     required this.role,
     this.title = '',
     this.subtitle,
@@ -78,12 +80,12 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
   @override
   void initState() {
     super.initState();
-    FirebaseAuthService.instance.addListener(_onAuthChanged);
+    AuthSessionController.instance.addListener(_onAuthChanged);
   }
 
   @override
   void dispose() {
-    FirebaseAuthService.instance.removeListener(_onAuthChanged);
+    AuthSessionController.instance.removeListener(_onAuthChanged);
     super.dispose();
   }
 
@@ -93,7 +95,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
 
   UserProfileModel _resolveUser() {
     if (widget.user != null) return widget.user!;
-    final auth = FirebaseAuthService.instance;
+    final auth = AuthSessionController.instance;
     final current = auth.currentUser;
     if (current != null) return current;
     if (auth.isLiveSession) {
@@ -135,7 +137,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
   }
 
   void _openProfile(BuildContext context) {
-    final sessionRole = FirebaseAuthService.instance.currentUser?.role ?? widget.role;
+    final sessionRole = AuthSessionController.instance.currentUser?.role ?? widget.role;
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => UserProfileScreen(initialRole: sessionRole),
@@ -162,6 +164,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       automaticallyImplyLeading: false,
+      leading: widget.leading,
       titleSpacing: 16,
       shape: const Border(
         bottom: BorderSide(

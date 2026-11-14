@@ -1,22 +1,27 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../data/mock/mock_parent_data.dart';
+import '../../../../data/models/child_model.dart';
+import '../../data/parent_module_environment.dart';
 
 class ChildSwitcherSheet extends StatelessWidget {
   final String selectedChildId;
   final ValueChanged<String> onSelect;
+  final List<ChildModel>? children;
 
   const ChildSwitcherSheet({
     super.key,
     required this.selectedChildId,
     required this.onSelect,
+    this.children,
   });
 
   static void show(
     BuildContext context, {
     required String selectedChildId,
     required ValueChanged<String> onSelect,
+    List<ChildModel>? children,
   }) {
     showModalBottomSheet(
       context: context,
@@ -25,13 +30,17 @@ class ChildSwitcherSheet extends StatelessWidget {
       builder: (context) => ChildSwitcherSheet(
         selectedChildId: selectedChildId,
         onSelect: onSelect,
+        children: children,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final children = MockParentRepository.instance.children;
+    final children =
+        this.children ??
+        ParentModuleEnvironment.instance.demoCatalog?.children ??
+        const <ChildModel>[];
 
     return Container(
       decoration: const BoxDecoration(
@@ -62,7 +71,10 @@ class ChildSwitcherSheet extends StatelessWidget {
                 style: AppTextStyles.sectionHeading(),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.skyBlueLight,
                   borderRadius: BorderRadius.circular(12),
@@ -97,7 +109,9 @@ class ChildSwitcherSheet extends StatelessWidget {
                     color: isSelected ? AppColors.skyBlueLight : Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                      color: isSelected
+                          ? AppColors.skyBlueDark
+                          : AppColors.cardBorder,
                       width: isSelected ? 2 : 1,
                     ),
                     boxShadow: [
@@ -118,8 +132,14 @@ class ChildSwitcherSheet extends StatelessWidget {
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: isSelected
-                                ? [AppColors.primarySkyBlue, AppColors.secondaryMintGreen]
-                                : [AppColors.cardBorder.withValues(alpha: 0.5), AppColors.cardBorder],
+                                ? [
+                                    AppColors.primarySkyBlue,
+                                    AppColors.secondaryMintGreen,
+                                  ]
+                                : [
+                                    AppColors.cardBorder.withValues(alpha: 0.5),
+                                    AppColors.cardBorder,
+                                  ],
                           ),
                           shape: BoxShape.circle,
                         ),
@@ -140,7 +160,9 @@ class ChildSwitcherSheet extends StatelessWidget {
                                 Text(
                                   child.name,
                                   style: AppTextStyles.cardTitle(
-                                    color: isSelected ? AppColors.skyBlueDark : AppColors.primaryText,
+                                    color: isSelected
+                                        ? AppColors.skyBlueDark
+                                        : AppColors.primaryText,
                                   ),
                                 ),
                                 if (isSelected) ...[

@@ -1,24 +1,31 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../auth/data/models/user_role.dart';
+
+import '../../data/parent_module_environment.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
-import '../../../../data/mock/mock_parent_data.dart';
-import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
-import 'child_daily_activity_screen.dart';
-import 'parent_child_summary_screen.dart';
-import 'parent_events_calendar_screen.dart';
+import '../../../../core/widgets/dashboard_states.dart';
+import '../../data/dashboard/firestore_parent_dashboard_gateway.dart';
+import '../../data/dashboard/parent_dashboard_controller.dart';
+import '../../data/parent_repository_factory.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/repositories/parent_child_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../session/parent_child_scope.dart';
 import 'parent_home_dashboard_screen.dart';
+import 'child_daily_activity_screen.dart';
+import 'parent_events_calendar_screen.dart';
+import 'parent_child_summary_screen.dart';
 import 'parent_profile_screen.dart';
 
 class ParentMainScaffold extends StatefulWidget {
   final int initialIndex;
+  final ParentChildRepository? repository;
 
-  const ParentMainScaffold({
-    super.key,
-    this.initialIndex = 0,
-  });
+  const ParentMainScaffold({super.key, this.initialIndex = 0, this.repository});
 
   @override
   State<ParentMainScaffold> createState() => _ParentMainScaffoldState();
@@ -26,24 +33,41 @@ class ParentMainScaffold extends StatefulWidget {
 
 class _ParentMainScaffoldState extends State<ParentMainScaffold> {
   late int _currentIndex;
-  final MockParentRepository _repo = MockParentRepository.instance;
-  int _unreadNotifications = 2;
+  late final ParentChildRepository _repository;
+  late final bool _ownsRepository;
+  ParentDashboardController? _dashboard;
+  bool _ownsDashboard = false;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
-    MockAuthRepository.instance.addListener(_onAuthChanged);
+    _ownsRepository = widget.repository == null;
+    _repository = widget.repository ?? ParentRepositoryFactory.create();
+    ParentChildSessionBinding.attach(_repository);
+    if (_repository.state.isLoading) {
+      unawaited(_repository.loadAuthorizedChildren());
+    }
+    if (ParentModuleEnvironment.instance.attachFirestore &&
+        _repository is FirebaseParentRepository) {
+      _dashboard = ParentDashboardController(
+        gateway: FirestoreParentDashboardGateway(),
+        authSession: FirebaseParentAuthSession(),
+      );
+      _ownsDashboard = true;
+    }
   }
 
   @override
   void dispose() {
-    MockAuthRepository.instance.removeListener(_onAuthChanged);
+    ParentChildSessionBinding.detach(_repository);
+    if (_ownsDashboard) {
+      _dashboard?.dispose();
+    }
+    if (_ownsRepository) {
+      _repository.dispose();
+    }
     super.dispose();
-  }
-
-  void _onAuthChanged() {
-    if (mounted) setState(() {});
   }
 
   void _onTabTapped(int index) {
@@ -52,222 +76,78 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
     });
   }
 
-  String _resolveParentName() {
-    final authUser = MockAuthRepository.instance.currentUser;
-    if (authUser != null && authUser.role == UserRole.parent) {
-      return authUser.fullName;
-    }
-    return 'Kasuni Perera';
-  }
-
-  String _getTabTitle(int index) {
-    switch (index) {
-      case 0:
-        return 'Parent Portal';
-      case 1:
-        return 'Daily Activities';
-      case 2:
-        return 'Events & Calendar';
-      case 3:
-        return 'Child Summary';
-      case 4:
-        return 'Parent Profile';
-      default:
-        return 'Parent Portal';
-    }
-  }
-
-  String _getTabSubtitle(int index) {
-    final childName = _repo.currentChild.name;
-    final parentName = _resolveParentName();
-
-    switch (index) {
-      case 0:
-        return '$childName • $parentName';
-      case 1:
-        return '$childName’s Daily Timeline';
-      case 2:
-        return 'Preschool Schedule & Events';
-      case 3:
-        return '$childName’s Learning & Growth';
-      case 4:
-        return parentName;
-      default:
-        return childName;
-    }
-  }
-
-  void _showNotificationsSheet(BuildContext context) {
-    setState(() {
-      _unreadNotifications = 0;
-    });
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (modalCtx) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardSurface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Preschool Notifications',
-                  style: AppTextStyles.cardTitle().copyWith(fontSize: 18),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.mintGreenLight,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    'Live Feed',
-                    style: AppTextStyles.badge(color: AppColors.mintGreenDark),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _buildNotificationItem(
-              icon: Icons.how_to_reg_rounded,
-              iconColor: AppColors.mintGreenDark,
-              iconBg: AppColors.mintGreenLight,
-              title: 'Morning Check-in Recorded',
-              message: '${_repo.currentChild.name} was checked in at 08:15 AM. Temp: 36.6°C.',
-              time: '2 hours ago',
-            ),
-            const SizedBox(height: 12),
-            _buildNotificationItem(
-              icon: Icons.photo_library_outlined,
-              iconColor: AppColors.skyBlueDark,
-              iconBg: AppColors.skyBlueLight,
-              title: 'Activity Photos Uploaded',
-              message: 'Ms. Nethmi added 4 new pictures to "Creative Painting Workshop".',
-              time: '3 hours ago',
-            ),
-            const SizedBox(height: 12),
-            _buildNotificationItem(
-              icon: Icons.restaurant_rounded,
-              iconColor: AppColors.yellowDark,
-              iconBg: AppColors.yellowLight,
-              title: 'Lunch & Nutrition Update',
-              message: 'Finished 100% of lunch: Lentil soup & steamed veggies.',
-              time: '4 hours ago',
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.skyBlueDark,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  elevation: 0,
-                ),
-                onPressed: () => Navigator.pop(modalCtx),
-                child: Text('Close Feed', style: AppTextStyles.button(color: Colors.white)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNotificationItem({
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String title,
-    required String message,
-    required String time,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: AppTextStyles.dashboardLabel(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Text(
-                      time,
-                      style: AppTextStyles.caption(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  message,
-                  style: AppTextStyles.caption(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Scaffold(
+    appBar: SmartNestDashboardAppBar(
+      role: UserRole.parent,
+      title: const ['Parent Portal', 'Daily Activities', 'Events & Calendar', 'Child Summary', 'My Profile'][_currentIndex],
+    ),
+    body: _buildContent(context),
+  );
+
+  Widget _buildContent(BuildContext context) {
+    return ParentChildScope(
+      repository: _repository,
+      child: AnimatedBuilder(
+        animation: _repository,
+        builder: (context, _) {
+          final state = _repository.state;
+          if (state.isLoading) {
+            return const Scaffold(
+              backgroundColor: AppColors.backgroundCream,
+              body: AppLoadingIndicator(
+                key: Key('parent_children_loading'),
+                message: 'Loading linked children',
+              ),
+            );
+          }
+          if (state.isPermissionDenied) {
+            return Scaffold(
+              backgroundColor: AppColors.backgroundCream,
+              body: AppErrorState(
+                key: const Key('parent_children_denied'),
+                title: 'Access denied',
+                message: state.message,
+                onRetry: _repository.loadAuthorizedChildren,
+              ),
+            );
+          }
+          if (state.isEmpty) {
+            return Scaffold(
+              backgroundColor: AppColors.backgroundCream,
+              body: AppEmptyState(
+                key: const Key('parent_children_empty'),
+                title: 'No linked children',
+                message: state.message,
+                icon: Icons.family_restroom_rounded,
+                actionLabel: 'Refresh',
+                onAction: _repository.loadAuthorizedChildren,
+              ),
+            );
+          }
+          if (state.isFailure) {
+            return Scaffold(
+              backgroundColor: AppColors.backgroundCream,
+              body: AppErrorState(
+                key: const Key('parent_children_failure'),
+                title: 'Could not load children',
+                message: state.message,
+                onRetry: _repository.loadAuthorizedChildren,
+              ),
+            );
+          }
+          return _readyScaffold();
+        },
+      ),
+    );
+  }
+
+  Widget _readyScaffold() {
     final List<Widget> screens = [
-      ParentHomeDashboardScreen(onNavigateTab: _onTabTapped),
+      ParentHomeDashboardScreen(
+        onNavigateTab: _onTabTapped,
+        dashboard: _dashboard,
+      ),
       const ChildDailyActivityScreen(showAppBarBackButton: false),
       const ParentEventsCalendarScreen(showAppBarBackButton: false),
       const ParentChildSummaryScreen(showAppBarBackButton: false),
@@ -275,18 +155,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
     ];
 
     return Scaffold(
-      appBar: SmartNestDashboardAppBar(
-        role: UserRole.parent,
-        title: _getTabTitle(_currentIndex),
-        subtitle: _getTabSubtitle(_currentIndex),
-        showNotification: true,
-        unreadNotifications: _unreadNotifications,
-        onNotificationTap: () => _showNotificationsSheet(context),
-      ),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: screens,
-      ),
+      body: IndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,

@@ -4,9 +4,10 @@ import 'package:smartnest/core/theme/app_theme.dart';
 import 'package:smartnest/core/widgets/smartnest_dashboard_app_bar.dart';
 import 'package:smartnest/features/admin/presentation/screens/admin_main_scaffold.dart';
 import 'package:smartnest/features/admin/presentation/widgets/admin_app_bar.dart';
+import 'package:smartnest/features/admin/presentation/screens/admin_profile_screen.dart';
 import 'package:smartnest/features/auth/data/models/user_role.dart';
 import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.dart';
-import 'package:smartnest/features/auth/services/firebase_auth_service.dart';
+import 'package:smartnest/features/auth/services/auth_session_controller.dart';
 import 'package:smartnest/features/auth/presentation/screens/login_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/user_profile_screen.dart';
 import 'package:smartnest/features/auth/presentation/widgets/admin_placeholder_screen.dart';
@@ -15,7 +16,7 @@ import 'package:smartnest/features/teacher/presentation/screens/teacher_main_sca
 
 void main() {
   setUp(() {
-    FirebaseAuthService.instance.resetForTesting();
+    AuthSessionController.instance.resetForTesting();
     MockAuthRepository.instance.resetForTesting();
   });
 
@@ -130,7 +131,7 @@ void main() {
 
       // Verify AdminAppBar and title
       expect(find.byType(AdminAppBar), findsOneWidget);
-      expect(find.text('Admin Portal'), findsOneWidget);
+      expect(find.text('Nursery Administration'), findsOneWidget);
 
       // Verify legacy identifiers
       expect(find.byKey(const Key('admin_profile_button')), findsOneWidget);
@@ -143,7 +144,7 @@ void main() {
       await tester.tap(find.byKey(const Key('admin_profile_button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byType(UserProfileScreen), findsOneWidget);
+      expect(find.byType(AdminProfileScreen), findsOneWidget);
       expect(find.text('Dr. Sarah Jenkins'), findsWidgets);
     });
 
@@ -323,6 +324,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Lesson Plan Management'), findsOneWidget);
       expect(find.byType(AppBar), findsOneWidget);
+      expect(find.byType(TabBar), findsOneWidget);
+      expect(find.text('Weekly Planner'), findsOneWidget);
+      expect(find.text('All Lessons'), findsOneWidget);
 
       // Tab 4: Reports
       await tester.tap(find.byIcon(Icons.analytics_outlined));

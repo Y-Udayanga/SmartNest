@@ -5,7 +5,7 @@ import '../../../../core/theme/auth_text_styles.dart';
 import '../../../admin/presentation/widgets/admin_app_bar.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
-import '../../services/firebase_auth_service.dart';
+import '../../services/auth_session_controller.dart';
 import '../screens/user_profile_screen.dart';
 import 'logout_confirmation_dialog.dart';
 
@@ -22,12 +22,12 @@ class _AdminPlaceholderScreenState extends State<AdminPlaceholderScreen> {
   @override
   void initState() {
     super.initState();
-    FirebaseAuthService.instance.addListener(_onAuthRepoChanged);
+    AuthSessionController.instance.addListener(_onAuthRepoChanged);
   }
 
   @override
   void dispose() {
-    FirebaseAuthService.instance.removeListener(_onAuthRepoChanged);
+    AuthSessionController.instance.removeListener(_onAuthRepoChanged);
     super.dispose();
   }
 
@@ -37,7 +37,7 @@ class _AdminPlaceholderScreenState extends State<AdminPlaceholderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = FirebaseAuthService.instance;
+    final auth = AuthSessionController.instance;
     final user = auth.currentUser ??
         (auth.isLiveSession ? null : MockAuthRepository.demoAdmin);
     if (user == null) {

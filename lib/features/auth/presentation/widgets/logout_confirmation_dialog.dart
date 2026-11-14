@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/auth_exception.dart';
-import '../../services/firebase_auth_service.dart';
+import '../../services/auth_session_controller.dart';
 import '../../services/role_navigation_service.dart';
 
 /// Shared logout confirmation used by profile screens and dashboard headers.
@@ -84,7 +84,7 @@ class LogoutFlow {
     BuildContext context, {
     required bool confirm,
   }) async {
-    final auth = FirebaseAuthService.instance;
+    final auth = AuthSessionController.instance;
     if (auth.isLogoutInProgress) return;
 
     if (confirm) {

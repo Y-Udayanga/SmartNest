@@ -26,6 +26,8 @@ class QuickActionsGrid extends StatelessWidget {
   final VoidCallback onManageLessonPlans;
   final VoidCallback onClassroomActivities;
   final VoidCallback onViewMonthlyReport;
+  final VoidCallback? onMessages;
+  final bool showMessages;
 
   const QuickActionsGrid({
     super.key,
@@ -36,6 +38,8 @@ class QuickActionsGrid extends StatelessWidget {
     required this.onManageLessonPlans,
     required this.onClassroomActivities,
     required this.onViewMonthlyReport,
+    this.onMessages,
+    this.showMessages = true,
   });
 
   @override
@@ -89,6 +93,13 @@ class QuickActionsGrid extends StatelessWidget {
         color: const Color(0xFF3949AB),
         bgColor: const Color(0xFFE8EAF6),
         onTap: onViewMonthlyReport,
+      ),
+      if (showMessages) QuickActionItem(
+        title: 'Parent\nMessages',
+        icon: Icons.forum_rounded,
+        color: AppColors.skyBlueDark,
+        bgColor: AppColors.skyBlueLight,
+        onTap: onMessages ?? () {},
       ),
     ];
 

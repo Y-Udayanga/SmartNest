@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/user_profile_model.dart';
-import '../../services/firebase_auth_service.dart';
+import '../../services/auth_session_controller.dart';
 
 /// Account settings reached from the profile screen.
 /// Updates notification preferences on the active authentication session.
@@ -13,7 +13,7 @@ class ProfileSettingsScreen extends StatelessWidget {
     bool? pushNotificationsEnabled,
     bool? activityAlertsEnabled,
   }) {
-    return FirebaseAuthService.instance.updateProfile(
+    return AuthSessionController.instance.updateProfile(
       fullName: user.fullName,
       phoneNumber: user.phoneNumber,
       pushNotificationsEnabled: pushNotificationsEnabled,
@@ -24,9 +24,9 @@ class ProfileSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: FirebaseAuthService.instance,
+      animation: AuthSessionController.instance,
       builder: (context, _) {
-        final user = FirebaseAuthService.instance.currentUser;
+        final user = AuthSessionController.instance.currentUser;
         return Scaffold(
           key: const Key('profile_settings_screen'),
           backgroundColor: AppColors.backgroundCream,

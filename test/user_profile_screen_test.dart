@@ -5,7 +5,7 @@ import 'package:smartnest/features/auth/data/models/user_role.dart';
 import 'package:smartnest/features/auth/data/models/user_profile_model.dart';
 import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.dart';
 import 'package:smartnest/features/auth/presentation/screens/profile_settings_screen.dart';
-import 'package:smartnest/features/auth/services/firebase_auth_service.dart';
+import 'package:smartnest/features/auth/services/auth_session_controller.dart';
 import 'package:smartnest/features/auth/services/role_navigation_service.dart';
 import 'package:smartnest/data/mock/mock_parent_data.dart';
 import 'package:smartnest/features/auth/presentation/screens/edit_profile_screen.dart';
@@ -40,7 +40,7 @@ Future<void> _ensureVisibleAndTap(WidgetTester tester, Finder finder, {bool sett
 
 void main() {
   setUp(() {
-    FirebaseAuthService.instance.resetForTesting();
+    AuthSessionController.instance.resetForTesting();
     MockAuthRepository.instance.resetForTesting();
   });
 
@@ -434,7 +434,7 @@ void main() {
       expect(find.text('Dushmanthi Nanayakkara'), findsWidgets);
     });
 
-    testWidgets('AdminPlaceholderScreen provides direct entry point to UserProfileScreen', (tester) async {
+    testWidgets('Admin dashboard opens the scoped administrator profile', (tester) async {
       await tester.binding.setSurfaceSize(const Size(420, 950));
       MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoAdmin);
 
@@ -486,10 +486,11 @@ void main() {
         email: 'nimali@nursery.lk',
         role: UserRole.parent,
         linkedChildren: ['Senu Fernando'],
+        linkedStudentIds: ['server-child'],
         nurseryInfo: 'SmartNest Kandy',
       );
       MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoTeacher);
-      FirebaseAuthService.instance.establishLiveSession(liveParent);
+      AuthSessionController.instance.establishLiveSession(liveParent);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -501,7 +502,9 @@ void main() {
 
       expect(find.text('Nimali Fernando'), findsWidgets);
       expect(find.text('nimali@nursery.lk'), findsWidgets);
-      expect(find.text('Senu Fernando'), findsOneWidget);
+      expect(find.text('Linked children'), findsOneWidget);
+      expect(find.text('1'), findsWidgets);
+      expect(find.text('Amaya Perera'), findsNothing);
       expect(find.text('Dushmanthi Nanayakkara'), findsNothing);
       expect(find.text('Parent'), findsWidgets);
     });
@@ -509,7 +512,7 @@ void main() {
     testWidgets('Logout failure keeps the session and does not open Login', (tester) async {
       await tester.binding.setSurfaceSize(const Size(420, 1100));
       MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoAdmin);
-      FirebaseAuthService.instance.debugFailNextLogout();
+      AuthSessionController.instance.debugFailNextLogout();
 
       await tester.pumpWidget(
         MaterialApp(
@@ -578,19 +581,19 @@ void main() {
     test('Live logout does not clear the mock repository and ignores a second call', () async {
       var signOutCalls = 0;
       final gate = Future<void>.delayed(const Duration(milliseconds: 30));
-      FirebaseAuthService.instance.liveSignOut = () async {
+      AuthSessionController.instance.liveSignOut = () async {
         signOutCalls += 1;
         await gate;
       };
-      FirebaseAuthService.instance.establishLiveSession(MockAuthRepository.demoAdmin);
+      AuthSessionController.instance.establishLiveSession(MockAuthRepository.demoAdmin);
       MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoParent);
 
-      final first = FirebaseAuthService.instance.logout();
-      final second = FirebaseAuthService.instance.logout();
+      final first = AuthSessionController.instance.logout();
+      final second = AuthSessionController.instance.logout();
       await Future.wait([first, second]);
 
       expect(signOutCalls, 1);
-      expect(FirebaseAuthService.instance.isLiveSession, isFalse);
+      expect(AuthSessionController.instance.isLiveSession, isFalse);
       expect(MockAuthRepository.instance.currentUser?.role, UserRole.parent);
     });
   });

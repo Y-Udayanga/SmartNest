@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -12,7 +13,7 @@ import '../widgets/quick_actions_grid.dart';
 import '../widgets/today_schedule_timeline.dart';
 import '../widgets/attendance_preview_card.dart';
 import '../widgets/pending_tasks_section.dart';
-import '../widgets/ai_teaching_insight_card.dart';
+import '../widgets/teacher_ai_assistant_section.dart';
 import '../widgets/teacher_notification_sheet.dart';
 import '../widgets/teacher_profile_dialog.dart';
 import 'teacher_attendance_marking_screen.dart';
@@ -22,14 +23,14 @@ import 'teacher_add_daily_activity_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
 import 'teacher_reports_screen.dart';
+import '../../../ai/domain/ai_account_session.dart';
+import '../../../ai/presentation/controllers/ai_controller.dart';
+import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
 
 class TeacherHomeDashboardScreen extends StatefulWidget {
   final Function(int index)? onNavigateTab;
 
-  const TeacherHomeDashboardScreen({
-    super.key,
-    this.onNavigateTab,
-  });
+  const TeacherHomeDashboardScreen({super.key, this.onNavigateTab});
 
   @override
   State<TeacherHomeDashboardScreen> createState() =>
@@ -61,9 +62,7 @@ class _TeacherHomeDashboardScreenState
   void _openAttendanceMarking() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const TeacherAttendanceMarkingScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const TeacherAttendanceMarkingScreen()),
     );
   }
 
@@ -74,7 +73,8 @@ class _TeacherHomeDashboardScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const TeacherStudentListScreen(showAppBarBackButton: true),
+          builder: (_) =>
+              const TeacherStudentListScreen(showAppBarBackButton: true),
         ),
       );
     }
@@ -87,7 +87,8 @@ class _TeacherHomeDashboardScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const TeacherDailyActivitiesScreen(showAppBarBackButton: true),
+          builder: (_) =>
+              const TeacherDailyActivitiesScreen(showAppBarBackButton: true),
         ),
       );
     }
@@ -97,7 +98,8 @@ class _TeacherHomeDashboardScreenState
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const TeacherAddDailyActivityScreen(showAppBarBackButton: true),
+        builder: (_) =>
+            const TeacherAddDailyActivityScreen(showAppBarBackButton: true),
       ),
     );
   }
@@ -109,7 +111,8 @@ class _TeacherHomeDashboardScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const TeacherLessonPlansScreen(showAppBarBackButton: true),
+          builder: (_) =>
+              const TeacherLessonPlansScreen(showAppBarBackButton: true),
         ),
       );
     }
@@ -122,18 +125,28 @@ class _TeacherHomeDashboardScreenState
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const TeacherReportsScreen(showAppBarBackButton: true),
+          builder: (_) =>
+              const TeacherReportsScreen(showAppBarBackButton: true),
         ),
       );
     }
   }
 
-  void _openObservations() {
+  void _openMessages() {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const TeacherObservationsScreen(),
+        builder: (_) => const ConversationInboxScreen(
+          initialRole: UserRole.teacher,
+        ),
       ),
+    );
+  }
+
+  void _openObservations() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TeacherObservationsScreen()),
     );
   }
 
@@ -179,15 +192,21 @@ class _TeacherHomeDashboardScreenState
                 // 1. Welcome Header
                 () {
                   final authUser = MockAuthRepository.instance.currentUser;
-                  final isTeacherAuth = authUser != null && authUser.role == UserRole.teacher;
-                  final teacherDisplayName = isTeacherAuth ? authUser.fullName : repo.teacher.name;
-                  final teacherAvatar = isTeacherAuth ? authUser.avatarEmoji : null;
+                  final isTeacherAuth =
+                      authUser != null && authUser.role == UserRole.teacher;
+                  final teacherDisplayName = isTeacherAuth
+                      ? authUser.fullName
+                      : repo.teacher.name;
+                  final teacherAvatar = isTeacherAuth
+                      ? authUser.avatarEmoji
+                      : null;
 
                   return TeacherWelcomeHeader(
                     teacherName: teacherDisplayName,
                     avatarEmoji: teacherAvatar,
                     unreadCount: repo.unreadNotificationCount,
-                    onNotificationTap: () => TeacherNotificationSheet.show(context),
+                    onNotificationTap: () =>
+                        TeacherNotificationSheet.show(context),
                     onProfileTap: () => TeacherProfileDialog.show(context),
                   );
                 }(),
@@ -240,6 +259,7 @@ class _TeacherHomeDashboardScreenState
                   onManageLessonPlans: _openLessonPlans,
                   onClassroomActivities: _openActivities,
                   onViewMonthlyReport: _openReports,
+                  onMessages: _openMessages,
                 ),
 
                 const SizedBox(height: 22),
@@ -251,16 +271,17 @@ class _TeacherHomeDashboardScreenState
                   onActionTap: _openAttendanceMarking,
                 ),
                 const SizedBox(height: 10),
-                AttendancePreviewCard(
-                  onOpenAttendance: _openAttendanceMarking,
-                ),
+                AttendancePreviewCard(onOpenAttendance: _openAttendanceMarking),
 
                 const SizedBox(height: 22),
 
-                // 8. SmartNest Teaching Insight (AI-inspired suggestion)
-                AiTeachingInsightCard(
-                  insightText: repo.currentTeachingInsight,
-                  onApplyToLessonPlan: () {
+                TeacherAiAssistantSection(
+                  classroom: repo.currentClassroom,
+                  liveGeneration:
+                      AIController.instance.liveGatewayBound &&
+                      !AiAccountSession.instance.isDemonstration,
+                  demoInsight: repo.currentTeachingInsight,
+                  onDemoApply: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -269,14 +290,14 @@ class _TeacherHomeDashboardScreenState
                         ),
                         backgroundColor: AppColors.lavenderDark,
                         behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     );
                     _openLessonPlans();
                   },
-                  onSuggestionRotated: (newInsight) {
-                    repo.updateTeachingInsight(newInsight);
-                  },
+                  onDemoRotated: repo.updateTeachingInsight,
                 ),
 
                 const SizedBox(height: 22),
@@ -293,9 +314,13 @@ class _TeacherHomeDashboardScreenState
                   onItemTap: (item) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('${item.title} (${item.statusLabel}) • ${item.timeRange}'),
+                        content: Text(
+                          '${item.title} (${item.statusLabel}) • ${item.timeRange}',
+                        ),
                         behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     );
                   },
