@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
@@ -27,11 +28,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
     return CustomCard(
       padding: const EdgeInsets.all(18),
       gradient: const LinearGradient(
-        colors: [
-          Color(0xFFFFF9EE),
-          Color(0xFFFFF5EB),
-          Colors.white,
-        ],
+        colors: [Color(0xFFFFF9EE), Color(0xFFFFF5EB), Colors.white],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -52,10 +49,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
-                  child: Text(
-                    '👩‍🏫',
-                    style: TextStyle(fontSize: 22),
-                  ),
+                  child: Text('👩‍🏫', style: TextStyle(fontSize: 22)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -73,14 +67,19 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
                         ),
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.peachLight,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             'Class Teacher',
-                            style: AppTextStyles.badge(color: AppColors.peachDark),
+                            style: AppTextStyles.badge(
+                              color: AppColors.peachDark,
+                            ),
                           ),
                         ),
                       ],
@@ -108,24 +107,29 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
             ),
             child: Text(
               widget.note,
-              style: AppTextStyles.body(color: AppColors.primaryText).copyWith(height: 1.5),
+              style: AppTextStyles.body(color: AppColors.primaryText)
+                  .copyWith(height: 1.5),
             ),
           ),
 
           const SizedBox(height: 12),
 
           // Quick Parent Reactions
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               Text(
                 'Send appreciation:',
-                style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+                style: AppTextStyles.dashboardLabel(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              const SizedBox(width: 8),
               _buildReactionButton('❤️', 'Loved it'),
-              const SizedBox(width: 6),
               _buildReactionButton('👏', 'Thank you'),
-              const SizedBox(width: 6),
               _buildReactionButton('🌸', 'Warm wishes'),
             ],
           ),
@@ -147,7 +151,9 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
             SnackBar(
               behavior: SnackBarBehavior.floating,
               backgroundColor: AppColors.primaryText,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               content: Text(
                 'Sent $emoji appreciation reaction to ${widget.teacherName}!',
                 style: AppTextStyles.caption(color: Colors.white),
@@ -168,10 +174,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
             width: isSelected ? 1.5 : 1,
           ),
         ),
-        child: Text(
-          emoji,
-          style: TextStyle(fontSize: isSelected ? 17 : 15),
-        ),
+        child: Text(emoji, style: TextStyle(fontSize: isSelected ? 17 : 15)),
       ),
     );
   }
