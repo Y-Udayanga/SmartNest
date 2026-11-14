@@ -6,7 +6,7 @@ import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/lesson_plan_model.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/auth_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../../parent/presentation/screens/parent_home_activity_suggestions_screen.dart';
 import '../../../teacher/presentation/screens/teacher_lesson_plans_screen.dart';
 import '../../data/models/ai_activity_request.dart';
@@ -15,7 +15,6 @@ import '../../data/models/ai_generation_phase.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
-import '../../domain/ai_feature_access.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_activity_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
@@ -57,13 +56,10 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
   String? _previewId;
   String? _validation;
 
-  bool get _allowed {
-    final role = AuthRepositoryProvider.instance.currentUser?.role;
-    return AIFeatureAccess.allows(role, AIFeatureType.activityGeneration);
-  }
+  bool get _allowed =>
+      AiAccountSession.instance.allows(AIFeatureType.activityGeneration);
 
-  bool get _teacher =>
-      AuthRepositoryProvider.instance.currentUser?.role == UserRole.teacher;
+  bool get _teacher => AiAccountSession.instance.role == UserRole.teacher;
 
   @override
   void initState() {
@@ -266,6 +262,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
           if (_controller.canRetry)
             AIErrorState(
               message: _controller.errorMessage ?? 'Please try again.',
+              title: _controller.failureTitle,
               onRetry: _retry,
             ),
           if (result != null)

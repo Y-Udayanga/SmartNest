@@ -40,10 +40,22 @@ class AIMessageComposer extends StatelessWidget {
                 minLines: 1,
                 maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.send,
                 onChanged: onChanged,
+                onSubmitted: busy || onSend == null ? null : (_) => onSend!(),
                 decoration: InputDecoration(
                   hintText: hintText,
                   labelText: labelText,
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: const BorderSide(color: AppColors.cardBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: const BorderSide(color: AppColors.cardBorder),
+                  ),
                 ),
               ),
             ),
@@ -73,6 +85,29 @@ class AIMessageComposer extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Pins the composer above the system gesture area without covering the chat.
+class AiChatComposerDock extends StatelessWidget {
+  final Widget child;
+
+  const AiChatComposerDock({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.backgroundCream,
+      elevation: 8,
+      shadowColor: const Color(0x146B48B8),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          child: child,
+        ),
+      ),
     );
   }
 }

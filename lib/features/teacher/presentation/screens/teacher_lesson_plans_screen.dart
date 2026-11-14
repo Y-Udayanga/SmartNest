@@ -113,7 +113,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Review this demo idea. Nothing is saved until you choose Save.',
+              'Review this lesson draft. Nothing is saved until you choose Save.',
             ),
             behavior: SnackBarBehavior.floating,
           ),

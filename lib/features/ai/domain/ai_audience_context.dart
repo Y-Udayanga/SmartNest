@@ -1,40 +1,32 @@
 import '../../../data/mock/mock_parent_data.dart';
-import '../../../core/config/dashboard_data_policy.dart';
 import '../../auth/data/models/user_role.dart';
-import '../../auth/data/repositories/auth_repository.dart';
+import '../../auth/data/repositories/mock_auth_repository.dart';
 import '../data/models/ai_feature_type.dart';
+import 'ai_account_session.dart';
 
-/// Reads the signed-in mock user for greeting and non-identifying options.
+/// Greeting and age-band defaults for the signed-in account.
 ///
-/// Age band is a broad range used to keep activities suitable. Child names,
-/// health details, and contact data are not placed on AI requests.
+/// Age band is a broad range. Child names, health details, and contact data
+/// are not placed on AI requests. Linked child records are read only while a
+/// demonstration test has opted in.
 class AIAudienceContext {
-  static UserRole? get role =>
-      AuthRepositoryProvider.instance.currentUser?.role;
+  static UserRole? get role => AiAccountSession.instance.role;
 
-  static String? get userId => AuthRepositoryProvider.instance.currentUser?.id;
+  static String? get userId => AiAccountSession.instance.userId;
 
-  static String get displayName {
-    final name = AuthRepositoryProvider.instance.currentUser?.fullName.trim();
-    if (name == null || name.isEmpty) return 'there';
-    return name.split(' ').first;
-  }
+  static String get displayName => AiAccountSession.instance.displayName;
 
-  static String get avatarEmoji {
-    final emoji = AuthRepositoryProvider.instance.currentUser?.avatarEmoji;
-    if (emoji == null || emoji.isEmpty) return '👤';
-    return emoji;
-  }
+  static String get avatarEmoji => AiAccountSession.instance.avatarEmoji;
 
-  /// Broad age band for the linked child, or a preschool default.
+  /// Broad age band. Demonstration tests may use a linked child's age group.
   static String defaultAgeBand() {
-    final user = AuthRepositoryProvider.instance.currentUser;
-    if (user == null ||
-        user.role != UserRole.parent ||
-        user.linkedChildren.isEmpty) {
+    final account = AiAccountSession.instance.account;
+    if (account == null || account.role != UserRole.parent) {
       return '3–5 years';
     }
-    if (!DashboardDataPolicy.useFixtures) return '3–5 years';
+    if (!AiAccountSession.instance.isDemonstration) return '3–5 years';
+    final user = MockAuthRepository.instance.currentUser;
+    if (user == null || user.linkedChildren.isEmpty) return '3–5 years';
     final childId = user.linkedChildren.first;
     final matches = MockParentRepository.instance.children.where(
       (child) => child.id == childId,

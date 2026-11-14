@@ -7,22 +7,20 @@ This note covers task 1 for `backend/ai`. It records the client Gemini path that
 `lib/features/ai/services/gemini_ai_service.dart` used to call the Gemini API from the Flutter app:
 
 - It imported `package:google_generative_ai` and constructed `GenerativeModel` on the device.
-- The key came from `GeminiConfig.apiKey` in `lib/core/config/gemini_config.dart`. That getter reads `String.fromEnvironment('GEMINI_API_KEY')` (`--dart-define`) and otherwise returns `GeminiConfig.localApiKey`.
-- `localApiKey` is a non-placeholder literal in source. Treat that credential as exposed. Rotate it in Google AI Studio or Google Cloud, then remove the literal. This module does not read that file anymore. Removing the literal is a coordinator change because `lib/core/config/` is outside the AI paths.
-- `GeminiConfig.defaultModel` is `gemini-3.8-flash`, not `gemini-1.5-flash`. The client fallback chain still ends in `gemini-1.5-flash` and includes bare `gemini-3-flash`. That chain also orders `gemini-3.7-flash` before `gemini-3.6-flash`. The team chain is the approved list below.
-- The old client caught every model error, including auth and safety failures, and tried the next model. The team rule is to fall back only for availability failures. Fallback execution is a later task.
+- The key used to come from `GeminiConfig.apiKey` in `lib/core/config/gemini_config.dart`. That file no longer holds a key or a compile-time define. Rotate the previously committed credential in Google AI Studio or Google Cloud. Flutter does not call Gemini.
+- `google_generative_ai` has been removed from `pubspec.yaml`. Live generation uses `cloud_functions` and `generateAi`.
+- Model fallback runs on the server. The Flutter app does not keep a client model chain.
 - `generateDailySummary` interpolated a child name into the prompt. That method is gone.
-- `AIController` still uses `MockAIService` and `MockAuthRepository` for the demo screens. That path is unchanged.
+- `AIController` calls `generateAi` through `FirebaseAiCallableClient`. `reset` still restores `MockAIService` for isolated demonstration widget tests.
 - `AIRequest.toIntegrationPayload` is the legacy demo map (`id`, `type`, `createdAt`, `prompt`, `parameters`). It correctly omits `ownerUserId`. It is not the callable body.
 - `AIResult` still has no `modelUsed` or `generationState`. Those fields live on the callable response until a later persistence task stores them on `ai_results`.
 
-`google_generative_ai` remains in `pubspec.yaml`. The AI module no longer imports it. Removing the dependency is reserved for the coordinator.
+`google_generative_ai` is not a Flutter dependency. The AI module does not import it.
 
 ## Callable
 
 Name: `generateAi`  
-Export, when the functions package exists: `functions/src/modules/ai/generate_callable.ts`  
-The coordinator adds this to `functions/src/index.ts`:
+Export: `functions/src/index.ts` re-exports `generateAi`.
 
 ```ts
 export { generateAi } from "./modules/ai/generate_callable";
