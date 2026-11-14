@@ -80,7 +80,11 @@ PreschoolEvent? decodeParentCalendarEvent({
   required ParentCalendarRange range,
 }) {
   final data = document.data;
-  if (data['published'] != true) return null;
+  if (data['published'] != true || data['archived'] == true) return null;
+  final publication =
+      readOptionalString(data['publicationStatus']) ??
+      readOptionalString(data['status']);
+  if (publication == 'draft' || publication == 'archived') return null;
   if (readOptionalString(data['nurseryId']) != nurseryId.trim()) return null;
   if (!_eventAudienceAllowed(data, classroomId)) return null;
   final startsAt = _instant(data['startsAt']);
@@ -88,32 +92,41 @@ PreschoolEvent? decodeParentCalendarEvent({
   final title = readOptionalString(data['title']);
   if (title == null) return null;
   final wall = parentColomboWallClock(startsAt);
+  final endWall = _wall(data['endsAt']);
   final category = _eventCategory(readOptionalString(data['category']));
+  final imageUrl = readOptionalString(data['imageUrl']);
   return PreschoolEvent(
     id: document.id,
     nurseryId: nurseryId.trim(),
     title: title,
     description: readOptionalString(data['description']) ?? '',
     dateTime: wall,
-    endDateTime: _wall(data['endsAt']),
+    endDateTime: endWall,
     timeString: readOptionalString(data['timeString']) ?? _clock(wall),
     startTime: readOptionalString(data['startTime']) ?? _clock(wall),
-    endTime: readOptionalString(data['endTime']) ?? '',
-    location: readOptionalString(data['location']) ?? 'Nursery',
+    endTime:
+        readOptionalString(data['endTime']) ??
+        (endWall == null ? '' : _clock(endWall)),
+    location:
+        readOptionalString(data['location']) ??
+        readOptionalString(data['venue']) ??
+        '',
     venueDetails: readOptionalString(data['venueDetails']) ?? '',
     category: category,
     illustrationEmoji: readOptionalString(data['illustrationEmoji']) ?? '🎉',
-    imageUrl: readOptionalString(data['imageUrl']),
+    imageUrl: _https(imageUrl) ? imageUrl : null,
     requiresRsvp: data['requiresRsvp'] == true,
-    organizer: readOptionalString(data['organizer']) ?? 'Nursery',
+    organizer: readOptionalString(data['organizer']) ?? '',
     schedule: readStringList(data['schedule']),
-    materialsRequired:
-        readOptionalString(data['materialsRequired']) ??
-        'No special materials needed.',
-    parentInstructions:
-        readOptionalString(data['parentInstructions']) ??
-        'All families are warmly welcome to participate.',
+    materialsRequired: readOptionalString(data['materialsRequired']) ?? '',
+    parentInstructions: readOptionalString(data['parentInstructions']) ?? '',
   );
+}
+
+bool _https(String? value) {
+  if (value == null) return false;
+  final uri = Uri.tryParse(value);
+  return uri != null && (uri.scheme == 'https' || uri.scheme == 'http');
 }
 
 /// Published parent, nursery-wide, or this classroom notice.
@@ -237,7 +250,7 @@ List<PreschoolEvent> filterParentCalendarEvents(
   }
   if (category == 'All') return List<PreschoolEvent>.unmodifiable(list);
   if (category == 'Upcoming') {
-    final clock = now ?? DateTime.now();
+    final clock = now ?? parentColomboWallClock(DateTime.now());
     return List<PreschoolEvent>.unmodifiable(
       list.where(
         (event) =>
@@ -286,7 +299,9 @@ bool _announcementAudienceAllowed(
   String classroomId,
 ) {
   final audience = readOptionalString(data['audience']);
-  if (audience == 'parent' || audience == 'all') return true;
+  if (audience == 'parent' || audience == 'all' || audience == 'nursery') {
+    return true;
+  }
   if (audience != 'classroom') return false;
   final classes = readStringList(data['classroomIds']);
   return classroomId.trim().isNotEmpty && classes.contains(classroomId.trim());

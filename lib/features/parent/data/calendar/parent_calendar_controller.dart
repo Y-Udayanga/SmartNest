@@ -25,6 +25,7 @@ class ParentCalendarController extends ChangeNotifier {
   ParentDashboardSubject? _subject;
   ParentCalendarRange? _range;
   List<PreschoolEvent> _events = const [];
+  List<List<PreschoolEvent>> _eventPages = const [];
   List<NurseryAnnouncement> _announcements = const [];
   Map<String, ParentEventRsvp> _rsvps = const {};
   DateTime? _cursor;
@@ -41,8 +42,11 @@ class ParentCalendarController extends ChangeNotifier {
   bool _announcementsReady = false;
   bool _rsvpsReady = false;
   bool _hasMoreEvents = false;
+  bool _pagePending = false;
 
   ParentCalendarSnapshot get snapshot => _snapshot;
+
+  int get activeSubscriptions => _subscriptions.length;
 
   String? get notice => _notice;
 
@@ -63,6 +67,7 @@ class ParentCalendarController extends ChangeNotifier {
     _subject = subject;
     _range = range;
     _events = const [];
+    _eventPages = const [];
     _announcements = const [];
     _rsvps = const {};
     _cursor = null;
@@ -71,6 +76,7 @@ class ParentCalendarController extends ChangeNotifier {
     _announcementsReady = false;
     _rsvpsReady = false;
     _hasMoreEvents = false;
+    _pagePending = false;
     _cancelData();
 
     if (_boundUid == null ||
@@ -88,7 +94,8 @@ class ParentCalendarController extends ChangeNotifier {
     }
 
     _publish(const ParentCalendarSnapshot.loading());
-    _listen(generation, subject, range, startAfterUtc: null);
+    _eventPages = [const []];
+    _listen(generation, subject, range, page: 0, startAfterUtc: null);
     _dataActive = true;
   }
 
@@ -100,11 +107,14 @@ class ParentCalendarController extends ChangeNotifier {
     if (subject == null ||
         range == null ||
         cursor == null ||
+        _pagePending ||
         !_snapshot.hasMoreEvents) {
       return;
     }
-    _generation += 1;
-    _listen(_generation, subject, range, startAfterUtc: cursor);
+    _pagePending = true;
+    final page = _eventPages.length;
+    _eventPages = [..._eventPages, const []];
+    _listen(_generation, subject, range, page: page, startAfterUtc: cursor);
   }
 
   Future<ParentEventRsvp?> submitRsvp(String eventId, String label) async {
@@ -116,6 +126,8 @@ class ParentCalendarController extends ChangeNotifier {
         subject == null ||
         stored == null ||
         !_snapshot.isReady) {
+      _notice = 'This RSVP could not be saved.';
+      _notify();
       return null;
     }
     if (!_events.any((event) => event.id == id)) {
@@ -154,6 +166,7 @@ class ParentCalendarController extends ChangeNotifier {
     int generation,
     ParentDashboardSubject subject,
     ParentCalendarRange range, {
+    required int page,
     required DateTime? startAfterUtc,
   }) {
     final owner = _boundUid!;
@@ -165,8 +178,7 @@ class ParentCalendarController extends ChangeNotifier {
             startAfterUtc: startAfterUtc,
           )
           .listen(
-            (read) =>
-                _onEvents(generation, read, append: startAfterUtc != null),
+            (read) => _onEvents(generation, read, page: page),
             onError: (Object error, StackTrace stack) =>
                 _onError(generation, error),
           ),
@@ -209,9 +221,10 @@ class ParentCalendarController extends ChangeNotifier {
   void _onEvents(
     int generation,
     DirectoryRead<List<PreschoolEvent>> read, {
-    required bool append,
+    required int page,
   }) {
     if (generation != _generation) return;
+    _pagePending = false;
     if (read is DirectoryDenied<List<PreschoolEvent>>) {
       _deny();
       return;
@@ -219,11 +232,18 @@ class ParentCalendarController extends ChangeNotifier {
     final incoming = read is DirectoryHit<List<PreschoolEvent>>
         ? read.value
         : const <PreschoolEvent>[];
-    final combined = append ? [..._events, ...incoming] : incoming;
+    final pages = [..._eventPages];
+    while (pages.length <= page) {
+      pages.add(const []);
+    }
+    pages[page] = incoming;
+    _eventPages = pages;
     final seen = <String>{};
     final events = <PreschoolEvent>[];
-    for (final event in combined) {
-      if (seen.add(event.id)) events.add(event);
+    for (final pageEvents in pages) {
+      for (final event in pageEvents) {
+        if (seen.add(event.id)) events.add(event);
+      }
     }
     events.sort((a, b) => a.dateTime.compareTo(b.dateTime));
     _events = List<PreschoolEvent>.unmodifiable(events);
@@ -298,8 +318,11 @@ class ParentCalendarController extends ChangeNotifier {
     _cancelData();
     _key = null;
     _events = const [];
+    _eventPages = const [];
     _announcements = const [];
     _rsvps = const {};
+    _cursor = null;
+    _pagePending = false;
     _publish(const ParentCalendarSnapshot.permissionDenied());
   }
 
@@ -307,6 +330,13 @@ class ParentCalendarController extends ChangeNotifier {
     if (generation != _generation) return;
     _generation += 1;
     _cancelData();
+    _key = null;
+    _events = const [];
+    _eventPages = const [];
+    _announcements = const [];
+    _rsvps = const {};
+    _cursor = null;
+    _pagePending = false;
     _publish(
       ParentCalendarSnapshot.failure(
         error is ParentDirectoryException

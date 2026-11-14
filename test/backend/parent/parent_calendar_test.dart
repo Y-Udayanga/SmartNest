@@ -8,7 +8,9 @@ import 'package:smartnest/features/parent/data/calendar/parent_calendar_codec.da
 import 'package:smartnest/features/parent/data/calendar/parent_calendar_controller.dart';
 import 'package:smartnest/features/parent/data/calendar/parent_calendar_gateway.dart';
 import 'package:smartnest/features/parent/data/dashboard/parent_dashboard_codec.dart';
+import 'package:smartnest/features/parent/data/models/parent_auth_claims.dart';
 import 'package:smartnest/features/parent/data/models/parent_dashboard_subject.dart';
+import 'package:smartnest/features/parent/data/sources/parent_auth_session.dart';
 import 'package:smartnest/features/parent/data/models/parent_directory_record.dart';
 import 'package:smartnest/features/parent/data/repositories/firebase_parent_repository.dart';
 import 'package:smartnest/features/parent/data/sources/directory_read.dart';
@@ -227,8 +229,189 @@ void main() {
       );
       final wall = parentColomboWallClock(DateTime.utc(2026, 11, 12, 18, 30));
       expect(wall, DateTime(2026, 11, 13));
+      expect(
+        decodeParentCalendarEvent(
+          document: ParentDashboardDocument(
+            id: 'archived',
+            data: {
+              'published': true,
+              'archived': true,
+              'nurseryId': 'nursery_a',
+              'audience': 'parent',
+              'title': 'Old picnic',
+              'startsAt': DateTime.utc(2026, 11, 13, 4, 30).toIso8601String(),
+            },
+          ),
+          nurseryId: 'nursery_a',
+          classroomId: 'class_explorers',
+          range: range,
+        ),
+        isNull,
+      );
+      final timed = decodeParentCalendarEvent(
+        document: ParentDashboardDocument(
+          id: 'timed',
+          data: {
+            'published': true,
+            'nurseryId': 'nursery_a',
+            'audience': 'nursery',
+            'title': 'Nursery concert',
+            'description': 'Songs in the hall',
+            'startsAt': DateTime.utc(2026, 11, 13, 4, 30).toIso8601String(),
+            'endsAt': DateTime.utc(2026, 11, 13, 6, 0).toIso8601String(),
+            'location': 'Main hall',
+            'category': 'Celebrations',
+            'imageUrl': 'gs://private/poster.jpg',
+          },
+        ),
+        nurseryId: 'nursery_a',
+        classroomId: 'class_explorers',
+        range: range,
+      );
+      expect(timed?.title, 'Nursery concert');
+      expect(timed?.description, 'Songs in the hall');
+      expect(timed?.location, 'Main hall');
+      expect(timed?.startTime, '10:00 AM');
+      expect(timed?.endTime, '11:30 AM');
+      expect(timed?.dateTime, DateTime(2026, 11, 13, 10));
+      expect(timed?.materialsRequired, isEmpty);
+      expect(timed?.imageUrl, isNull);
+      expect(
+        decodeParentCalendarAnnouncement(
+          document: const ParentDashboardDocument(
+            id: 'nursery',
+            data: {
+              'publicationStatus': 'published',
+              'nurseryId': 'nursery_a',
+              'audience': 'nursery',
+              'title': 'Nursery notice',
+            },
+          ),
+          nurseryId: 'nursery_a',
+          classroomId: 'class_explorers',
+        )?.title,
+        'Nursery notice',
+      );
     },
   );
+
+  test('month and child changes replace the previous events', () {
+    gateway.addEvent(
+      id: 'garden',
+      title: 'Garden morning',
+      startsAtUtc: DateTime.utc(2026, 11, 13, 4, 30),
+    );
+    gateway.addEvent(
+      id: 'sprouts',
+      title: 'Sprouts party',
+      startsAtUtc: DateTime.utc(2026, 11, 14, 4, 30),
+      audience: 'classroom',
+      classroomIds: const ['class_sprouts'],
+    );
+    gateway.addEvent(
+      id: 'explorers',
+      title: 'Explorer morning',
+      startsAtUtc: DateTime.utc(2026, 11, 15, 4, 30),
+      audience: 'classroom',
+      classroomIds: const ['class_explorers'],
+    );
+    gateway.addEvent(
+      id: 'december',
+      title: 'December concert',
+      startsAtUtc: parentColomboMonthRange(2026, 11).endUtc,
+    );
+
+    controller.watch(_subject(_amayaId), 2026, 11);
+    final listens = controller.activeSubscriptions;
+    controller.watch(_subject(_amayaId), 2026, 11);
+    expect(controller.activeSubscriptions, listens);
+    gateway.emit();
+    expect(
+      controller.snapshot.events.map((event) => event.title),
+      containsAll(['Garden morning', 'Explorer morning']),
+    );
+    expect(
+      controller.snapshot.events.map((event) => event.title),
+      isNot(contains('Sprouts party')),
+    );
+
+    controller.watch(_subject(_amayaId), 2026, 12);
+    expect(controller.snapshot.isLoading, isTrue);
+    expect(controller.snapshot.events, isEmpty);
+    gateway.emit();
+    expect(controller.snapshot.events.single.title, 'December concert');
+
+    controller.watch(_subject(_kaelId), 2026, 11);
+    expect(controller.snapshot.isLoading, isTrue);
+    expect(controller.snapshot.events, isEmpty);
+    gateway.emit();
+    expect(
+      controller.snapshot.events.map((event) => event.title),
+      containsAll(['Garden morning', 'Sprouts party']),
+    );
+    expect(
+      controller.snapshot.events.map((event) => event.title),
+      isNot(contains('Explorer morning')),
+    );
+  });
+
+  test('an empty month is ready and a stream error can be retried', () {
+    controller.watch(_subject(_amayaId), 2026, 11);
+    gateway.emit();
+    expect(controller.snapshot.isReady, isTrue);
+    expect(controller.snapshot.events, isEmpty);
+
+    gateway.failEvents(
+      const ParentDirectoryException(
+        'You are offline. Events could not be loaded.',
+      ),
+    );
+    expect(controller.snapshot.isFailure, isTrue);
+    expect(controller.snapshot.events, isEmpty);
+    expect(controller.activeSubscriptions, 0);
+
+    controller.watch(_subject(_amayaId), 2026, 11);
+    expect(controller.snapshot.isLoading, isTrue);
+    gateway.addEvent(
+      id: 'garden',
+      title: 'Garden morning',
+      startsAtUtc: DateTime.utc(2026, 11, 13, 4, 30),
+    );
+    gateway.emit();
+    expect(controller.snapshot.events.single.title, 'Garden morning');
+
+    gateway.denyEvents();
+    expect(controller.snapshot.isPermissionDenied, isTrue);
+    expect(controller.snapshot.events, isEmpty);
+    expect(controller.activeSubscriptions, 0);
+  });
+
+  test('signing out drops the calendar snapshot', () {
+    final auth = _ScriptedParentAuth(_parentA);
+    final signedOut = ParentCalendarController(
+      gateway: MemoryCalendarGateway(),
+      authSession: auth,
+    );
+    addTearDown(signedOut.dispose);
+    signedOut.watch(_subject(_amayaId), 2026, 11);
+    expect(signedOut.activeSubscriptions, 3);
+    auth.signOut();
+    expect(signedOut.snapshot.isPermissionDenied, isTrue);
+    expect(signedOut.snapshot.message, contains('Sign in is required'));
+    expect(signedOut.snapshot.events, isEmpty);
+    expect(signedOut.activeSubscriptions, 0);
+  });
+
+  test('dispose cancels the calendar listeners', () {
+    final extra = ParentCalendarController(
+      gateway: MemoryCalendarGateway(),
+      authSession: FakeParentAuthSession(uid: _parentA),
+    );
+    extra.watch(_subject(_amayaId), 2026, 11);
+    expect(extra.activeSubscriptions, 3);
+    extra.dispose();
+    expect(extra.activeSubscriptions, 0);
+  });
 
   test('event writes stay on the RSVP document', () {
     final source = File(
@@ -353,6 +536,56 @@ void main() {
       expect(gateway.writes, hasLength(1));
     },
   );
+
+  testWidgets('next month reloads and a failed query can be retried', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final now = parentColomboWallClock(DateTime.now());
+    gateway.addEvent(
+      id: 'garden',
+      title: 'Garden morning',
+      startsAtUtc: DateTime.utc(now.year, now.month, now.day, 4, 30),
+      requiresRsvp: true,
+    );
+    final repository = await _repository();
+    addTearDown(repository.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ParentChildScope(
+          repository: repository,
+          child: ParentEventsCalendarScreen(calendar: controller),
+        ),
+      ),
+    );
+    gateway.emit();
+    await tester.pump();
+    expect(controller.snapshot.events.single.title, 'Garden morning');
+    await tester.ensureVisible(find.byTooltip('Next Month'));
+    await tester.tap(find.byTooltip('Next Month'));
+    await tester.pump();
+    expect(find.byKey(const Key('parent_events_loading')), findsOneWidget);
+    expect(find.textContaining('Garden morning'), findsNothing);
+
+    gateway.failEvents(
+      const ParentDirectoryException(
+        'You are offline. Events could not be loaded.',
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('parent_events_failure')), findsOneWidget);
+    expect(find.textContaining('offline'), findsOneWidget);
+
+    await tester.tap(find.text('Try Again'));
+    await tester.pump();
+    expect(find.byKey(const Key('parent_events_loading')), findsOneWidget);
+    gateway.emit();
+    await tester.pump();
+    expect(find.textContaining('No Events on'), findsOneWidget);
+  });
 }
 
 ParentDashboardSubject _subject(String studentId) {
@@ -460,6 +693,18 @@ class MemoryCalendarGateway implements ParentCalendarGateway {
       if (event.id == id) return event.data['title'] as String?;
     }
     return null;
+  }
+
+  void failEvents(Object error) {
+    for (final query in _eventQueries) {
+      query.lane.fail(error);
+    }
+  }
+
+  void denyEvents() {
+    for (final query in _eventQueries) {
+      query.lane.deny();
+    }
   }
 
   void emit() {
@@ -673,5 +918,37 @@ class _Lane<T> {
   void add(T value) {
     if (_controller.isClosed) return;
     _controller.add(DirectoryHit(value));
+  }
+
+  void fail(Object error) {
+    if (_controller.isClosed) return;
+    _controller.addError(error);
+  }
+
+  void deny() {
+    if (_controller.isClosed) return;
+    _controller.add(DirectoryDenied<T>());
+  }
+}
+
+class _ScriptedParentAuth implements ParentAuthSession {
+  _ScriptedParentAuth(this.uid);
+
+  @override
+  String? uid;
+
+  final _changes = StreamController<String?>.broadcast(sync: true);
+
+  @override
+  Stream<String?> get uidChanges => _changes.stream;
+
+  @override
+  Future<ParentAuthClaims> readClaims() async {
+    return const ParentAuthClaims(role: 'parent', nurseryId: 'nursery_a');
+  }
+
+  void signOut() {
+    uid = null;
+    _changes.add(null);
   }
 }

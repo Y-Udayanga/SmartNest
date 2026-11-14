@@ -67,7 +67,9 @@ export function keepParentCalendarAnnouncement(
   if (clean(input.visibility) === 'private') return false;
   if (clean(input.nurseryId) !== nurseryId.trim()) return false;
   const audience = clean(input.audience);
-  if (audience === 'parent' || audience === 'all') return true;
+  if (audience === 'parent' || audience === 'all' || audience === 'nursery') {
+    return true;
+  }
   if (audience !== 'classroom') return false;
   return (input.classroomIds ?? []).includes(classroomId.trim());
 }
