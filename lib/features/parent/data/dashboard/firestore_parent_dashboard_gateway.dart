@@ -63,17 +63,24 @@ class FirestoreParentDashboardGateway implements ParentDashboardGateway {
     required String dayKey,
   }) {
     final classroomId = subject.classroomId.trim();
-    if (classroomId.isEmpty) {
-      return Stream.value(const DirectoryHit(<ActivityModel>[]));
-    }
-    final query = _firestore
-        .collection('daily_activities')
-        .where('nurseryId', isEqualTo: subject.nurseryId.trim())
-        .where('classId', isEqualTo: classroomId)
-        .where('publicationStatus', isEqualTo: 'published')
-        .where('date', isEqualTo: dayKey)
-        .where('studentIds', arrayContains: subject.studentId.trim())
-        .limit(parentDashboardActivityLimit);
+    final nurseryId = subject.nurseryId.trim();
+    final studentId = subject.studentId.trim();
+    final Query<Map<String, dynamic>> query = classroomId.isEmpty
+        ? _firestore
+              .collection('daily_activities')
+              .where('nurseryId', isEqualTo: nurseryId)
+              .where('publicationStatus', isEqualTo: 'published')
+              .where('studentIds', arrayContains: studentId)
+              .where('date', isEqualTo: dayKey)
+              .limit(parentDashboardActivityLimit)
+        : _firestore
+              .collection('daily_activities')
+              .where('nurseryId', isEqualTo: nurseryId)
+              .where('classId', isEqualTo: classroomId)
+              .where('publicationStatus', isEqualTo: 'published')
+              .where('date', isEqualTo: dayKey)
+              .where('studentIds', arrayContains: studentId)
+              .limit(parentDashboardActivityLimit);
     return _query(query, (document) {
       return decodeParentActivity(
         document: document,
@@ -94,6 +101,7 @@ class FirestoreParentDashboardGateway implements ParentDashboardGateway {
     final streams = <Stream<DirectoryRead<List<ParentAnnouncement>>>>[
       _announcementQuery(nurseryId, 'parent'),
       _announcementQuery(nurseryId, 'all'),
+      _announcementQuery(nurseryId, 'nursery'),
     ];
     if (classroomId.isNotEmpty) {
       streams.add(
@@ -281,6 +289,17 @@ class FirestoreParentDashboardGateway implements ParentDashboardGateway {
         (error.code == 'permission-denied' ||
             error.code == 'unauthenticated')) {
       sink.add(DirectoryDenied<T>());
+      return;
+    }
+    if (error is FirebaseException &&
+        (error.code == 'unavailable' ||
+            error.code == 'deadline-exceeded' ||
+            error.code == 'network-request-failed')) {
+      sink.addError(
+        const ParentDirectoryException(
+          'You are offline. Dashboard records could not be loaded.',
+        ),
+      );
       return;
     }
     sink.addError(
