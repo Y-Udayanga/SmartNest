@@ -7,14 +7,13 @@ import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/classroom_model.dart';
 import '../../../../data/models/lesson_plan_model.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../../teacher/presentation/screens/teacher_lesson_plans_screen.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
 import '../../domain/ai_audience_context.dart';
-import '../../domain/ai_feature_access.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_copilot_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
@@ -99,10 +98,8 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
   final _teacherRepo = MockTeacherRepository.instance;
   String? _validation;
 
-  bool get _allowed {
-    final role = MockAuthRepository.instance.currentUser?.role;
-    return AIFeatureAccess.allows(role, AIFeatureType.teacherCopilot);
-  }
+  bool get _allowed =>
+      AiAccountSession.instance.allows(AIFeatureType.teacherCopilot);
 
   @override
   void initState() {
@@ -175,6 +172,9 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
       parameters: _session.parameters(refinement: refinement),
     );
     if (!mounted || result == null) {
+      if (_controller.errorMessage != null && !_controller.canRetry) {
+        setState(() => _validation = _controller.errorMessage);
+      }
       _scrollToEnd();
       return;
     }
@@ -385,6 +385,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
                 if (_controller.canRetry)
                   AIErrorState(
                     message: _controller.errorMessage ?? 'Please try again.',
+                    title: _controller.failureTitle,
                     onRetry: _retry,
                   ),
               ],

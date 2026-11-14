@@ -319,7 +319,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
       ),
       QuickAccessItem(
         title: 'AI Buddy',
-        badgeText: 'Demo',
+        badgeText: 'AI',
         badgeColor: AppColors.lavenderDark,
         badgeTextColor: Colors.white,
         icon: Icons.auto_awesome_outlined,

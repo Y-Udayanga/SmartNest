@@ -4,6 +4,8 @@ import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../domain/ai_account_session.dart';
+import '../../domain/ai_audience_context.dart';
 
 /// In-session story form. Nothing here is saved to a child profile.
 class AIStorySession extends ChangeNotifier {
@@ -71,7 +73,7 @@ class AIStorySession extends ChangeNotifier {
 
   void ensureReady() {
     if (ready) return;
-    final role = MockAuthRepository.instance.currentUser?.role;
+    final role = AIAudienceContext.role;
     ageBand = _ageForRole(role);
     theme = 'Friendship';
     character = 'Bunny';
@@ -159,6 +161,7 @@ class AIStorySession extends ChangeNotifier {
       return '3–4 years';
     }
     if (role == UserRole.parent) {
+      if (!AiAccountSession.instance.isDemonstration) return '4–5 years';
       final user = MockAuthRepository.instance.currentUser;
       final childId = user?.linkedChildren.isNotEmpty == true
           ? user!.linkedChildren.first

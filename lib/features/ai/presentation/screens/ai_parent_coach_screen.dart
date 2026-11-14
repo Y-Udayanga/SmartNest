@@ -8,14 +8,13 @@ import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../../../data/models/child_model.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../../../parent/presentation/screens/parent_home_activity_suggestions_screen.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_parent_coach_request.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
-import '../../domain/ai_feature_access.dart';
+import '../../domain/ai_account_session.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_parent_coach_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
@@ -129,7 +128,6 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
   final _session = AIParentCoachSession.instance;
   late final AIController _controller;
   final _repository = AIResultRepository.instance;
-  final _auth = MockAuthRepository.instance;
   final _composer = TextEditingController();
   final _scroll = ScrollController();
   String? _errorText;
@@ -141,7 +139,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     _session.addListener(_refresh);
     _controller.addListener(_refresh);
     _repository.addListener(_refresh);
-    _auth.addListener(_refresh);
+    AiAccountSession.instance.addListener(_refresh);
     final prompt = widget.initialPrompt?.trim();
     if (prompt != null && prompt.isNotEmpty) {
       _composer.text = prompt;
@@ -159,7 +157,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     _session.removeListener(_refresh);
     _controller.removeListener(_refresh);
     _repository.removeListener(_refresh);
-    _auth.removeListener(_refresh);
+    AiAccountSession.instance.removeListener(_refresh);
     _composer.dispose();
     _scroll.dispose();
     super.dispose();
@@ -169,15 +167,22 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     if (mounted) setState(() {});
   }
 
-  bool get _allowed {
-    return AIFeatureAccess.allows(
-      _auth.currentUser?.role,
-      AIFeatureType.parentCoaching,
-    );
-  }
+  bool get _allowed =>
+      AiAccountSession.instance.allows(AIFeatureType.parentCoaching);
 
   void _prepareChild() {
     if (!_allowed) {
+      return;
+    }
+    if (!AiAccountSession.instance.isDemonstration) {
+      _session.ensureReady(
+        childId: 'none',
+        ageBand: '3–5 years',
+        interest: 'Play',
+      );
+      if (widget.initialParameters.isNotEmpty) {
+        _session.applyStored(widget.initialParameters);
+      }
       return;
     }
     final children = MockParentRepository.instance.children;
@@ -371,7 +376,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
       );
     }
 
-    final children = MockParentRepository.instance.children;
+    final children = AiAccountSession.instance.isDemonstration
+        ? MockParentRepository.instance.children
+        : const <ChildModel>[];
     final selected = children.isEmpty
         ? null
         : children.firstWhere(

@@ -3,13 +3,15 @@ import 'package:flutter/services.dart';
 
 import 'core/services/firebase_service.dart';
 import 'core/theme/app_theme.dart';
+import 'features/ai/data/services/firebase_ai_account_binder.dart';
 import 'features/auth/presentation/screens/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Initialize Firebase backend
+  // Initialize Firebase backend and the signed-in AI session.
   await FirebaseService.initialize();
+  await FirebaseAiAccountBinder.attach();
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(

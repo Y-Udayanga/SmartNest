@@ -174,10 +174,16 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          if (_controller.isBusy) const AILoadingIndicator(),
+          if (_controller.isBusy)
+            AILoadingIndicator(
+              label: _controller.status == AiAssistantStatus.loading
+                  ? 'Checking your request…'
+                  : 'Generating a suggestion…',
+            ),
           if (_controller.canRetry)
             AIErrorState(
               message: _controller.errorMessage ?? 'Please try again.',
+              title: _controller.failureTitle,
               onRetry: () async {
                 final created = await _controller.retry();
                 if (!mounted || created == null) return;
