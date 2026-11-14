@@ -13,7 +13,7 @@ import '../widgets/quick_actions_grid.dart';
 import '../widgets/today_schedule_timeline.dart';
 import '../widgets/attendance_preview_card.dart';
 import '../widgets/pending_tasks_section.dart';
-import '../widgets/ai_teaching_insight_card.dart';
+import '../widgets/teacher_ai_assistant_section.dart';
 import '../widgets/teacher_notification_sheet.dart';
 import '../widgets/teacher_profile_dialog.dart';
 import 'teacher_attendance_marking_screen.dart';
@@ -23,7 +23,8 @@ import 'teacher_add_daily_activity_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
 import 'teacher_reports_screen.dart';
-import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
+import '../../../ai/domain/ai_account_session.dart';
+import '../../../ai/presentation/controllers/ai_controller.dart';
 import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
 
 class TeacherHomeDashboardScreen extends StatefulWidget {
@@ -274,10 +275,13 @@ class _TeacherHomeDashboardScreenState
 
                 const SizedBox(height: 22),
 
-                // 8. SmartNest Teaching Insight (AI-inspired suggestion)
-                AiTeachingInsightCard(
-                  insightText: repo.currentTeachingInsight,
-                  onApplyToLessonPlan: () {
+                TeacherAiAssistantSection(
+                  classroom: repo.currentClassroom,
+                  liveGeneration:
+                      AIController.instance.liveGatewayBound &&
+                      !AiAccountSession.instance.isDemonstration,
+                  demoInsight: repo.currentTeachingInsight,
+                  onDemoApply: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -293,19 +297,7 @@ class _TeacherHomeDashboardScreenState
                     );
                     _openLessonPlans();
                   },
-                  onSuggestionRotated: (newInsight) {
-                    repo.updateTeachingInsight(newInsight);
-                  },
-                ),
-
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => openAIHome(context),
-                    icon: const Icon(Icons.auto_awesome_rounded),
-                    label: const Text('Open AI Assistant'),
-                  ),
+                  onDemoRotated: repo.updateTeachingInsight,
                 ),
 
                 const SizedBox(height: 22),

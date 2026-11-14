@@ -60,6 +60,14 @@ const List<_CopilotPrompt> _quickPrompts = [
     'Suggest art activities',
     'Suggest art activities using large, safe materials.',
   ),
+  _CopilotPrompt(
+    'Explain a concept',
+    'Explain one classroom concept in simple words a teacher can say aloud.',
+  ),
+  _CopilotPrompt(
+    'Creative learning strategy',
+    'Suggest a creative learning strategy for circle time using large materials.',
+  ),
 ];
 
 const Map<String, String> _refinementLabels = {
@@ -304,7 +312,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               children: [
-                const _CopilotHeader(),
+                _CopilotHeader(),
                 const SizedBox(height: 12),
                 _contextPanel(_teacherRepo.classrooms),
                 const SizedBox(height: 12),
@@ -534,6 +542,9 @@ class _CopilotHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final live =
+        AIController.instance.liveGatewayBound &&
+        !AiAccountSession.instance.isDemonstration;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -552,7 +563,9 @@ class _CopilotHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AiBadge(label: 'Demonstration'),
+                AiBadge(
+                  label: live ? 'Secure assistant' : 'Demonstration',
+                ),
                 const SizedBox(height: 6),
                 Text(
                   'AI Teacher Copilot',
