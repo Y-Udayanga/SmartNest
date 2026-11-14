@@ -21,7 +21,11 @@ import 'parent_events_calendar_screen.dart';
 import 'parent_fees_payment_screen.dart';
 import 'parent_child_summary_screen.dart';
 import 'parent_profile_screen.dart';
+import '../../../ai/domain/ai_account_session.dart';
+import '../../../ai/domain/parent_ai_context.dart';
+import '../../../ai/presentation/controllers/ai_controller.dart';
 import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
+import '../../../ai/presentation/widgets/parent_ai_assistant_section.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
 import '../../../communication/presentation/screens/chat_detail_screen.dart';
@@ -417,6 +421,15 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen> {
                     });
                   },
                   onViewAll: _showAllInsightsDialog,
+                ),
+
+                const SizedBox(height: 24),
+
+                ParentAiAssistantSection(
+                  learning: ParentAiContext.fromChild(currentChild),
+                  liveGeneration:
+                      AIController.instance.liveGatewayBound &&
+                      !AiAccountSession.instance.isDemonstration,
                 ),
 
                 const SizedBox(height: 24),

@@ -9,6 +9,8 @@ import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../../../data/models/child_model.dart';
+import '../../../ai/domain/parent_ai_context.dart';
+import '../../../ai/presentation/navigation/parent_ai_pages.dart';
 import '../widgets/child_switcher_sheet.dart';
 
 class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
@@ -907,6 +909,19 @@ class _ParentHomeActivitySuggestionsScreenState
                   ),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('parent-activities-generate'),
+              onPressed: () => openParentActivity(
+                context,
+                ParentAiContext.fromChild(child),
+              ),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: const Text('Generate a home activity'),
             ),
           ),
         ],

@@ -256,7 +256,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                       ),
                       content: Text(
                         _feedbackGiven
-                            ? 'Thank you! We will tailor suggestions for Amaya.'
+                            ? 'Thank you. This suggestion stays on your dashboard.'
                             : 'Feedback removed.',
                         style: AppTextStyles.caption(color: Colors.white),
                       ),

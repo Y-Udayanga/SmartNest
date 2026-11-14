@@ -15,6 +15,7 @@ import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
 import '../../domain/ai_account_session.dart';
+import '../../domain/parent_ai_context.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_parent_coach_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
@@ -175,10 +176,15 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
       return;
     }
     if (!AiAccountSession.instance.isDemonstration) {
+      final selected = ParentAiContext.fromChild(
+        MockParentRepository.instance.children.isEmpty
+            ? null
+            : MockParentRepository.instance.currentChild,
+      );
       _session.ensureReady(
-        childId: 'none',
-        ageBand: '3–5 years',
-        interest: 'Play',
+        childId: 'selected',
+        ageBand: selected.ageBand,
+        interest: selected.interest,
       );
       if (widget.initialParameters.isNotEmpty) {
         _session.applyStored(widget.initialParameters);
@@ -263,7 +269,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     if (result == null) {
       _session.failPending(
         _controller.errorMessage ??
-            'The demo coach could not finish that idea. Please try again.',
+            (AiAccountSession.instance.isDemonstration
+                ? 'The demo coach could not finish that idea. Please try again.'
+                : 'The assistant could not finish that request. Please try again.'),
       );
     } else {
       _session.completePending(result);
@@ -385,9 +393,11 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
             (child) => child.id == _session.childId,
             orElse: () => children.first,
           );
-    final interests = selected == null || selected.interests.isEmpty
-        ? const ['Play', 'Stories', 'Music']
-        : selected.interests;
+    final interests = AiAccountSession.instance.isDemonstration
+        ? (selected == null || selected.interests.isEmpty
+              ? ParentAiContext.safeInterests
+              : selected.interests)
+        : ParentAiContext.safeInterests;
 
     return AIAssistantScaffold(
       title: 'SmartNest Parent Coach',
@@ -413,7 +423,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Choose a profile, an age group, and a learning interest. Names and health details stay off the demo request.',
+                  'Choose an age group and a learning interest. Names and health details stay off the request.',
                   style: AppTextStyles.caption(),
                 ),
                 const SizedBox(height: 8),
