@@ -8,10 +8,12 @@ import '../../../../data/models/lesson_plan_model.dart';
 
 class TeacherLessonPlansScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final bool showAppBar;
 
   const TeacherLessonPlansScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.showAppBar = true,
   });
 
   @override
@@ -783,6 +785,56 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     );
   }
 
+  Widget _buildTabBarControl() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.cardBorder.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: TabBar(
+        controller: _tabController,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x10000000),
+              blurRadius: 4,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        labelColor: AppColors.skyBlueDark,
+        unselectedLabelColor: AppColors.textSecondary,
+        labelStyle: TeacherTextStyles.caption(fontWeight: FontWeight.w700, fontSize: 13),
+        tabs: const [
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.calendar_view_week_rounded, size: 16),
+                SizedBox(width: 6),
+                Text('Weekly Planner'),
+              ],
+            ),
+          ),
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.format_list_bulleted_rounded, size: 16),
+                SizedBox(width: 6),
+                Text('All Lessons'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // -------------------------------------------------------------
   // BUILD METHOD
   // -------------------------------------------------------------
@@ -790,87 +842,62 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
-      appBar: AppBar(
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Lesson Planner',
-              style: TeacherTextStyles.cardTitle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              'Lesson Plan Management',
-              style: TeacherTextStyles.caption(fontSize: 10, color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-        centerTitle: true,
-        automaticallyImplyLeading: widget.showAppBarBackButton,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.skyBlueDark),
-            tooltip: 'Create Lesson Plan',
-            onPressed: () => _openLessonPlanFormSheet(),
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.cardBorder.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: TabBar(
-              controller: _tabController,
-              indicatorSize: TabBarIndicatorSize.tab,
-              indicator: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x10000000),
-                    blurRadius: 4,
-                    offset: Offset(0, 2),
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Lesson Planner',
+                    style: TeacherTextStyles.cardTitle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    'Lesson Plan Management',
+                    style: TeacherTextStyles.caption(fontSize: 10, color: AppColors.textSecondary),
                   ),
                 ],
               ),
-              labelColor: AppColors.skyBlueDark,
-              unselectedLabelColor: AppColors.textSecondary,
-              labelStyle: TeacherTextStyles.caption(fontWeight: FontWeight.w700, fontSize: 13),
-              tabs: const [
-                Tab(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.calendar_view_week_rounded, size: 16),
-                      SizedBox(width: 6),
-                      Text('Weekly Planner'),
-                    ],
-                  ),
+              centerTitle: true,
+              automaticallyImplyLeading: widget.showAppBarBackButton,
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.skyBlueDark),
+                  tooltip: 'Create Lesson Plan',
+                  onPressed: () => _openLessonPlanFormSheet(),
                 ),
-                Tab(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+              ],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(48),
+                child: _buildTabBarControl(),
+              ),
+            )
+          : null,
+      body: widget.showAppBar
+          ? TabBarView(
+              controller: _tabController,
+              children: [
+                _buildWeeklyPlannerTab(),
+                _buildAllLessonsTab(),
+              ],
+            )
+          : Column(
+              children: [
+                Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: _buildTabBarControl(),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
                     children: [
-                      Icon(Icons.format_list_bulleted_rounded, size: 16),
-                      SizedBox(width: 6),
-                      Text('All Lessons'),
+                      _buildWeeklyPlannerTab(),
+                      _buildAllLessonsTab(),
                     ],
                   ),
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildWeeklyPlannerTab(),
-          _buildAllLessonsTab(),
-        ],
-      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'teacher_new_lesson_plan_fab',
         onPressed: () => _openLessonPlanFormSheet(),

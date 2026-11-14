@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
+import '../../../admin/presentation/widgets/admin_app_bar.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../services/firebase_auth_service.dart';
 import '../../services/role_navigation_service.dart';
 import '../screens/user_profile_screen.dart';
-import 'smartnest_brand_widget.dart';
 
 /// Polished destination shown when an Administrator logs in,
 /// providing admin overview and entry points to User Profile & Edit Profile.
@@ -41,59 +42,7 @@ class _AdminPlaceholderScreenState extends State<AdminPlaceholderScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SmartNestBrandWidget(
-              compact: true,
-              logoSize: 26,
-              showText: false,
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                'Admin Portal',
-                style: AuthTextStyles.sectionTitle(fontSize: 17),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            key: const Key('admin_profile_button'),
-            icon: const Icon(
-              Icons.person_outline_rounded,
-              color: AppColors.peachDark,
-            ),
-            tooltip: 'My Profile',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const UserProfileScreen(initialRole: UserRole.admin),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            key: const Key('admin_logout_button'),
-            icon: const Icon(
-              Icons.logout_rounded,
-              color: AppColors.textSecondary,
-            ),
-            tooltip: 'Logout',
-            onPressed: () async {
-              await MockAuthRepository.instance.logout();
-              if (context.mounted) {
-                RoleNavigationService.navigateToLogin(context);
-              }
-            },
-          ),
-        ],
-      ),
+      appBar: const AdminAppBar(),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -210,7 +159,7 @@ class _AdminPlaceholderScreenState extends State<AdminPlaceholderScreen> {
                         ),
                       ),
                       onPressed: () async {
-                        await MockAuthRepository.instance.logout();
+                        await FirebaseAuthService.instance.logout();
                         if (context.mounted) {
                           RoleNavigationService.navigateToLogin(context);
                         }

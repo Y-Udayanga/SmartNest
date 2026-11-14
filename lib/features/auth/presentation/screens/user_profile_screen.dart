@@ -5,6 +5,7 @@ import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../services/firebase_auth_service.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/smartnest_brand_widget.dart';
 import 'edit_profile_screen.dart';
@@ -132,7 +133,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
 
     if (confirm == true && mounted) {
-      await MockAuthRepository.instance.logout();
+      await FirebaseAuthService.instance.logout();
       if (!mounted) return;
       RoleNavigationService.navigateToLogin(context);
     }

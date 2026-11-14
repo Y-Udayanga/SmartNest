@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../admin/presentation/screens/admin_main_scaffold.dart';
 import '../../parent/presentation/screens/parent_main_scaffold.dart';
 import '../../teacher/presentation/screens/teacher_main_scaffold.dart';
 import '../data/models/user_role.dart';
 import '../presentation/screens/login_screen.dart';
-import '../presentation/widgets/admin_placeholder_screen.dart';
 
 /// Centralized role-based navigation service.
 /// Resolves authenticated destinations and ensures clean stack replacement
@@ -18,7 +18,7 @@ class RoleNavigationService {
       case UserRole.teacher:
         return const TeacherMainScaffold();
       case UserRole.admin:
-        return const AdminPlaceholderScreen();
+        return const AdminMainScaffold();
     }
   }
 

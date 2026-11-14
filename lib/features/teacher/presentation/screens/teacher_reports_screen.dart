@@ -12,10 +12,12 @@ import 'teacher_observations_screen.dart';
 /// lesson completion, child observations, and teacher reflections for a selected month.
 class TeacherReportsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final bool showAppBar;
 
   const TeacherReportsScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.showAppBar = true,
   });
 
   @override
@@ -85,46 +87,48 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        automaticallyImplyLeading: widget.showAppBarBackButton,
-        centerTitle: true,
-        title: Text(
-          'Monthly Classroom Report',
-          style: TeacherTextStyles.cardTitle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.preview_rounded, color: AppColors.skyBlueDark),
-            tooltip: 'Report Preview',
-            onPressed: () => _openReportPreviewModal(report),
-          ),
-          IconButton(
-            icon: const Icon(Icons.share_rounded, color: AppColors.peachDark),
-            tooltip: 'Share Summary',
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Monthly Report for ${report.monthName} prepared for administrative review.',
-                    style: TeacherTextStyles.caption(color: Colors.white),
-                  ),
-                  backgroundColor: AppColors.skyBlueDark,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      appBar: widget.showAppBar
+          ? AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              surfaceTintColor: Colors.transparent,
+              automaticallyImplyLeading: widget.showAppBarBackButton,
+              centerTitle: true,
+              title: Text(
+                'Monthly Classroom Report',
+                style: TeacherTextStyles.cardTitle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
                 ),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
+              ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.preview_rounded, color: AppColors.skyBlueDark),
+                  tooltip: 'Report Preview',
+                  onPressed: () => _openReportPreviewModal(report),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.share_rounded, color: AppColors.peachDark),
+                  tooltip: 'Share Summary',
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Monthly Report for ${report.monthName} prepared for administrative review.',
+                          style: TeacherTextStyles.caption(color: Colors.white),
+                        ),
+                        backgroundColor: AppColors.skyBlueDark,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(width: 4),
+              ],
+            )
+          : null,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

@@ -15,10 +15,12 @@ typedef ClassroomActivityManagementScreen = TeacherDailyActivitiesScreen;
 /// checklists, lesson plan linking, and one-tap transition to "Record Daily Activity".
 class TeacherDailyActivitiesScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final bool showAppBar;
 
   const TeacherDailyActivitiesScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.showAppBar = true,
   });
 
   @override
@@ -175,58 +177,60 @@ class _TeacherDailyActivitiesScreenState
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        automaticallyImplyLeading: widget.showAppBarBackButton,
-        centerTitle: true,
-        title: Column(
-          children: [
-            Text(
-              'Classroom Activities',
-              style: TeacherTextStyles.cardTitle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+      appBar: widget.showAppBar
+          ? AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              surfaceTintColor: Colors.transparent,
+              automaticallyImplyLeading: widget.showAppBarBackButton,
+              centerTitle: true,
+              title: Column(
+                children: [
+                  Text(
+                    'Classroom Activities',
+                    style: TeacherTextStyles.cardTitle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    'Classroom Activities & Schedule',
+                    style: TeacherTextStyles.caption(
+                      fontSize: 11,
+                      color: AppColors.textMuted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            Text(
-              'Classroom Activities & Schedule',
-              style: TeacherTextStyles.caption(
-                fontSize: 11,
-                color: AppColors.textMuted,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(
-              _isSearchExpanded ? Icons.close_rounded : Icons.search_rounded,
-              color: AppColors.skyBlueDark,
-            ),
-            tooltip: 'Search Activities',
-            onPressed: () {
-              setState(() {
-                _isSearchExpanded = !_isSearchExpanded;
-                if (!_isSearchExpanded) {
-                  _searchController.clear();
-                  _searchQuery = '';
-                }
-              });
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded,
-                color: AppColors.peachDark, size: 26),
-            tooltip: 'New Activity',
-            onPressed: () => _openCreateEditActivitySheet(),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
+              actions: [
+                IconButton(
+                  icon: Icon(
+                    _isSearchExpanded ? Icons.close_rounded : Icons.search_rounded,
+                    color: AppColors.skyBlueDark,
+                  ),
+                  tooltip: 'Search Activities',
+                  onPressed: () {
+                    setState(() {
+                      _isSearchExpanded = !_isSearchExpanded;
+                      if (!_isSearchExpanded) {
+                        _searchController.clear();
+                        _searchQuery = '';
+                      }
+                    });
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_circle_outline_rounded,
+                      color: AppColors.peachDark, size: 26),
+                  tooltip: 'New Activity',
+                  onPressed: () => _openCreateEditActivitySheet(),
+                ),
+                const SizedBox(width: 4),
+              ],
+            )
+          : null,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.peachDark,
