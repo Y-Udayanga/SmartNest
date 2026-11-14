@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/config/dashboard_data_policy.dart';
+import '../../../data/mock/mock_parent_data.dart';
 
 import '../../parent/presentation/screens/parent_main_scaffold.dart';
 import '../../teacher/presentation/screens/teacher_main_scaffold.dart';
@@ -12,6 +14,16 @@ import '../presentation/widgets/admin_placeholder_screen.dart';
 /// Resolves authenticated destinations and ensures clean stack replacement.
 /// Strictly blocks access to protected screens if role verification is incomplete.
 class RoleNavigationService {
+  static final Map<String, Object?> _sessionState = {};
+  static void rememberSessionValue(String key, Object? value) => _sessionState[key] = value;
+  static Object? sessionValue(String key) => _sessionState[key];
+  static void clearSessionNavigationState() {
+    _sessionState.clear();
+    if (DashboardDataPolicy.useFixtures) {
+      final children = MockParentRepository.instance.children;
+      if (children.isNotEmpty) MockParentRepository.instance.selectChild(children.first.id);
+    }
+  }
   /// Build destination widget based on user role and verification status.
   /// If [isVerified] is false, protected screens are completely BLOCKED and
   /// [PendingRoleScreen] is returned.

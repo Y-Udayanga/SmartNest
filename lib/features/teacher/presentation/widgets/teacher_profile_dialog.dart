@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
-import '../../../parent/presentation/screens/parent_main_scaffold.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../../../auth/presentation/screens/user_profile_screen.dart';
@@ -25,6 +24,9 @@ class TeacherProfileDialog extends StatelessWidget {
     final isTeacherAuth = authUser != null && authUser.role == UserRole.teacher;
     final displayTitle = isTeacherAuth ? authUser.fullName : teacher.title;
     final displayAvatar = isTeacherAuth ? authUser.avatarEmoji : '👩‍🏫';
+    final classroom = isTeacherAuth
+        ? (authUser.assignedClassroom ?? teacher.primaryClassName)
+        : teacher.primaryClassName;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -59,7 +61,7 @@ class TeacherProfileDialog extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              'Lead Teacher • ${teacher.primaryClassName}',
+              'Lead Teacher • $classroom',
               style: TeacherTextStyles.caption(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -135,35 +137,6 @@ class TeacherProfileDialog extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.skyBlueDark,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // Role Switch Button: Switch to Parent Module
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context); // Close dialog
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ParentMainScaffold()),
-                  );
-                },
-                icon: const Icon(Icons.family_restroom_rounded, size: 18),
-                label: Text(
-                  'Switch to Parent Module View',
-                  style: TeacherTextStyles.button(
-                    fontSize: 13.5,
-                    color: AppColors.skyBlueDark,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.skyBlueDark, width: 1.2),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),

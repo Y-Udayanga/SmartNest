@@ -7,6 +7,7 @@ import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../services/auth_session_controller.dart';
 
 /// Available preset avatars for preschool community members
 const List<String> kPresetAvatars = [
@@ -70,7 +71,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
     _originalUser =
         widget.initialProfile ??
-        _repo.currentUser ??
+        (widget.authRepository?.currentUser ?? AuthSessionController.instance.currentUser) ??
         MockAuthRepository.demoParent;
 
     _nameController = TextEditingController(text: _originalUser.fullName);
@@ -160,7 +161,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
 
     try {
-      final updated = await _repo.updateProfile(
+      final updated = await (widget.authRepository == null ? AuthSessionController.instance.updateProfile : _repo.updateProfile)(
         fullName: _nameController.text.trim(),
         phoneNumber: _phoneController.text.trim(),
         email: _emailController.text.trim(),

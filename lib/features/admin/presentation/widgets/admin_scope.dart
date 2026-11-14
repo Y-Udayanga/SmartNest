@@ -46,6 +46,7 @@ class AdminScope extends InheritedWidget {
   static Future<void> signOut(BuildContext context) async {
     try {
       await accountOf(context).signOut();
+      RoleNavigationService.clearSessionNavigationState();
       if (context.mounted) RoleNavigationService.navigateToLogin(context);
     } catch (_) {
       if (context.mounted) {

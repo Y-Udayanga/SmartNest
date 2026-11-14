@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../auth/data/models/user_role.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
@@ -158,6 +160,7 @@ class _FirebaseTeacherRosterScreenState
         if (roster.status == TeacherRosterStatus.ready && widget.workflowTab == 0) {
           return Scaffold(
             backgroundColor: AppColors.backgroundCream,
+            appBar: const SmartNestDashboardAppBar(role: UserRole.teacher, title: 'Teacher Portal'),
             body: SafeArea(child: _buildHome(roster)),
             bottomNavigationBar: widget.navigationBar,
           );
@@ -165,14 +168,12 @@ class _FirebaseTeacherRosterScreenState
         return Scaffold(
           backgroundColor: AppColors.backgroundCream,
           bottomNavigationBar: widget.navigationBar,
-          appBar: AppBar(
-            title: Text(
-              switch (widget.workflowTab) {
+          appBar: SmartNestDashboardAppBar(
+            role: UserRole.teacher,
+            title: switch (widget.workflowTab) {
                 1 => 'My Students', 2 => 'Activities', 3 => 'Lesson Plans',
                 4 => 'Monthly Reports', _ => 'My Classroom',
-              },
-              style: TeacherTextStyles.sectionHeading(),
-            ),
+            },
           ),
           body: switch (roster.status) {
             TeacherRosterStatus.loading => const Center(

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../auth/data/models/user_role.dart';
 
 import '../../data/parent_module_environment.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -75,7 +77,15 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Scaffold(
+    appBar: SmartNestDashboardAppBar(
+      role: UserRole.parent,
+      title: const ['Parent Portal', 'Daily Activities', 'Events & Calendar', 'Child Summary', 'My Profile'][_currentIndex],
+    ),
+    body: _buildContent(context),
+  );
+
+  Widget _buildContent(BuildContext context) {
     return ParentChildScope(
       repository: _repository,
       child: AnimatedBuilder(
