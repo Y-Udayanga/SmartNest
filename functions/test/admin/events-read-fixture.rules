@@ -1,0 +1,37 @@
+// Admin event emulator fixture. Do not deploy this standalone policy.
+// nurseries uses its stable ID; students, staff, classrooms and fees
+// each store a required string nurseryId. All client writes are denied.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function adminFor(nurseryId) {
+      return request.auth != null
+        && request.auth.token.role == 'admin'
+        && request.auth.token.nurseryId is string
+        && request.auth.token.nurseryId == nurseryId;
+    }
+
+    match /nurseries/{nurseryId} {
+      allow get: if adminFor(nurseryId);
+    }
+    match /students/{recordId} {
+      allow get, list: if adminFor(resource.data.nurseryId);
+    }
+    match /staff/{recordId} {
+      allow get, list: if adminFor(resource.data.nurseryId);
+    }
+    match /classrooms/{recordId} {
+      allow get, list: if adminFor(resource.data.nurseryId);
+    }
+    // Parent calendar access uses the authenticated audience feed callable.
+    match /events/{eventId} {
+      allow get, list: if adminFor(resource.data.nurseryId);
+      match /rsvps/{uid} {
+        allow get, list: if adminFor(get(/databases/$(database)/documents/events/$(eventId)).data.nurseryId);
+      }
+    }
+    match /fees/{recordId} {
+      allow get, list: if adminFor(resource.data.nurseryId);
+    }
+  }
+}

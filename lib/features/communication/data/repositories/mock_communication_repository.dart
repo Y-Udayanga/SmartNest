@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../auth/data/models/user_role.dart';
 import '../models/attachment_model.dart';
 import '../models/conversation_model.dart';
@@ -29,10 +30,12 @@ class MockCommunicationRepository extends ChangeNotifier {
 
     final now = DateTime.now();
     final todayMorning = DateTime(now.year, now.month, now.day, 8, 30);
-    final yesterdayAfternoon =
-        now.subtract(const Duration(days: 1)).copyWith(hour: 14, minute: 15);
-    final twoDaysAgo =
-        now.subtract(const Duration(days: 2)).copyWith(hour: 9, minute: 45);
+    final yesterdayAfternoon = now
+        .subtract(const Duration(days: 1))
+        .copyWith(hour: 14, minute: 15);
+    final twoDaysAgo = now
+        .subtract(const Duration(days: 2))
+        .copyWith(hour: 9, minute: 45);
 
     // Conversation 1: Amaya Perera & Ms. Nethmi Perera (Little Explorers)
     final convAmaya = ConversationModel(
@@ -48,8 +51,7 @@ class MockCommunicationRepository extends ChangeNotifier {
       childName: 'Amaya Perera',
       childAvatarEmoji: '👧',
       classroomName: 'Little Explorers (Room 102)',
-      contextDescription:
-          'Direct classroom channel between Lead Teacher Ms. Nethmi and Amaya\'s parents for daily activity updates, dietary notes, and early learning milestones.',
+      contextDescription: 'Direct classroom channel between Lead Teacher Ms. Nethmi and Amaya\'s parents for daily activity updates, dietary notes, and early learning milestones.',
       status: ConversationStatus.active,
       createdAt: twoDaysAgo.subtract(const Duration(days: 14)),
       updatedAt: todayMorning.add(const Duration(hours: 2, minutes: 10)),
@@ -60,8 +62,7 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'user_parent_01',
           senderName: 'Kasuni Perera',
           senderRole: UserRole.parent,
-          content:
-              'Good morning Ms. Nethmi! Just letting you know Amaya drank her milk well and has her sunhat in her bag for outdoor garden discovery.',
+          content: 'Good morning Ms. Nethmi! Just letting you know Amaya drank her milk well and has her sunhat in her bag for outdoor garden discovery.',
           timestamp: twoDaysAgo,
           status: MessageDeliveryStatus.read,
           isRead: true,
@@ -72,8 +73,7 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'teacher_1',
           senderName: 'Ms. Nethmi Perera',
           senderRole: UserRole.teacher,
-          content:
-              'Good morning Mrs. Perera! Wonderful to hear. We have planned pastel sensory painting first thing after circle time.',
+          content: 'Good morning Mrs. Perera! Wonderful to hear. We have planned pastel sensory painting first thing after circle time.',
           timestamp: twoDaysAgo.add(const Duration(minutes: 25)),
           status: MessageDeliveryStatus.read,
           isRead: true,
@@ -84,12 +84,12 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'teacher_1',
           senderName: 'Ms. Nethmi Perera',
           senderRole: UserRole.teacher,
-          content:
-              'Amaya had such a happy time mixing colors today! Here is a lovely photo from our fingerpainting corner.',
+          content: 'Amaya had such a happy time mixing colors today! Here is a lovely photo from our fingerpainting corner.',
           timestamp: yesterdayAfternoon,
           status: MessageDeliveryStatus.read,
           isRead: true,
-          attachment: AttachmentMetadata.bundledDemoAttachments[0], // Sensory Art Painting
+          attachment: AttachmentMetadata
+              .bundledDemoAttachments[0], // Sensory Art Painting
         ),
         ChatMessage(
           id: 'msg_amaya_04',
@@ -97,8 +97,7 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'user_parent_01',
           senderName: 'Kasuni Perera',
           senderRole: UserRole.parent,
-          content:
-              'Oh that is wonderful! Thank you so much for sharing. Could you please remind her to wear her cardigan before afternoon nap? The weather seems breezy.',
+          content: 'Oh that is wonderful! Thank you so much for sharing. Could you please remind her to wear her cardigan before afternoon nap? The weather seems breezy.',
           timestamp: todayMorning,
           status: MessageDeliveryStatus.delivered,
           isRead: true,
@@ -109,8 +108,7 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'teacher_1',
           senderName: 'Ms. Nethmi Perera',
           senderRole: UserRole.teacher,
-          content:
-              'Will do! She is currently enjoying story time with puppet characters and smiling brightly.',
+          content: 'Will do! She is currently enjoying story time with puppet characters and smiling brightly.',
           timestamp: todayMorning.add(const Duration(minutes: 40)),
           status: MessageDeliveryStatus.delivered,
           isRead: false, // Unread for parent!
@@ -132,8 +130,7 @@ class MockCommunicationRepository extends ChangeNotifier {
       childName: 'Kael Perera',
       childAvatarEmoji: '👦',
       classroomName: 'Tiny Sprouts (Room 101)',
-      contextDescription:
-          'Toddler care communication channel for Kael\'s sensory exploration, motor milestones, and feeding routines.',
+      contextDescription: 'Toddler care communication channel for Kael\'s sensory exploration, motor milestones, and feeding routines.',
       status: ConversationStatus.active,
       createdAt: twoDaysAgo.subtract(const Duration(days: 7)),
       updatedAt: yesterdayAfternoon.add(const Duration(hours: 1)),
@@ -144,8 +141,7 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'user_parent_01',
           senderName: 'Kasuni Perera',
           senderRole: UserRole.parent,
-          content:
-              'Hi Ms. Sarah, Kael woke up a bit early today. He might need an earlier quiet rest around 11:30 AM if possible.',
+          content: 'Hi Ms. Sarah, Kael woke up a bit early today. He might need an earlier quiet rest around 11:30 AM if possible.',
           timestamp: yesterdayAfternoon.subtract(const Duration(hours: 3)),
           status: MessageDeliveryStatus.read,
           isRead: true,
@@ -156,12 +152,12 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'teacher_2',
           senderName: 'Ms. Sarah Fernando',
           senderRole: UserRole.teacher,
-          content:
-              'Thank you for the heads up, Mrs. Perera! He rested peacefully on his cot with his favorite bear cushion. Also attaching our Water Play schedule for this Friday.',
+          content: 'Thank you for the heads up, Mrs. Perera! He rested peacefully on his cot with his favorite bear cushion. Also attaching our Water Play schedule for this Friday.',
           timestamp: yesterdayAfternoon,
           status: MessageDeliveryStatus.delivered,
           isRead: true,
-          attachment: AttachmentMetadata.bundledDemoAttachments[4], // Water play notice
+          attachment:
+              AttachmentMetadata.bundledDemoAttachments[4], // Water play notice
         ),
       ],
     );
@@ -180,8 +176,7 @@ class MockCommunicationRepository extends ChangeNotifier {
       childName: 'Liam Silva',
       childAvatarEmoji: '👦',
       classroomName: 'Little Explorers (Room 102)',
-      contextDescription:
-          'Direct parent communication for Liam\'s classroom attendance and speech progress.',
+      contextDescription: 'Direct parent communication for Liam\'s classroom attendance and speech progress.',
       status: ConversationStatus.active,
       createdAt: twoDaysAgo.subtract(const Duration(days: 5)),
       updatedAt: todayMorning.subtract(const Duration(minutes: 30)),
@@ -192,8 +187,7 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'user_parent_02',
           senderName: 'Nuwan Silva',
           senderRole: UserRole.parent,
-          content:
-              'Hello Ms. Nethmi, Liam was coughing slightly last night so we kept him home for safety. Will update you by noon.',
+          content: 'Hello Ms. Nethmi, Liam was coughing slightly last night so we kept him home for safety. Will update you by noon.',
           timestamp: todayMorning.subtract(const Duration(minutes: 30)),
           status: MessageDeliveryStatus.delivered,
           isRead: false, // Unread for teacher!
@@ -215,8 +209,7 @@ class MockCommunicationRepository extends ChangeNotifier {
       childName: 'Chloe Fernando',
       childAvatarEmoji: '👧',
       classroomName: 'Little Explorers (Room 102)',
-      contextDescription:
-          'Classroom coordination for Chloe\'s interactive learning activities.',
+      contextDescription: 'Classroom coordination for Chloe\'s interactive learning activities.',
       status: ConversationStatus.active,
       createdAt: twoDaysAgo.subtract(const Duration(days: 10)),
       updatedAt: twoDaysAgo,
@@ -227,8 +220,7 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'user_parent_03',
           senderName: 'Dilini Fernando',
           senderRole: UserRole.parent,
-          content:
-              'Ms. Nethmi, does Chloe need any special apron for tomorrow\'s clay sculpting workshop?',
+          content: 'Ms. Nethmi, does Chloe need any special apron for tomorrow\'s clay sculpting workshop?',
           timestamp: twoDaysAgo.subtract(const Duration(hours: 2)),
           status: MessageDeliveryStatus.read,
           isRead: true,
@@ -239,8 +231,7 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'teacher_1',
           senderName: 'Ms. Nethmi Perera',
           senderRole: UserRole.teacher,
-          content:
-              'No need, Mrs. Fernando! SmartNest provides wipeable smocks for all students during sensory pottery.',
+          content: 'No need, Mrs. Fernando! SmartNest provides wipeable smocks for all students during sensory pottery.',
           timestamp: twoDaysAgo,
           status: MessageDeliveryStatus.read,
           isRead: true,
@@ -262,8 +253,7 @@ class MockCommunicationRepository extends ChangeNotifier {
       childName: 'Whole Preschool Community',
       childAvatarEmoji: '🏫',
       classroomName: 'Preschool Central Office',
-      contextDescription:
-          'Official administrative announcements, nursery schedules, seasonal closures, and facility updates from SmartNest leadership.',
+      contextDescription: 'Official administrative announcements, nursery schedules, seasonal closures, and facility updates from SmartNest leadership.',
       status: ConversationStatus.active,
       createdAt: twoDaysAgo.subtract(const Duration(days: 20)),
       updatedAt: twoDaysAgo.add(const Duration(hours: 4)),
@@ -274,12 +264,12 @@ class MockCommunicationRepository extends ChangeNotifier {
           senderId: 'user_admin_01',
           senderName: 'Dr. Sarah Jenkins',
           senderRole: UserRole.admin,
-          content:
-              'Reminder: Term break schedule and Botanical Garden visit consent slips have been issued. Please review attached guidelines.',
+          content: 'Reminder: Term break schedule and Botanical Garden visit consent slips have been issued. Please review attached guidelines.',
           timestamp: twoDaysAgo.add(const Duration(hours: 4)),
           status: MessageDeliveryStatus.delivered,
           isRead: true,
-          attachment: AttachmentMetadata.bundledDemoAttachments[2], // Field trip permission slip
+          attachment: AttachmentMetadata
+              .bundledDemoAttachments[2], // Field trip permission slip
         ),
       ],
     );
@@ -453,8 +443,9 @@ class MockCommunicationRepository extends ChangeNotifier {
         final currentMsgs = _conversations[idx].messages;
         final msgIdx = currentMsgs.indexWhere((m) => m.id == messageId);
         if (msgIdx != -1) {
-          final updatedMsg = currentMsgs[msgIdx]
-              .copyWith(status: MessageDeliveryStatus.delivered);
+          final updatedMsg = currentMsgs[msgIdx].copyWith(
+            status: MessageDeliveryStatus.delivered,
+          );
           final msgs = List<ChatMessage>.from(currentMsgs);
           msgs[msgIdx] = updatedMsg;
           _conversations[idx] = _conversations[idx].copyWith(messages: msgs);
@@ -482,12 +473,13 @@ class MockCommunicationRepository extends ChangeNotifier {
 
     // Determine who replies
     final bool isTeacherReplying = receiverRole == UserRole.parent;
-    final senderRole =
-        isTeacherReplying ? UserRole.teacher : UserRole.parent;
-    final senderName =
-        isTeacherReplying ? conversation.teacherName : conversation.parentName;
-    final senderId =
-        isTeacherReplying ? conversation.teacherId : conversation.parentId;
+    final senderRole = isTeacherReplying ? UserRole.teacher : UserRole.parent;
+    final senderName = isTeacherReplying
+        ? conversation.teacherName
+        : conversation.parentName;
+    final senderId = isTeacherReplying
+        ? conversation.teacherId
+        : conversation.parentId;
 
     // Curated realistic demo replies (Requirement 8)
     final teacherReplies = [
@@ -545,17 +537,15 @@ class MockCommunicationRepository extends ChangeNotifier {
     final updatedMessages = conversation.messages.map((msg) {
       if (msg.senderRole != viewerRole && !msg.isRead) {
         changed = true;
-        return msg.copyWith(
-          isRead: true,
-          status: MessageDeliveryStatus.read,
-        );
+        return msg.copyWith(isRead: true, status: MessageDeliveryStatus.read);
       }
       return msg;
     }).toList();
 
     if (changed) {
-      _conversations[convIndex] =
-          conversation.copyWith(messages: updatedMessages);
+      _conversations[convIndex] = conversation.copyWith(
+        messages: updatedMessages,
+      );
       notifyListeners();
     }
   }
@@ -572,8 +562,9 @@ class MockCommunicationRepository extends ChangeNotifier {
     final lastIdx = updatedMessages.length - 1;
     updatedMessages[lastIdx] = updatedMessages[lastIdx].copyWith(isRead: false);
 
-    _conversations[convIndex] =
-        conversation.copyWith(messages: updatedMessages);
+    _conversations[convIndex] = conversation.copyWith(
+      messages: updatedMessages,
+    );
     notifyListeners();
   }
 
@@ -584,8 +575,9 @@ class MockCommunicationRepository extends ChangeNotifier {
     if (convIndex == -1) return false;
 
     final conversation = _conversations[convIndex];
-    final message =
-        conversation.messages.where((m) => m.id == messageId).firstOrNull;
+    final message = conversation.messages
+        .where((m) => m.id == messageId)
+        .firstOrNull;
 
     // Only locally created or demo messages can be removed
     if (message == null || !message.isLocallyCreated) {
@@ -596,8 +588,9 @@ class MockCommunicationRepository extends ChangeNotifier {
         .where((m) => m.id != messageId)
         .toList();
 
-    _conversations[convIndex] =
-        conversation.copyWith(messages: updatedMessages);
+    _conversations[convIndex] = conversation.copyWith(
+      messages: updatedMessages,
+    );
     notifyListeners();
     return true;
   }
@@ -612,4 +605,3 @@ class MockCommunicationRepository extends ChangeNotifier {
     return total;
   }
 }
-

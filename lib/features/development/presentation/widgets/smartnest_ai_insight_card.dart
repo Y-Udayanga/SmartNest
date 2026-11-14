@@ -47,8 +47,9 @@ class SmartNestAiInsightCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Top Row: AI Badge & Demo Disclaimer Tag
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               const AiBadge(
                 label: 'SmartNest AI Insight',
@@ -142,8 +143,9 @@ class SmartNestAiInsightCard extends StatelessWidget {
           const SizedBox(height: 12),
 
           // Action row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               Text(
                 'Activity: "${insight.recommendedActivityTitle}"',

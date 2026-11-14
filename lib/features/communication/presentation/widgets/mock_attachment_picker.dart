@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/attachment_model.dart';
@@ -9,10 +10,7 @@ import '../../data/models/attachment_model.dart';
 class MockAttachmentPicker extends StatefulWidget {
   final ValueChanged<AttachmentMetadata> onAttachmentSelected;
 
-  const MockAttachmentPicker({
-    super.key,
-    required this.onAttachmentSelected,
-  });
+  const MockAttachmentPicker({super.key, required this.onAttachmentSelected});
 
   static Future<AttachmentMetadata?> show(BuildContext context) {
     return showModalBottomSheet<AttachmentMetadata>(
@@ -103,7 +101,10 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppColors.textSecondary,
+                ),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -169,7 +170,8 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
     return ListView.separated(
       shrinkWrap: true,
       itemCount: items.length,
-      separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.cardBorder),
+      separatorBuilder: (_, _) =>
+          const Divider(height: 1, color: AppColors.cardBorder),
       itemBuilder: (context, index) {
         final item = items[index];
         return InkWell(
@@ -239,4 +241,3 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
     );
   }
 }
-

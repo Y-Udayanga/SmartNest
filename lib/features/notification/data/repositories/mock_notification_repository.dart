@@ -1,7 +1,6 @@
 // Mock Notification Repository for SmartNest Notification Center
 // SPDX-License-Identifier: MIT
 
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/notification_model.dart';
@@ -9,7 +8,8 @@ import '../../../auth/data/models/user_profile_model.dart';
 
 class MockNotificationRepository {
   MockNotificationRepository._privateConstructor();
-  static final MockNotificationRepository instance = MockNotificationRepository._privateConstructor();
+  static final MockNotificationRepository instance =
+      MockNotificationRepository._privateConstructor();
 
   final List<NotificationModel> _notifications = [];
   final ValueNotifier<List<NotificationModel>> notifier = ValueNotifier([]);
@@ -92,7 +92,8 @@ class MockNotificationRepository {
     return _notifications.where((n) => n.category == category).toList();
   }
 
-  List<NotificationModel> getUnread() => _notifications.where((n) => !n.isRead).toList();
+  List<NotificationModel> getUnread() =>
+      _notifications.where((n) => !n.isRead).toList();
 
   int unreadCount() => getUnread().length;
 
@@ -120,4 +121,3 @@ class MockNotificationRepository {
     notifier.value = List.unmodifiable(_notifications);
   }
 }
-

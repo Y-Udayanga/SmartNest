@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -55,14 +56,12 @@ class _RegistrationIllustrationState extends State<RegistrationIllustration>
     return AnimatedBuilder(
       animation: _animation,
       builder: (context, child) {
-        final floatOffset =
-            widget.enableContinuousAnimation
-                ? math.sin(_animation.value * 2 * math.pi) * 4.0
-                : 0.0;
-        final swayOffset =
-            widget.enableContinuousAnimation
-                ? math.cos(_animation.value * 2 * math.pi) * 3.0
-                : 0.0;
+        final floatOffset = widget.enableContinuousAnimation
+            ? math.sin(_animation.value * 2 * math.pi) * 4.0
+            : 0.0;
+        final swayOffset = widget.enableContinuousAnimation
+            ? math.cos(_animation.value * 2 * math.pi) * 3.0
+            : 0.0;
 
         return SizedBox(
           width: 270,
@@ -142,7 +141,10 @@ class _RegistrationIllustrationState extends State<RegistrationIllustration>
                               spacing: 4,
                               runSpacing: 2,
                               children: [
-                                _buildMiniTag('NURSERY', AppColors.mintGreenDark),
+                                _buildMiniTag(
+                                  'NURSERY',
+                                  AppColors.mintGreenDark,
+                                ),
                                 _buildMiniTag('FAMILY', AppColors.skyBlueDark),
                               ],
                             ),
@@ -238,9 +240,7 @@ class _RegistrationIllustrationState extends State<RegistrationIllustration>
           ),
         ],
       ),
-      child: Center(
-        child: Text(emoji, style: const TextStyle(fontSize: 15)),
-      ),
+      child: Center(child: Text(emoji, style: const TextStyle(fontSize: 15))),
     );
   }
 }

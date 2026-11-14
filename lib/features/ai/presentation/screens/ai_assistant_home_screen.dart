@@ -7,7 +7,6 @@ import '../../../../core/widgets/section_header.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../auth/services/role_navigation_service.dart';
 import '../../domain/ai_account_session.dart';
-import '../controllers/ai_controller.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
 import '../../domain/ai_audience_context.dart';
@@ -232,17 +231,10 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
           if (recent.isEmpty)
             AIEmptyState(
               compact: true,
-              title:
-                  AIController.instance.liveGatewayBound &&
-                      !AiAccountSession.instance.isDemonstration
-                  ? 'No results yet'
-                  : 'No demo results yet',
+              title: 'No AI results yet',
               message: role == UserRole.admin
-                  ? 'Administrator accounts keep nursery records separate from assistant ideas.'
-                  : AIController.instance.liveGatewayBound &&
-                        !AiAccountSession.instance.isDemonstration
-                  ? 'Ideas you generate during this visit appear here.'
-                  : 'Your sample ideas will show up here after you generate one.',
+                  ? 'Administrator accounts keep nursery records separate from AI suggestions.'
+                  : 'Your generated ideas will appear here.',
               actionLabel: suggestions.isEmpty ? null : 'See inspiration',
               onAction: suggestions.isEmpty ? null : _scrollToInspiration,
             )
@@ -327,13 +319,7 @@ class _IntroCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AiBadge(
-                  label:
-                      AIController.instance.liveGatewayBound &&
-                          !AiAccountSession.instance.isDemonstration
-                      ? 'Secure assistant'
-                      : 'Demonstration',
-                ),
+                const AiBadge(label: 'AI Assistant'),
                 const SizedBox(height: 8),
                 Text(
                   'Meet Your SmartNest AI Buddy!',
@@ -346,10 +332,7 @@ class _IntroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  AIController.instance.liveGatewayBound &&
-                          !AiAccountSession.instance.isDemonstration
-                      ? 'This visit keeps the conversation on this device.'
-                      : AIResult.demoDisclaimer,
+                  'Review generated ideas before using them.',
                   style: AppTextStyles.caption(color: AppColors.lavenderDark),
                 ),
               ],
@@ -404,9 +387,7 @@ class _UsageCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            AIController.instance.liveGatewayBound
-                ? 'Suggestions come from the secure assistant. An adult should review every idea before children try it. Do not include a child\'s name, contact details, or health information.'
-                : 'AI responses are simulated in this demonstration. Teachers and parents should review every suggestion before use. Keep children\'s personal information out of prompts.',
+            'Teachers and parents should review every suggestion before use. Keep children\'s personal information out of prompts.',
             style: AppTextStyles.body(fontSize: 14, height: 1.4),
           ),
         ],

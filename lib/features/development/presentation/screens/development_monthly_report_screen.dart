@@ -73,6 +73,7 @@ class _DevelopmentMonthlyReportScreenState
   }
 
   List<dynamic> get _activities {
+    if (_repo.isLiveMode) return const [];
     return MockParentRepository.instance.dailyActivities
         .where((activity) => activity.childId == _repo.currentChild.id)
         .where(
@@ -368,7 +369,7 @@ class _DevelopmentMonthlyReportScreenState
       ),
       (
         'Activities',
-        '${_activities.length}',
+        _repo.isLiveMode ? '—' : '${_activities.length}',
         Icons.local_activity_rounded,
         AppColors.peachLight,
         AppColors.peachDark,
@@ -916,6 +917,7 @@ class _DevelopmentMonthlyReportScreenState
   }
 
   Widget _buildSuggestions(child, List<ChildObservationModel> observations) {
+    if (_repo.isLiveMode) return _emptyState('No reviewed home learning invitations have been recorded.');
     final suggestions = [
       ('Rainbow story collage', '15 min', 'Paper, crayons, picture books'),
       ('Treasure basket sort', '10 min', 'Safe household objects, small bowl'),

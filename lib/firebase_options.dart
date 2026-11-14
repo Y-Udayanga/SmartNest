@@ -45,12 +45,13 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDemoDummyApiKeyForSmartNestWebPlaceholder',
-    appId: '1:100000000000:web:0000000000000000000000',
-    messagingSenderId: '100000000000',
-    projectId: projectId,
-    authDomain: '$projectId.firebaseapp.com',
-    storageBucket: '$projectId.firebasestorage.app',
+    apiKey: 'AIzaSyC_DP1qkDnRWv2gJRNlGY2m2mgo-PjP7UE',
+    appId: '1:824257366019:web:27fbba2fbc5f6aba83e636',
+    messagingSenderId: '824257366019',
+    projectId: 'poetic-nova-514015-q5',
+    authDomain: 'poetic-nova-514015-q5.firebaseapp.com',
+    storageBucket: 'poetic-nova-514015-q5.firebasestorage.app',
+    measurementId: 'G-0P77BDLXR2',
   );
 
   static const FirebaseOptions android = FirebaseOptions(

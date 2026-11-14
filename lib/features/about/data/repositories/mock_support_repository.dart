@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/support_request_model.dart';
@@ -8,7 +7,8 @@ import '../../../auth/data/models/user_profile_model.dart';
 
 class MockSupportRepository {
   MockSupportRepository._privateConstructor();
-  static final MockSupportRepository instance = MockSupportRepository._privateConstructor();
+  static final MockSupportRepository instance =
+      MockSupportRepository._privateConstructor();
 
   final List<SupportRequestModel> _requests = [];
   final ValueNotifier<List<SupportRequestModel>> notifier = ValueNotifier([]);
@@ -36,4 +36,3 @@ class MockSupportRepository {
 
   void _notify() => notifier.value = List.unmodifiable(_requests);
 }
-

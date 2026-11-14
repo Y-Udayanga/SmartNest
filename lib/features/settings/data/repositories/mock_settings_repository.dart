@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/settings_model.dart';
@@ -8,7 +7,8 @@ import '../../../auth/data/models/user_profile_model.dart';
 
 class MockSettingsRepository {
   MockSettingsRepository._privateConstructor();
-  static final MockSettingsRepository instance = MockSettingsRepository._privateConstructor();
+  static final MockSettingsRepository instance =
+      MockSettingsRepository._privateConstructor();
 
   SettingsModel? _settings;
   final ValueNotifier<SettingsModel?> notifier = ValueNotifier(null);
@@ -21,7 +21,8 @@ class MockSettingsRepository {
     _notify();
   }
 
-  SettingsModel get current => _settings ?? (throw StateError('Settings not initialized'));
+  SettingsModel get current =>
+      _settings ?? (throw StateError('Settings not initialized'));
 
   void update(SettingsModel newSettings) {
     _settings = newSettings;
@@ -37,4 +38,3 @@ class MockSettingsRepository {
 
   void _notify() => notifier.value = _settings;
 }
-

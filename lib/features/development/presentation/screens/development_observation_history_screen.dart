@@ -1194,7 +1194,10 @@ class _DevelopmentObservationHistoryScreenState
                         ],
                       ),
                       const Divider(height: 14, color: AppColors.cardBorder),
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Icon(Icons.school_rounded, size: 14, color: AppColors.textSecondary),
                           const SizedBox(width: 6),
@@ -1205,7 +1208,6 @@ class _DevelopmentObservationHistoryScreenState
                               fontSize: 11,
                             ),
                           ),
-                          const Spacer(),
                           const Icon(Icons.access_time_rounded, size: 13, color: AppColors.textMuted),
                           const SizedBox(width: 4),
                           Text(

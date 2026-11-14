@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
+import 'admin_scope.dart';
 
 class ConfirmationDialog extends StatelessWidget {
   final String title;
@@ -36,7 +38,7 @@ class ConfirmationDialog extends StatelessWidget {
     Color confirmColor = AppColors.error,
     IconData icon = Icons.warning_amber_rounded,
   }) {
-    return showDialog<bool>(
+    return showAdminDialog<bool>(
       context: context,
       builder: (ctx) => ConfirmationDialog(
         title: title,
@@ -146,12 +148,18 @@ class ConfirmationDialog extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
                   ),
                   onPressed: onConfirm,
                   child: Text(
                     confirmLabel,
-                    style: AdminTextStyles.button(color: Colors.white, fontSize: 14),
+                    style: AdminTextStyles.button(
+                      color: Colors.white,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ],

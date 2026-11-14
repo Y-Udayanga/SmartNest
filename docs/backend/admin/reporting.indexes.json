@@ -1,0 +1,11 @@
+{
+  "indexes": [
+    { "collectionGroup": "fees", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "nurseryId", "order": "ASCENDING" }, { "fieldPath": "billingMonth", "order": "ASCENDING" }, { "fieldPath": "__name__", "order": "ASCENDING" }
+    ] },
+    { "collectionGroup": "transactions", "queryScope": "COLLECTION_GROUP", "fields": [
+      { "fieldPath": "nurseryId", "order": "ASCENDING" }, { "fieldPath": "paymentAt", "order": "ASCENDING" }, { "fieldPath": "__name__", "order": "ASCENDING" }
+    ] }
+  ],
+  "fieldOverrides": []
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartnest/features/auth/presentation/screens/pending_role_screen.dart';
 import 'package:smartnest/core/theme/app_theme.dart';
 import 'package:smartnest/features/auth/data/models/user_role.dart';
 import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.dart';
@@ -425,7 +426,7 @@ void main() {
       expect(find.descendant(of: find.byType(Dialog), matching: find.text('Nimali Fernando')), findsOneWidget);
       expect(find.descendant(of: find.byType(Dialog), matching: find.text('nimali@example.com')), findsOneWidget);
       expect(find.descendant(of: find.byType(Dialog), matching: find.text('Sahan Fernando')), findsOneWidget);
-      expect(find.text('Active'), findsOneWidget);
+      expect(find.text('Pending Verification'), findsWidgets);
       expect(find.text('Sign In with New Account'), findsOneWidget);
       expect(find.text('Go to Dashboard'), findsOneWidget);
 
@@ -439,7 +440,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     });
 
-    testWidgets('Creates Teacher account and navigates directly to Teacher dashboard', (tester) async {
+    testWidgets('Creates Teacher account and waits for role verification', (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
 
       await tester.pumpWidget(
@@ -510,7 +511,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
 
       // Successfully navigated to TeacherMainScaffold
-      expect(find.byType(TeacherMainScaffold), findsOneWidget);
+      expect(find.byType(PendingRoleScreen), findsOneWidget);
       expect(MockAuthRepository.instance.currentUser?.fullName, 'Ruwan Silva');
       expect(MockAuthRepository.instance.currentUser?.role, UserRole.teacher);
     });

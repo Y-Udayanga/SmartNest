@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/config/dashboard_data_policy.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/smartnest_brand_widget.dart';
@@ -20,26 +23,27 @@ import 'role_selection_screen.dart';
 /// - Mock Logout with confirmation dialog and stack replacement.
 class UserProfileScreen extends StatefulWidget {
   final UserRole? initialRole;
+  final AuthRepository? authRepository;
 
-  const UserProfileScreen({
-    super.key,
-    this.initialRole,
-  });
+  const UserProfileScreen({super.key, this.initialRole, this.authRepository});
 
   @override
   State<UserProfileScreen> createState() => _UserProfileScreenState();
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
+  AuthRepository get _repo =>
+      widget.authRepository ?? AuthRepositoryProvider.instance;
+
   @override
   void initState() {
     super.initState();
-    MockAuthRepository.instance.addListener(_onAuthRepoChanged);
+    _repo.addListener(_onAuthRepoChanged);
   }
 
   @override
   void dispose() {
-    MockAuthRepository.instance.removeListener(_onAuthRepoChanged);
+    _repo.removeListener(_onAuthRepoChanged);
     super.dispose();
   }
 
@@ -48,7 +52,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   UserProfileModel _resolveUser() {
-    final current = MockAuthRepository.instance.currentUser;
+    final current = _repo.currentUser;
     if (current != null) return current;
 
     // Fallback based on optional initialRole parameter
@@ -69,7 +73,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   Future<void> _openEditProfile(UserProfileModel user) async {
     final updated = await Navigator.of(context).push<UserProfileModel>(
       MaterialPageRoute(
-        builder: (_) => EditProfileScreen(initialProfile: user),
+        builder: (_) =>
+            EditProfileScreen(initialProfile: user, authRepository: _repo),
       ),
     );
 
@@ -132,7 +137,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
 
     if (confirm == true && mounted) {
-      await MockAuthRepository.instance.logout();
+      await _repo.logout();
       if (!mounted) return;
       RoleNavigationService.navigateToLogin(context);
     }
@@ -165,12 +170,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           children: const [
             Text(
               'SmartNest Early Learning Platform',
-              style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 14),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
             ),
             SizedBox(height: 4),
             Text(
               'Version 1.0.0 (AI Powered Prototype)',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: AppColors.textSecondary),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+              ),
             ),
             SizedBox(height: 12),
             Text(
@@ -184,7 +197,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.skyBlueDark,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Close'),
@@ -196,6 +211,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_repo.currentUser == null && !DashboardDataPolicy.useFixtures) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Profile')),
+        body: const Center(child: Text('Sign in to view your profile.')),
+      );
+    }
     final user = _resolveUser();
 
     return Scaffold(
@@ -302,7 +323,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   ),
                   child: IconButton(
                     key: const Key('profile_back_button'),
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 18,
+                    ),
                     color: AppColors.primaryText,
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).pop(),
@@ -310,7 +334,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 )
               else
                 const SizedBox(width: 40),
-              const SmartNestBrandWidget(compact: true, logoSize: 26, showText: false),
+              const SmartNestBrandWidget(
+                compact: true,
+                logoSize: 26,
+                showText: false,
+              ),
               IconButton(
                 key: const Key('profile_edit_icon_button'),
                 icon: const Icon(Icons.edit_outlined, size: 20),
@@ -391,11 +419,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: user.role.badgeBackground,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: user.role.badgeColor.withValues(alpha: 0.4)),
+                  border: Border.all(
+                    color: user.role.badgeColor.withValues(alpha: 0.4),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -423,11 +456,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.school_outlined, size: 15, color: AppColors.textMuted),
+              const Icon(
+                Icons.school_outlined,
+                size: 15,
+                color: AppColors.textMuted,
+              ),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo',
+                  user.nurseryInfo ??
+                      'SmartNest Early Learning Centre - Colombo',
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12,
@@ -490,7 +528,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Contact Phone', user.phoneNumber),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Nursery Association', user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo'),
+          _buildInfoRow(
+            'Nursery Association',
+            user.nurseryInfo ?? user.nurseryId ?? 'Not assigned',
+          ),
           const Divider(height: 14, color: AppColors.cardBorder),
           const Text(
             'Linked Children',
@@ -502,44 +543,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.skyBlueLight.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.25)),
-            ),
-            child: Row(
-              children: const [
-                Text('👧', style: TextStyle(fontSize: 22)),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Amaya Perera',
-                        style: TextStyle(
-                          fontFamily: 'Outfit',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryText,
-                        ),
-                      ),
-                      Text(
-                        'Pre-K Explorers • Little Explorers Class',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11.5,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _buildInfoRow('Linked children', '${user.linkedStudentIds.length}'),
         ];
         break;
 
@@ -553,11 +557,17 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Phone', user.phoneNumber),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Assigned Classroom', user.assignedClassroom ?? 'Little Explorers Class'),
+          _buildInfoRow(
+            'Assigned Classroom',
+            user.assignedClassroom ?? 'Not assigned',
+          ),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Nursery Association', user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo'),
+          _buildInfoRow(
+            'Nursery Association',
+            user.nurseryInfo ?? user.nurseryId ?? 'Not assigned',
+          ),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Teaching Scope', 'Lead Early Childhood Educator & Curriculum Mentor'),
+          _buildInfoRow('Teaching Scope', user.role.label),
         ];
         break;
 
@@ -571,11 +581,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Phone', user.phoneNumber),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Nursery Name', user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo'),
+          _buildInfoRow(
+            'Nursery Name',
+            user.nurseryInfo ?? user.nurseryId ?? 'Not assigned',
+          ),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Administrative Role', 'Preschool Administrator / Governance Director'),
+          _buildInfoRow(
+            'Administrative Role',
+            'Preschool Administrator / Governance Director',
+          ),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Authority Scope', 'Full Operational & Staff Provisioning Access'),
+          _buildInfoRow(
+            'Authority Scope',
+            'Full Operational & Staff Provisioning Access',
+          ),
         ];
         break;
     }
@@ -643,7 +662,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         children: [
           Row(
             children: const [
-              Icon(Icons.badge_outlined, size: 18, color: AppColors.skyBlueDark),
+              Icon(
+                Icons.badge_outlined,
+                size: 18,
+                color: AppColors.skyBlueDark,
+              ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -694,7 +717,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         children: [
           Row(
             children: const [
-              Icon(Icons.school_outlined, size: 18, color: AppColors.skyBlueDark),
+              Icon(
+                Icons.school_outlined,
+                size: 18,
+                color: AppColors.skyBlueDark,
+              ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -712,12 +739,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const SizedBox(height: 12),
           _buildInfoRow(
             'Nursery Centre',
-            user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo',
+            user.nurseryInfo ?? user.nurseryId ?? 'Not assigned',
           ),
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Campus Location', 'Colombo Central Campus, Sri Lanka'),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Accreditation', 'Licensed Pre-School • ECCE Certified'),
+          _buildInfoRow(
+            'Accreditation',
+            'Licensed Pre-School • ECCE Certified',
+          ),
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Academic Term', 'Term 3 • 2026/2027 Academic Year'),
           const Divider(height: 14, color: AppColors.cardBorder),
@@ -751,7 +781,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             children: [
               Row(
                 children: const [
-                  Icon(Icons.tune_rounded, size: 18, color: AppColors.skyBlueDark),
+                  Icon(
+                    Icons.tune_rounded,
+                    size: 18,
+                    color: AppColors.skyBlueDark,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -768,76 +802,88 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
               const SizedBox(height: 12),
 
-          // Push notifications switch
-          SwitchListTile(
-            key: const Key('profile_push_notifications_switch'),
-            contentPadding: EdgeInsets.zero,
-            activeTrackColor: AppColors.primarySkyBlue,
-            activeThumbColor: AppColors.skyBlueDark,
-            title: const Text(
-              'Push Notifications',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
+              // Push notifications switch
+              SwitchListTile(
+                key: const Key('profile_push_notifications_switch'),
+                contentPadding: EdgeInsets.zero,
+                activeTrackColor: AppColors.primarySkyBlue,
+                activeThumbColor: AppColors.skyBlueDark,
+                title: const Text(
+                  'Push Notifications',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Instant alerts on check-in, messages, and nursery updates',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                value: user.pushNotificationsEnabled,
+                onChanged: (val) async {
+                  await _repo.updateProfile(
+                    fullName: user.fullName,
+                    phoneNumber: user.phoneNumber,
+                    pushNotificationsEnabled: val,
+                  );
+                },
               ),
-            ),
-            subtitle: const Text(
-              'Instant alerts on check-in, messages, and nursery updates',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            value: user.pushNotificationsEnabled,
-            onChanged: (val) async {
-              await MockAuthRepository.instance.updateProfile(
-                fullName: user.fullName,
-                phoneNumber: user.phoneNumber,
-                pushNotificationsEnabled: val,
-              );
-            },
-          ),
-          const Divider(height: 1, color: AppColors.cardBorder),
+              const Divider(height: 1, color: AppColors.cardBorder),
 
-          // Daily Activity Alerts switch
-          SwitchListTile(
-            key: const Key('profile_activity_alerts_switch'),
-            contentPadding: EdgeInsets.zero,
-            activeTrackColor: AppColors.primarySkyBlue,
-            activeThumbColor: AppColors.skyBlueDark,
-            title: const Text(
-              'Daily Activity Alerts',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
+              // Daily Activity Alerts switch
+              SwitchListTile(
+                key: const Key('profile_activity_alerts_switch'),
+                contentPadding: EdgeInsets.zero,
+                activeTrackColor: AppColors.primarySkyBlue,
+                activeThumbColor: AppColors.skyBlueDark,
+                title: const Text(
+                  'Daily Activity Alerts',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Receive simulated tailored learning recommendations',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                value: user.activityAlertsEnabled,
+                onChanged: (val) async {
+                  await _repo.updateProfile(
+                    fullName: user.fullName,
+                    phoneNumber: user.phoneNumber,
+                    activityAlertsEnabled: val,
+                  );
+                },
               ),
-            ),
-            subtitle: const Text(
-              'Receive simulated tailored learning recommendations',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            value: user.activityAlertsEnabled,
-            onChanged: (val) async {
-              await MockAuthRepository.instance.updateProfile(
-                fullName: user.fullName,
-                phoneNumber: user.phoneNumber,
-                activityAlertsEnabled: val,
-              );
-            },
+              const Divider(height: 14, color: AppColors.cardBorder),
+
+              // App Theme
+              _buildInfoRow(
+                'App Theme',
+                'Light (Preschool Pastel Palette)',
+                isBadge: true,
+              ),
+              const Divider(height: 14, color: AppColors.cardBorder),
+
+              // Preferred Language
+              _buildInfoRow('Language', user.preferredLanguage),
+            ],
           ),
-          const Divider(height: 14, color: AppColors.cardBorder),
-
-          // App Theme
-          _buildInfoRow('App Theme', 'Light (Preschool Pastel Palette)', isBadge: true),
-          const Divider(height: 14, color: AppColors.cardBorder),
-
-          // Preferred Language
-          _buildInfoRow('Language', user.preferredLanguage),
-        ],
+        ),
       ),
-    ),
-  ),
-);
-}
+    );
+  }
 
   Widget _buildAccountActionsCard(UserProfileModel user) {
     return Container(
@@ -863,7 +909,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             children: [
               Row(
                 children: const [
-                  Icon(Icons.manage_accounts_outlined, size: 18, color: AppColors.skyBlueDark),
+                  Icon(
+                    Icons.manage_accounts_outlined,
+                    size: 18,
+                    color: AppColors.skyBlueDark,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -880,122 +930,175 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
               const SizedBox(height: 10),
 
-          // Edit Profile action
-          ListTile(
-            key: const Key('account_action_edit_profile'),
-            contentPadding: EdgeInsets.zero,
-            leading: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.edit_outlined, size: 18, color: AppColors.skyBlueDark),
-            ),
-            title: const Text(
-              'Edit Profile',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            subtitle: const Text(
-              'Update your display name, phone, and avatar',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
-            onTap: () => _openEditProfile(user),
-          ),
-          const Divider(height: 1, color: AppColors.cardBorder),
-
-          // View Role Information action
-          ListTile(
-            key: const Key('view_role_details_button'),
-            contentPadding: EdgeInsets.zero,
-            leading: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: user.role.badgeBackground,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(user.role.icon, size: 18, color: user.role.badgeColor),
-            ),
-            title: const Text(
-              'View Role Information',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            subtitle: const Text(
-              'Review permissions and role capabilities',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const RoleSelectionScreen(
-                    mode: RoleSelectionMode.authenticated,
+              // Edit Profile action
+              ListTile(
+                key: const Key('account_action_edit_profile'),
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.skyBlueLight,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: AppColors.skyBlueDark,
                   ),
                 ),
-              );
-            },
-          ),
-          const Divider(height: 1, color: AppColors.cardBorder),
-
-          // About SmartNest action
-          ListTile(
-            key: const Key('about_smartnest_button'),
-            contentPadding: EdgeInsets.zero,
-            leading: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
-                borderRadius: BorderRadius.circular(10),
+                title: const Text(
+                  'Edit Profile',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Update your display name, phone, and avatar',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 14,
+                  color: AppColors.textMuted,
+                ),
+                onTap: () => _openEditProfile(user),
               ),
-              child: const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.skyBlueDark),
-            ),
-            title: const Text(
-              'About SmartNest',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
-            ),
-            subtitle: const Text(
-              'Version 1.0.0 • Demonstration Architecture',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
-            onTap: () => _showAboutDialog(context),
-          ),
-          const SizedBox(height: 16),
+              const Divider(height: 1, color: AppColors.cardBorder),
 
-          // Log Out Button
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: OutlinedButton.icon(
-              key: const Key('profile_logout_button'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.error,
-                side: const BorderSide(color: AppColors.error, width: 1.2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+              // View Role Information action
+              ListTile(
+                key: const Key('view_role_details_button'),
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: user.role.badgeBackground,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    user.role.icon,
+                    size: 18,
+                    color: user.role.badgeColor,
+                  ),
+                ),
+                title: const Text(
+                  'View Role Information',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Review permissions and role capabilities',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 14,
+                  color: AppColors.textMuted,
+                ),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const RoleSelectionScreen(
+                        mode: RoleSelectionMode.authenticated,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1, color: AppColors.cardBorder),
+
+              // About SmartNest action
+              ListTile(
+                key: const Key('about_smartnest_button'),
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.skyBlueLight,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: AppColors.skyBlueDark,
+                  ),
+                ),
+                title: const Text(
+                  'About SmartNest',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Version 1.0.0 • Demonstration Architecture',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 14,
+                  color: AppColors.textMuted,
+                ),
+                onTap: () => _showAboutDialog(context),
+              ),
+              const SizedBox(height: 16),
+
+              // Log Out Button
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton.icon(
+                  key: const Key('profile_logout_button'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.error, width: 1.2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _handleLogout,
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: const Text(
+                    'Log Out',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
-              onPressed: _handleLogout,
-              icon: const Icon(Icons.logout_rounded, size: 18),
-              label: const Text(
-                'Log Out',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
-    ),
-  ),
-);
-}
+    );
+  }
 
-  Widget _buildInfoRow(String label, String value, {bool isLock = false, bool isBadge = false}) {
+  Widget _buildInfoRow(
+    String label,
+    String value, {
+    bool isLock = false,
+    bool isBadge = false,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -1013,7 +1116,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         Flexible(
           child: isBadge
               ? Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.mintGreenLight,
                     borderRadius: BorderRadius.circular(8),
@@ -1033,7 +1139,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (isLock) ...[
-                      const Icon(Icons.lock_rounded, size: 12, color: AppColors.textMuted),
+                      const Icon(
+                        Icons.lock_rounded,
+                        size: 12,
+                        color: AppColors.textMuted,
+                      ),
                       const SizedBox(width: 4),
                     ],
                     Flexible(
