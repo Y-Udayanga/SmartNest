@@ -221,10 +221,13 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                     'Good Morning, ${widget.guardianName != null && widget.guardianName!.trim().isNotEmpty ? widget.guardianName! : 'Parent'}! ☀️',
                     style: AppTextStyles.screenTitle(
                       color: AppColors.primaryText,
-                      fontSize: 23,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
                     ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
                       const Icon(
@@ -235,9 +238,11 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                       const SizedBox(width: 6),
                       Text(
                         formattedDate,
-                        style: AppTextStyles.caption(
+                        style: AppTextStyles.dashboardLabel(
                           color: AppColors.textSecondary,
-                        ).copyWith(fontWeight: FontWeight.w600),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),

@@ -223,22 +223,29 @@ class TodaySnapshotCard extends StatelessWidget {
                             const SizedBox(width: 6),
                             Text(
                               bannerTemperature,
-                              style: AppTextStyles.caption(
+                              style: AppTextStyles.dataLabel(
                                 color: AppColors.textSecondary,
-                              ).copyWith(fontSize: 11.5),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           bannerDetail,
                           key: const Key('parent_attendance_banner_detail'),
                           style: AppTextStyles.caption(
                             color: AppColors.textSecondary,
+                            fontSize: 12,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
                   const Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 12,
@@ -316,14 +323,23 @@ class TodaySnapshotCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
+        constraints: const BoxConstraints(minHeight: 88),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.cardBorder),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x06273449),
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Container(
               padding: const EdgeInsets.all(6),
@@ -331,23 +347,30 @@ class TodaySnapshotCard extends StatelessWidget {
               child: Icon(icon, size: 16, color: iconColor),
             ),
             const SizedBox(height: 8),
-            Text(
-              label,
-              style: AppTextStyles.caption(color: AppColors.textSecondary)
-                  .copyWith(fontSize: 11),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              style: AppTextStyles.dashboardLabel(
-                color: AppColors.primaryText,
-                fontWeight: FontWeight.w700,
-                fontSize: 12.5,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppTextStyles.caption(
+                    color: AppColors.textSecondary,
+                    fontSize: 11,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: AppTextStyles.dataLabel(
+                    color: AppColors.primaryText,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ],
         ),
