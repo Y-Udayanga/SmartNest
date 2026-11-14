@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
+import '../../../../data/mock/mock_parent_data.dart';
+import '../../../../data/models/child_model.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/firebase_auth_service.dart';
-import '../../services/role_navigation_service.dart';
+import '../widgets/logout_confirmation_dialog.dart';
 import '../widgets/smartnest_brand_widget.dart';
 import 'edit_profile_screen.dart';
+import 'profile_settings_screen.dart';
 import 'role_selection_screen.dart';
 
 /// Comprehensive, accessible, and unified User Profile Screen for SmartNest.
@@ -35,12 +38,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   void initState() {
     super.initState();
-    MockAuthRepository.instance.addListener(_onAuthRepoChanged);
+    FirebaseAuthService.instance.addListener(_onAuthRepoChanged);
   }
 
   @override
   void dispose() {
-    MockAuthRepository.instance.removeListener(_onAuthRepoChanged);
+    FirebaseAuthService.instance.removeListener(_onAuthRepoChanged);
     super.dispose();
   }
 
@@ -48,11 +51,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     if (mounted) setState(() {});
   }
 
-  UserProfileModel _resolveUser() {
-    final current = MockAuthRepository.instance.currentUser;
+  UserProfileModel? _resolveUser() {
+    final auth = FirebaseAuthService.instance;
+    final current = auth.currentUser;
+    if (auth.isLiveSession) {
+      return current;
+    }
     if (current != null) return current;
 
-    // Fallback based on optional initialRole parameter
     if (widget.initialRole != null) {
       switch (widget.initialRole!) {
         case UserRole.parent:
@@ -67,6 +73,90 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     return MockAuthRepository.demoParent;
   }
 
+  ChildModel? _linkedChild(String token) {
+    final needle = token.trim().toLowerCase();
+    for (final child in MockParentRepository.instance.children) {
+      if (child.id.toLowerCase() == needle || child.name.toLowerCase() == needle) {
+        return child;
+      }
+    }
+    return null;
+  }
+
+  String _nurseryLabel(UserProfileModel user) {
+    final nursery = user.nurseryInfo?.trim();
+    if (nursery != null && nursery.isNotEmpty) return nursery;
+    if (FirebaseAuthService.instance.isLiveSession) {
+      return 'Nursery details unavailable';
+    }
+    return 'SmartNest Early Learning Centre - Colombo';
+  }
+
+  List<Widget> _linkedChildTiles(UserProfileModel user) {
+    if (user.linkedChildren.isEmpty) {
+      return const [
+        Text(
+          'No children are linked to this account.',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 12.5,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ];
+    }
+
+    return [
+      for (final token in user.linkedChildren)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.skyBlueLight.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.25)),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  _linkedChild(token)?.avatarEmoji ?? '👶',
+                  style: const TextStyle(fontSize: 22),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _linkedChild(token)?.name ?? token,
+                        style: const TextStyle(
+                          fontFamily: 'Outfit',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryText,
+                        ),
+                      ),
+                      Text(
+                        _linkedChild(token) == null
+                            ? 'Linked child'
+                            : '${_linkedChild(token)!.className} • ${_linkedChild(token)!.nurseryName}',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11.5,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
+  }
+
   Future<void> _openEditProfile(UserProfileModel user) async {
     final updated = await Navigator.of(context).push<UserProfileModel>(
       MaterialPageRoute(
@@ -79,64 +169,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     }
   }
 
-  Future<void> _handleLogout() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        key: const Key('logout_confirmation_dialog'),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Row(
-          children: const [
-            Icon(Icons.logout_rounded, color: AppColors.error, size: 22),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Log Out of SmartNest?',
-                style: TextStyle(
-                  fontFamily: 'Outfit',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: const Text(
-          'Are you sure you want to end your current mock session? You will be returned to the Sign In screen.',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13.5,
-            color: AppColors.textSecondary,
-            height: 1.35,
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const Key('cancel_logout_button'),
-            onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            key: const Key('confirm_logout_button'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Log Out'),
-          ),
-        ],
-      ),
-    );
+  Future<void> _handleLogout() {
+    return LogoutFlow.confirmAndSignOut(context);
+  }
 
-    if (confirm == true && mounted) {
-      await FirebaseAuthService.instance.logout();
-      if (!mounted) return;
-      RoleNavigationService.navigateToLogin(context);
-    }
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ProfileSettingsScreen()),
+    );
   }
 
   void _showAboutDialog(BuildContext context) {
@@ -198,6 +238,18 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = _resolveUser();
+    if (user == null) {
+      return const Scaffold(
+        backgroundColor: AppColors.backgroundCream,
+        body: Center(
+          child: Text(
+            'Sign in to view your SmartNest profile.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: 'Inter', color: AppColors.textSecondary),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -281,7 +333,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       child: Column(
         children: [
           // Top Nav Row with Back and Brand
@@ -324,12 +376,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const SizedBox(height: 10),
 
           // Large Avatar with Cute Halo & Role Badge
-          Stack(
+          Align(
+            alignment: Alignment.center,
+            child: Stack(
             alignment: Alignment.center,
             children: [
               Container(
-                width: 90,
-                height: 90,
+                key: const Key('profile_avatar'),
+                width: 96,
+                height: 96,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
@@ -364,10 +419,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          ),
+          const SizedBox(height: 14),
 
           // User Full Name
           Text(
+            key: const Key('profile_display_name'),
             user.fullName,
             textAlign: TextAlign.center,
             style: AuthTextStyles.screenHeading(fontSize: 22),
@@ -376,6 +433,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
           // Email Address
           Text(
+            key: const Key('profile_email'),
             user.email,
             textAlign: TextAlign.center,
             style: const TextStyle(
@@ -392,6 +450,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
+                key: const Key('profile_role_badge'),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
                   color: user.role.badgeBackground,
@@ -428,7 +487,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo',
+                  _nurseryLabel(user),
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12,
@@ -491,7 +550,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Contact Phone', user.phoneNumber),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Nursery Association', user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo'),
+          _buildInfoRow('Nursery Association', _nurseryLabel(user)),
           const Divider(height: 14, color: AppColors.cardBorder),
           const Text(
             'Linked Children',
@@ -503,44 +562,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.skyBlueLight.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.25)),
-            ),
-            child: Row(
-              children: const [
-                Text('👧', style: TextStyle(fontSize: 22)),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Amaya Perera',
-                        style: TextStyle(
-                          fontFamily: 'Outfit',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryText,
-                        ),
-                      ),
-                      Text(
-                        'Pre-K Explorers • Little Explorers Class',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11.5,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ..._linkedChildTiles(user),
         ];
         break;
 
@@ -554,9 +576,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Phone', user.phoneNumber),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Assigned Classroom', user.assignedClassroom ?? 'Little Explorers Class'),
+          _buildInfoRow('Assigned Classroom', user.assignedClassroom ?? 'Not assigned'),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Nursery Association', user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo'),
+          _buildInfoRow('Nursery Association', _nurseryLabel(user)),
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Teaching Scope', 'Lead Early Childhood Educator & Curriculum Mentor'),
         ];
@@ -572,7 +594,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Phone', user.phoneNumber),
           const Divider(height: 14, color: AppColors.cardBorder),
-          _buildInfoRow('Nursery Name', user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo'),
+          _buildInfoRow('Nursery Name', _nurseryLabel(user)),
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Administrative Role', 'Preschool Administrator / Governance Director'),
           const Divider(height: 14, color: AppColors.cardBorder),
@@ -713,7 +735,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const SizedBox(height: 12),
           _buildInfoRow(
             'Nursery Centre',
-            user.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo',
+            _nurseryLabel(user),
           ),
           const Divider(height: 14, color: AppColors.cardBorder),
           _buildInfoRow('Campus Location', 'Colombo Central Campus, Sri Lanka'),
@@ -789,7 +811,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ),
             value: user.pushNotificationsEnabled,
             onChanged: (val) async {
-              await MockAuthRepository.instance.updateProfile(
+              await FirebaseAuthService.instance.updateProfile(
                 fullName: user.fullName,
                 phoneNumber: user.phoneNumber,
                 pushNotificationsEnabled: val,
@@ -818,7 +840,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ),
             value: user.activityAlertsEnabled,
             onChanged: (val) async {
-              await MockAuthRepository.instance.updateProfile(
+              await FirebaseAuthService.instance.updateProfile(
                 fullName: user.fullName,
                 phoneNumber: user.phoneNumber,
                 activityAlertsEnabled: val,
@@ -906,6 +928,30 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
           const Divider(height: 1, color: AppColors.cardBorder),
 
+          ListTile(
+            key: const Key('profile_settings_button'),
+            contentPadding: EdgeInsets.zero,
+            leading: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.skyBlueLight,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.settings_outlined, size: 18, color: AppColors.skyBlueDark),
+            ),
+            title: const Text(
+              'Settings',
+              style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
+            ),
+            subtitle: const Text(
+              'Notifications and activity alerts',
+              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
+            ),
+            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
+            onTap: _openSettings,
+          ),
+          const Divider(height: 1, color: AppColors.cardBorder),
+
           // View Role Information action
           ListTile(
             key: const Key('view_role_details_button'),
@@ -977,7 +1023,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              onPressed: _handleLogout,
+              onPressed: FirebaseAuthService.instance.isLogoutInProgress ? null : _handleLogout,
               icon: const Icon(Icons.logout_rounded, size: 18),
               label: const Text(
                 'Log Out',

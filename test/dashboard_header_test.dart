@@ -6,6 +6,7 @@ import 'package:smartnest/features/admin/presentation/screens/admin_main_scaffol
 import 'package:smartnest/features/admin/presentation/widgets/admin_app_bar.dart';
 import 'package:smartnest/features/auth/data/models/user_role.dart';
 import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:smartnest/features/auth/services/firebase_auth_service.dart';
 import 'package:smartnest/features/auth/presentation/screens/login_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/user_profile_screen.dart';
 import 'package:smartnest/features/auth/presentation/widgets/admin_placeholder_screen.dart';
@@ -14,6 +15,7 @@ import 'package:smartnest/features/teacher/presentation/screens/teacher_main_sca
 
 void main() {
   setUp(() {
+    FirebaseAuthService.instance.resetForTesting();
     MockAuthRepository.instance.resetForTesting();
   });
 
@@ -158,6 +160,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
 
       await tester.tap(find.byKey(const Key('admin_logout_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Are you sure you want to log out of SmartNest?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('confirm_logout_button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 

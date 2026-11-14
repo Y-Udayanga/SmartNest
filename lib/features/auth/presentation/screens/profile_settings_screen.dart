@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../data/models/user_profile_model.dart';
+import '../../services/firebase_auth_service.dart';
+
+/// Account settings reached from the profile screen.
+/// Updates notification preferences on the active authentication session.
+class ProfileSettingsScreen extends StatelessWidget {
+  const ProfileSettingsScreen({super.key});
+
+  Future<void> _update(UserProfileModel user, {
+    bool? pushNotificationsEnabled,
+    bool? activityAlertsEnabled,
+  }) {
+    return FirebaseAuthService.instance.updateProfile(
+      fullName: user.fullName,
+      phoneNumber: user.phoneNumber,
+      pushNotificationsEnabled: pushNotificationsEnabled,
+      activityAlertsEnabled: activityAlertsEnabled,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: FirebaseAuthService.instance,
+      builder: (context, _) {
+        final user = FirebaseAuthService.instance.currentUser;
+        return Scaffold(
+          key: const Key('profile_settings_screen'),
+          backgroundColor: AppColors.backgroundCream,
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            foregroundColor: AppColors.primaryText,
+            elevation: 0,
+            title: const Text(
+              'Settings',
+              style: TextStyle(
+                fontFamily: 'Outfit',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          body: user == null
+              ? const Center(child: Text('Sign in to manage settings.'))
+              : ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: Column(
+                        children: [
+                          SwitchListTile(
+                            key: const Key('settings_push_notifications_switch'),
+                            activeTrackColor: AppColors.primarySkyBlue,
+                            activeThumbColor: AppColors.skyBlueDark,
+                            title: const Text(
+                              'Push Notifications',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            value: user.pushNotificationsEnabled,
+                            onChanged: (value) => _update(
+                              user,
+                              pushNotificationsEnabled: value,
+                            ),
+                          ),
+                          const Divider(height: 1, color: AppColors.cardBorder),
+                          SwitchListTile(
+                            key: const Key('settings_activity_alerts_switch'),
+                            activeTrackColor: AppColors.primarySkyBlue,
+                            activeThumbColor: AppColors.skyBlueDark,
+                            title: const Text(
+                              'Daily Activity Alerts',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            value: user.activityAlertsEnabled,
+                            onChanged: (value) => _update(
+                              user,
+                              activityAlertsEnabled: value,
+                            ),
+                          ),
+                        ],
+                      ),
+                      ),
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}

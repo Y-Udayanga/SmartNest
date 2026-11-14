@@ -6,6 +6,7 @@ import '../../data/models/auth_exception.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../services/firebase_auth_service.dart';
 
 /// Available preset avatars for preschool community members
 const List<String> kPresetAvatars = [
@@ -63,7 +64,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void initState() {
     super.initState();
     _originalUser = widget.initialProfile ??
-        MockAuthRepository.instance.currentUser ??
+        FirebaseAuthService.instance.currentUser ??
         MockAuthRepository.demoParent;
 
     _nameController = TextEditingController(text: _originalUser.fullName);
@@ -152,7 +153,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
 
     try {
-      final updated = await MockAuthRepository.instance.updateProfile(
+      final updated = await FirebaseAuthService.instance.updateProfile(
         fullName: _nameController.text.trim(),
         phoneNumber: _phoneController.text.trim(),
         email: _emailController.text.trim(),

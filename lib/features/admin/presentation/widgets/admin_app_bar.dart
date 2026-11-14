@@ -20,7 +20,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.subtitle,
     this.onProfileTap,
     this.onLogoutTap,
-    this.confirmLogout = false,
+    this.confirmLogout = true,
     this.actions,
   });
 

@@ -7,9 +7,9 @@ import '../../features/auth/data/models/user_profile_model.dart';
 import '../../features/auth/data/models/user_role.dart';
 import '../../features/auth/data/repositories/mock_auth_repository.dart';
 import '../../features/auth/presentation/screens/user_profile_screen.dart';
+import '../../features/auth/presentation/widgets/logout_confirmation_dialog.dart';
 import '../../features/auth/presentation/widgets/smartnest_brand_widget.dart';
 import '../../features/auth/services/firebase_auth_service.dart';
-import '../../features/auth/services/role_navigation_service.dart';
 
 /// Unified, responsive dashboard header shared across Parent, Teacher, and Admin portals.
 ///
@@ -57,7 +57,7 @@ class SmartNestDashboardAppBar extends StatefulWidget implements PreferredSizeWi
     this.onNotificationTap,
     this.onProfileTap,
     this.onLogoutTap,
-    this.confirmLogout = false,
+    this.confirmLogout = true,
     this.actions,
     this.profileButtonKey,
     this.logoutButtonKey,
@@ -78,12 +78,12 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
   @override
   void initState() {
     super.initState();
-    MockAuthRepository.instance.addListener(_onAuthChanged);
+    FirebaseAuthService.instance.addListener(_onAuthChanged);
   }
 
   @override
   void dispose() {
-    MockAuthRepository.instance.removeListener(_onAuthChanged);
+    FirebaseAuthService.instance.removeListener(_onAuthChanged);
     super.dispose();
   }
 
@@ -93,8 +93,18 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
 
   UserProfileModel _resolveUser() {
     if (widget.user != null) return widget.user!;
-    final current = MockAuthRepository.instance.currentUser;
+    final auth = FirebaseAuthService.instance;
+    final current = auth.currentUser;
     if (current != null) return current;
+    if (auth.isLiveSession) {
+      return UserProfileModel(
+        id: 'signed_out',
+        fullName: 'Account',
+        email: '',
+        role: widget.role,
+        avatarEmoji: '👤',
+      );
+    }
 
     switch (widget.role) {
       case UserRole.parent:
@@ -117,73 +127,18 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
     }
   }
 
-  Future<void> _handleLogout(BuildContext context) async {
+  Future<void> _handleLogout(BuildContext context) {
     if (widget.confirmLogout) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (dialogCtx) => AlertDialog(
-          key: const Key('dashboard_logout_dialog'),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: Row(
-            children: const [
-              Icon(Icons.logout_rounded, color: AppColors.error, size: 22),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Log Out of SmartNest?',
-                  style: TextStyle(
-                    fontFamily: 'Outfit',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          content: const Text(
-            'Are you sure you want to end your current session? You will be returned to the Sign In screen.',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13.5,
-              color: AppColors.textSecondary,
-              height: 1.35,
-            ),
-          ),
-          actions: [
-            TextButton(
-              key: const Key('cancel_logout_button'),
-              onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              key: const Key('confirm_logout_button'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () => Navigator.of(dialogCtx).pop(true),
-              child: const Text('Log Out'),
-            ),
-          ],
-        ),
-      );
-
-      if (confirm != true || !mounted) return;
+      return LogoutFlow.confirmAndSignOut(context);
     }
-
-    await FirebaseAuthService.instance.logout();
-    if (context.mounted) {
-      RoleNavigationService.navigateToLogin(context);
-    }
+    return LogoutFlow.signOut(context);
   }
 
-  void _openProfile(BuildContext context, UserProfileModel user) {
+  void _openProfile(BuildContext context) {
+    final sessionRole = FirebaseAuthService.instance.currentUser?.role ?? widget.role;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => UserProfileScreen(initialRole: widget.role),
+        builder: (_) => UserProfileScreen(initialRole: sessionRole),
       ),
     );
   }
@@ -296,7 +251,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
                 if (widget.onProfileTap != null) {
                   widget.onProfileTap!();
                 } else {
-                  _openProfile(context, user);
+                  _openProfile(context);
                 }
               },
               child: Padding(

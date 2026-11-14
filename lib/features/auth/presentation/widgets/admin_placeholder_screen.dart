@@ -6,8 +6,8 @@ import '../../../admin/presentation/widgets/admin_app_bar.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/firebase_auth_service.dart';
-import '../../services/role_navigation_service.dart';
 import '../screens/user_profile_screen.dart';
+import 'logout_confirmation_dialog.dart';
 
 /// Polished destination shown when an Administrator logs in,
 /// providing admin overview and entry points to User Profile & Edit Profile.
@@ -22,12 +22,12 @@ class _AdminPlaceholderScreenState extends State<AdminPlaceholderScreen> {
   @override
   void initState() {
     super.initState();
-    MockAuthRepository.instance.addListener(_onAuthRepoChanged);
+    FirebaseAuthService.instance.addListener(_onAuthRepoChanged);
   }
 
   @override
   void dispose() {
-    MockAuthRepository.instance.removeListener(_onAuthRepoChanged);
+    FirebaseAuthService.instance.removeListener(_onAuthRepoChanged);
     super.dispose();
   }
 
@@ -37,8 +37,14 @@ class _AdminPlaceholderScreenState extends State<AdminPlaceholderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user =
-        MockAuthRepository.instance.currentUser ?? MockAuthRepository.demoAdmin;
+    final auth = FirebaseAuthService.instance;
+    final user = auth.currentUser ??
+        (auth.isLiveSession ? null : MockAuthRepository.demoAdmin);
+    if (user == null) {
+      return const Scaffold(
+        body: Center(child: Text('Sign in to open the administrator portal.')),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
@@ -158,12 +164,7 @@ class _AdminPlaceholderScreenState extends State<AdminPlaceholderScreen> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      onPressed: () async {
-                        await FirebaseAuthService.instance.logout();
-                        if (context.mounted) {
-                          RoleNavigationService.navigateToLogin(context);
-                        }
-                      },
+                      onPressed: () => LogoutFlow.confirmAndSignOut(context),
                       icon: const Icon(Icons.arrow_back_rounded),
                       label: Text(
                         'Return to Login',
