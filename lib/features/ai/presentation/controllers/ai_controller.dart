@@ -133,7 +133,7 @@ class AIController extends ChangeNotifier {
     final meaningful = trimmed.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
     if (meaningful.length < 3) {
       _failValidation(
-        'Add a few words so the demo assistant knows what to suggest.',
+        'Add a few words so the assistant knows what to suggest.',
       );
       return null;
     }

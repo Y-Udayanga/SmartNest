@@ -18,6 +18,7 @@ import '../controllers/ai_controller.dart';
 import '../session/ai_copilot_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
 import '../widgets/ai_chat_bubble.dart';
+import '../widgets/ai_chat_reply.dart';
 import '../widgets/ai_empty_state.dart';
 import '../widgets/ai_error_state.dart';
 import '../widgets/ai_loading_indicator.dart';
@@ -114,7 +115,12 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     super.initState();
     _controller = widget.assistant ?? AIController.instance;
     _composer.text = widget.initialPrompt ?? '';
-    _session.ensureReady();
+    _session.ensureReady(
+      seedGreeting: AiAccountSession.instance.isDemonstration,
+    );
+    _focus.addListener(() {
+      if (_focus.hasFocus) _scrollToEnd();
+    });
     if (widget.initialParameters.isNotEmpty) {
       _session.applyStored(widget.initialParameters);
     }
@@ -152,15 +158,14 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     if (!_allowed) {
       setState(
         () => _validation =
-            'This demo tool is not available for the current account.',
+            'This assistant is not available for the current account.',
       );
       return;
     }
     final text = (prompt ?? _composer.text).trim();
     if (text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length < 3) {
       setState(
-        () => _validation =
-            'Add a few words so the demo assistant knows what to suggest.',
+        () => _validation = 'Add a few words so the assistant knows what to suggest.',
       );
       return;
     }
@@ -188,7 +193,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     }
     _session.addMessage(
       fromUser: false,
-      text: result.content,
+      text: aiChatReplyText(result),
       resultId: result.id,
     );
     _scrollToEnd();
@@ -197,9 +202,10 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
   Future<void> _retry() async {
     final result = await _controller.retry();
     if (!mounted || result == null) return;
+    setState(() => _validation = null);
     _session.addMessage(
       fromUser: false,
-      text: result.content,
+      text: aiChatReplyText(result),
       resultId: result.id,
     );
     _scrollToEnd();
@@ -350,6 +356,12 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
+                if (_session.messages.isEmpty)
+                  const AIEmptyState(
+                    title: 'Start a classroom conversation',
+                    message:
+                        'Ask for a lesson, a teaching tip, an activity, or a story. Replies stay on this device for this visit.',
+                  ),
                 for (final message in _session.messages) ...[
                   AIChatBubble(
                     text: message.text,
@@ -389,7 +401,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
                   const SizedBox(height: 12),
                 ],
                 if (_controller.isBusy)
-                  const AILoadingIndicator(label: 'Typing a demo reply…'),
+                  const AILoadingIndicator(label: 'Writing a reply…'),
                 if (_controller.canRetry)
                   AIErrorState(
                     message: _controller.errorMessage ?? 'Please try again.',
@@ -399,21 +411,17 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
               ],
             ),
           ),
-          Material(
-            color: AppColors.backgroundCream,
-            elevation: 8,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: AIMessageComposer(
-                controller: _composer,
-                focusNode: _focus,
-                busy: _controller.isBusy,
-                errorText: _validation,
-                onChanged: (_) {
-                  if (_validation != null) setState(() => _validation = null);
-                },
-                onSend: () => _send(),
-              ),
+          AiChatComposerDock(
+            child: AIMessageComposer(
+              controller: _composer,
+              focusNode: _focus,
+              busy: _controller.isBusy,
+              errorText: _validation,
+              hintText: 'Ask for a lesson, activity, or story',
+              onChanged: (_) {
+                if (_validation != null) setState(() => _validation = null);
+              },
+              onSend: () => _send(),
             ),
           ),
         ],
@@ -438,7 +446,9 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'These choices shape the sample plan. They are not a record about a named child.',
+            AiAccountSession.instance.isDemonstration
+                ? 'These choices shape the sample plan. They are not a record about a named child.'
+                : 'These choices travel with the lesson request. They are not a record about a named child.',
             style: AppTextStyles.caption(),
           ),
           const SizedBox(height: 8),
@@ -545,6 +555,31 @@ class _CopilotHeader extends StatelessWidget {
     final live =
         AIController.instance.liveGatewayBound &&
         !AiAccountSession.instance.isDemonstration;
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AiBadge(
+          label: live ? 'Secure assistant' : 'Demonstration',
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'AI Teacher Copilot',
+          style: AppTextStyles.cardTitle(fontSize: 18),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Your creative classroom companion!',
+          style: AppTextStyles.body(fontSize: 13.5, height: 1.4),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          live
+              ? 'This chat stays on this device for this visit.'
+              : 'Sample ideas stay on this device for this visit.',
+          style: AppTextStyles.caption(height: 1.35),
+        ),
+      ],
+    );
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -555,31 +590,26 @@ class _CopilotHeader extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
-        children: [
-          const SmartNestAIMascot(size: 72),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 420) {
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AiBadge(
-                  label: live ? 'Secure assistant' : 'Demonstration',
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'AI Teacher Copilot',
-                  style: AppTextStyles.cardTitle(fontSize: 18),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Your creative classroom companion!',
-                  style: AppTextStyles.body(fontSize: 13.5),
-                ),
+                const SmartNestAIMascot(size: 72),
+                const SizedBox(height: 12),
+                copy,
               ],
-            ),
-          ),
-        ],
+            );
+          }
+          return Row(
+            children: [
+              const SmartNestAIMascot(size: 72),
+              const SizedBox(width: 12),
+              Expanded(child: copy),
+            ],
+          );
+        },
       ),
     );
   }

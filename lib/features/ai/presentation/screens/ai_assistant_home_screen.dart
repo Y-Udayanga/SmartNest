@@ -232,9 +232,16 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
           if (recent.isEmpty)
             AIEmptyState(
               compact: true,
-              title: 'No demo results yet',
+              title:
+                  AIController.instance.liveGatewayBound &&
+                      !AiAccountSession.instance.isDemonstration
+                  ? 'No results yet'
+                  : 'No demo results yet',
               message: role == UserRole.admin
-                  ? 'Administrator accounts keep nursery records separate from these demo ideas.'
+                  ? 'Administrator accounts keep nursery records separate from assistant ideas.'
+                  : AIController.instance.liveGatewayBound &&
+                        !AiAccountSession.instance.isDemonstration
+                  ? 'Ideas you generate during this visit appear here.'
                   : 'Your sample ideas will show up here after you generate one.',
               actionLabel: suggestions.isEmpty ? null : 'See inspiration',
               onAction: suggestions.isEmpty ? null : _scrollToInspiration,
@@ -321,7 +328,9 @@ class _IntroCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AiBadge(
-                  label: AIController.instance.liveGatewayBound
+                  label:
+                      AIController.instance.liveGatewayBound &&
+                          !AiAccountSession.instance.isDemonstration
                       ? 'Secure assistant'
                       : 'Demonstration',
                 ),
@@ -337,7 +346,10 @@ class _IntroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  AIResult.demoDisclaimer,
+                  AIController.instance.liveGatewayBound &&
+                          !AiAccountSession.instance.isDemonstration
+                      ? 'This visit keeps the conversation on this device.'
+                      : AIResult.demoDisclaimer,
                   style: AppTextStyles.caption(color: AppColors.lavenderDark),
                 ),
               ],

@@ -6,6 +6,7 @@ import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_generation_phase.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/repositories/ai_result_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../domain/ai_audience_context.dart';
 import '../controllers/ai_controller.dart';
 import '../widgets/ai_assistant_scaffold.dart';
@@ -138,8 +139,11 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
             const SizedBox(height: 12),
           ],
           Text(
-            'Options only change the sample wording. They are not a record about a specific child.',
-            style: AppTextStyles.caption(fontSize: 12),
+            AIController.instance.liveGatewayBound &&
+                    !AiAccountSession.instance.isDemonstration
+                ? 'Options shape the request. They are not a record about a specific child.'
+                : 'Options only change the sample wording. They are not a record about a specific child.',
+            style: AppTextStyles.caption(fontSize: 12, height: 1.35),
           ),
           const SizedBox(height: 12),
           Text('Try a starter', style: AppTextStyles.bodyMedium(fontSize: 14)),
@@ -170,7 +174,12 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
               minimumSize: const Size.fromHeight(48),
             ),
             child: Text(
-              _controller.isBusy ? 'Generating…' : 'Generate demo idea',
+              _controller.isBusy
+                  ? 'Generating…'
+                  : AIController.instance.liveGatewayBound &&
+                        !AiAccountSession.instance.isDemonstration
+                  ? 'Generate idea'
+                  : 'Generate demo idea',
             ),
           ),
           const SizedBox(height: 16),
@@ -203,10 +212,18 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
             ),
           ] else if (!_controller.isBusy &&
               _controller.phase != AIGenerationPhase.error)
-            const AIEmptyState(
+            AIEmptyState(
               compact: true,
-              title: 'No demo yet',
-              message: 'Add an idea and generate a sample. You can review it before using it.',
+              title:
+                  AIController.instance.liveGatewayBound &&
+                      !AiAccountSession.instance.isDemonstration
+                  ? 'No idea yet'
+                  : 'No demo yet',
+              message:
+                  AIController.instance.liveGatewayBound &&
+                      !AiAccountSession.instance.isDemonstration
+                  ? 'Add an idea and generate a reply. Review it before you use it.'
+                  : 'Add an idea and generate a sample. You can review it before using it.',
             ),
         ],
       ),

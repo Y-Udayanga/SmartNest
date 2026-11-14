@@ -51,7 +51,7 @@ AiCallableTransportException mapAiCallableTransport({
     case 'unauthenticated':
       return AiCallableTransportException(
         AiCallableTransportKind.unauthenticated,
-        message: safe ?? 'Sign in is required.',
+        message: safe ?? 'Your session has expired. Sign in again.',
       );
     case 'permission-denied':
       return AiCallableTransportException(
@@ -79,10 +79,16 @@ AiCallableTransportException mapAiCallableTransport({
             safe ??
             'The assistant is not available right now. Please try again later.',
       );
+    case 'resource-exhausted':
+      return AiCallableTransportException(
+        AiCallableTransportKind.unavailable,
+        message:
+            safe ??
+            'The assistant is receiving too many requests. Please wait a moment and try again.',
+      );
     case 'not-found':
     case 'unimplemented':
     case 'failed-precondition':
-    case 'resource-exhausted':
       return AiCallableTransportException(
         AiCallableTransportKind.unavailable,
         message:
