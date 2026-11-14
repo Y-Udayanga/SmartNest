@@ -29,6 +29,8 @@ import 'parent_events_calendar_screen.dart';
 import 'parent_fees_payment_screen.dart';
 import 'parent_child_summary_screen.dart';
 import 'parent_profile_screen.dart';
+import '../../../ai/data/models/ai_feature_type.dart';
+import '../../../ai/presentation/navigation/ai_feature_pages.dart';
 import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
@@ -509,6 +511,11 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
                 const SizedBox(height: 24),
 
+                // Dedicated Parent AI Section (Coach, Activity Generator, Story Generator, Recommendations)
+                _buildParentAiSection(context, currentChild.name),
+
+                const SizedBox(height: 24),
+
                 if (live == null && topInsight != null) ...[
                   SectionHeader(
                     title: 'SmartNest AI Insight',
@@ -656,6 +663,173 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
     );
   }
 
+  Widget _buildParentAiSection(BuildContext context, String childName) {
+    final aiTools = [
+      _AiEntryItem(
+        title: 'AI Parent Coach',
+        description: 'Personalized guidance, developmental milestones & tips',
+        badge: 'Coach',
+        icon: Icons.psychology_alt_rounded,
+        iconColor: AppColors.lavenderDark,
+        bgColor: AppColors.lavenderLight,
+        borderColor: AppColors.lavender,
+        onTap: () => openAIFeaturePage(context, AIFeatureType.parentCoaching),
+      ),
+      _AiEntryItem(
+        title: 'Activity Generator',
+        description: 'Tailored sensory, outdoor & home preschool activities',
+        badge: 'Activities',
+        icon: Icons.extension_rounded,
+        iconColor: AppColors.skyBlueDark,
+        bgColor: AppColors.skyBlueLight,
+        borderColor: AppColors.primarySkyBlue,
+        onTap: () =>
+            openAIFeaturePage(context, AIFeatureType.activityGeneration),
+      ),
+      _AiEntryItem(
+        title: 'Story Generator',
+        description: 'Magical bedtime stories starring $childName',
+        badge: 'Stories',
+        icon: Icons.auto_stories_rounded,
+        iconColor: AppColors.peachDark,
+        bgColor: AppColors.peachLight,
+        borderColor: AppColors.accentPeach,
+        onTap: () => openAIFeaturePage(context, AIFeatureType.storyGeneration),
+      ),
+      _AiEntryItem(
+        title: 'AI Recommendations',
+        description: 'Smart insights, curated routines & tailored suggestions',
+        badge: 'Explore',
+        icon: Icons.lightbulb_rounded,
+        iconColor: AppColors.mintGreenDark,
+        bgColor: AppColors.mintGreenLight,
+        borderColor: AppColors.secondaryMintGreen,
+        onTap: () => openAIHome(context),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: 'SmartNest AI Assistant',
+          subtitle: 'Empowering $childName’s development with generative AI',
+          icon: Icons.auto_awesome_rounded,
+          iconColor: AppColors.lavenderDark,
+          actionText: 'Explore AI',
+          onActionTap: () => openAIHome(context),
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isSmall = constraints.maxWidth < 360;
+            return GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              shrinkWrap: true,
+              itemCount: aiTools.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: isSmall ? 1.05 : 1.25,
+              ),
+              itemBuilder: (context, index) {
+                final tool = aiTools[index];
+                return InkWell(
+                  onTap: tool.onTap,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: tool.borderColor.withValues(alpha: 0.4),
+                        width: 1.2,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x08273449),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: tool.bgColor,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                tool.icon,
+                                size: 18,
+                                color: tool.iconColor,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tool.bgColor.withValues(alpha: 0.6),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                tool.badge,
+                                style: AppTextStyles.dashboardLabel(
+                                  color: tool.iconColor,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tool.title,
+                              style: AppTextStyles.cardTitle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              tool.description,
+                              style: AppTextStyles.caption(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   void _showNotificationsSheet() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const NotificationInboxScreen()),
@@ -758,4 +932,26 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
     );
   }
+}
+
+class _AiEntryItem {
+  final String title;
+  final String description;
+  final String badge;
+  final IconData icon;
+  final Color iconColor;
+  final Color bgColor;
+  final Color borderColor;
+  final VoidCallback onTap;
+
+  const _AiEntryItem({
+    required this.title,
+    required this.description,
+    required this.badge,
+    required this.icon,
+    required this.iconColor,
+    required this.bgColor,
+    required this.borderColor,
+    required this.onTap,
+  });
 }
