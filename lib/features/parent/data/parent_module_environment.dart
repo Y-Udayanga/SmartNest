@@ -1,4 +1,5 @@
 import '../../../core/services/firebase_service.dart';
+import '../../../core/config/dashboard_data_policy.dart';
 import '../../../data/mock/mock_parent_data.dart';
 
 /// Where parent screens read child records.
@@ -24,9 +25,9 @@ class ParentModuleEnvironment {
   ParentDataMode get mode {
     final override = _override;
     if (override != null) return override;
-    return FirebaseService.isInitialized
-        ? ParentDataMode.live
-        : ParentDataMode.demo;
+    return DashboardDataPolicy.useFixtures
+        ? ParentDataMode.demo
+        : ParentDataMode.live;
   }
 
   bool get isDemo => mode == ParentDataMode.demo;

@@ -8,19 +8,21 @@ import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../../../data/models/child_model.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../../../parent/presentation/screens/parent_home_activity_suggestions_screen.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_parent_coach_request.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
-import '../../domain/ai_feature_access.dart';
+import '../../domain/ai_account_session.dart';
+import '../../domain/parent_ai_context.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_parent_coach_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
 import '../widgets/ai_chat_bubble.dart';
+import '../widgets/ai_chat_reply.dart';
 import '../widgets/ai_empty_state.dart';
+import '../widgets/ai_error_state.dart';
 import '../widgets/ai_loading_indicator.dart';
 import '../widgets/ai_message_composer.dart';
 import '../widgets/ai_parent_answer_card.dart';
@@ -32,12 +34,14 @@ class AIParentCoachScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AIParentCoachScreen({
     super.key,
     this.initialPrompt,
     this.initialParameters = const {},
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -125,20 +129,24 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
   static const _ages = ['2–3 years', '3–4 years', '4–5 years', '5–6 years'];
 
   final _session = AIParentCoachSession.instance;
-  final _controller = AIController.instance;
+  late final AIController _controller;
   final _repository = AIResultRepository.instance;
-  final _auth = MockAuthRepository.instance;
   final _composer = TextEditingController();
+  final _focus = FocusNode();
   final _scroll = ScrollController();
   String? _errorText;
 
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
+    _focus.addListener(() {
+      if (_focus.hasFocus) _scrollToEnd();
+    });
     _session.addListener(_refresh);
     _controller.addListener(_refresh);
     _repository.addListener(_refresh);
-    _auth.addListener(_refresh);
+    AiAccountSession.instance.addListener(_refresh);
     final prompt = widget.initialPrompt?.trim();
     if (prompt != null && prompt.isNotEmpty) {
       _composer.text = prompt;
@@ -156,8 +164,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     _session.removeListener(_refresh);
     _controller.removeListener(_refresh);
     _repository.removeListener(_refresh);
-    _auth.removeListener(_refresh);
+    AiAccountSession.instance.removeListener(_refresh);
     _composer.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -166,15 +175,28 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     if (mounted) setState(() {});
   }
 
-  bool get _allowed {
-    return AIFeatureAccess.allows(
-      _auth.currentUser?.role,
-      AIFeatureType.parentCoaching,
-    );
-  }
+  bool get _allowed =>
+      AiAccountSession.instance.allows(AIFeatureType.parentCoaching);
 
   void _prepareChild() {
     if (!_allowed) {
+      return;
+    }
+    if (!AiAccountSession.instance.isDemonstration) {
+      final selected = ParentAiContext.fromChild(
+        MockParentRepository.instance.children.isEmpty
+            ? null
+            : MockParentRepository.instance.currentChild,
+      );
+      _session.ensureReady(
+        childId: 'selected',
+        ageBand: selected.ageBand,
+        interest: selected.interest,
+        greeting: AIParentCoachSession.liveGreeting,
+      );
+      if (widget.initialParameters.isNotEmpty) {
+        _session.applyStored(widget.initialParameters);
+      }
       return;
     }
     final children = MockParentRepository.instance.children;
@@ -255,10 +277,28 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     if (result == null) {
       _session.failPending(
         _controller.errorMessage ??
-            'The demo coach could not finish that idea. Please try again.',
+            (AiAccountSession.instance.isDemonstration
+                ? 'The demo coach could not finish that idea. Please try again.'
+                : 'The assistant could not finish that request. Please try again.'),
       );
     } else {
-      _session.completePending(result);
+      _session.completePending(result, reply: aiChatReplyText(result));
+    }
+    _scrollToEnd();
+  }
+
+  Future<void> _retry() async {
+    _session.addPending(_session.lastQuestion);
+    _scrollToEnd();
+    final result = await _controller.retry();
+    if (!mounted) return;
+    if (result == null) {
+      _session.failPending(
+        _controller.errorMessage ??
+            'The assistant could not finish that request. Please try again.',
+      );
+    } else {
+      _session.completePending(result, reply: aiChatReplyText(result));
     }
     _scrollToEnd();
   }
@@ -368,16 +408,20 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
       );
     }
 
-    final children = MockParentRepository.instance.children;
+    final children = AiAccountSession.instance.isDemonstration
+        ? MockParentRepository.instance.children
+        : const <ChildModel>[];
     final selected = children.isEmpty
         ? null
         : children.firstWhere(
             (child) => child.id == _session.childId,
             orElse: () => children.first,
           );
-    final interests = selected == null || selected.interests.isEmpty
-        ? const ['Play', 'Stories', 'Music']
-        : selected.interests;
+    final interests = AiAccountSession.instance.isDemonstration
+        ? (selected == null || selected.interests.isEmpty
+              ? ParentAiContext.safeInterests
+              : selected.interests)
+        : ParentAiContext.safeInterests;
 
     return AIAssistantScaffold(
       title: 'SmartNest Parent Coach',
@@ -403,7 +447,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Choose a profile, an age group, and a learning interest. Names and health details stay off the demo request.',
+                  'Choose an age group and a learning interest. Names and health details stay off the request.',
                   style: AppTextStyles.caption(),
                 ),
                 const SizedBox(height: 8),
@@ -507,7 +551,13 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
                 const SizedBox(height: 16),
                 for (final message in _session.messages) ...[
                   if (message.pending)
-                    const AILoadingIndicator(label: 'Parent Coach is typing…')
+                    const AILoadingIndicator(label: 'Writing a reply…')
+                  else if (message.failed)
+                    AIErrorState(
+                      title: _controller.failureTitle,
+                      message: message.text,
+                      onRetry: _controller.canRetry ? _retry : null,
+                    )
                   else
                     AIChatBubble(
                       text: message.text,
@@ -515,9 +565,8 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
                       timestamp: DateFormat.jm().format(message.sentAt),
                       senderLabel: message.fromParent
                           ? 'You'
-                          : 'SmartNest Parent Coach',
+                          : 'SmartNest AI',
                       showMascot: !message.fromParent,
-                      avatarEmoji: '👩',
                     ),
                   if (message.resultId != null)
                     Padding(
@@ -529,18 +578,15 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
               ],
             ),
           ),
-          Material(
-            color: AppColors.backgroundCream,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: AIMessageComposer(
-                controller: _composer,
-                busy: _controller.isBusy,
-                errorText: _errorText,
-                hintText: 'Ask a home-learning question',
-                labelText: 'Your question',
-                onSend: () => _ask(_composer.text),
-              ),
+          AiChatComposerDock(
+            child: AIMessageComposer(
+              controller: _composer,
+              focusNode: _focus,
+              busy: _controller.isBusy,
+              errorText: _errorText,
+              hintText: 'Ask a home-learning question',
+              labelText: 'Your question',
+              onSend: () => _ask(_composer.text),
             ),
           ),
         ],
@@ -568,7 +614,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
           context,
           result.isSaved
               ? 'Saved advice removed.'
-              : 'Guidance saved for this demo session.',
+              : 'Saved on this device for this visit.',
         );
       },
       onViewSaved: () => openAIResultsPage(context, savedOnly: true),
@@ -579,7 +625,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
         }
         showAISnackBar(
           context,
-          'Guidance copied. It is a demo from sample content.',
+          AiAccountSession.instance.isDemonstration
+              ? 'Guidance copied. It is a demo from sample content.'
+              : 'Copied. Review it before you use it.',
         );
       },
       onViewActivity: (activity) {
@@ -596,6 +644,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
   }
 
   Widget _header(BuildContext context) {
+    final live =
+        _controller.liveGatewayBound &&
+        !AiAccountSession.instance.isDemonstration;
     final art = Row(
       mainAxisSize: MainAxisSize.min,
       children: const [
@@ -617,9 +668,14 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
           style: AppTextStyles.body(fontSize: 15),
         ),
         const SizedBox(height: 8),
-        const AiBadge(label: 'Demonstration'),
+        AiBadge(label: live ? 'Secure assistant' : 'Demonstration'),
         const SizedBox(height: 6),
-        Text(AIResult.demoDisclaimer, style: AppTextStyles.caption()),
+        Text(
+          live
+              ? 'This chat stays on this device for this visit.'
+              : AIResult.demoDisclaimer,
+          style: AppTextStyles.caption(height: 1.35),
+        ),
       ],
     );
     return LayoutBuilder(

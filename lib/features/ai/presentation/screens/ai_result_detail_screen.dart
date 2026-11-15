@@ -7,7 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
@@ -24,8 +24,13 @@ import '../widgets/ai_result_presentation.dart';
 
 class AIResultDetailScreen extends StatefulWidget {
   final String resultId;
+  final AIController? assistant;
 
-  const AIResultDetailScreen({super.key, required this.resultId});
+  const AIResultDetailScreen({
+    super.key,
+    required this.resultId,
+    this.assistant,
+  });
 
   @override
   State<AIResultDetailScreen> createState() => _AIResultDetailScreenState();
@@ -33,12 +38,13 @@ class AIResultDetailScreen extends StatefulWidget {
 
 class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   final _repository = AIResultRepository.instance;
-  final _controller = AIController.instance;
+  late final AIController _controller;
   late String _resultId;
 
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _resultId = widget.resultId;
     _repository.addListener(_refresh);
     _controller.addListener(_refresh);
@@ -211,7 +217,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  AIResult.demoDisclaimer,
+                  result.attribution,
                   style: AppTextStyles.caption(color: AppColors.lavenderDark),
                 ),
                 const SizedBox(height: 16),
@@ -269,6 +275,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                   const SizedBox(height: 16),
                   AIErrorState(
                     message: _controller.errorMessage ?? 'Please try again.',
+                    title: _controller.failureTitle,
                     onRetry: () => _generateAgain(result),
                   ),
                 ],
@@ -284,7 +291,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   bool _canReview(AIResult result) {
-    final role = MockAuthRepository.instance.currentUser?.role;
+    final role = AiAccountSession.instance.role;
     if (role != UserRole.teacher) {
       return false;
     }
@@ -294,7 +301,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   String? _handoffLabel(AIResult result) {
-    final role = MockAuthRepository.instance.currentUser?.role;
+    final role = AiAccountSession.instance.role;
     switch (result.type) {
       case AIFeatureType.teacherCopilot:
         return role == UserRole.teacher ? 'Use in Lesson Planner' : null;

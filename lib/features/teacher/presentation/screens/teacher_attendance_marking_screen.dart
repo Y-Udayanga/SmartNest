@@ -1,22 +1,38 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
+import '../../data/firebase_teacher_attendance_repository.dart';
+
+typedef LiveAttendanceRegister = ({
+  FirebaseTeacherAttendanceRepository repository,
+  String classroomId,
+  String classroomName,
+  List<ChildModel> students,
+});
 
 /// Complete Student Attendance Marking Screen.
 /// Enables nursery teachers to mark and edit attendance records for all students
 /// in their assigned classroom, review dynamically calculated attendance metrics,
 /// manage date navigation and history, enter late arrival and absence remarks,
-/// and save records locally to the shared repository.
+/// and save the register.
 class TeacherAttendanceMarkingScreen extends StatefulWidget {
   final DateTime? initialDate;
+  final LiveAttendanceRegister? liveRegister;
+  final VoidCallback? onBack;
 
   const TeacherAttendanceMarkingScreen({
     super.key,
     this.initialDate,
+    this.liveRegister,
+    this.onBack,
   });
 
   @override
@@ -26,7 +42,28 @@ class TeacherAttendanceMarkingScreen extends StatefulWidget {
 
 class _TeacherAttendanceMarkingScreenState
     extends State<TeacherAttendanceMarkingScreen> {
-  final MockTeacherRepository repo = MockTeacherRepository.instance;
+  late final _demo = widget.liveRegister == null
+      ? MockTeacherRepository.instance
+      : null;
+  bool _loading = false;
+  bool _saving = false;
+  String? _loadError;
+  StreamSubscription<Map<String, AttendanceRecord>>? _registerSubscription;
+  int _registerGeneration = 0;
+  final _persistedStudentIds = <String>{};
+
+  List<ChildModel> get _students =>
+      widget.liveRegister?.students ?? _demo!.currentStudents;
+  String get _classroomId =>
+      widget.liveRegister?.classroomId ?? _demo!.selectedClassId;
+  String get _classroomName =>
+      widget.liveRegister?.classroomName ?? _demo!.currentClassroom.name;
+  DateTime get _today {
+    final now = DateTime.now();
+    final day = _demo == null ? attendanceToday(now) : now;
+    return DateTime(day.year, day.month, day.day);
+  }
+
   final TextEditingController _searchController = TextEditingController();
 
   late DateTime _selectedDate;
@@ -43,15 +80,17 @@ class _TeacherAttendanceMarkingScreenState
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _selectedDate = widget.initialDate ?? DateTime(now.year, now.month, now.day);
+    final day = widget.initialDate ?? _today;
+    _selectedDate = DateTime(day.year, day.month, day.day);
     _loadAttendanceForSelectedDate();
-    repo.addListener(_onRepoUpdated);
+    _demo?.addListener(_onRepoUpdated);
   }
 
   @override
   void dispose() {
-    repo.removeListener(_onRepoUpdated);
+    _registerGeneration++;
+    unawaited(_registerSubscription?.cancel());
+    _demo?.removeListener(_onRepoUpdated);
     _searchController.dispose();
     super.dispose();
   }
@@ -62,24 +101,57 @@ class _TeacherAttendanceMarkingScreenState
     }
   }
 
-  void _loadAttendanceForSelectedDate() {
-    final records = repo.getAttendanceForDate(_selectedDate);
+  Future<void> _loadAttendanceForSelectedDate() async {
+    final live = widget.liveRegister;
+    if (live == null) {
+      _applyRegister(_demo!.getAttendanceForDate(_selectedDate));
+      return;
+    }
     setState(() {
-      _workingAttendance.clear();
-      _savedAttendance.clear();
-      _unsavedStudentIds.clear();
+      _loading = true;
+      _loadError = null;
+    });
+    final generation = ++_registerGeneration;
+    unawaited(_registerSubscription?.cancel());
+    var first = true;
+    _registerSubscription = live.repository.watch(live.classroomId, _selectedDate).listen((records) {
+      if (!mounted || generation != _registerGeneration || _saving) return;
+      _applyRegister(records, keepEdits: !first);
+      first = false;
+    }, onError: (Object error) {
+      if (!mounted || generation != _registerGeneration) return;
+      setState(() {
+        _loading = false;
+        _loadError = _permissionDenied(error)
+            ? 'You do not have permission to view this register.'
+            : 'Unable to load the attendance register.';
+      });
+    });
+  }
 
-      for (final s in repo.currentStudents) {
+  void _applyRegister(Map<String, AttendanceRecord> records, {bool keepEdits = false}) {
+    setState(() {
+      _loading = false;
+      _loadError = null;
+      _persistedStudentIds
+        ..clear()
+        ..addAll(records.keys);
+      if (!keepEdits) _workingAttendance.clear();
+      _savedAttendance.clear();
+      if (!keepEdits) _unsavedStudentIds.clear();
+
+      for (final s in _students) {
         final existing = records[s.id];
-        final record = existing ??
+        final record =
+            existing ??
             AttendanceRecord(
               id: 'att_${_formatDateKey(_selectedDate)}_${s.id}',
               childId: s.id,
-              classroomId: repo.selectedClassId,
+              classroomId: _classroomId,
               date: _selectedDate,
               status: AttendanceStatus.unmarked,
             );
-        _workingAttendance[s.id] = record;
+        if (!_unsavedStudentIds.contains(s.id)) _workingAttendance[s.id] = record;
         _savedAttendance[s.id] = record;
       }
     });
@@ -88,21 +160,21 @@ class _TeacherAttendanceMarkingScreenState
   String _formatDateKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  bool get _isToday {
-    final now = DateTime.now();
-    return _selectedDate.year == now.year &&
-        _selectedDate.month == now.month &&
-        _selectedDate.day == now.day;
-  }
+  bool get _isToday => _selectedDate == _today;
 
-  bool get _isFutureDate {
-    final today = DateTime.now();
-    final todayMidnight = DateTime(today.year, today.month, today.day);
-    return _selectedDate.isAfter(todayMidnight);
-  }
+  bool get _isFutureDate => _selectedDate.isAfter(_today);
+
+  bool _permissionDenied(Object error) =>
+      error is FirebaseException &&
+      const {
+        'permission-denied',
+        'unauthenticated',
+        'user-disabled',
+        'user-token-expired',
+      }.contains(error.code);
 
   // Attendance dynamic summary counts
-  int get _totalCount => repo.currentStudents.length;
+  int get _totalCount => _students.length;
 
   int get _presentCount => _workingAttendance.values
       .where((a) => a.status == AttendanceStatus.present)
@@ -126,13 +198,14 @@ class _TeacherAttendanceMarkingScreenState
   }
 
   List<ChildModel> _getFilteredStudents() {
-    final students = repo.currentStudents;
+    final students = _students;
     final query = _searchQuery.trim().toLowerCase();
 
     return students.where((s) {
       if (query.isNotEmpty) {
         final matchesName = s.name.toLowerCase().contains(query);
-        final matchesId = s.id.toLowerCase().contains(query) ||
+        final matchesId =
+            s.id.toLowerCase().contains(query) ||
             s.studentDisplayId.toLowerCase().contains(query);
         if (!matchesName && !matchesId) return false;
       }
@@ -158,6 +231,7 @@ class _TeacherAttendanceMarkingScreenState
 
   // Status updates
   void _updateStudentStatus(String childId, AttendanceStatus newStatus) {
+    if (_saving) return;
     if (_isFutureDate) {
       _showFutureDateWarning();
       return;
@@ -169,14 +243,14 @@ class _TeacherAttendanceMarkingScreenState
     String? checkInTime = current.checkInTime;
     double? temp = current.morningTemperatureCelsius;
 
-    if (newStatus == AttendanceStatus.present) {
+    if (newStatus == AttendanceStatus.present && _demo != null) {
       checkInTime ??= '8:25 AM';
       temp ??= 36.5;
-    } else if (newStatus == AttendanceStatus.lateArrival) {
+    } else if (newStatus == AttendanceStatus.lateArrival && _demo != null) {
       checkInTime ??= '9:15 AM';
       temp ??= 36.6;
     } else if (newStatus == AttendanceStatus.absent) {
-      checkInTime = null;
+      checkInTime = _demo == null ? '' : null;
       temp = null;
     }
 
@@ -184,7 +258,10 @@ class _TeacherAttendanceMarkingScreenState
       status: newStatus,
       checkInTime: checkInTime,
       morningTemperatureCelsius: temp,
-      checkedInBy: repo.teacher.title,
+      absenceReason: _demo == null && newStatus != AttendanceStatus.absent
+          ? ''
+          : null,
+      checkedInBy: _demo?.teacher.title,
     );
 
     setState(() {
@@ -195,6 +272,7 @@ class _TeacherAttendanceMarkingScreenState
 
   // Quick Action: Mark All Present
   Future<void> _handleMarkAllPresent() async {
+    if (_saving) return;
     if (_isFutureDate) {
       _showFutureDateWarning();
       return;
@@ -207,45 +285,66 @@ class _TeacherAttendanceMarkingScreenState
     if (nonPresentCount > 0) {
       final confirm = await showDialog<bool>(
         context: context,
+        useRootNavigator: false,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           title: Text(
             'Mark All as Present?',
-            style: TeacherTextStyles.cardTitle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: TeacherTextStyles.cardTitle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           content: Text(
-            'This action will update $nonPresentCount student(s) to Present with standard morning check-in time (8:25 AM).',
+            _demo == null
+                ? 'This action will mark $nonPresentCount student(s) Present.'
+                : 'This action will update $nonPresentCount student(s) to Present with standard morning check-in time (8:25 AM).',
             style: TeacherTextStyles.bodyText(fontSize: 13.5),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Cancel', style: TeacherTextStyles.caption(fontWeight: FontWeight.w600)),
+              child: Text(
+                'Cancel',
+                style: TeacherTextStyles.caption(fontWeight: FontWeight.w600),
+              ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.mintGreenDark,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-              child: Text('Confirm All Present', style: TeacherTextStyles.button(fontSize: 13)),
+              child: Text(
+                'Confirm All Present',
+                style: TeacherTextStyles.button(fontSize: 13),
+              ),
             ),
           ],
         ),
       );
 
-      if (confirm != true) return;
+      if (confirm != true || !mounted || _saving) return;
     }
 
     setState(() {
-      for (final s in repo.currentStudents) {
+      for (final s in _students) {
         final existing = _workingAttendance[s.id]!;
         if (existing.status != AttendanceStatus.present) {
           _workingAttendance[s.id] = existing.copyWith(
             status: AttendanceStatus.present,
-            checkInTime: existing.checkInTime ?? '8:25 AM',
-            morningTemperatureCelsius: existing.morningTemperatureCelsius ?? 36.5,
-            checkedInBy: repo.teacher.title,
+            checkInTime: _demo == null
+                ? existing.checkInTime
+                : existing.checkInTime ?? '8:25 AM',
+            morningTemperatureCelsius: _demo == null
+                ? null
+                : existing.morningTemperatureCelsius ?? 36.5,
+            absenceReason: _demo == null ? '' : null,
+            checkedInBy: _demo?.teacher.title,
           );
           _unsavedStudentIds.add(s.id);
         }
@@ -257,7 +356,10 @@ class _TeacherAttendanceMarkingScreenState
       SnackBar(
         content: Text(
           'Marked all students as Present. Remember to tap Save.',
-          style: TeacherTextStyles.caption(color: Colors.white, fontWeight: FontWeight.w600),
+          style: TeacherTextStyles.caption(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         backgroundColor: AppColors.skyBlueDark,
         behavior: SnackBarBehavior.floating,
@@ -268,7 +370,7 @@ class _TeacherAttendanceMarkingScreenState
 
   // Quick Action: Reset Unsaved Changes
   void _handleResetUnsaved() {
-    if (_unsavedStudentIds.isEmpty) return;
+    if (_saving || _unsavedStudentIds.isEmpty) return;
 
     setState(() {
       for (final id in _unsavedStudentIds) {
@@ -295,6 +397,7 @@ class _TeacherAttendanceMarkingScreenState
 
   // Quick Action: Save Attendance
   Future<void> _handleSaveAttendance() async {
+    if (_saving) return;
     if (_isFutureDate) {
       _showFutureDateWarning();
       return;
@@ -304,16 +407,26 @@ class _TeacherAttendanceMarkingScreenState
     if (_unmarkedCount > 0) {
       final proceed = await showDialog<bool>(
         context: context,
+        useRootNavigator: false,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           title: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: AppColors.warning, size: 24),
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.warning,
+                size: 24,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Incomplete Register',
-                  style: TeacherTextStyles.cardTitle(fontSize: 17, fontWeight: FontWeight.w700),
+                  style: TeacherTextStyles.cardTitle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -327,26 +440,62 @@ class _TeacherAttendanceMarkingScreenState
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(
                 'Complete Register',
-                style: TeacherTextStyles.caption(fontWeight: FontWeight.w700, color: AppColors.skyBlueDark),
+                style: TeacherTextStyles.caption(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.skyBlueDark,
+                ),
               ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.warning,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
-              child: Text('Save as Unmarked', style: TeacherTextStyles.button(fontSize: 13)),
+              child: Text(
+                'Save as Unmarked',
+                style: TeacherTextStyles.button(fontSize: 13),
+              ),
             ),
           ],
         ),
       );
 
-      if (proceed != true) return;
+      if (proceed != true || !mounted || _saving) return;
     }
 
-    // Commit working copy into the repository
-    repo.saveAttendanceForDate(_selectedDate, _workingAttendance);
+    final live = widget.liveRegister;
+    if (live == null) {
+      _demo!.saveAttendanceForDate(_selectedDate, _workingAttendance);
+    } else {
+      final changes = {
+        for (final entry in _workingAttendance.entries)
+          if (_unsavedStudentIds.contains(entry.key) ||
+              !_persistedStudentIds.contains(entry.key))
+            entry.key: entry.value,
+      };
+      setState(() => _saving = true);
+      try {
+        await live.repository.save(live.classroomId, _selectedDate, changes);
+      } catch (error) {
+        if (!mounted) return;
+        final message = switch (error) {
+          ArgumentError(:final message) => message.toString(),
+          _ when _permissionDenied(error) =>
+            'Unable to save the full register. Check your classroom access.',
+          _ => 'Unable to save the full register. Retry to finish saving.',
+        };
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+        return;
+      } finally {
+        if (mounted) setState(() => _saving = false);
+      }
+      if (!mounted) return;
+      _persistedStudentIds.addAll(changes.keys);
+    }
 
     setState(() {
       _savedAttendance.clear();
@@ -359,9 +508,12 @@ class _TeacherAttendanceMarkingScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '✓ Saved attendance for ${repo.currentClassroom.name} ($dateFormatted)! '
+          '✓ Saved attendance for $_classroomName ($dateFormatted)! '
           '$_presentCount Present, $_lateCount Late, $_absentCount Absent.',
-          style: TeacherTextStyles.caption(color: Colors.white, fontWeight: FontWeight.w600),
+          style: TeacherTextStyles.caption(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         backgroundColor: AppColors.mintGreenDark,
         behavior: SnackBarBehavior.floating,
@@ -387,25 +539,30 @@ class _TeacherAttendanceMarkingScreenState
 
   // Date Navigation
   Future<void> _changeDate(DateTime newDate) async {
+    if (_saving) return;
     if (_unsavedStudentIds.isNotEmpty) {
       final discard = await _showDiscardChangesDialog();
-      if (discard != true) return;
+      if (discard != true || !mounted) return;
     }
 
     setState(() {
       _selectedDate = DateTime(newDate.year, newDate.month, newDate.day);
     });
-    _loadAttendanceForSelectedDate();
+    await _loadAttendanceForSelectedDate();
   }
 
   Future<bool?> _showDiscardChangesDialog() {
     return showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Discard Unsaved Edits?',
-          style: TeacherTextStyles.cardTitle(fontSize: 17, fontWeight: FontWeight.w700),
+          style: TeacherTextStyles.cardTitle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         content: Text(
           'You have ${_unsavedStudentIds.length} unsaved attendance modifications that will be lost.',
@@ -414,15 +571,23 @@ class _TeacherAttendanceMarkingScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Keep Editing', style: TeacherTextStyles.caption(fontWeight: FontWeight.w600)),
+            child: Text(
+              'Keep Editing',
+              style: TeacherTextStyles.caption(fontWeight: FontWeight.w600),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
-            child: Text('Discard Changes', style: TeacherTextStyles.button(fontSize: 13)),
+            child: Text(
+              'Discard Changes',
+              style: TeacherTextStyles.button(fontSize: 13),
+            ),
           ),
         ],
       ),
@@ -430,11 +595,13 @@ class _TeacherAttendanceMarkingScreenState
   }
 
   Future<void> _openDatePicker() async {
+    if (_saving) return;
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2025, 1, 1),
-      lastDate: DateTime.now(),
+      lastDate: _today,
+      useRootNavigator: false,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -456,6 +623,7 @@ class _TeacherAttendanceMarkingScreenState
 
   // Detailed Modal for Late Arrival, Absence Reason, Remarks
   void _showStudentDetailEditSheet(ChildModel student) {
+    if (_saving) return;
     if (_isFutureDate) {
       _showFutureDateWarning();
       return;
@@ -463,15 +631,25 @@ class _TeacherAttendanceMarkingScreenState
 
     final att = _workingAttendance[student.id];
     AttendanceStatus modalStatus = att?.status ?? AttendanceStatus.present;
-    final timeController = TextEditingController(text: att?.checkInTime ?? '8:30 AM');
-    final departureController = TextEditingController(text: att?.checkOutTime ?? '');
-    final tempController = TextEditingController(
-      text: att?.morningTemperatureCelsius != null ? att!.morningTemperatureCelsius.toString() : '36.5',
+    final timeController = TextEditingController(
+      text: att?.checkInTime ?? (_demo == null ? '' : '8:30 AM'),
     );
-    final remarkController = TextEditingController(text: att?.teacherNote ?? '');
-    String selectedReason = att?.absenceReason ?? 'Mild Illness / Fever';
+    final departureController = TextEditingController(
+      text: att?.checkOutTime ?? '',
+    );
+    final tempController = TextEditingController(
+      text: att?.morningTemperatureCelsius != null
+          ? att!.morningTemperatureCelsius.toString()
+          : '36.5',
+    );
+    final remarkController = TextEditingController(
+      text: att?.teacherNote ?? '',
+    );
+    String selectedReason =
+        att?.absenceReason ?? (_demo == null ? '' : 'Mild Illness / Fever');
 
     final commonAbsenceReasons = [
+      if (_demo == null) '',
       'Mild Illness / Fever',
       'Doctor / Clinic Appointment',
       'Family Travel / Vacation',
@@ -487,8 +665,13 @@ class _TeacherAttendanceMarkingScreenState
       builder: (ctx) {
         return StatefulBuilder(
           builder: (modalCtx, setModalState) {
-            final isAbsent = modalStatus == AttendanceStatus.absent;
+            final isAbsent =
+                modalStatus == AttendanceStatus.absent ||
+                modalStatus == AttendanceStatus.excused;
             final isLate = modalStatus == AttendanceStatus.lateArrival;
+            final canEnterArrival = _demo != null
+                ? !isAbsent
+                : modalStatus == AttendanceStatus.present || isLate;
 
             return Container(
               constraints: BoxConstraints(
@@ -530,10 +713,17 @@ class _TeacherAttendanceMarkingScreenState
                           decoration: BoxDecoration(
                             color: AppColors.skyBlueLight,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.2)),
+                            border: Border.all(
+                              color: AppColors.skyBlueDark.withValues(
+                                alpha: 0.2,
+                              ),
+                            ),
                           ),
                           child: Center(
-                            child: Text(student.avatarEmoji, style: const TextStyle(fontSize: 26)),
+                            child: Text(
+                              student.avatarEmoji,
+                              style: const TextStyle(fontSize: 26),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -541,8 +731,17 @@ class _TeacherAttendanceMarkingScreenState
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(student.name, style: TeacherTextStyles.cardTitle(fontSize: 16, fontWeight: FontWeight.w700)),
-                              Text('${student.studentDisplayId} • ${student.className}', style: TeacherTextStyles.caption(fontSize: 12)),
+                              Text(
+                                student.name,
+                                style: TeacherTextStyles.cardTitle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                '${student.studentDisplayId} • ${student.className}',
+                                style: TeacherTextStyles.caption(fontSize: 12),
+                              ),
                             ],
                           ),
                         ),
@@ -553,104 +752,185 @@ class _TeacherAttendanceMarkingScreenState
                     const SizedBox(height: 14),
 
                     // Status Selector
-                    Text('Select Status', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                    Text(
+                      'Select Status',
+                      style: TeacherTextStyles.formLabel(fontSize: 13),
+                    ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       children: [
-                        _buildModalStatusChip('✓ Present', AttendanceStatus.present, modalStatus, (s) {
-                          setModalState(() {
-                            modalStatus = s;
-                            if (timeController.text.isEmpty) timeController.text = '8:25 AM';
-                          });
-                        }),
-                        _buildModalStatusChip('⏱ Late Arrival', AttendanceStatus.lateArrival, modalStatus, (s) {
-                          setModalState(() {
-                            modalStatus = s;
-                            if (timeController.text == '8:25 AM') timeController.text = '9:15 AM';
-                          });
-                        }),
-                        _buildModalStatusChip('✕ Absent', AttendanceStatus.absent, modalStatus, (s) => setModalState(() => modalStatus = s)),
-                        _buildModalStatusChip('? Unmarked', AttendanceStatus.unmarked, modalStatus, (s) => setModalState(() => modalStatus = s)),
+                        _buildModalStatusChip(
+                          '✓ Present',
+                          AttendanceStatus.present,
+                          modalStatus,
+                          (s) {
+                            setModalState(() {
+                              modalStatus = s;
+                              if (_demo != null &&
+                                  timeController.text.isEmpty) {
+                                timeController.text = '8:25 AM';
+                              }
+                            });
+                          },
+                        ),
+                        _buildModalStatusChip(
+                          '⏱ Late Arrival',
+                          AttendanceStatus.lateArrival,
+                          modalStatus,
+                          (s) {
+                            setModalState(() {
+                              modalStatus = s;
+                              if (_demo != null &&
+                                  timeController.text == '8:25 AM') {
+                                timeController.text = '9:15 AM';
+                              }
+                            });
+                          },
+                        ),
+                        _buildModalStatusChip(
+                          '✕ Absent',
+                          AttendanceStatus.absent,
+                          modalStatus,
+                          (s) => setModalState(() => modalStatus = s),
+                        ),
+                        _buildModalStatusChip(
+                          'Excused',
+                          AttendanceStatus.excused,
+                          modalStatus,
+                          (s) => setModalState(() => modalStatus = s),
+                        ),
+                        _buildModalStatusChip(
+                          '? Unmarked',
+                          AttendanceStatus.unmarked,
+                          modalStatus,
+                          (s) => setModalState(() => modalStatus = s),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
 
                     // Arrival & Departure Time (if Present or Late)
-                    if (!isAbsent) ...[
+                    if (canEnterArrival) ...[
                       Row(
                         children: [
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Arrival Time', style: TeacherTextStyles.formLabel(fontSize: 12)),
+                                Text(
+                                  'Arrival Time',
+                                  style: TeacherTextStyles.formLabel(
+                                    fontSize: 12,
+                                  ),
+                                ),
                                 const SizedBox(height: 6),
                                 TextField(
                                   controller: timeController,
-                                  style: TeacherTextStyles.bodyText(fontSize: 13),
+                                  style: TeacherTextStyles.bodyText(
+                                    fontSize: 13,
+                                  ),
                                   decoration: InputDecoration(
                                     hintText: 'e.g. 8:30 AM',
                                     filled: true,
                                     fillColor: AppColors.backgroundCream,
-                                    prefixIcon: const Icon(Icons.access_time_rounded, size: 18, color: AppColors.skyBlueDark),
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                                    prefixIcon: const Icon(
+                                      Icons.access_time_rounded,
+                                      size: 18,
+                                      color: AppColors.skyBlueDark,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: BorderSide.none,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Departure (Optional)', style: TeacherTextStyles.formLabel(fontSize: 12)),
-                                const SizedBox(height: 6),
-                                TextField(
-                                  controller: departureController,
-                                  style: TeacherTextStyles.bodyText(fontSize: 13),
-                                  decoration: InputDecoration(
-                                    hintText: 'e.g. 1:00 PM',
-                                    filled: true,
-                                    fillColor: AppColors.backgroundCream,
-                                    prefixIcon: const Icon(Icons.logout_rounded, size: 18, color: AppColors.textMuted),
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          if (_demo != null) const SizedBox(width: 12),
+                          if (_demo != null)
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Departure (Optional)',
+                                    style: TeacherTextStyles.formLabel(
+                                      fontSize: 12,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 6),
+                                  TextField(
+                                    controller: departureController,
+                                    style: TeacherTextStyles.bodyText(
+                                      fontSize: 13,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'e.g. 1:00 PM',
+                                      filled: true,
+                                      fillColor: AppColors.backgroundCream,
+                                      prefixIcon: const Icon(
+                                        Icons.logout_rounded,
+                                        size: 18,
+                                        color: AppColors.textMuted,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide.none,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      if (_demo != null) const SizedBox(height: 12),
 
                       // Temperature Field
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Morning Temperature (°C)', style: TeacherTextStyles.formLabel(fontSize: 12)),
-                          const SizedBox(height: 6),
-                          TextField(
-                            controller: tempController,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            style: TeacherTextStyles.bodyText(fontSize: 13),
-                            decoration: InputDecoration(
-                              hintText: 'e.g. 36.5',
-                              filled: true,
-                              fillColor: AppColors.backgroundCream,
-                              prefixIcon: const Icon(Icons.thermostat_rounded, size: 18, color: AppColors.peachDark),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      if (_demo != null)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Morning Temperature (°C)',
+                              style: TeacherTextStyles.formLabel(fontSize: 12),
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: tempController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              style: TeacherTextStyles.bodyText(fontSize: 13),
+                              decoration: InputDecoration(
+                                hintText: 'e.g. 36.5',
+                                filled: true,
+                                fillColor: AppColors.backgroundCream,
+                                prefixIcon: const Icon(
+                                  Icons.thermostat_rounded,
+                                  size: 18,
+                                  color: AppColors.peachDark,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       const SizedBox(height: 14),
                     ],
 
                     // Absence Reason Selection (if Absent)
                     if (isAbsent) ...[
-                      Text('Absence Reason', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                      Text(
+                        'Absence Reason',
+                        style: TeacherTextStyles.formLabel(fontSize: 13),
+                      ),
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -660,13 +940,25 @@ class _TeacherAttendanceMarkingScreenState
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
-                            value: commonAbsenceReasons.contains(selectedReason) ? selectedReason : commonAbsenceReasons.first,
+                            value: commonAbsenceReasons.contains(selectedReason)
+                                ? selectedReason
+                                : commonAbsenceReasons.first,
                             isExpanded: true,
                             items: commonAbsenceReasons.map((r) {
-                              return DropdownMenuItem(value: r, child: Text(r, style: TeacherTextStyles.bodyText(fontSize: 13)));
+                              return DropdownMenuItem(
+                                value: r,
+                                child: Text(
+                                  r.isEmpty ? 'No reason recorded' : r,
+                                  style: TeacherTextStyles.bodyText(
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              );
                             }).toList(),
                             onChanged: (val) {
-                              if (val != null) setModalState(() => selectedReason = val);
+                              if (val != null) {
+                                setModalState(() => selectedReason = val);
+                              }
                             },
                           ),
                         ),
@@ -675,21 +967,28 @@ class _TeacherAttendanceMarkingScreenState
                     ],
 
                     // Teacher Remarks
-                    Text('Teacher Remarks / Notes', style: TeacherTextStyles.formLabel(fontSize: 13)),
+                    Text(
+                      'Teacher Remarks / Notes',
+                      style: TeacherTextStyles.formLabel(fontSize: 13),
+                    ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: remarkController,
                       maxLines: 2,
+                      maxLength: _demo == null ? 500 : null,
                       style: TeacherTextStyles.bodyText(fontSize: 13),
                       decoration: InputDecoration(
                         hintText: isLate
                             ? 'e.g. Traffic delay on High Level Road. Parent informed early.'
                             : isAbsent
-                                ? 'e.g. Mom reported mild cough. Resting today.'
-                                : 'e.g. Entered nursery cheerfully carrying drawing kit.',
+                            ? 'e.g. Mom reported mild cough. Resting today.'
+                            : 'e.g. Entered nursery cheerfully carrying drawing kit.',
                         filled: true,
                         fillColor: AppColors.backgroundCream,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -699,19 +998,29 @@ class _TeacherAttendanceMarkingScreenState
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: () {
-                          final temp = double.tryParse(tempController.text.trim());
+                          final temp = double.tryParse(
+                            tempController.text.trim(),
+                          );
                           final updated = att!.copyWith(
                             status: modalStatus,
-                            checkInTime: !isAbsent ? timeController.text.trim() : null,
-                            checkOutTime: !isAbsent && departureController.text.trim().isNotEmpty
+                            checkInTime: canEnterArrival
+                                ? timeController.text.trim()
+                                : (_demo == null ? '' : null),
+                            checkOutTime:
+                                !isAbsent &&
+                                    departureController.text.trim().isNotEmpty
                                 ? departureController.text.trim()
                                 : null,
                             morningTemperatureCelsius: !isAbsent ? temp : null,
-                            absenceReason: isAbsent ? selectedReason : null,
-                            teacherNote: remarkController.text.trim().isNotEmpty
-                                ? remarkController.text.trim()
-                                : null,
-                            checkedInBy: repo.teacher.title,
+                            absenceReason: isAbsent
+                                ? selectedReason
+                                : (_demo == null ? '' : null),
+                            teacherNote:
+                                _demo != null &&
+                                    remarkController.text.trim().isEmpty
+                                ? null
+                                : remarkController.text.trim(),
+                            checkedInBy: _demo?.teacher.title,
                           );
 
                           setState(() {
@@ -724,9 +1033,14 @@ class _TeacherAttendanceMarkingScreenState
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.skyBlueDark,
                           padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
-                        child: Text('Update Child Record', style: TeacherTextStyles.button(fontSize: 14)),
+                        child: Text(
+                          'Update Child Record',
+                          style: TeacherTextStyles.button(fontSize: 14),
+                        ),
                       ),
                     ),
                   ],
@@ -782,13 +1096,17 @@ class _TeacherAttendanceMarkingScreenState
 
   @override
   Widget build(BuildContext context) {
-    final currentClass = repo.currentClassroom;
     final filteredStudents = _getFilteredStudents();
+    final canEdit = !_loading && _loadError == null;
 
     return PopScope(
-      canPop: _unsavedStudentIds.isEmpty,
+      canPop: widget.onBack == null && !_saving && _unsavedStudentIds.isEmpty,
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
+        if (didPop || _saving) return;
+        if (widget.onBack != null) {
+          await _handleLiveBack();
+          return;
+        }
         final discard = await _showDiscardChangesDialog();
         if (discard == true && context.mounted) {
           Navigator.pop(context);
@@ -797,9 +1115,15 @@ class _TeacherAttendanceMarkingScreenState
       child: Scaffold(
         backgroundColor: AppColors.backgroundCream,
         appBar: AppBar(
+          leading: widget.onBack == null
+              ? null
+              : BackButton(onPressed: _handleLiveBack),
           title: Text(
             'Mark Attendance',
-            style: TeacherTextStyles.cardTitle(fontSize: 19, fontWeight: FontWeight.w700),
+            style: TeacherTextStyles.cardTitle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           centerTitle: true,
           backgroundColor: Colors.white,
@@ -807,146 +1131,219 @@ class _TeacherAttendanceMarkingScreenState
           actions: [
             // Save Button in AppBar
             TextButton.icon(
-              onPressed: _unsavedStudentIds.isNotEmpty ? _handleSaveAttendance : null,
+              onPressed: canEdit && !_saving && _unsavedStudentIds.isNotEmpty
+                  ? _handleSaveAttendance
+                  : null,
               icon: const Icon(Icons.save_rounded, size: 18),
-              label: Text('Save', style: TeacherTextStyles.button(fontSize: 13, color: _unsavedStudentIds.isNotEmpty ? AppColors.skyBlueDark : AppColors.textMuted)),
+              label: Text(
+                _saving ? 'Saving…' : 'Save',
+                style: TeacherTextStyles.button(
+                  fontSize: 13,
+                  color: _unsavedStudentIds.isNotEmpty
+                      ? AppColors.skyBlueDark
+                      : AppColors.textMuted,
+                ),
+              ),
             ),
           ],
         ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              // 1. Header Banner & Date Selector
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        body: canEdit
+            ? SafeArea(
                 child: Column(
                   children: [
-                    _buildAttendanceHeader(currentClass),
-                    const SizedBox(height: 10),
-                    _buildDateSelectorStrip(),
-                  ],
-                ),
-              ),
-
-              const Divider(height: 1, color: AppColors.cardBorder),
-
-              // 2. Attendance Summary Metrics Strip
-              _buildAttendanceSummaryMetrics(),
-
-              // 3. Search Bar & Filter Chips
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: _searchController,
-                      onChanged: (val) => setState(() => _searchQuery = val),
-                      style: TeacherTextStyles.bodyText(fontSize: 13.5),
-                      decoration: InputDecoration(
-                        hintText: 'Search student by name or ID...',
-                        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 20),
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 16, color: AppColors.textMuted),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              )
-                            : null,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-                        filled: true,
-                        fillColor: AppColors.backgroundCream,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Filter chips row
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
+                    // 1. Header Banner & Date Selector
+                    Container(
+                      color: Colors.white,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: Column(
                         children: [
-                          _buildFilterChip('All', _totalCount),
-                          _buildFilterChip('Present', _presentCount),
-                          _buildFilterChip('Late', _lateCount),
-                          _buildFilterChip('Absent', _absentCount),
-                          _buildFilterChip('Unmarked', _unmarkedCount),
+                          _buildAttendanceHeader(),
+                          const SizedBox(height: 10),
+                          _buildDateSelectorStrip(),
                         ],
                       ),
                     ),
+
+                    const Divider(height: 1, color: AppColors.cardBorder),
+
+                    // 2. Attendance Summary Metrics Strip
+                    _buildAttendanceSummaryMetrics(),
+
+                    // 3. Search Bar & Filter Chips
+                    Container(
+                      color: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _searchController,
+                            onChanged: (val) =>
+                                setState(() => _searchQuery = val),
+                            style: TeacherTextStyles.bodyText(fontSize: 13.5),
+                            decoration: InputDecoration(
+                              hintText: 'Search student by name or ID...',
+                              prefixIcon: const Icon(
+                                Icons.search_rounded,
+                                color: AppColors.textMuted,
+                                size: 20,
+                              ),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(
+                                        Icons.clear_rounded,
+                                        size: 16,
+                                        color: AppColors.textMuted,
+                                      ),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
+                                    )
+                                  : null,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 0,
+                                horizontal: 16,
+                              ),
+                              filled: true,
+                              fillColor: AppColors.backgroundCream,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+
+                          // Filter chips row
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildFilterChip('All', _totalCount),
+                                _buildFilterChip('Present', _presentCount),
+                                _buildFilterChip('Late', _lateCount),
+                                _buildFilterChip('Absent', _absentCount),
+                                _buildFilterChip('Unmarked', _unmarkedCount),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const Divider(height: 1, color: AppColors.cardBorder),
+
+                    // 4. Student Attendance List
+                    Expanded(
+                      child: filteredStudents.isEmpty
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 64,
+                                      height: 64,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFEFF6FF),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Center(
+                                        child: Icon(
+                                          Icons.person_search_rounded,
+                                          size: 32,
+                                          color: AppColors.skyBlueDark,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'No Students Found',
+                                      style: TeacherTextStyles.sectionHeading(
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _searchQuery.isNotEmpty
+                                          ? 'No students match "$_searchQuery".'
+                                          : 'No students under the "$_activeFilter" filter.',
+                                      style: TeacherTextStyles.caption(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                80,
+                              ),
+                              itemCount: filteredStudents.length,
+                              itemBuilder: (ctx, index) {
+                                final student = filteredStudents[index];
+                                return _buildStudentAttendanceCard(student);
+                              },
+                            ),
+                    ),
                   ],
                 ),
-              ),
-
-              const Divider(height: 1, color: AppColors.cardBorder),
-
-              // 4. Student Attendance List
-              Expanded(
-                child: filteredStudents.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 64,
-                                height: 64,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEFF6FF),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Center(
-                                  child: Icon(Icons.person_search_rounded, size: 32, color: AppColors.skyBlueDark),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text('No Students Found', style: TeacherTextStyles.sectionHeading(fontSize: 16)),
-                              const SizedBox(height: 4),
-                              Text(
-                                _searchQuery.isNotEmpty
-                                    ? 'No students match "$_searchQuery".'
-                                    : 'No students under the "$_activeFilter" filter.',
-                                style: TeacherTextStyles.caption(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
-                        itemCount: filteredStudents.length,
-                        itemBuilder: (ctx, index) {
-                          final student = filteredStudents[index];
-                          return _buildStudentAttendanceCard(student);
-                        },
-                      ),
-              ),
-            ],
-          ),
-        ),
+              )
+            : _buildRegisterState(),
 
         // 5. Sticky Bottom Action Area
-        bottomSheet: _buildStickyBottomActionBar(),
+        bottomSheet: canEdit && _demo != null
+            ? _buildStickyBottomActionBar()
+            : null,
+        bottomNavigationBar: canEdit && _demo == null
+            ? SafeArea(top: false, child: _buildStickyBottomActionBar())
+            : null,
+      ),
+    );
+  }
+
+  Future<void> _handleLiveBack() async {
+    if (_saving) return;
+    final discard =
+        _unsavedStudentIds.isEmpty || await _showDiscardChangesDialog() == true;
+    if (discard && mounted) widget.onBack?.call();
+  }
+
+  Widget _buildRegisterState() {
+    if (_loading) {
+      return const Center(
+        child: CircularProgressIndicator(semanticsLabel: 'Loading attendance'),
+      );
+    }
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(_loadError!),
+          TextButton(
+            onPressed: _loadAttendanceForSelectedDate,
+            child: const Text('Retry'),
+          ),
+        ],
       ),
     );
   }
 
   /// 1. Attendance Header Banner with Classroom, Date & Teacher info
-  Widget _buildAttendanceHeader(dynamic currentClass) {
+  Widget _buildAttendanceHeader() {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFEBF5FB),
-            Color(0xFFF3E8FF),
-          ],
+          colors: [Color(0xFFEBF5FB), Color(0xFFF3E8FF)],
         ),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.8)),
@@ -960,13 +1357,16 @@ class _TeacherAttendanceMarkingScreenState
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2.5,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        'Class: ${currentClass.name}',
+                        'Class: $_classroomName',
                         style: TeacherTextStyles.caption(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -974,29 +1374,38 @@ class _TeacherAttendanceMarkingScreenState
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Teacher: ${repo.teacher.name}',
-                        style: TeacherTextStyles.caption(fontSize: 11.5, color: AppColors.textSecondary),
-                        overflow: TextOverflow.ellipsis,
+                    if (_demo != null) const SizedBox(width: 8),
+                    if (_demo != null)
+                      Flexible(
+                        child: Text(
+                          'Teacher: ${_demo.teacher.name}',
+                          style: TeacherTextStyles.caption(
+                            fontSize: 11.5,
+                            color: AppColors.textSecondary,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   DateFormat('EEEE, MMMM d, y').format(_selectedDate),
-                  style: TeacherTextStyles.sectionHeading(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: TeacherTextStyles.sectionHeading(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   _isToday
-                      ? 'Live Daily Register • ${repo.totalStudentsCount} Students'
+                      ? 'Live Daily Register • $_totalCount Students'
                       : 'Historical Register Record',
                   style: TeacherTextStyles.caption(
                     fontSize: 11.5,
-                    color: _isToday ? AppColors.mintGreenDark : AppColors.textSecondary,
+                    color: _isToday
+                        ? AppColors.mintGreenDark
+                        : AppColors.textSecondary,
                     fontWeight: _isToday ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
@@ -1029,9 +1438,10 @@ class _TeacherAttendanceMarkingScreenState
 
   /// 2. Date Selector with Previous, Next, Calendar Picker & Today
   Widget _buildDateSelectorStrip() {
-    final now = DateTime.now();
-    final todayMidnight = DateTime(now.year, now.month, now.day);
-    final isAtToday = _selectedDate.isAtSameMomentAs(todayMidnight) || _selectedDate.isAfter(todayMidnight);
+    final todayMidnight = _today;
+    final isAtToday =
+        _selectedDate.isAtSameMomentAs(todayMidnight) ||
+        _selectedDate.isAfter(todayMidnight);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1045,10 +1455,14 @@ class _TeacherAttendanceMarkingScreenState
         children: [
           // Previous Date Button
           IconButton(
-            icon: const Icon(Icons.chevron_left_rounded, color: AppColors.primaryText),
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              color: AppColors.primaryText,
+            ),
             tooltip: 'Previous Day',
             visualDensity: VisualDensity.compact,
-            onPressed: () => _changeDate(_selectedDate.subtract(const Duration(days: 1))),
+            onPressed: () =>
+                _changeDate(_selectedDate.subtract(const Duration(days: 1))),
           ),
 
           // Date Display & Picker trigger
@@ -1059,16 +1473,26 @@ class _TeacherAttendanceMarkingScreenState
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: Row(
                 children: [
-                  const Icon(Icons.calendar_today_rounded, size: 15, color: AppColors.skyBlueDark),
+                  const Icon(
+                    Icons.calendar_today_rounded,
+                    size: 15,
+                    color: AppColors.skyBlueDark,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     DateFormat('MMM d, y').format(_selectedDate),
-                    style: TeacherTextStyles.cardTitle(fontSize: 14, fontWeight: FontWeight.w700),
+                    style: TeacherTextStyles.cardTitle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   if (_isToday) ...[
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.mintGreenLight,
                         borderRadius: BorderRadius.circular(6),
@@ -1096,7 +1520,9 @@ class _TeacherAttendanceMarkingScreenState
             ),
             tooltip: isAtToday ? 'Cannot mark future dates' : 'Next Day',
             visualDensity: VisualDensity.compact,
-            onPressed: isAtToday ? null : () => _changeDate(_selectedDate.add(const Duration(days: 1))),
+            onPressed: isAtToday
+                ? null
+                : () => _changeDate(_selectedDate.add(const Duration(days: 1))),
           ),
         ],
       ),
@@ -1180,9 +1606,13 @@ class _TeacherAttendanceMarkingScreenState
           ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
-              value: _totalCount > 0 ? (_totalCount - _unmarkedCount) / _totalCount : 0,
+              value: _totalCount > 0
+                  ? (_totalCount - _unmarkedCount) / _totalCount
+                  : 0,
               backgroundColor: const Color(0xFFF1F5F9),
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.mintGreenDark),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.mintGreenDark,
+              ),
               minHeight: 6,
             ),
           ),
@@ -1193,7 +1623,10 @@ class _TeacherAttendanceMarkingScreenState
               Expanded(
                 child: Text(
                   '${_totalCount - _unmarkedCount} of $_totalCount Marked (${_attendancePercentage.toStringAsFixed(0)}% Present)',
-                  style: TeacherTextStyles.caption(fontSize: 11, fontWeight: FontWeight.w600),
+                  style: TeacherTextStyles.caption(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1201,7 +1634,11 @@ class _TeacherAttendanceMarkingScreenState
                 const SizedBox(width: 8),
                 Text(
                   '● ${_unsavedStudentIds.length} Unsaved Changes',
-                  style: TeacherTextStyles.caption(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFD97706)),
+                  style: TeacherTextStyles.caption(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFD97706),
+                  ),
                 ),
               ],
             ],
@@ -1219,7 +1656,8 @@ class _TeacherAttendanceMarkingScreenState
     IconData icon,
     VoidCallback onTap,
   ) {
-    final isSelected = _activeFilter == label || (_activeFilter == 'All' && label == 'Total');
+    final isSelected =
+        _activeFilter == label || (_activeFilter == 'All' && label == 'Total');
 
     return InkWell(
       onTap: onTap,
@@ -1240,11 +1678,18 @@ class _TeacherAttendanceMarkingScreenState
             const SizedBox(height: 2),
             Text(
               value,
-              style: TeacherTextStyles.sectionHeading(fontSize: 15, fontWeight: FontWeight.w800, color: textColor),
+              style: TeacherTextStyles.sectionHeading(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: textColor,
+              ),
             ),
             Text(
               label,
-              style: TeacherTextStyles.caption(fontSize: 9.5, fontWeight: FontWeight.w600),
+              style: TeacherTextStyles.caption(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1269,7 +1714,9 @@ class _TeacherAttendanceMarkingScreenState
           color: isSelected ? AppColors.skyBlueDark : AppColors.textSecondary,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
         ),
-        side: BorderSide(color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder),
+        side: BorderSide(
+          color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
@@ -1289,7 +1736,9 @@ class _TeacherAttendanceMarkingScreenState
         border: Border.all(
           color: isUnsaved
               ? const Color(0xFFFDE68A)
-              : (status == AttendanceStatus.absent ? const Color(0xFFFFCDD2) : AppColors.cardBorder),
+              : (status == AttendanceStatus.absent
+                    ? const Color(0xFFFFCDD2)
+                    : AppColors.cardBorder),
           width: isUnsaved ? 1.5 : 1.1,
         ),
         boxShadow: [
@@ -1316,7 +1765,10 @@ class _TeacherAttendanceMarkingScreenState
                     border: Border.all(color: AppColors.cardBorder),
                   ),
                   child: Center(
-                    child: Text(student.avatarEmoji, style: const TextStyle(fontSize: 22)),
+                    child: Text(
+                      student.avatarEmoji,
+                      style: const TextStyle(fontSize: 22),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1331,22 +1783,34 @@ class _TeacherAttendanceMarkingScreenState
                           Expanded(
                             child: Text(
                               student.name,
-                              style: TeacherTextStyles.cardTitle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                              style: TeacherTextStyles.cardTitle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           if (isUnsaved)
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFFFBEB),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: const Color(0xFFFDE68A)),
+                                border: Border.all(
+                                  color: const Color(0xFFFDE68A),
+                                ),
                               ),
                               child: Text(
                                 'Unsaved',
-                                style: TeacherTextStyles.caption(fontSize: 9.5, fontWeight: FontWeight.w700, color: const Color(0xFFD97706)),
+                                style: TeacherTextStyles.caption(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFFD97706),
+                                ),
                               ),
                             ),
                         ],
@@ -1354,18 +1818,38 @@ class _TeacherAttendanceMarkingScreenState
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          Text(student.studentDisplayId, style: TeacherTextStyles.caption(fontSize: 11, fontWeight: FontWeight.w600)),
-                          Text(' • Age ${student.age}', style: TeacherTextStyles.caption(fontSize: 11)),
-                          if (att?.checkInTime != null) ...[
-                            Text(' • ${att!.checkInTime}', style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.mintGreenDark)),
+                          Text(
+                            student.studentDisplayId,
+                            style: TeacherTextStyles.caption(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            ' • Age ${student.age}',
+                            style: TeacherTextStyles.caption(fontSize: 11),
+                          ),
+                          if (att?.checkInTime?.isNotEmpty ?? false) ...[
+                            Text(
+                              ' • ${att!.checkInTime}',
+                              style: TeacherTextStyles.caption(
+                                fontSize: 11,
+                                color: AppColors.mintGreenDark,
+                              ),
+                            ),
                           ],
                         ],
                       ),
-                      if (att?.absenceReason != null && att!.absenceReason!.isNotEmpty) ...[
+                      if (att?.absenceReason != null &&
+                          att!.absenceReason!.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Text(
                           'Reason: ${att.absenceReason}',
-                          style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.error, fontWeight: FontWeight.w500),
+                          style: TeacherTextStyles.caption(
+                            fontSize: 11,
+                            color: AppColors.error,
+                            fontWeight: FontWeight.w500,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1376,7 +1860,11 @@ class _TeacherAttendanceMarkingScreenState
 
                 // Edit Details Button
                 IconButton(
-                  icon: const Icon(Icons.tune_rounded, size: 18, color: AppColors.skyBlueDark),
+                  icon: const Icon(
+                    Icons.tune_rounded,
+                    size: 18,
+                    color: AppColors.skyBlueDark,
+                  ),
                   tooltip: 'Edit Arrival & Remarks',
                   onPressed: () => _showStudentDetailEditSheet(student),
                   visualDensity: VisualDensity.compact,
@@ -1399,7 +1887,10 @@ class _TeacherAttendanceMarkingScreenState
                     isSelected: status == AttendanceStatus.present,
                     activeColor: AppColors.mintGreenDark,
                     activeBgColor: const Color(0xFFECFDF5),
-                    onTap: () => _updateStudentStatus(student.id, AttendanceStatus.present),
+                    onTap: () => _updateStudentStatus(
+                      student.id,
+                      AttendanceStatus.present,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -1412,7 +1903,10 @@ class _TeacherAttendanceMarkingScreenState
                     isSelected: status == AttendanceStatus.lateArrival,
                     activeColor: const Color(0xFFE65100),
                     activeBgColor: const Color(0xFFFFFBEB),
-                    onTap: () => _updateStudentStatus(student.id, AttendanceStatus.lateArrival),
+                    onTap: () => _updateStudentStatus(
+                      student.id,
+                      AttendanceStatus.lateArrival,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -1425,7 +1919,10 @@ class _TeacherAttendanceMarkingScreenState
                     isSelected: status == AttendanceStatus.absent,
                     activeColor: AppColors.error,
                     activeBgColor: const Color(0xFFFEF2F2),
-                    onTap: () => _updateStudentStatus(student.id, AttendanceStatus.absent),
+                    onTap: () => _updateStudentStatus(
+                      student.id,
+                      AttendanceStatus.absent,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -1438,7 +1935,10 @@ class _TeacherAttendanceMarkingScreenState
                     isSelected: status == AttendanceStatus.unmarked,
                     activeColor: AppColors.textSecondary,
                     activeBgColor: const Color(0xFFF1F5F9),
-                    onTap: () => _updateStudentStatus(student.id, AttendanceStatus.unmarked),
+                    onTap: () => _updateStudentStatus(
+                      student.id,
+                      AttendanceStatus.unmarked,
+                    ),
                   ),
                 ),
               ],
@@ -1519,10 +2019,19 @@ class _TeacherAttendanceMarkingScreenState
           OutlinedButton.icon(
             onPressed: _handleMarkAllPresent,
             icon: const Icon(Icons.done_all_rounded, size: 16),
-            label: Text('Mark All Present', style: TeacherTextStyles.caption(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.mintGreenDark)),
+            label: Text(
+              'Mark All Present',
+              style: TeacherTextStyles.caption(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.mintGreenDark,
+              ),
+            ),
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: AppColors.mintGreenDark),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             ),
           ),
@@ -1541,16 +2050,20 @@ class _TeacherAttendanceMarkingScreenState
           // Quick Action 3: Save Attendance
           Expanded(
             child: ElevatedButton.icon(
-              onPressed: _handleSaveAttendance,
+              onPressed: _saving ? null : _handleSaveAttendance,
               icon: const Icon(Icons.cloud_upload_outlined, size: 18),
               label: Text(
-                _unsavedStudentIds.isNotEmpty ? 'Save (${_unsavedStudentIds.length})' : 'Save Register',
+                _unsavedStudentIds.isNotEmpty
+                    ? 'Save (${_unsavedStudentIds.length})'
+                    : 'Save Register',
                 style: TeacherTextStyles.button(fontSize: 13),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.skyBlueDark,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 elevation: 0,
               ),

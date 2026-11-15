@@ -13,6 +13,7 @@ class ClassroomCard extends StatelessWidget {
   final VoidCallback? onViewRoster;
   final VoidCallback? onManageTeacher;
   final VoidCallback? onToggleStatus;
+  final bool archiveOnly;
 
   const ClassroomCard({
     super.key,
@@ -24,6 +25,7 @@ class ClassroomCard extends StatelessWidget {
     this.onViewRoster,
     this.onManageTeacher,
     this.onToggleStatus,
+    this.archiveOnly = false,
   });
 
   @override
@@ -234,16 +236,33 @@ class ClassroomCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: Row(
-                            children: [
-                              Icon(Icons.delete_outline, size: 18, color: AppColors.error),
-                              SizedBox(width: 8),
-                              Text('Delete Classroom', style: TextStyle(color: AppColors.error)),
-                            ],
+                        if (onDelete != null &&
+                            (!archiveOnly ||
+                                classroom.status ==
+                                    ClassroomStatus.maintenance))
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  archiveOnly
+                                      ? Icons.archive_outlined
+                                      : Icons.delete_outline,
+                                  size: 18,
+                                  color: AppColors.error,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  archiveOnly
+                                      ? 'Archive Classroom'
+                                      : 'Delete Classroom',
+                                  style: const TextStyle(
+                                    color: AppColors.error,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ],

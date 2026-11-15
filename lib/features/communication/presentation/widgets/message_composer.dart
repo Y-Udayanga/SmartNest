@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/attachment_model.dart';
@@ -120,12 +121,17 @@ class _MessageComposerState extends State<MessageComposer> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8, left: 4),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: _selectedAttachment!.type.backgroundColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: _selectedAttachment!.type.color.withValues(alpha: 0.3),
+                      color: _selectedAttachment!.type.color.withValues(
+                        alpha: 0.3,
+                      ),
                     ),
                   ),
                   child: Row(
@@ -186,10 +192,15 @@ class _MessageComposerState extends State<MessageComposer> {
                       color: AppColors.backgroundCream,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: isOverLimit ? AppColors.error : AppColors.cardBorder,
+                        color: isOverLimit
+                            ? AppColors.error
+                            : AppColors.cardBorder,
                       ),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
                     child: TextField(
                       key: const Key('message_composer_input'),
                       controller: _textController,
@@ -219,8 +230,9 @@ class _MessageComposerState extends State<MessageComposer> {
                   duration: const Duration(milliseconds: 200),
                   child: CircleAvatar(
                     radius: 20,
-                    backgroundColor:
-                        _canSend ? AppColors.skyBlueDark : AppColors.cardBorder,
+                    backgroundColor: _canSend
+                        ? AppColors.skyBlueDark
+                        : AppColors.cardBorder,
                     child: IconButton(
                       key: const Key('message_composer_send_button'),
                       icon: const Icon(Icons.send_rounded, size: 18),
@@ -250,10 +262,14 @@ class _MessageComposerState extends State<MessageComposer> {
                     key: const Key('message_composer_char_count'),
                     style: AppTextStyles.caption(
                       fontSize: 10.5,
-                      fontWeight: isNearLimit ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isNearLimit
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                       color: isOverLimit
                           ? AppColors.error
-                          : (isNearLimit ? AppColors.warning : AppColors.textMuted),
+                          : (isNearLimit
+                                ? AppColors.warning
+                                : AppColors.textMuted),
                     ),
                   ),
                 ],
@@ -265,4 +281,3 @@ class _MessageComposerState extends State<MessageComposer> {
     );
   }
 }
-

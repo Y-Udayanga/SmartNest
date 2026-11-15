@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartnest/core/theme/app_theme.dart';
 import 'package:smartnest/features/auth/data/models/user_role.dart';
+import 'package:smartnest/features/auth/data/models/user_profile_model.dart';
 import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:smartnest/features/auth/presentation/screens/profile_settings_screen.dart';
+import 'package:smartnest/features/auth/services/auth_session_controller.dart';
+import 'package:smartnest/features/auth/services/role_navigation_service.dart';
+import 'package:smartnest/data/mock/mock_parent_data.dart';
 import 'package:smartnest/features/auth/presentation/screens/edit_profile_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/login_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/role_selection_screen.dart';
@@ -35,6 +40,7 @@ Future<void> _ensureVisibleAndTap(WidgetTester tester, Finder finder, {bool sett
 
 void main() {
   setUp(() {
+    AuthSessionController.instance.resetForTesting();
     MockAuthRepository.instance.resetForTesting();
   });
 
@@ -63,7 +69,7 @@ void main() {
       expect(find.byKey(const Key('profile_role_info_card')), findsOneWidget);
       expect(find.text('Parent & Family Information'), findsOneWidget);
       expect(find.text('Amaya Perera'), findsOneWidget);
-      expect(find.text('Pre-K Explorers • Little Explorers Class'), findsOneWidget);
+      expect(find.text('Little Explorers • SmartNest Preschool'), findsOneWidget);
 
       // Personal, Nursery, Preferences, Actions cards
       expect(find.byKey(const Key('profile_personal_info_card')), findsOneWidget);
@@ -354,6 +360,8 @@ void main() {
 
       expect(find.byKey(const Key('logout_confirmation_dialog')), findsOneWidget);
       expect(find.text('Log Out of SmartNest?'), findsOneWidget);
+      expect(find.text('Are you sure you want to log out of SmartNest?'), findsOneWidget);
+      expect(find.text('Logout'), findsOneWidget);
 
       // Cancel logout
       await tester.tap(find.byKey(const Key('cancel_logout_button')));
@@ -426,7 +434,7 @@ void main() {
       expect(find.text('Dushmanthi Nanayakkara'), findsWidgets);
     });
 
-    testWidgets('AdminPlaceholderScreen provides direct entry point to UserProfileScreen', (tester) async {
+    testWidgets('Admin dashboard opens the scoped administrator profile', (tester) async {
       await tester.binding.setSurfaceSize(const Size(420, 950));
       MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoAdmin);
 
@@ -445,6 +453,148 @@ void main() {
 
       expect(find.byType(UserProfileScreen), findsOneWidget);
       expect(find.text('Dr. Sarah Jenkins'), findsWidgets);
+    });
+  });
+
+  group('Profile access, settings, and secure logout', () {
+    testWidgets('Settings opens from the profile and Edit Profile stays available', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 1100));
+      MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoTeacher);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const UserProfileScreen(initialRole: UserRole.teacher),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _ensureVisibleAndTap(tester, find.byKey(const Key('profile_settings_button')), settle: true);
+      expect(find.byType(ProfileSettingsScreen), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(UserProfileScreen), findsOneWidget);
+      expect(find.byKey(const Key('profile_edit_button')), findsOneWidget);
+    });
+
+    testWidgets('Live session shows the server profile instead of a demo account', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 950));
+      const liveParent = UserProfileModel(
+        id: 'live_parent',
+        fullName: 'Nimali Fernando',
+        email: 'nimali@nursery.lk',
+        role: UserRole.parent,
+        linkedChildren: ['Senu Fernando'],
+        linkedStudentIds: ['server-child'],
+        nurseryInfo: 'SmartNest Kandy',
+      );
+      MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoTeacher);
+      AuthSessionController.instance.establishLiveSession(liveParent);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const UserProfileScreen(initialRole: UserRole.teacher),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nimali Fernando'), findsWidgets);
+      expect(find.text('nimali@nursery.lk'), findsWidgets);
+      expect(find.text('Linked children'), findsOneWidget);
+      expect(find.text('1'), findsWidgets);
+      expect(find.text('Amaya Perera'), findsNothing);
+      expect(find.text('Dushmanthi Nanayakkara'), findsNothing);
+      expect(find.text('Parent'), findsWidgets);
+    });
+
+    testWidgets('Logout failure keeps the session and does not open Login', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 1100));
+      MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoAdmin);
+      AuthSessionController.instance.debugFailNextLogout();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const UserProfileScreen(initialRole: UserRole.admin),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _ensureVisibleAndTap(tester, find.byKey(const Key('profile_logout_button')), settle: true);
+      await tester.tap(find.byKey(const Key('confirm_logout_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(LoginScreen), findsNothing);
+      expect(find.byType(UserProfileScreen), findsOneWidget);
+      expect(MockAuthRepository.instance.currentUser, isNotNull);
+      expect(find.textContaining('Unable to log out'), findsOneWidget);
+    });
+
+    testWidgets('Successful logout clears session navigation and the authenticated back stack', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 1100));
+      MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoParent);
+      MockParentRepository.instance.selectChild('child_2');
+      RoleNavigationService.rememberSessionValue('draftNote', 'private');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const UserProfileScreen(initialRole: UserRole.parent),
+                      ),
+                    );
+                  },
+                  child: const Text('Open profile'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open profile'));
+      await tester.pumpAndSettle();
+
+      await _ensureVisibleAndTap(tester, find.byKey(const Key('profile_logout_button')), settle: true);
+      await tester.tap(find.byKey(const Key('confirm_logout_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(UserProfileScreen), findsNothing);
+      expect(MockAuthRepository.instance.isLoggedIn, isFalse);
+      expect(RoleNavigationService.sessionValue('draftNote'), isNull);
+      expect(MockParentRepository.instance.selectedChildId, 'child_1');
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      expect(navigator.canPop(), isFalse);
+    });
+
+    test('Live logout does not clear the mock repository and ignores a second call', () async {
+      var signOutCalls = 0;
+      final gate = Future<void>.delayed(const Duration(milliseconds: 30));
+      AuthSessionController.instance.liveSignOut = () async {
+        signOutCalls += 1;
+        await gate;
+      };
+      AuthSessionController.instance.establishLiveSession(MockAuthRepository.demoAdmin);
+      MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoParent);
+
+      final first = AuthSessionController.instance.logout();
+      final second = AuthSessionController.instance.logout();
+      await Future.wait([first, second]);
+
+      expect(signOutCalls, 1);
+      expect(AuthSessionController.instance.isLiveSession, isFalse);
+      expect(MockAuthRepository.instance.currentUser?.role, UserRole.parent);
     });
   });
 

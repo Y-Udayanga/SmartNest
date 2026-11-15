@@ -1,0 +1,26 @@
+{
+  "indexes": [
+    { "collectionGroup": "students", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "nurseryId", "order": "ASCENDING" }, { "fieldPath": "classroomId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }
+    ] },
+    { "collectionGroup": "students", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "nurseryId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "guardianUids", "arrayConfig": "CONTAINS" }
+    ] },
+    { "collectionGroup": "classrooms", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "nurseryId", "order": "ASCENDING" }, { "fieldPath": "staffUids", "arrayConfig": "CONTAINS" }
+    ] },
+    { "collectionGroup": "events", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "nurseryId", "order": "ASCENDING" }, { "fieldPath": "published", "order": "ASCENDING" }, { "fieldPath": "audience", "order": "ASCENDING" }, { "fieldPath": "startsAt", "order": "ASCENDING" }, { "fieldPath": "__name__", "order": "ASCENDING" }
+    ] },
+    { "collectionGroup": "events", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "nurseryId", "order": "ASCENDING" }, { "fieldPath": "published", "order": "ASCENDING" }, { "fieldPath": "audience", "order": "ASCENDING" }, { "fieldPath": "classroomIds", "arrayConfig": "CONTAINS" }, { "fieldPath": "startsAt", "order": "ASCENDING" }, { "fieldPath": "__name__", "order": "ASCENDING" }
+    ] },
+    { "collectionGroup": "fees", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "nurseryId", "order": "ASCENDING" }, { "fieldPath": "billingMonth", "order": "ASCENDING" }, { "fieldPath": "__name__", "order": "ASCENDING" }
+    ] },
+    { "collectionGroup": "transactions", "queryScope": "COLLECTION_GROUP", "fields": [
+      { "fieldPath": "nurseryId", "order": "ASCENDING" }, { "fieldPath": "paymentAt", "order": "ASCENDING" }, { "fieldPath": "__name__", "order": "ASCENDING" }
+    ] }
+  ],
+  "fieldOverrides": []
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/data/models/user_role.dart';
 import 'attachment_model.dart';
@@ -108,4 +109,3 @@ class ChatMessage {
     return senderRole == currentRole;
   }
 }
-

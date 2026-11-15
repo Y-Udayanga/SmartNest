@@ -1,11 +1,29 @@
 import '../models/ai_request.dart';
 import '../models/ai_result.dart';
 
-/// Failure from the demo assistant that the UI can retry.
+/// Why a live or demo generation stopped.
+///
+/// The UI uses this to choose a message. A failure never becomes a made-up answer.
+enum AiFailureKind {
+  validation,
+  unauthenticated,
+  permissionDenied,
+  offline,
+  timeout,
+  unavailable,
+  empty,
+  failed,
+}
+
+/// Failure from the assistant that the UI can show.
 class AIServiceException implements Exception {
   final String message;
+  final AiFailureKind kind;
 
-  const AIServiceException(this.message);
+  const AIServiceException(
+    this.message, {
+    this.kind = AiFailureKind.failed,
+  });
 
   @override
   String toString() => message;
@@ -13,9 +31,9 @@ class AIServiceException implements Exception {
 
 /// Replaceable assistant contract.
 ///
-/// [MockAIService] implements this today. A future client can implement the
-/// same method and call a backend with [AIRequest.toIntegrationPayload].
-/// Do not add API keys or send child profiles from this interface.
+/// MockAIService is the local demo and test path. GeminiAiService is the
+/// live path: it sends feature, prompt, and age band to Cloud Functions and
+/// never holds a Gemini API key. Do not send child profiles from this interface.
 abstract class AIService {
   Future<AIResult> generate(AIRequest request);
 }

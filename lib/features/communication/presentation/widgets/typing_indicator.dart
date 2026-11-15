@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 
@@ -94,7 +95,9 @@ class _TypingIndicatorState extends State<TypingIndicator>
             width: 7,
             height: 7,
             decoration: BoxDecoration(
-              color: AppColors.skyBlueDark.withValues(alpha: 0.4 + 0.6 * bounce),
+              color: AppColors.skyBlueDark.withValues(
+                alpha: 0.4 + 0.6 * bounce,
+              ),
               shape: BoxShape.circle,
             ),
           ),
@@ -103,4 +106,3 @@ class _TypingIndicatorState extends State<TypingIndicator>
     );
   }
 }
-

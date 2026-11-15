@@ -1,0 +1,271 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function teacherProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function activeTeacherIn(nurseryId) {
+      return request.auth != null
+        && request.auth.token.role == 'teacher'
+        && request.auth.token.nurseryId == nurseryId
+        && teacherProfile().nurseryId == nurseryId
+        && teacherProfile().role == 'teacher'
+        && teacherProfile().status == 'active';
+    }
+
+    function assignedTeacher(nurseryId, classroomId) {
+      return activeTeacherIn(nurseryId)
+        && classroomId in teacherProfile().assignedClassroomIds;
+    }
+
+    function attendanceStudent(studentId) {
+      return get(/databases/$(database)/documents/students/$(studentId)).data;
+    }
+
+    function isAttendanceIdPart(value) {
+      return value is string && value.matches('[A-Za-z0-9_-]{1,128}');
+    }
+
+    function attendanceDayKey(date) {
+      return string(date.year() * 10000 + date.month() * 100 + date.day());
+    }
+
+    function validAttendanceDate(date) {
+      return date is timestamp
+        && date == timestamp.date(date.year(), date.month(), date.day())
+        && date <= request.time + duration.value(330, 'm');
+    }
+
+    function validAttendanceNote(value) {
+      return value == null || (value is string && value.size() <= 500);
+    }
+
+    function validAttendanceWrite(attendanceId, data) {
+      let fields = ['nurseryId', 'classroomId', 'studentId', 'date', 'status',
+        'arrivalTime', 'absenceReason', 'teacherNote', 'authorUid', 'updatedAt'];
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        && isAttendanceIdPart(data.nurseryId)
+        && isAttendanceIdPart(data.classroomId)
+        && isAttendanceIdPart(data.studentId)
+        && validAttendanceDate(data.date)
+        && attendanceId == data.nurseryId + '~' + data.classroomId + '~'
+          + attendanceDayKey(data.date) + '~' + data.studentId
+        && data.status in ['present', 'late', 'absent', 'excused', 'unmarked']
+        && (data.arrivalTime == null || (
+          data.status in ['present', 'late'] && data.arrivalTime is string
+          && data.arrivalTime.matches('([01][0-9]|2[0-3]):[0-5][0-9]')))
+        && validAttendanceNote(data.absenceReason)
+        && (data.absenceReason == null || data.status in ['absent', 'excused'])
+        && validAttendanceNote(data.teacherNote)
+        && data.authorUid == request.auth.uid
+        && data.updatedAt == request.time
+        && assignedTeacher(data.nurseryId, data.classroomId)
+        && attendanceStudent(data.studentId).nurseryId == data.nurseryId
+        && attendanceStudent(data.studentId).classroomId == data.classroomId;
+    }
+
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /students/{studentId} {
+      allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classroomId);
+    }
+
+    match /attendance/{attendanceId} {
+      allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classroomId);
+      allow create: if request.auth != null
+        && validAttendanceWrite(attendanceId, request.resource.data);
+      allow update: if request.auth != null
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['nurseryId', 'classroomId', 'studentId', 'date'])
+        && validAttendanceWrite(attendanceId, request.resource.data);
+    }
+
+    match /observations/{observationId} {
+      function author(data) {
+        return assignedTeacher(data.nurseryId, data.classId)
+          && data.teacherUid == request.auth.uid;
+      }
+
+      function currentStudent(data) {
+        let student = attendanceStudent(data.studentId);
+        return student.nurseryId == data.nurseryId
+          && student.classroomId == data.classId && student.status == 'active';
+      }
+
+      function guardian(data) {
+        let student = attendanceStudent(data.studentId);
+        return request.auth != null && request.auth.token.role == 'parent'
+          && request.auth.token.nurseryId == data.nurseryId
+          && teacherProfile().role == 'parent' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == data.nurseryId
+          && student.nurseryId == data.nurseryId
+          && request.auth.uid in student.guardianUids;
+      }
+
+      function valid(data) {
+        let fields = ['nurseryId', 'classId', 'classroomId', 'studentId',
+          'teacherUid', 'title', 'categories', 'indicator', 'date',
+          'parentSummary', 'reviewStatus', 'revision', 'createdAt',
+          'updatedAt', 'reviewedAt'];
+        return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && isAttendanceIdPart(data.studentId) && isAttendanceIdPart(data.classId)
+          && data.classId == data.classroomId
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+          && data.categories is list && data.categories.size() > 0
+          && data.categories.size() == data.categories.toSet().size()
+          && data.categories.hasOnly(['Communication & Language', 'Creative Expression',
+            'Social Interaction', 'Emotional Expression', 'Fine Motor Activities',
+            'Gross Motor Activities', 'Early Mathematics', 'Problem-Solving', 'Independence'])
+          && data.indicator in ['exploring', 'practicing', 'showingConfidence', 'notObserved']
+          && data.date is timestamp && data.date <= request.time
+          && data.parentSummary is string && data.parentSummary.size() <= 2000
+          && data.revision is int && data.updatedAt == request.time
+          && author(data) && currentStudent(data);
+      }
+
+      function draft(data) {
+        return data.reviewStatus == 'draft' && data.reviewedAt == null;
+      }
+
+      function matchingNotes(data) {
+        return getAfter(/databases/$(database)/documents/observations/$(observationId)/staff/notes)
+          .data.revision == data.revision;
+      }
+
+      allow get, list: if author(resource.data)
+        || (resource.data.reviewStatus == 'published' && guardian(resource.data));
+      allow create: if valid(request.resource.data) && draft(request.resource.data)
+        && request.resource.data.revision == 1
+        && request.resource.data.createdAt == request.time
+        && matchingNotes(request.resource.data);
+      allow update: if valid(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['nurseryId', 'classId', 'classroomId', 'studentId', 'teacherUid', 'createdAt'])
+        && ((draft(request.resource.data) && matchingNotes(request.resource.data))
+          || (resource.data.reviewStatus == 'draft'
+            && request.resource.data.reviewStatus == 'published'
+            && request.resource.data.reviewedAt == request.time
+            && request.resource.data.parentSummary.matches('(?s).*[^[:space:]].*')
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['revision', 'updatedAt', 'reviewStatus', 'reviewedAt'])));
+
+      match /staff/notes {
+        function observation() {
+          return get(/databases/$(database)/documents/observations/$(observationId)).data;
+        }
+
+        function updatedObservation() {
+          return getAfter(/databases/$(database)/documents/observations/$(observationId)).data;
+        }
+
+        allow get: if author(observation());
+        allow create, update: if author(updatedObservation())
+          && currentStudent(updatedObservation())
+          && draft(updatedObservation()) && updatedObservation().updatedAt == request.time
+          && request.resource.data.keys().hasOnly(['notes', 'revision'])
+          && request.resource.data.revision == updatedObservation().revision
+          && request.resource.data.notes is string && request.resource.data.notes.size() <= 4000;
+      }
+    }
+
+    match /lesson_plans/{lessonId} {
+      allow get, list: if request.auth != null && (
+        (assignedTeacher(resource.data.nurseryId, resource.data.classId)
+          && resource.data.teacherUid == request.auth.uid)
+        || (request.auth.token.role == 'admin'
+          && request.auth.token.nurseryId == resource.data.nurseryId
+          && teacherProfile().role == 'admin' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == resource.data.nurseryId));
+    }
+
+    match /teacher_reports/{reportId} {
+      function ownsReport(data) {
+        return assignedTeacher(data.nurseryId, data.classId)
+          && data.teacherUid == request.auth.uid;
+      }
+
+      function validReflection(reflection) {
+        let fields = ['whatWentWell', 'challengesEncountered', 'learningHighlights',
+          'prioritiesNextMonth', 'teacherNotes'];
+        return reflection is map && reflection.keys().hasAll(fields)
+          && reflection.keys().hasOnly(fields)
+          && reflection.whatWentWell is string && reflection.whatWentWell.size() <= 2000
+          && reflection.challengesEncountered is string && reflection.challengesEncountered.size() <= 2000
+          && reflection.learningHighlights is string && reflection.learningHighlights.size() <= 2000
+          && reflection.prioritiesNextMonth is string && reflection.prioritiesNextMonth.size() <= 2000
+          && reflection.teacherNotes is string && reflection.teacherNotes.size() <= 2000;
+      }
+
+      function validReport(data) {
+        let fields = ['nurseryId', 'classId', 'teacherUid', 'month', 'reflection', 'updatedAt'];
+        return request.auth != null && data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && isAttendanceIdPart(data.classId) && data.month is string
+          && data.month.matches('(19[7-9][0-9]|[2-9][0-9]{3})(0[1-9]|1[0-2])')
+          && !data.month.matches('9999.*')
+          && reportId == request.auth.uid + '_' + data.classId + '_' + data.month
+          && ownsReport(data)
+          && get(/databases/$(database)/documents/classrooms/$(data.classId)).data.nurseryId == data.nurseryId
+          && validReflection(data.reflection) && data.updatedAt == request.time;
+      }
+
+      allow get, list: if request.auth != null && (ownsReport(resource.data)
+        || (request.auth.token.role == 'admin'
+          && request.auth.token.nurseryId == resource.data.nurseryId
+          && teacherProfile().role == 'admin' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == resource.data.nurseryId));
+      allow create: if validReport(request.resource.data);
+      allow update: if validReport(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['reflection', 'updatedAt']);
+    }
+
+    match /classroom_activities/{activityId} {
+      allow get, list: if request.auth != null && (
+        (assignedTeacher(resource.data.nurseryId, resource.data.classId)
+          && resource.data.teacherUid == request.auth.uid)
+        || (request.auth.token.role == 'admin'
+          && request.auth.token.nurseryId == resource.data.nurseryId
+          && teacherProfile().role == 'admin' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == resource.data.nurseryId));
+    }
+
+    match /meals/{mealId} {
+      function enrolledStudent(data) {
+        let student = attendanceStudent(data.studentId);
+        return student.nurseryId == data.nurseryId && student.classroomId == data.classId
+          && student.status == 'active';
+      }
+      allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classId)
+        && enrolledStudent(resource.data);
+    }
+
+    match /students/{studentId}/meal_timeline/{mealId} {
+      allow get, list: if request.auth != null && linkedGuardian(studentId, resource.data.nurseryId);
+    }
+
+    match /daily_activities/{activityId} {
+      allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classId)
+        && resource.data.authorUid == request.auth.uid;
+    }
+
+    function linkedGuardian(studentId, nurseryId) {
+      let student = get(/databases/$(database)/documents/students/$(studentId)).data;
+      return request.auth.token.role == 'parent'
+        && request.auth.token.nurseryId == nurseryId
+        && teacherProfile().nurseryId == nurseryId
+        && teacherProfile().role == 'parent'
+        && teacherProfile().status == 'active'
+        && student.nurseryId == nurseryId
+        && request.auth.uid in student.guardianUids;
+    }
+
+    match /students/{studentId}/daily_activity_timeline/{activityId} {
+      allow get, list: if request.auth != null && linkedGuardian(studentId, resource.data.nurseryId);
+    }
+  }
+}

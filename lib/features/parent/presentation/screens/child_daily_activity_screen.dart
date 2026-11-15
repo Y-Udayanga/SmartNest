@@ -382,14 +382,19 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           children: [
                             Text(
                               "My Child's Day",
-                              style: AppTextStyles.screenTitle(fontSize: 22),
+                              style: AppTextStyles.screenTitle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Every little moment matters! ✨',
-                              style: AppTextStyles.caption(
+                              style: AppTextStyles.dashboardLabel(
                                 color: AppColors.skyBlueDark,
-                              ).copyWith(fontWeight: FontWeight.w700),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ],
                         ),
@@ -423,7 +428,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                         const SizedBox(width: 6),
                         Text(
                           '$dateString ${isToday ? "(Today)" : ""}',
-                          style: AppTextStyles.dashboardLabel(
+                          style: AppTextStyles.dataLabel(
                             color: AppColors.primaryText,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
@@ -499,7 +504,10 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                     const SizedBox(width: 8),
                     Text(
                       DateFormat('MMM yyyy').format(_selectedDate),
-                      style: AppTextStyles.cardTitle(fontSize: 14.5),
+                      style: AppTextStyles.dashboardLabel(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(width: 4),
                     const Icon(
@@ -574,25 +582,24 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       children: [
                         Text(
                           DateFormat('E').format(dayDate).toUpperCase(),
-                          style:
-                              AppTextStyles.caption(
-                                color: isSelected
-                                    ? Colors.white
-                                    : AppColors.textSecondary,
-                              ).copyWith(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          style: AppTextStyles.dashboardLabel(
+                            color: isSelected
+                                ? Colors.white
+                                : AppColors.textSecondary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${dayDate.day}',
-                          style: AppTextStyles.cardTitle(
+                          style: AppTextStyles.dataLabel(
                             color: isSelected
                                 ? Colors.white
                                 : AppColors.primaryText,
                             fontSize: 16,
-                          ).copyWith(fontWeight: FontWeight.w800),
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         if (isToday) ...[
                           const SizedBox(height: 2),
@@ -857,13 +864,20 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
         children: [
           Text(
             label,
-            style: AppTextStyles.caption(color: textColor)
-                .copyWith(fontSize: 11, fontWeight: FontWeight.w700),
+            style: AppTextStyles.dashboardLabel(
+              color: textColor,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             '$count times',
-            style: AppTextStyles.dashboardLabel(fontSize: 11, color: textColor),
+            style: AppTextStyles.dataLabel(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: textColor,
+            ),
           ),
         ],
       ),
@@ -1007,13 +1021,11 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                         const SizedBox(width: 4),
                         Text(
                           activity.time,
-                          style:
-                              AppTextStyles.caption(
-                                color: AppColors.textSecondary,
-                              ).copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11.5,
-                              ),
+                          style: AppTextStyles.dataLabel(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
@@ -1028,7 +1040,8 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                         activity.description,
                         style: AppTextStyles.body(
                           color: AppColors.textSecondary,
-                        ).copyWith(fontSize: 13),
+                          fontSize: 13,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1080,7 +1093,8 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           'View Details',
                           style: AppTextStyles.dashboardLabel(
                             color: AppColors.skyBlueDark,
-                            fontSize: 11.5,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(width: 2),
@@ -1158,7 +1172,11 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       const SizedBox(height: 2),
                       Text(
                         '${activity.startTime} – ${activity.endTime} (${activity.durationMinutes} mins) • ${activity.category}',
-                        style: AppTextStyles.caption(),
+                        style: AppTextStyles.dataLabel(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -1255,7 +1273,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Close Details'),
+                child: Text('Close Details', style: AppTextStyles.button()),
               ),
             ),
           ],

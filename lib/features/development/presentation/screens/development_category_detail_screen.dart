@@ -689,12 +689,13 @@ class _DevelopmentCategoryDetailScreenState
 
   // --- 5. QUALITATIVE LEARNING INDICATORS GUIDE ---
   Widget _buildQualitativeIndicatorsGuide() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        side: const BorderSide(color: AppColors.cardBorder),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(

@@ -10,6 +10,7 @@ class ParentCoachMessage {
   String? resultId;
   String? question;
   bool pending;
+  bool failed;
 
   ParentCoachMessage({
     required this.id,
@@ -19,10 +20,11 @@ class ParentCoachMessage {
     this.resultId,
     this.question,
     this.pending = false,
+    this.failed = false,
   });
 }
 
-/// In-memory chat for the parent coach demo.
+/// In-memory parent coach chat for the current visit.
 class AIParentCoachSession extends ChangeNotifier {
   AIParentCoachSession._();
 
@@ -30,6 +32,9 @@ class AIParentCoachSession extends ChangeNotifier {
 
   static const welcomeText =
       "Hello! I'm your SmartNest Parent Coach. I can share fun learning activities, daily routine ideas, and general tips for supporting your child's nursery experience.";
+
+  static const liveGreeting =
+      'Hello. Ask about home learning, a short activity, or a story. This chat stays on this device for this visit.';
 
   bool ready = false;
   String? childId;
@@ -44,6 +49,7 @@ class AIParentCoachSession extends ChangeNotifier {
     required String childId,
     required String ageBand,
     required String interest,
+    String? greeting,
   }) {
     if (ready) return;
     ready = true;
@@ -53,7 +59,7 @@ class AIParentCoachSession extends ChangeNotifier {
     messages.add(
       ParentCoachMessage(
         id: 'coach_welcome',
-        text: welcomeText,
+        text: greeting ?? welcomeText,
         fromParent: false,
         sentAt: DateTime.now(),
       ),
@@ -125,14 +131,15 @@ class AIParentCoachSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  void completePending(AIResult result) {
+  void completePending(AIResult result, {String? reply}) {
     final pending = messages.lastWhere(
       (message) => message.pending,
       orElse: () => messages.last,
     );
     pending.pending = false;
+    pending.failed = false;
     pending.resultId = result.id;
-    pending.text = 'Here is a gentle idea: ${result.title}';
+    pending.text = reply ?? result.title;
     notifyListeners();
   }
 
@@ -142,6 +149,7 @@ class AIParentCoachSession extends ChangeNotifier {
       orElse: () => messages.last,
     );
     pending.pending = false;
+    pending.failed = true;
     pending.text = message;
     notifyListeners();
   }

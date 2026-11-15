@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 
 /// Categories of mock demonstration attachments for SmartNest communication.
@@ -84,7 +85,8 @@ class AttachmentMetadata {
       id: 'att_art_01',
       fileName: 'Sensory_Art_Painting.jpg',
       title: 'Sensory Fingerpainting Activity',
-      description: 'Amaya mixing pastel primary colors during morning circle workshop.',
+      description:
+          'Amaya mixing pastel primary colors during morning circle workshop.',
       fileSizeFormatted: '1.4 MB',
       type: AttachmentType.image,
       thumbnailEmoji: '🎨',
@@ -124,7 +126,8 @@ class AttachmentMetadata {
       id: 'att_notice_01',
       fileName: 'Water_Play_Clothing_Notice.pdf',
       title: 'Water Play Days & Extra Gear Notice',
-      description: 'Reminder to pack labeled spare swim clothes, sunscreen, and towel.',
+      description:
+          'Reminder to pack labeled spare swim clothes, sunscreen, and towel.',
       fileSizeFormatted: '280 KB',
       type: AttachmentType.classroomNotice,
       thumbnailEmoji: '🌊',
@@ -142,4 +145,3 @@ class AttachmentMetadata {
     ),
   ];
 }
-

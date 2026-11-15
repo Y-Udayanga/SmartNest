@@ -128,6 +128,7 @@ void main() {
       // Horizontal Category Tabs
       expect(find.byKey(const Key('category_tab_communicationAndLanguage')), findsOneWidget);
       expect(find.byKey(const Key('category_tab_socialInteraction')), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const Key('category_tab_creativityAndImagination')), 250, scrollable: find.byType(Scrollable).first);
       expect(find.byKey(const Key('category_tab_creativityAndImagination')), findsOneWidget);
     });
 
@@ -145,6 +146,7 @@ void main() {
 
       // Switch to Creativity & Imagination tab
       final creativityTab = find.byKey(const Key('category_tab_creativityAndImagination'));
+      await tester.scrollUntilVisible(creativityTab, 250, scrollable: find.byType(Scrollable).first);
       expect(creativityTab, findsOneWidget);
       await tester.tap(creativityTab);
       await tester.pumpAndSettle();
@@ -224,9 +226,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Classroom activity examples
+      await tester.scrollUntilVisible(find.textContaining('Classroom Activity Examples'), 400, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
       expect(find.textContaining('Classroom Activity Examples'), findsOneWidget);
 
       // Home learning ideas
+      await tester.scrollUntilVisible(find.byKey(const Key('open_home_activities_button')), 400, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
       expect(find.textContaining('Home Learning Ideas'), findsOneWidget);
       expect(find.textContaining('Materials:'), findsWidgets);
       expect(find.byKey(const Key('open_home_activities_button')), findsOneWidget);
@@ -290,6 +294,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(find.byKey(const Key('nav_to_observation_history')), 400, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
       expect(find.byKey(const Key('nav_to_observation_history')), findsOneWidget);
       expect(find.byKey(const Key('nav_to_progress_charts')), findsOneWidget);
     });

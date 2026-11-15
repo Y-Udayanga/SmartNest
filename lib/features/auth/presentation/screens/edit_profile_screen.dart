@@ -5,7 +5,9 @@ import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/auth_exception.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../services/auth_session_controller.dart';
 
 /// Available preset avatars for preschool community members
 const List<String> kPresetAvatars = [
@@ -33,10 +35,12 @@ const List<String> kPresetAvatars = [
 /// Strictly locks immutable attributes (ID, Role, Permissions, Nursery).
 class EditProfileScreen extends StatefulWidget {
   final UserProfileModel? initialProfile;
+  final AuthRepository? authRepository;
 
   const EditProfileScreen({
     super.key,
     this.initialProfile,
+    this.authRepository,
   });
 
   @override
@@ -45,6 +49,9 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
+
+  AuthRepository get _repo =>
+      widget.authRepository ?? AuthRepositoryProvider.instance;
 
   late final UserProfileModel _originalUser;
   late final TextEditingController _nameController;
@@ -62,8 +69,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _originalUser = widget.initialProfile ??
-        MockAuthRepository.instance.currentUser ??
+    _originalUser =
+        widget.initialProfile ??
+        (widget.authRepository?.currentUser ?? AuthSessionController.instance.currentUser) ??
         MockAuthRepository.demoParent;
 
     _nameController = TextEditingController(text: _originalUser.fullName);
@@ -87,7 +95,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool get _hasUnsavedChanges {
     return _nameController.text.trim() != _originalUser.fullName ||
         _phoneController.text.trim() != _originalUser.phoneNumber ||
-        _emailController.text.trim().toLowerCase() != _originalUser.email.toLowerCase() ||
+        _emailController.text.trim().toLowerCase() !=
+            _originalUser.email.toLowerCase() ||
         _selectedAvatarEmoji != _originalUser.avatarEmoji ||
         _selectedLanguage != _originalUser.preferredLanguage ||
         _pushNotifications != _originalUser.pushNotificationsEnabled ||
@@ -152,7 +161,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
 
     try {
-      final updated = await MockAuthRepository.instance.updateProfile(
+      final updated = await (widget.authRepository == null ? AuthSessionController.instance.updateProfile : _repo.updateProfile)(
         fullName: _nameController.text.trim(),
         phoneNumber: _phoneController.text.trim(),
         email: _emailController.text.trim(),
@@ -168,10 +177,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.mintGreenDark,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           content: Row(
             children: const [
-              Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 20),
+              Icon(
+                Icons.check_circle_outline_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -200,7 +215,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'An error occurred while saving your profile. Please try again.';
+        _errorMessage =
+            'An error occurred while saving your profile. Please try again.';
       });
     }
   }
@@ -262,7 +278,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         body: SafeArea(
           child: SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20.0,
+              vertical: 16.0,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -329,7 +348,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     color: _originalUser.role.badgeBackground,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: _originalUser.role.badgeColor.withValues(alpha: 0.6),
+                      color: _originalUser.role.badgeColor.withValues(
+                        alpha: 0.6,
+                      ),
                       width: 2.5,
                     ),
                   ),
@@ -394,10 +415,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.skyBlueLight : AppColors.backgroundCream,
+                    color: isSelected
+                        ? AppColors.skyBlueLight
+                        : AppColors.backgroundCream,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                      color: isSelected
+                          ? AppColors.skyBlueDark
+                          : AppColors.cardBorder,
                       width: isSelected ? 2.0 : 1.0,
                     ),
                   ),
@@ -420,12 +445,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 onPressed: () {
                   final roleDefaultEmoji = _originalUser.role == UserRole.parent
                       ? '👩‍👧'
-                      : (_originalUser.role == UserRole.teacher ? '👩‍🏫' : '🏛️');
+                      : (_originalUser.role == UserRole.teacher
+                            ? '👩‍🏫'
+                            : '🏛️');
                   setState(() {
                     _selectedAvatarEmoji = roleDefaultEmoji;
                   });
                 },
-                icon: const Icon(Icons.refresh_rounded, size: 15, color: AppColors.textSecondary),
+                icon: const Icon(
+                  Icons.refresh_rounded,
+                  size: 15,
+                  color: AppColors.textSecondary,
+                ),
                 label: const Text(
                   'Reset to Default Avatar',
                   style: TextStyle(
@@ -444,7 +475,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       _selectedAvatarEmoji = _originalUser.avatarEmoji;
                     });
                   },
-                  icon: const Icon(Icons.restart_alt_rounded, size: 15, color: AppColors.textSecondary),
+                  icon: const Icon(
+                    Icons.restart_alt_rounded,
+                    size: 15,
+                    color: AppColors.textSecondary,
+                  ),
                   label: const Text(
                     'Revert to Saved Avatar',
                     style: TextStyle(
@@ -482,7 +517,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         children: [
           Row(
             children: const [
-              Icon(Icons.badge_outlined, size: 18, color: AppColors.skyBlueDark),
+              Icon(
+                Icons.badge_outlined,
+                size: 18,
+                color: AppColors.skyBlueDark,
+              ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -529,7 +568,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: 14),
 
           // Phone Number
-          Text('Phone Number *', style: AuthTextStyles.formLabel(fontSize: 13.5)),
+          Text(
+            'Phone Number *',
+            style: AuthTextStyles.formLabel(fontSize: 13.5),
+          ),
           const SizedBox(height: 6),
           TextFormField(
             key: const Key('edit_phone_field'),
@@ -560,7 +602,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: 14),
 
           // Email Address (clearly labeled demo editable)
-          Text('Email Address (Demo Account)', style: AuthTextStyles.formLabel(fontSize: 13.5)),
+          Text(
+            'Email Address (Demo Account)',
+            style: AuthTextStyles.formLabel(fontSize: 13.5),
+          ),
           const SizedBox(height: 4),
           Text(
             'Editing this mock email updates your local demo session credentials.',
@@ -619,104 +664,128 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-          Row(
-            children: const [
-              Icon(Icons.tune_rounded, size: 18, color: AppColors.skyBlueDark),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Personal Preferences',
-                  style: TextStyle(
-                    fontFamily: 'Outfit',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
+              Row(
+                children: const [
+                  Icon(
+                    Icons.tune_rounded,
+                    size: 18,
+                    color: AppColors.skyBlueDark,
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Personal Preferences',
+                      style: TextStyle(
+                        fontFamily: 'Outfit',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Preferred Language
+              Text(
+                'Preferred Language',
+                style: AuthTextStyles.formLabel(fontSize: 13.5),
+              ),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                key: const Key('edit_language_dropdown'),
+                isExpanded: true,
+                initialValue: _selectedLanguage,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: AppColors.backgroundCream,
+                  prefixIcon: const Icon(Icons.language_rounded, size: 20),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppColors.cardBorder),
                   ),
                 ),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'English',
+                    child: Text('English (UK/Global)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Sinhala',
+                    child: Text('සිංහල (Sinhala)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Tamil',
+                    child: Text('தமிழ் (Tamil)'),
+                  ),
+                ],
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _selectedLanguage = val);
+                  }
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // Push Notifications switch
+              SwitchListTile(
+                key: const Key('edit_push_notifications_switch'),
+                contentPadding: EdgeInsets.zero,
+                activeTrackColor: AppColors.primarySkyBlue,
+                activeThumbColor: AppColors.skyBlueDark,
+                title: const Text(
+                  'Push Notifications',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Receive updates regarding daily attendance, logs, and events',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                value: _pushNotifications,
+                onChanged: (val) => setState(() => _pushNotifications = val),
+              ),
+              const Divider(height: 1, color: AppColors.cardBorder),
+
+              // Activity alerts switch
+              SwitchListTile(
+                key: const Key('edit_activity_alerts_switch'),
+                contentPadding: EdgeInsets.zero,
+                activeTrackColor: AppColors.primarySkyBlue,
+                activeThumbColor: AppColors.skyBlueDark,
+                title: const Text(
+                  'Daily Activity Alerts',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Receive tailored nursery insights and daily progress summaries',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                value: _activityAlerts,
+                onChanged: (val) => setState(() => _activityAlerts = val),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-
-          // Preferred Language
-          Text('Preferred Language', style: AuthTextStyles.formLabel(fontSize: 13.5)),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            key: const Key('edit_language_dropdown'),
-            isExpanded: true,
-            initialValue: _selectedLanguage,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: AppColors.backgroundCream,
-              prefixIcon: const Icon(Icons.language_rounded, size: 20),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.cardBorder),
-              ),
-            ),
-            items: const [
-              DropdownMenuItem(value: 'English', child: Text('English (UK/Global)')),
-              DropdownMenuItem(value: 'Sinhala', child: Text('සිංහල (Sinhala)')),
-              DropdownMenuItem(value: 'Tamil', child: Text('தமிழ் (Tamil)')),
-            ],
-            onChanged: (val) {
-              if (val != null) {
-                setState(() => _selectedLanguage = val);
-              }
-            },
-          ),
-          const SizedBox(height: 14),
-
-          // Push Notifications switch
-          SwitchListTile(
-            key: const Key('edit_push_notifications_switch'),
-            contentPadding: EdgeInsets.zero,
-            activeTrackColor: AppColors.primarySkyBlue,
-            activeThumbColor: AppColors.skyBlueDark,
-            title: const Text(
-              'Push Notifications',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            subtitle: const Text(
-              'Receive updates regarding daily attendance, logs, and events',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            value: _pushNotifications,
-            onChanged: (val) => setState(() => _pushNotifications = val),
-          ),
-          const Divider(height: 1, color: AppColors.cardBorder),
-
-          // Activity alerts switch
-          SwitchListTile(
-            key: const Key('edit_activity_alerts_switch'),
-            contentPadding: EdgeInsets.zero,
-            activeTrackColor: AppColors.primarySkyBlue,
-            activeThumbColor: AppColors.skyBlueDark,
-            title: const Text(
-              'Daily Activity Alerts',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            subtitle: const Text(
-              'Receive tailored nursery insights and daily progress summaries',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
-            ),
-            value: _activityAlerts,
-            onChanged: (val) => setState(() => _activityAlerts = val),
-          ),
-        ],
+        ),
       ),
-    ),
-  ),
-);
-}
+    );
+  }
 
   Widget _buildImmutableFieldsSection() {
     return Container(
@@ -731,7 +800,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         children: [
           Row(
             children: const [
-              Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.textMuted),
+              Icon(
+                Icons.lock_outline_rounded,
+                size: 16,
+                color: AppColors.textMuted,
+              ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -756,7 +829,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
           _buildImmutableRow(
             'Nursery Association',
-            _originalUser.nurseryInfo ?? 'SmartNest Early Learning Centre - Colombo',
+            _originalUser.nurseryInfo ??
+                'SmartNest Early Learning Centre - Colombo',
           ),
           const Divider(height: 14, color: AppColors.cardBorder),
 
@@ -787,12 +861,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.7)),
+              border: Border.all(
+                color: AppColors.cardBorder.withValues(alpha: 0.7),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_rounded, size: 11, color: AppColors.textMuted),
+                const Icon(
+                  Icons.lock_rounded,
+                  size: 11,
+                  color: AppColors.textMuted,
+                ),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
@@ -824,7 +904,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: Color(0xFFEF4444), size: 18),
+          const Icon(
+            Icons.error_outline_rounded,
+            color: Color(0xFFEF4444),
+            size: 18,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

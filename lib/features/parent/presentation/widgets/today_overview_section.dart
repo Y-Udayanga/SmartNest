@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
@@ -28,24 +29,25 @@ class OverviewCardData {
 class TodayOverviewSection extends StatelessWidget {
   final List<OverviewCardData> cards;
 
-  const TodayOverviewSection({
-    super.key,
-    required this.cards,
-  });
+  const TodayOverviewSection({super.key, required this.cards});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        GridView.builder(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Adapt child aspect ratio based on available screen width
+        final isSmall = constraints.maxWidth < 360;
+        final aspectRatio = isSmall ? 1.05 : 1.16;
+
+        return GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           shrinkWrap: true,
           itemCount: cards.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            childAspectRatio: 1.15,
+            childAspectRatio: aspectRatio,
           ),
           itemBuilder: (context, index) {
             final card = cards[index];
@@ -69,7 +71,10 @@ class TodayOverviewSection extends StatelessWidget {
                         child: Icon(card.icon, size: 20, color: card.iconColor),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: card.iconBgColor.withValues(alpha: 0.5),
                           borderRadius: BorderRadius.circular(10),
@@ -86,7 +91,11 @@ class TodayOverviewSection extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 2),
-                            Icon(Icons.arrow_forward_ios_rounded, size: 9, color: card.iconColor),
+                            Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 9,
+                              color: card.iconColor,
+                            ),
                           ],
                         ),
                       ),
@@ -104,7 +113,11 @@ class TodayOverviewSection extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         card.summary,
-                        style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(fontSize: 11.5),
+                        style: AppTextStyles.dataLabel(
+                          color: AppColors.textSecondary,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w400,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -114,8 +127,8 @@ class TodayOverviewSection extends StatelessWidget {
               ),
             );
           },
-        ),
-      ],
+        );
+      },
     );
   }
 }

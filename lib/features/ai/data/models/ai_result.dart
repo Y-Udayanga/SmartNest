@@ -42,6 +42,7 @@ class AIResult {
   final bool isSafetyRedirect;
   final bool isFavorite;
   final bool isReviewed;
+  final bool fromCallable;
   final DateTime? savedAt;
   final String? refinedFromId;
 
@@ -62,11 +63,16 @@ class AIResult {
     this.isSafetyRedirect = false,
     this.isFavorite = false,
     this.isReviewed = false,
+    this.fromCallable = false,
     this.savedAt,
     this.refinedFromId,
   });
 
   String get saveStatus => isSaved ? 'saved' : 'unsaved';
+
+  String get attribution => fromCallable
+      ? 'Live assistant response. An adult should review it before use.'
+      : demoDisclaimer;
 
   String get preview {
     final flat = content.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -90,10 +96,16 @@ class AIResult {
         buffer.writeln('• $bullet');
       }
     }
-    buffer
-      ..writeln()
-      ..writeln('Source: $sourceLabel')
-      ..writeln(demoDisclaimer);
+    buffer.writeln();
+    if (fromCallable) {
+      buffer
+        ..writeln('Source: SmartNest assistant')
+        ..writeln(attribution);
+    } else {
+      buffer
+        ..writeln('Source: $sourceLabel')
+        ..writeln(demoDisclaimer);
+    }
     return buffer.toString().trim();
   }
 
@@ -145,6 +157,7 @@ class AIResult {
       isSafetyRedirect: isSafetyRedirect,
       isFavorite: isFavorite ?? this.isFavorite,
       isReviewed: isReviewed ?? this.isReviewed,
+      fromCallable: fromCallable,
       savedAt: clearSavedAt ? null : (savedAt ?? this.savedAt),
       refinedFromId: refinedFromId ?? this.refinedFromId,
     );

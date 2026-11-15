@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../domain/ai_feature_access.dart';
 import '../../domain/ai_result_ideas.dart';
 import '../../domain/ai_result_query.dart';
@@ -36,13 +36,13 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
     super.initState();
     _filter = widget.initialSavedOnly ? 'saved' : 'all';
     _repository.addListener(_refresh);
-    MockAuthRepository.instance.addListener(_refresh);
+    AiAccountSession.instance.addListener(_refresh);
   }
 
   @override
   void dispose() {
     _repository.removeListener(_refresh);
-    MockAuthRepository.instance.removeListener(_refresh);
+    AiAccountSession.instance.removeListener(_refresh);
     _search.dispose();
     super.dispose();
   }
@@ -52,7 +52,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
   }
 
   List<AIResult> _owned() {
-    return _repository.resultsFor(MockAuthRepository.instance.currentUser?.id);
+    return _repository.resultsFor(AiAccountSession.instance.userId);
   }
 
   List<AIResult> _query(String filter) {
@@ -66,7 +66,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final role = MockAuthRepository.instance.currentUser?.role;
+    final role = AiAccountSession.instance.role;
     final features = AIFeatureAccess.forRole(role);
     final owned = _owned();
     final visible = _query(_filter);

@@ -43,8 +43,9 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             Row(
               children: [
@@ -54,13 +55,13 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                   color: AppColors.peachDark,
                 ),
                 const SizedBox(width: 8),
-                Text(
+                Flexible(child: Text(
                   'Learning Highlights',
                   style: AppTextStyles.sectionHeading(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
-                ),
+                )),
               ],
             ),
             // Page Indicator Dots
@@ -87,7 +88,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
 
         // Carousel PageView
         SizedBox(
-          height: 172,
+          height: 210,
           child: PageView.builder(
             controller: _pageController,
             itemCount: widget.highlights.length,
@@ -136,8 +137,9 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Top tag & date
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
@@ -150,14 +152,14 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                     children: [
                       Text(item.emoji, style: const TextStyle(fontSize: 12)),
                       const SizedBox(width: 5),
-                      Text(
+                      Flexible(child: Text(
                         item.type.label,
                         style: AppTextStyles.caption(
                           color: item.accentColor,
                           fontWeight: FontWeight.w700,
                           fontSize: 11,
                         ),
-                      ),
+                      )),
                     ],
                   ),
                 ),

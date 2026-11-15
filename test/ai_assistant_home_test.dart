@@ -101,7 +101,7 @@ void main() {
     expect(find.text('AI Parent Coach'), findsOneWidget);
     expect(find.text('AI Teacher Copilot'), findsNothing);
     expect(find.text('Need Some Inspiration?'), findsOneWidget);
-    expect(find.text('No demo results yet'), findsOneWidget);
+    expect(find.text('No AI results yet'), findsOneWidget);
   });
 
   testWidgets('teacher home shows the copilot and hides parent coach', (

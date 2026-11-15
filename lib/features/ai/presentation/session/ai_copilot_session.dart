@@ -65,7 +65,7 @@ class AICopilotSession extends ChangeNotifier {
     );
   }
 
-  void ensureReady() {
+  void ensureReady({bool seedGreeting = true}) {
     var changed = false;
     if (classroomId.isEmpty) {
       final room = MockTeacherRepository.instance.currentClassroom;
@@ -73,7 +73,7 @@ class AICopilotSession extends ChangeNotifier {
       ageBand = ageBandFor(room);
       changed = true;
     }
-    if (messages.isEmpty) {
+    if (messages.isEmpty && seedGreeting) {
       messages.add(
         AICopilotMessage(
           id: AIIds.next('ai_msg'),

@@ -247,11 +247,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             Expanded(
               child: Text(
                 'RSVP for "$eventTitle" updated to "$newStatus"$suffix',
-                style: const TextStyle(
-                  fontFamily: 'Nunito',
-                  fontSize: 13,
-                  color: Colors.white,
-                ),
+                style: AppTextStyles.body(fontSize: 13, color: Colors.white),
               ),
             ),
           ],
@@ -284,11 +280,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                 preference == 'None'
                     ? 'Reminder removed for "$eventTitle".'
                     : 'Mock reminder preference set to "$preference" for "$eventTitle".',
-                style: const TextStyle(
-                  fontFamily: 'Nunito',
-                  fontSize: 13,
-                  color: Colors.white,
-                ),
+                style: AppTextStyles.body(fontSize: 13, color: Colors.white),
               ),
             ),
           ],
@@ -627,8 +619,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                       }
                                     },
                                     selectedColor: AppColors.skyBlueDark,
-                                    labelStyle: TextStyle(
-                                      fontFamily: 'Poppins',
+                                    labelStyle: AppTextStyles.dashboardLabel(
                                       fontSize: 12,
                                       color: isSelected
                                           ? Colors.white
@@ -781,35 +772,36 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   ),
 
                   // Bottom Close Button
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 12,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      border: Border(
-                        top: BorderSide(color: AppColors.cardBorder),
+                  SafeArea(
+                    top: false,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 12,
                       ),
-                    ),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.pop(modalCtx),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryText,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        border: Border(
+                          top: BorderSide(color: AppColors.cardBorder),
                         ),
-                        child: const Text(
-                          'Done',
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pop(modalCtx),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryText,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: Text(
+                            'Done',
+                            style: AppTextStyles.button(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -865,8 +857,10 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   ),
                   Text(
                     DateFormat('MMM d, y').format(ann.date),
-                    style: AppTextStyles.caption(
+                    style: AppTextStyles.dataLabel(
                       color: AppColors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -916,22 +910,22 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                 ),
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryText,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+              SafeArea(
+                top: false,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryText,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    'Close',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontFamily: 'Poppins',
+                    child: Text(
+                      'Close',
+                      style: AppTextStyles.button(fontSize: 14),
                     ),
                   ),
                 ),
@@ -955,17 +949,24 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
         Icon(icon, size: 17, color: iconColor),
         const SizedBox(width: 10),
         SizedBox(
-          width: 70,
+          width: 75,
           child: Text(
             label,
-            style: AppTextStyles.caption(color: AppColors.textSecondary),
+            style: AppTextStyles.dashboardLabel(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: AppTextStyles.caption(color: AppColors.primaryText)
-                .copyWith(fontWeight: FontWeight.w600),
+            style: AppTextStyles.dataLabel(
+              color: AppColors.primaryText,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -1012,8 +1013,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             const SizedBox(height: 4),
             Text(
               label,
-              style: TextStyle(
-                fontFamily: 'Poppins',
+              style: AppTextStyles.dashboardLabel(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected ? activeColor : AppColors.primaryText,
@@ -1228,14 +1228,19 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                           children: [
                             Text(
                               'Events & Calendar',
-                              style: AppTextStyles.screenTitle(fontSize: 22),
+                              style: AppTextStyles.screenTitle(
+                                fontSize: 25,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Wonderful moments ahead! 🎈✨',
-                              style: AppTextStyles.caption(
+                              style: AppTextStyles.dashboardLabel(
                                 color: AppColors.lavenderDark,
-                              ).copyWith(fontWeight: FontWeight.w700),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ],
                         ),
@@ -1266,8 +1271,12 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                     ],
                   ),
                   const SizedBox(height: 12),
-                  // Child Pill + Active Month Indicator
-                  Row(
+                  // Child Pill + Active Month Indicator (responsive row)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       InkWell(
                         onTap: () => _openChildSwitcher(context),
@@ -1295,7 +1304,8 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                 child.name,
                                 style: AppTextStyles.badge(
                                   color: AppColors.primaryText,
-                                ).copyWith(fontWeight: FontWeight.w700),
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                               const SizedBox(width: 6),
                               Text(
@@ -1308,7 +1318,6 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                           ),
                         ),
                       ),
-                      const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -1330,9 +1339,11 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                             const SizedBox(width: 6),
                             Text(
                               DateFormat('MMMM y').format(_focusedMonth),
-                              style: AppTextStyles.caption(
+                              style: AppTextStyles.dataLabel(
                                 color: AppColors.primaryText,
-                              ).copyWith(fontWeight: FontWeight.w700),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ],
                         ),
@@ -1391,12 +1402,12 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   size: 16,
                   color: AppColors.skyBlueDark,
                 ),
-                label: const Text(
+                label: Text(
                   'Today',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
+                  style: AppTextStyles.dashboardLabel(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
+                    color: AppColors.skyBlueDark,
                   ),
                 ),
                 style: TextButton.styleFrom(
@@ -1430,10 +1441,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   onSelected: (_) => _onCategorySelected(cat),
                   backgroundColor: Colors.white,
                   selectedColor: AppColors.skyBlueDark,
-                  labelStyle: TextStyle(
-                    fontFamily: 'Poppins',
+                  labelStyle: AppTextStyles.dashboardLabel(
                     fontSize: 12.5,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSelected ? Colors.white : AppColors.primaryText,
                   ),
                   padding: const EdgeInsets.symmetric(
@@ -1483,8 +1493,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             const SizedBox(width: 6),
             Text(
               label,
-              style: TextStyle(
-                fontFamily: 'Poppins',
+              style: AppTextStyles.dashboardLabel(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected ? Colors.white : AppColors.textSecondary,
@@ -1523,6 +1532,13 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   Icons.chevron_left_rounded,
                   color: AppColors.primaryText,
                 ),
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.backgroundCream,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: AppColors.cardBorder),
+                  ),
+                ),
                 onPressed: _goToPreviousMonth,
                 tooltip: 'Previous Month',
               ),
@@ -1530,13 +1546,19 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                 children: [
                   Text(
                     DateFormat('MMMM yyyy').format(_focusedMonth),
-                    style: AppTextStyles.cardTitle(fontSize: 16),
+                    style: AppTextStyles.cardTitle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${allEvents.where((e) => e.dateTime.month == month && e.dateTime.year == year).length} events this month',
-                    style: AppTextStyles.caption(color: AppColors.lavenderDark)
-                        .copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+                    style: AppTextStyles.dataLabel(
+                      color: AppColors.lavenderDark,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -1544,6 +1566,13 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                 icon: const Icon(
                   Icons.chevron_right_rounded,
                   color: AppColors.primaryText,
+                ),
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.backgroundCream,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: AppColors.cardBorder),
+                  ),
                 ),
                 onPressed: _goToNextMonth,
                 tooltip: 'Next Month',
@@ -1562,8 +1591,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                     child: Center(
                       child: Text(
                         day,
-                        style: const TextStyle(
-                          fontFamily: 'Poppins',
+                        style: AppTextStyles.dashboardLabel(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary,
@@ -1586,7 +1614,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
               crossAxisCount: 7,
               crossAxisSpacing: 4,
               mainAxisSpacing: 4,
-              childAspectRatio: 1.05,
+              childAspectRatio: 0.96,
             ),
             itemBuilder: (context, index) {
               if (index < startingWeekday - 1) {
@@ -1635,11 +1663,10 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                     children: [
                       Text(
                         '$dayNum',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
+                        style: AppTextStyles.dataLabel(
                           fontSize: 13,
                           fontWeight: (isSelected || isToday)
-                              ? FontWeight.w700
+                              ? FontWeight.w800
                               : FontWeight.w500,
                           color: isSelected
                               ? Colors.white
@@ -1725,7 +1752,15 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: AppTextStyles.sectionHeading(fontSize: 17)),
+        Expanded(
+          child: Text(
+            title,
+            style: AppTextStyles.sectionHeading(fontSize: 17),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
@@ -1735,8 +1770,10 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
           ),
           child: Text(
             '$count found',
-            style: AppTextStyles.caption().copyWith(
+            style: AppTextStyles.dataLabel(
+              fontSize: 11.5,
               fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
             ),
           ),
         ),
@@ -1779,8 +1816,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                     children: [
                       Text(
                         DateFormat('MMM').format(event.dateTime).toUpperCase(),
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
+                        style: AppTextStyles.dashboardLabel(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           color: _getCategoryColor(event.category),
@@ -1788,8 +1824,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                       ),
                       Text(
                         '${event.dateTime.day}',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
+                        style: AppTextStyles.dataLabel(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: _getCategoryColor(event.category),
@@ -1882,8 +1917,11 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   const SizedBox(width: 6),
                   Text(
                     event.timeString,
-                    style: AppTextStyles.caption(color: AppColors.primaryText)
-                        .copyWith(fontSize: 11),
+                    style: AppTextStyles.dataLabel(
+                      color: AppColors.primaryText,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const Spacer(),
                   const Icon(
@@ -1895,8 +1933,10 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   Flexible(
                     child: Text(
                       event.location,
-                      style: AppTextStyles.caption(color: AppColors.primaryText)
-                          .copyWith(fontSize: 11),
+                      style: AppTextStyles.caption(
+                        color: AppColors.primaryText,
+                        fontSize: 11.5,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -1926,11 +1966,13 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                       currentReminder == 'None'
                           ? 'No reminder'
                           : 'Reminder: $currentReminder',
-                      style: AppTextStyles.caption(
+                      style: AppTextStyles.dataLabel(
                         color: currentReminder == 'None'
                             ? AppColors.textSecondary
                             : AppColors.skyBlueDark,
-                      ).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -1945,18 +1987,17 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Row(
-                    children: const [
+                    children: [
                       Text(
                         'View Details',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
+                        style: AppTextStyles.dashboardLabel(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppColors.skyBlueDark,
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(
+                      const SizedBox(width: 4),
+                      const Icon(
                         Icons.arrow_forward_ios_rounded,
                         size: 11,
                         color: AppColors.skyBlueDark,
@@ -2024,9 +2065,12 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text(
+            child: Text(
               'View All Scheduled Events',
-              style: TextStyle(color: AppColors.skyBlueDark),
+              style: AppTextStyles.button(
+                color: AppColors.skyBlueDark,
+                fontSize: 14,
+              ),
             ),
           ),
         ],
@@ -2125,14 +2169,12 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                     color: const Color(0xFFFFEBEE),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'Important',
-                                    style: TextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 9.5,
+                                    style: AppTextStyles.badge(
+                                      color: const Color(0xFFC62828),
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFFC62828),
-                                    ),
+                                    ).copyWith(fontSize: 9.5),
                                   ),
                                 ),
                               ],

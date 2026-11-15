@@ -6,7 +6,7 @@ import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/lesson_plan_model.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../../teacher/presentation/screens/teacher_lesson_plans_screen.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_generation_phase.dart';
@@ -14,7 +14,6 @@ import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/models/ai_story_request.dart';
 import '../../data/repositories/ai_result_repository.dart';
-import '../../domain/ai_feature_access.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_story_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
@@ -31,12 +30,14 @@ class AIStoryGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AIStoryGeneratorScreen({
     super.key,
     this.initialPrompt,
     this.initialParameters = const {},
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -49,23 +50,21 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   final _formKey = GlobalKey();
-  final _controller = AIController.instance;
+  late final AIController _controller;
   final _session = AIStorySession.instance;
   final _repository = AIResultRepository.instance;
   String? _readerId;
   String? _validation;
 
-  bool get _allowed {
-    final role = MockAuthRepository.instance.currentUser?.role;
-    return AIFeatureAccess.allows(role, AIFeatureType.storyGeneration);
-  }
+  bool get _allowed =>
+      AiAccountSession.instance.allows(AIFeatureType.storyGeneration);
 
-  bool get _teacher =>
-      MockAuthRepository.instance.currentUser?.role == UserRole.teacher;
+  bool get _teacher => AiAccountSession.instance.role == UserRole.teacher;
 
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _session.ensureReady();
     if (widget.initialParameters.isNotEmpty) {
       _session.applyStored(widget.initialParameters);
@@ -177,7 +176,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
             materials: 'A comfortable reading spot',
             activities: story,
             notes:
-                'Age group: ${_body(result, 'Age group') ?? _session.ageBand}. ${AIResult.demoDisclaimer} Review and edit before saving. This draft is not published.',
+                'Age group: ${_body(result, 'Age group') ?? _session.ageBand}. ${result.attribution} Review and edit before saving. This draft is not published.',
             durationMinutes: minutes,
             classroomName: MockTeacherRepository.instance.currentClassroom.name,
           ),
@@ -238,6 +237,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
           if (_controller.canRetry)
             AIErrorState(
               message: _controller.errorMessage ?? 'Please try again.',
+              title: _controller.failureTitle,
               onRetry: _retry,
             ),
           if (result != null) ...[
