@@ -219,9 +219,11 @@ class ParentDashboardController extends ChangeNotifier {
   }
 
   void _onError(int generation, Object error) {
-    if (generation != _generation || _snapshot.isReady) return;
+    if (generation != _generation) return;
     _generation += 1;
     _cancelData();
+    _clearCache();
+    _key = null;
     _publish(
       ParentDashboardSnapshot.failure(
         error is ParentDirectoryException

@@ -59,6 +59,7 @@ class FirestoreParentCalendarGateway implements ParentCalendarGateway {
     final streams = <Stream<DirectoryRead<List<NurseryAnnouncement>>>>[
       _announcements(nurseryId, classroomId, 'parent'),
       _announcements(nurseryId, classroomId, 'all'),
+      _announcements(nurseryId, classroomId, 'nursery'),
     ];
     if (classroomId.isNotEmpty) {
       streams.add(_announcements(nurseryId, classroomId, 'classroom'));
@@ -145,7 +146,7 @@ class FirestoreParentCalendarGateway implements ParentCalendarGateway {
     } catch (error) {
       final denied = _denied<ParentEventRsvp>(error);
       if (denied != null) return denied;
-      throw _failure(error);
+      throw _failure(error, write: true);
     }
   }
 
@@ -244,32 +245,33 @@ class FirestoreParentCalendarGateway implements ParentCalendarGateway {
   ) {
     final controller = StreamController<DirectoryRead<List<T>>>();
     final latest = List<DirectoryRead<List<T>>?>.filled(sources.length, null);
+    final broken = List<bool>.filled(sources.length, false);
     final subscriptions = <StreamSubscription<DirectoryRead<List<T>>>>[];
+    var denied = false;
+    Object? failure;
     controller.onListen = () {
       for (var index = 0; index < sources.length; index++) {
         final slot = index;
         subscriptions.add(
-          sources[slot].listen((value) {
-            if (value is DirectoryDenied<List<T>>) {
-              controller.add(DirectoryDenied<List<T>>());
-              return;
-            }
-            latest[slot] = value;
-            if (latest.any((item) => item == null)) return;
-            final seen = <String>{};
-            final items = <T>[];
-            for (final item in latest) {
-              if (item is! DirectoryHit<List<T>>) continue;
-              for (final value in item.value) {
-                if (seen.add(idOf(value))) items.add(value);
+          sources[slot].listen(
+            (value) {
+              if (denied || controller.isClosed) return;
+              if (value is DirectoryDenied<List<T>>) {
+                denied = true;
+                controller.add(DirectoryDenied<List<T>>());
+                return;
               }
-            }
-            controller.add(
-              DirectoryHit(
-                items.length <= limit ? items : items.take(limit).toList(),
-              ),
-            );
-          }, onError: controller.addError),
+              latest[slot] = value;
+              _publishMerged(controller, latest, broken, limit, idOf, failure);
+            },
+            onError: (Object error, StackTrace stack) {
+              if (denied || controller.isClosed) return;
+              broken[slot] = true;
+              latest[slot] = DirectoryHit<List<T>>(<T>[]);
+              failure = error;
+              _publishMerged(controller, latest, broken, limit, idOf, failure);
+            },
+          ),
         );
       }
     };
@@ -281,13 +283,44 @@ class FirestoreParentCalendarGateway implements ParentCalendarGateway {
     return controller.stream;
   }
 
+  void _publishMerged<T>(
+    StreamController<DirectoryRead<List<T>>> controller,
+    List<DirectoryRead<List<T>>?> latest,
+    List<bool> broken,
+    int limit,
+    String Function(T item) idOf,
+    Object? failure,
+  ) {
+    if (controller.isClosed || latest.any((item) => item == null)) return;
+    if (broken.every((item) => item)) {
+      controller.addError(
+        failure ??
+            const ParentDirectoryException('Events could not be loaded.'),
+      );
+      return;
+    }
+    final seen = <String>{};
+    final items = <T>[];
+    for (var index = 0; index < latest.length; index++) {
+      if (broken[index]) continue;
+      final item = latest[index];
+      if (item is! DirectoryHit<List<T>>) continue;
+      for (final value in item.value) {
+        if (seen.add(idOf(value))) items.add(value);
+      }
+    }
+    controller.add(
+      DirectoryHit(items.length <= limit ? items : items.take(limit).toList()),
+    );
+  }
+
   void _onError<T>(Object error, EventSink<DirectoryRead<List<T>>> sink) {
     final denied = _denied<List<T>>(error);
     if (denied != null) {
       sink.add(denied);
       return;
     }
-    sink.addError(_failure(error));
+    sink.addError(_failure(error, write: false));
   }
 
   DirectoryDenied<T>? _denied<T>(Object error) {
@@ -299,13 +332,24 @@ class FirestoreParentCalendarGateway implements ParentCalendarGateway {
     return null;
   }
 
-  ParentDirectoryException _failure(Object error) {
-    if (error is FirebaseException &&
+  ParentDirectoryException _failure(Object error, {required bool write}) {
+    final offline =
+        error is FirebaseException &&
         (error.code == 'unavailable' ||
-            error.code == 'network-request-failed')) {
-      return const ParentDirectoryException(parentCalendarOfflineMessage);
+            error.code == 'deadline-exceeded' ||
+            error.code == 'network-request-failed');
+    if (write) {
+      return ParentDirectoryException(
+        offline
+            ? parentCalendarOfflineMessage
+            : 'This RSVP could not be saved.',
+      );
     }
-    return const ParentDirectoryException('Events could not be loaded.');
+    return ParentDirectoryException(
+      offline
+          ? 'You are offline. Events could not be loaded.'
+          : 'Events could not be loaded.',
+    );
   }
 
   Map<String, dynamic> _plainMap(Map<String, dynamic> data) {

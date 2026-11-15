@@ -15,18 +15,26 @@ const int parentDashboardActivityLimit = 20;
 const int parentDashboardAnnouncementLimit = 10;
 const int parentDashboardEventLimit = 8;
 
-/// Local calendar day used as the deterministic attendance key.
+/// Asia/Colombo has no daylight saving. Nursery days use this fixed offset.
+const Duration _colomboOffset = Duration(hours: 5, minutes: 30);
+
+/// Colombo calendar day, not the device timezone.
 String parentDashboardDayKey(DateTime time) {
-  final local = time.toLocal();
-  final year = local.year.toString().padLeft(4, '0');
-  final month = local.month.toString().padLeft(2, '0');
-  final day = local.day.toString().padLeft(2, '0');
+  final wall = time.toUtc().add(_colomboOffset);
+  final year = wall.year.toString().padLeft(4, '0');
+  final month = wall.month.toString().padLeft(2, '0');
+  final day = wall.day.toString().padLeft(2, '0');
   return '$year-$month-$day';
 }
 
+/// Colombo midnight as an absolute instant for `startsAt` queries.
 DateTime parentDashboardStartOfDay(DateTime time) {
-  final local = time.toLocal();
-  return DateTime(local.year, local.month, local.day);
+  final wall = time.toUtc().add(_colomboOffset);
+  return DateTime.utc(
+    wall.year,
+    wall.month,
+    wall.day,
+  ).subtract(_colomboOffset);
 }
 
 String parentAttendanceDocumentId(String studentId, String dayKey) {
@@ -79,7 +87,9 @@ ActivityModel? decodeParentActivity({
   if (readOptionalString(data['publicationStatus']) != 'published') return null;
   if (readOptionalString(data['nurseryId']) != nurseryId.trim()) return null;
   final classId = readOptionalString(data['classId']);
-  if (classroomId.trim().isEmpty || classId != classroomId.trim()) return null;
+  if (classroomId.trim().isNotEmpty && classId != classroomId.trim()) {
+    return null;
+  }
   if (!readStringList(data['studentIds']).contains(studentId.trim())) {
     return null;
   }
@@ -116,7 +126,7 @@ ParentAnnouncement? decodeParentAnnouncement({
   if (readOptionalString(data['publicationStatus']) != 'published') return null;
   if (readOptionalString(data['nurseryId']) != nurseryId.trim()) return null;
   final audience = readOptionalString(data['audience']);
-  if (audience == 'parent' || audience == 'all') {
+  if (audience == 'parent' || audience == 'all' || audience == 'nursery') {
     return _announcement(document.id, data);
   }
   if (audience != 'classroom') return null;

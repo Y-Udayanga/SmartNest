@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../data/models/child_model.dart';
 import '../mapping/parent_child_mapper.dart';
 import '../models/parent_child_load_state.dart';
@@ -23,7 +25,10 @@ class FirebaseParentRepository extends ParentChildRepository {
   }) : _gateway = gateway, // ignore: prefer_initializing_formals
        _auth = authSession,
        _policy = policy ?? const ParentChildAccessPolicy(),
-       _mapper = mapper ?? const ParentChildMapper();
+       _mapper = mapper ?? const ParentChildMapper() {
+    _boundUid = _normalize(_auth.uid);
+    _authSub = _auth.uidChanges.listen(_onAuthChanged);
+  }
 
   final ParentDirectoryGateway _gateway;
   final ParentAuthSession _auth;
@@ -31,6 +36,9 @@ class FirebaseParentRepository extends ParentChildRepository {
   final ParentChildMapper _mapper;
 
   ParentChildLoadState _state = const ParentChildLoadState.loading();
+  StreamSubscription<String?>? _authSub;
+  String? _boundUid;
+  bool _disposed = false;
   List<ChildModel> _children = const [];
   Map<String, ParentDashboardSubject> _subjects = const {};
   Map<String, Map<String, dynamic>> _profiles = const {};
@@ -267,7 +275,7 @@ class FirebaseParentRepository extends ParentChildRepository {
       children: _children,
       selectedStudentId: id,
     );
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     return true;
   }
 
@@ -361,6 +369,40 @@ class FirebaseParentRepository extends ParentChildRepository {
         ? Map<String, Map<String, dynamic>>.unmodifiable(profiles)
         : const {};
     _state = next;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
+  }
+
+  void _onAuthChanged(String? uid) {
+    if (_disposed) return;
+    final next = _normalize(uid);
+    if (next == _boundUid) return;
+    _boundUid = next;
+    if (next == null) {
+      _generation += 1;
+      _publish(
+        const ParentChildLoadState.permissionDenied(
+          'Sign in is required before child records can be read.',
+        ),
+        const [],
+        null,
+        const {},
+        const {},
+      );
+      return;
+    }
+    unawaited(loadAuthorizedChildren());
+  }
+
+  String? _normalize(String? uid) {
+    final value = uid?.trim();
+    if (value == null || value.isEmpty) return null;
+    return value;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    unawaited(_authSub?.cancel());
+    super.dispose();
   }
 }

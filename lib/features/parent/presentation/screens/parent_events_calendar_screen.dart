@@ -67,7 +67,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = parentColomboWallClock(DateTime.now());
     _focusedMonth = DateTime(now.year, now.month, 1);
     _selectedDate = DateTime(now.year, now.month, now.day);
 
@@ -154,22 +154,23 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
     _animController.forward();
   }
 
-  void _goToPreviousMonth() {
+  void _shiftMonth(int delta) {
+    final next = DateTime(_focusedMonth.year, _focusedMonth.month + delta, 1);
+    final lastDay = DateTime(next.year, next.month + 1, 0).day;
+    final day = _selectedDate.day.clamp(1, lastDay);
     setState(() {
-      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month - 1, 1);
+      _focusedMonth = next;
+      _selectedDate = DateTime(next.year, next.month, day);
     });
     _bindCalendar();
   }
 
-  void _goToNextMonth() {
-    setState(() {
-      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1);
-    });
-    _bindCalendar();
-  }
+  void _goToPreviousMonth() => _shiftMonth(-1);
+
+  void _goToNextMonth() => _shiftMonth(1);
 
   void _goToToday() {
-    final now = DateTime.now();
+    final now = parentColomboWallClock(DateTime.now());
     setState(() {
       _focusedMonth = DateTime(now.year, now.month, 1);
       _selectedDate = DateTime(now.year, now.month, now.day);
@@ -1515,7 +1516,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
     // Weekday: 1 (Mon) - 7 (Sun)
     final startingWeekday = firstDayOfMonth.weekday;
 
-    final now = DateTime.now();
+    final now = parentColomboWallClock(DateTime.now());
 
     return CustomCard(
       padding: const EdgeInsets.all(16),

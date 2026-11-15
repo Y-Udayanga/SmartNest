@@ -9,7 +9,9 @@ import 'package:smartnest/features/parent/data/dashboard/parent_dashboard_codec.
 import 'package:smartnest/features/parent/data/history/parent_history_codec.dart';
 import 'package:smartnest/features/parent/data/history/parent_history_controller.dart';
 import 'package:smartnest/features/parent/data/history/parent_history_gateway.dart';
+import 'package:smartnest/features/parent/data/models/parent_auth_claims.dart';
 import 'package:smartnest/features/parent/data/models/parent_dashboard_subject.dart';
+import 'package:smartnest/features/parent/data/sources/parent_auth_session.dart';
 import 'package:smartnest/features/parent/data/models/parent_directory_record.dart';
 import 'package:smartnest/features/parent/data/repositories/firebase_parent_repository.dart';
 import 'package:smartnest/features/parent/data/sources/directory_read.dart';
@@ -97,6 +99,108 @@ void main() {
   });
 
   test(
+    'activities stay in nursery-day order and a later snapshot replaces them',
+    () {
+      final day = parentHistoryDay(DateTime(2026, 11, 12));
+      controller.watchActivities(_subject(_amayaId), day);
+      final listens = gateway.activityListens;
+      controller.watchActivities(_subject(_amayaId), day);
+      expect(gateway.activityListens, listens);
+
+      gateway.emitActivities([
+        _activity(
+          _amayaId,
+          'Afternoon art',
+          DateTime(2026, 11, 12),
+          startTime: '2:00 PM',
+        ),
+        _activity(
+          _amayaId,
+          'Morning circle',
+          DateTime(2026, 11, 12),
+          startTime: '9:00 AM',
+        ),
+        _activity(_noahId, 'Noah only', DateTime(2026, 11, 12)),
+      ]);
+      expect(controller.snapshot.activities.map((activity) => activity.title), [
+        'Morning circle',
+        'Afternoon art',
+      ]);
+
+      gateway.emitActivities([
+        _activity(_amayaId, 'Water play', DateTime(2026, 11, 12)),
+      ]);
+      expect(controller.snapshot.activities.single.title, 'Water play');
+    },
+  );
+
+  test('an empty day is ready and does not keep another child', () {
+    controller.watchActivities(
+      _subject(_amayaId),
+      parentHistoryDay(DateTime(2026, 11, 12)),
+    );
+    gateway.emitActivities(const []);
+    expect(controller.snapshot.isReady, isTrue);
+    expect(controller.snapshot.activities, isEmpty);
+  });
+
+  test('a stream error clears the timeline and retry listens again', () {
+    final range = parentHistoryDay(DateTime(2026, 11, 12));
+    controller.watchActivities(_subject(_amayaId), range);
+    gateway.emitActivities([
+      _activity(_amayaId, 'Garden play', DateTime(2026, 11, 12)),
+    ]);
+    expect(controller.snapshot.isReady, isTrue);
+
+    gateway.failActivities(
+      const ParentDirectoryException(
+        'You are offline. Records could not be loaded.',
+      ),
+    );
+    expect(controller.snapshot.isFailure, isTrue);
+    expect(controller.snapshot.message, contains('offline'));
+    expect(controller.snapshot.activities, isEmpty);
+    expect(controller.activeSubscriptions, 0);
+
+    controller.watchActivities(_subject(_amayaId), range);
+    expect(controller.snapshot.isLoading, isTrue);
+    gateway.emitActivities([
+      _activity(_amayaId, 'Water play', DateTime(2026, 11, 12)),
+    ]);
+    expect(controller.snapshot.activities.single.title, 'Water play');
+  });
+
+  test('dispose cancels the activity listener', () {
+    final extra = ParentHistoryController(
+      gateway: gateway,
+      authSession: FakeParentAuthSession(uid: _parentA),
+    );
+    extra.watchActivities(
+      _subject(_amayaId),
+      parentHistoryDay(DateTime(2026, 11, 12)),
+    );
+    expect(extra.activeSubscriptions, 1);
+    extra.dispose();
+    expect(extra.activeSubscriptions, 0);
+  });
+
+  test('signing out clears the activity snapshot', () {
+    final auth = _ScriptedParentAuth(_parentA);
+    final signedOut = ParentHistoryController(
+      gateway: MemoryParentHistoryGateway(),
+      authSession: auth,
+    );
+    addTearDown(signedOut.dispose);
+    final range = parentHistoryDay(DateTime(2026, 11, 12));
+    signedOut.watchActivities(_subject(_amayaId), range);
+    auth.signOut();
+    expect(signedOut.snapshot.isPermissionDenied, isTrue);
+    expect(signedOut.snapshot.message, contains('Sign in is required'));
+    expect(signedOut.snapshot.activities, isEmpty);
+    expect(signedOut.activeSubscriptions, 0);
+  });
+
+  test(
     'decoder drops private drafts, sibling activities, and unknown attendance',
     () {
       const range = ParentHistoryRange(
@@ -140,6 +244,52 @@ void main() {
           range: range,
         )?.title,
         'Shared note',
+      );
+      final published = decodeParentHistoryActivity(
+        document: const ParentDashboardDocument(
+          id: 'published',
+          data: {
+            'publicationStatus': 'published',
+            'nurseryId': 'nursery_a',
+            'studentIds': [_amayaId],
+            'date': '2026-11-12',
+            'title': 'Garden play',
+            'activityType': 'Creative',
+            'description': 'Painted leaves',
+            'startTime': '9:00 AM',
+            'className': 'Little Explorers',
+            'teacherName': 'Ms. Nethmi',
+            'teacherNotes': 'Shared the paints.',
+            'privateNotes': 'Do not show this.',
+            'learningNotes': 'Ignored when teacher notes exist.',
+            'skills': ['Creativity'],
+            'photoUrl': 'https://cdn.example/leaf.jpg',
+            'attachments': ['gs://private/secret.jpg'],
+          },
+        ),
+        studentId: _amayaId,
+        nurseryId: 'nursery_a',
+        range: range,
+      );
+      expect(published?.category, 'Creative');
+      expect(published?.description, 'Painted leaves');
+      expect(published?.time, '9:00 AM');
+      expect(parentActivityClassroom(published!), 'Little Explorers');
+      expect(parentActivityTeacher(published), 'Ms. Nethmi');
+      expect(published.teacherNotes, 'Shared the paints.');
+      expect(published.teacherNotes, isNot(contains('Do not show')));
+      expect(published.learningObjective, isEmpty);
+      expect(published.skillsPracticed, ['Creativity']);
+      expect(published.photoUrl, 'https://cdn.example/leaf.jpg');
+      expect(
+        parentHistoryCalendarKey(
+          parentNurseryNow(DateTime.utc(2026, 11, 13, 20)),
+        ),
+        '2026-11-14',
+      );
+      expect(
+        parentHistoryDay(DateTime(2026, 11, 13, 18, 30)).startDay,
+        '2026-11-13',
       );
       expect(
         decodeParentHistoryActivity(
@@ -305,6 +455,75 @@ void main() {
       expect(find.text('Garden play'), findsNothing);
     },
   );
+
+  testWidgets('an empty day and a failed query can be retried', (tester) async {
+    final repository = await _repository();
+    addTearDown(repository.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ParentChildScope(
+          repository: repository,
+          child: ChildDailyActivityScreen(history: controller),
+        ),
+      ),
+    );
+    gateway.emitActivities(const []);
+    await tester.pump();
+    expect(find.text('No Activities in "All"'), findsOneWidget);
+    expect(find.text('94% Active Engagement'), findsNothing);
+
+    gateway.failActivities(
+      const ParentDirectoryException(
+        'You are offline. Records could not be loaded.',
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('parent_activity_failure')), findsOneWidget);
+    expect(find.textContaining('offline'), findsOneWidget);
+    expect(find.text('No Activities in "All"'), findsNothing);
+
+    await tester.tap(find.text('Try Again'));
+    await tester.pump();
+    expect(find.byKey(const Key('parent_activity_loading')), findsOneWidget);
+
+    gateway.emitActivities([
+      _activity(_amayaId, 'Water play', parentNurseryNow()),
+    ]);
+    await tester.pump();
+    expect(find.text('Water play'), findsWidgets);
+  });
+
+  testWidgets('switching children drops the previous activity timeline', (
+    tester,
+  ) async {
+    final repository = await _repository();
+    addTearDown(repository.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ParentChildScope(
+          repository: repository,
+          child: ChildDailyActivityScreen(history: controller),
+        ),
+      ),
+    );
+    gateway.emitActivities([
+      _activity(_amayaId, 'Garden play', parentNurseryNow()),
+    ]);
+    await tester.pump();
+    expect(find.text('Garden play'), findsWidgets);
+
+    repository.selectChild(_kaelId);
+    await tester.pump();
+    expect(find.byKey(const Key('parent_activity_loading')), findsOneWidget);
+    expect(find.text('Garden play'), findsNothing);
+
+    gateway.emitActivities([
+      _activity(_amayaId, 'Garden play', parentNurseryNow()),
+    ]);
+    await tester.pump();
+    expect(find.text('Garden play'), findsNothing);
+    expect(find.text('No Activities in "All"'), findsOneWidget);
+  });
 }
 
 Future<FirebaseParentRepository> _repository() async {
@@ -369,6 +588,7 @@ ActivityModel _activity(
   String title,
   DateTime date, {
   String category = 'Creative',
+  String startTime = '10:00 AM',
 }) {
   return ActivityModel(
     id: '$childId-$title',
@@ -377,8 +597,8 @@ ActivityModel _activity(
     title: title,
     category: category,
     description: '',
-    time: '10:00 AM',
-    startTime: '10:00 AM',
+    time: startTime,
+    startTime: startTime,
     endTime: '10:30 AM',
     durationMinutes: 30,
     teacherNotes: '',
@@ -401,8 +621,14 @@ class MemoryParentHistoryGateway implements ParentHistoryGateway {
     _attendance.emit(const DirectoryDenied());
   }
 
+  int get activityListens => _activities.listens;
+
   void emitActivities(List<ActivityModel> activities) {
     _activities.emit(DirectoryHit(activities));
+  }
+
+  void failActivities(Object error) {
+    _activities.fail(error);
   }
 
   @override
@@ -428,6 +654,7 @@ class MemoryParentHistoryGateway implements ParentHistoryGateway {
 
 class _Lane<T> {
   StreamController<DirectoryRead<T>>? active;
+  int listens = 0;
 
   Stream<DirectoryRead<T>> open() {
     late StreamController<DirectoryRead<T>> controller;
@@ -436,6 +663,7 @@ class _Lane<T> {
       onListen: () {
         active?.close();
         active = controller;
+        listens += 1;
       },
       onCancel: () {
         if (identical(active, controller)) active = null;
@@ -450,5 +678,35 @@ class _Lane<T> {
       throw StateError('No active history listener');
     }
     current.add(value);
+  }
+
+  void fail(Object error) {
+    final current = active;
+    if (current == null || current.isClosed) {
+      throw StateError('No active history listener');
+    }
+    current.addError(error);
+  }
+}
+
+class _ScriptedParentAuth implements ParentAuthSession {
+  _ScriptedParentAuth(this.uid);
+
+  @override
+  String? uid;
+
+  final _changes = StreamController<String?>.broadcast(sync: true);
+
+  @override
+  Stream<String?> get uidChanges => _changes.stream;
+
+  @override
+  Future<ParentAuthClaims> readClaims() async {
+    return const ParentAuthClaims(role: 'parent', nurseryId: 'nursery_a');
+  }
+
+  void signOut() {
+    uid = null;
+    _changes.add(null);
   }
 }

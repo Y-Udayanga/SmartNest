@@ -45,6 +45,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
     _ownsRepository = widget.repository == null;
     _repository = widget.repository ?? ParentRepositoryFactory.create();
     ParentChildSessionBinding.attach(_repository);
+    _repository.addListener(_onDirectory);
     if (_repository.state.isLoading) {
       unawaited(_repository.loadAuthorizedChildren());
     }
@@ -58,8 +59,19 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
     }
   }
 
+  void _onDirectory() {
+    final dashboard = _dashboard;
+    if (dashboard == null) return;
+    if (!_repository.state.isReady) {
+      dashboard.watch(null);
+      return;
+    }
+    dashboard.watch(_repository.dashboardSubject);
+  }
+
   @override
   void dispose() {
+    _repository.removeListener(_onDirectory);
     ParentChildSessionBinding.detach(_repository);
     if (_ownsDashboard) {
       _dashboard?.dispose();

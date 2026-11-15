@@ -138,35 +138,34 @@ class FirestoreParentHistoryGateway implements ParentHistoryGateway {
       sources.length,
       null,
     );
+    final broken = List<bool>.filled(sources.length, false);
     final subscriptions =
         <StreamSubscription<DirectoryRead<List<ActivityModel>>>>[];
+    var denied = false;
+    Object? failure;
     controller.onListen = () {
       for (var index = 0; index < sources.length; index++) {
         final slot = index;
         subscriptions.add(
-          sources[slot].listen((value) {
-            if (value is DirectoryDenied<List<ActivityModel>>) {
-              controller.add(DirectoryDenied<List<ActivityModel>>());
-              return;
-            }
-            latest[slot] = value;
-            if (latest.any((item) => item == null)) return;
-            final seen = <String>{};
-            final items = <ActivityModel>[];
-            for (final item in latest) {
-              if (item is! DirectoryHit<List<ActivityModel>>) continue;
-              for (final activity in item.value) {
-                if (seen.add(activity.id)) items.add(activity);
+          sources[slot].listen(
+            (value) {
+              if (denied) return;
+              if (value is DirectoryDenied<List<ActivityModel>>) {
+                denied = true;
+                controller.add(DirectoryDenied<List<ActivityModel>>());
+                return;
               }
-            }
-            controller.add(
-              DirectoryHit(
-                items.length <= parentHistoryActivityLimit
-                    ? items
-                    : items.take(parentHistoryActivityLimit).toList(),
-              ),
-            );
-          }, onError: controller.addError),
+              latest[slot] = value;
+              _publishActivities(controller, latest, broken, denied, failure);
+            },
+            onError: (Object error, StackTrace stack) {
+              if (denied) return;
+              broken[slot] = true;
+              latest[slot] = const DirectoryHit(<ActivityModel>[]);
+              failure = error;
+              _publishActivities(controller, latest, broken, denied, failure);
+            },
+          ),
         );
       }
     };
@@ -178,6 +177,41 @@ class FirestoreParentHistoryGateway implements ParentHistoryGateway {
     return controller.stream;
   }
 
+  void _publishActivities(
+    StreamController<DirectoryRead<List<ActivityModel>>> controller,
+    List<DirectoryRead<List<ActivityModel>>?> latest,
+    List<bool> broken,
+    bool denied,
+    Object? failure,
+  ) {
+    if (denied || controller.isClosed) return;
+    if (latest.any((item) => item == null)) return;
+    if (broken.every((item) => item)) {
+      controller.addError(
+        failure ??
+            const ParentDirectoryException('Records could not be loaded.'),
+      );
+      return;
+    }
+    final seen = <String>{};
+    final items = <ActivityModel>[];
+    for (var index = 0; index < latest.length; index++) {
+      if (broken[index]) continue;
+      final item = latest[index];
+      if (item is! DirectoryHit<List<ActivityModel>>) continue;
+      for (final activity in item.value) {
+        if (seen.add(activity.id)) items.add(activity);
+      }
+    }
+    controller.add(
+      DirectoryHit(
+        items.length <= parentHistoryActivityLimit
+            ? items
+            : items.take(parentHistoryActivityLimit).toList(),
+      ),
+    );
+  }
+
   void _handleError<T>(
     Object error,
     StackTrace stack,
@@ -187,6 +221,17 @@ class FirestoreParentHistoryGateway implements ParentHistoryGateway {
         (error.code == 'permission-denied' ||
             error.code == 'unauthenticated')) {
       sink.add(DirectoryDenied<T>());
+      return;
+    }
+    if (error is FirebaseException &&
+        (error.code == 'unavailable' ||
+            error.code == 'deadline-exceeded' ||
+            error.code == 'network-request-failed')) {
+      sink.addError(
+        const ParentDirectoryException(
+          'You are offline. Records could not be loaded.',
+        ),
+      );
       return;
     }
     sink.addError(

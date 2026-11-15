@@ -163,6 +163,113 @@ void main() {
     },
   );
 
+  test('nursery day changes at Colombo midnight', () {
+    expect(
+      parentDashboardDayKey(DateTime.utc(2026, 11, 13, 18, 29)),
+      '2026-11-13',
+    );
+    expect(
+      parentDashboardDayKey(DateTime.utc(2026, 11, 13, 18, 30)),
+      '2026-11-14',
+    );
+    expect(
+      parentDashboardStartOfDay(DateTime.utc(2026, 11, 13, 20)),
+      DateTime.utc(2026, 11, 13, 18, 30),
+    );
+  });
+
+  test(
+    'a stream error clears loaded records and retry listens again',
+    () async {
+      controller.watch(_subject(_amayaId));
+      gateway.emit(
+        attendance: DirectoryHit(_attendance(childId: _amayaId)),
+        activities: DirectoryHit([_activity('Garden play')]),
+        announcements: const DirectoryHit([]),
+        events: const DirectoryHit([]),
+      );
+      expect(controller.snapshot.isReady, isTrue);
+
+      gateway.failAttendance(
+        const ParentDirectoryException(
+          'You are offline. Dashboard records could not be loaded.',
+        ),
+      );
+
+      expect(controller.snapshot.isFailure, isTrue);
+      expect(controller.snapshot.message, contains('offline'));
+      expect(controller.snapshot.activities, isEmpty);
+      expect(controller.snapshot.todayAttendance, isNull);
+      expect(controller.activeSubscriptions, 0);
+
+      controller.watch(_subject(_amayaId), force: true);
+      expect(controller.snapshot.isLoading, isTrue);
+      gateway.emit(
+        attendance: const DirectoryHit(null),
+        activities: DirectoryHit([_activity('Water play')]),
+        announcements: const DirectoryHit([]),
+        events: const DirectoryHit([]),
+      );
+      expect(controller.snapshot.isReady, isTrue);
+      expect(controller.snapshot.activities.single.title, 'Water play');
+    },
+  );
+
+  test('dispose cancels the dashboard listeners', () async {
+    final extra = ParentDashboardController(
+      gateway: gateway,
+      authSession: FakeParentAuthSession(uid: _parentA),
+      clock: () => DateTime(2026, 11, 12, 9),
+    );
+    extra.watch(_subject(_amayaId));
+    expect(extra.activeSubscriptions, 4);
+    extra.dispose();
+    expect(extra.activeSubscriptions, 0);
+  });
+
+  test('sign-out clears children and the next sign-in reloads them', () async {
+    final auth = ScriptedParentAuth(_parentA);
+    final repository = FirebaseParentRepository(
+      gateway: MemoryParentDirectory(
+        users: {
+          _parentA: const ParentUserRecord(
+            uid: _parentA,
+            nurseryId: 'nursery_a',
+            fullName: 'Mrs. Perera',
+            linkedStudentIds: [_amayaId],
+          ),
+        },
+        students: {
+          _amayaId: studentRecord(
+            id: _amayaId,
+            guardianUids: const [_parentA],
+            fullName: 'Amaya Perera',
+          ),
+        },
+      ),
+      authSession: auth,
+    );
+    addTearDown(repository.dispose);
+    await repository.loadAuthorizedChildren();
+    expect(repository.authorizedChildren.single.id, _amayaId);
+
+    auth.signOut();
+    expect(repository.state.isPermissionDenied, isTrue);
+    expect(repository.authorizedChildren, isEmpty);
+    expect(repository.dashboardSubject, isNull);
+
+    auth.signIn(_parentA);
+    for (
+      var attempt = 0;
+      attempt < 20 && !repository.state.isReady;
+      attempt++
+    ) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(repository.authorizedChildren.single.id, _amayaId);
+    expect(repository.dashboardSubject?.studentId, _amayaId);
+  });
+
   test('decoder drops unpublished, sibling, and incomplete records', () {
     const day = '2026-11-12';
     expect(
@@ -214,6 +321,41 @@ void main() {
         dayKey: day,
       ),
       isNull,
+    );
+    expect(
+      decodeParentActivity(
+        document: const ParentDashboardDocument(
+          id: 'act_open',
+          data: {
+            'publicationStatus': 'published',
+            'nurseryId': 'nursery_a',
+            'studentIds': [_amayaId],
+            'date': day,
+            'title': 'Shared play',
+          },
+        ),
+        studentId: _amayaId,
+        nurseryId: 'nursery_a',
+        classroomId: '',
+        dayKey: day,
+      )?.title,
+      'Shared play',
+    );
+    expect(
+      decodeParentAnnouncement(
+        document: const ParentDashboardDocument(
+          id: 'nursery_note',
+          data: {
+            'publicationStatus': 'published',
+            'nurseryId': 'nursery_a',
+            'audience': 'nursery',
+            'title': 'Nursery notice',
+          },
+        ),
+        nurseryId: 'nursery_a',
+        classroomId: 'class_explorers',
+      )?.title,
+      'Nursery notice',
     );
     expect(
       decodeParentAnnouncement(
@@ -524,6 +666,11 @@ class ScriptedParentAuth implements ParentAuthSession {
     uid = null;
     _changes.add(null);
   }
+
+  void signIn(String next) {
+    uid = next;
+    _changes.add(next);
+  }
 }
 
 class MemoryParentDashboardGateway implements ParentDashboardGateway {
@@ -554,6 +701,10 @@ class MemoryParentDashboardGateway implements ParentDashboardGateway {
 
   void emitAttendance(DirectoryRead<AttendanceRecord?> value) {
     _attendance.emit(value);
+  }
+
+  void failAttendance(Object error) {
+    _attendance.fail(error);
   }
 
   @override
@@ -617,5 +768,13 @@ class _Lane<T> {
       throw StateError('No active dashboard listener');
     }
     current.add(value);
+  }
+
+  void fail(Object error) {
+    final current = active;
+    if (current == null || current.isClosed) {
+      throw StateError('No active dashboard listener');
+    }
+    current.addError(error);
   }
 }
