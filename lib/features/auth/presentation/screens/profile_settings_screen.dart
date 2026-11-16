@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../core/theme/theme_controller.dart';
+import '../../../settings/data/models/settings_model.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../services/auth_session_controller.dart';
 
 /// Account settings reached from the profile screen.
-/// Updates notification preferences on the active authentication session.
+/// Updates notification preferences on the active authentication session
+/// and the app-wide appearance preference.
 class ProfileSettingsScreen extends StatelessWidget {
   const ProfileSettingsScreen({super.key});
 
@@ -21,18 +25,35 @@ class ProfileSettingsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _selectTheme(BuildContext context, AppThemePreference value) async {
+    final saved = await ThemeController.instance.setPreference(value);
+    if (saved || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Appearance updated on this device. It could not be saved to your account.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return AnimatedBuilder(
-      animation: AuthSessionController.instance,
+      animation: Listenable.merge([
+        AuthSessionController.instance,
+        ThemeController.instance,
+      ]),
       builder: (context, _) {
         final user = AuthSessionController.instance.currentUser;
+        final themePreference = ThemeController.instance.preference;
         return Scaffold(
           key: const Key('profile_settings_screen'),
-          backgroundColor: AppColors.backgroundCream,
+          backgroundColor: palette.background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.primaryText,
+            backgroundColor: palette.card,
+            foregroundColor: palette.textPrimary,
             elevation: 0,
             title: const Text(
               'Settings',
@@ -47,11 +68,52 @@ class ProfileSettingsScreen extends StatelessWidget {
               : ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
+                    Text(
+                      'Appearance',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: palette.card,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: palette.border),
+                      ),
+                      child: SegmentedButton<AppThemePreference>(
+                        key: const Key('profile_theme_preference'),
+                        segments: const [
+                          ButtonSegment(
+                            value: AppThemePreference.system,
+                            label: Text('System'),
+                          ),
+                          ButtonSegment(
+                            value: AppThemePreference.light,
+                            label: Text('Light'),
+                          ),
+                          ButtonSegment(
+                            value: AppThemePreference.dark,
+                            label: Text('Dark'),
+                          ),
+                        ],
+                        selected: {themePreference},
+                        onSelectionChanged: (value) {
+                          _selectTheme(context, value.first);
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: palette.card,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.cardBorder),
+                        border: Border.all(color: palette.border),
                       ),
                       child: Material(
                         color: Colors.transparent,
@@ -75,7 +137,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                               pushNotificationsEnabled: value,
                             ),
                           ),
-                          const Divider(height: 1, color: AppColors.cardBorder),
+                          Divider(height: 1, color: palette.border),
                           SwitchListTile(
                             key: const Key('settings_activity_alerts_switch'),
                             activeTrackColor: AppColors.primarySkyBlue,

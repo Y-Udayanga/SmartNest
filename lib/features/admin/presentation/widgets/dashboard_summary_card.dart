@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class DashboardSummaryCard extends StatelessWidget {
   final String title;
@@ -10,7 +11,7 @@ class DashboardSummaryCard extends StatelessWidget {
   final Color badgeColor;
   final IconData icon;
   final Color iconColor;
-  final Color accentBackground;
+  final Color? accentBackground;
   final VoidCallback? onTap;
 
   const DashboardSummaryCard({
@@ -22,7 +23,7 @@ class DashboardSummaryCard extends StatelessWidget {
     this.badgeColor = AppColors.mintGreenDark,
     required this.icon,
     this.iconColor = AppColors.skyBlueDark,
-    this.accentBackground = AppColors.skyBlueLight,
+    this.accentBackground,
     this.onTap,
   });
 
@@ -36,12 +37,12 @@ class DashboardSummaryCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.card,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.cardBorder),
-            boxShadow: const [
+            border: Border.all(color: context.palette.border),
+            boxShadow:  [
               BoxShadow(
-                color: AppColors.cardShadow,
+                color: context.palette.shadow,
                 blurRadius: 12,
                 offset: Offset(0, 3),
               ),
@@ -58,7 +59,7 @@ class DashboardSummaryCard extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: accentBackground,
+                      color: accentBackground ?? context.palette.skyTint,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(icon, color: iconColor, size: 18),
@@ -110,7 +111,7 @@ class DashboardSummaryCard extends StatelessWidget {
                           Text(
                             subtitle!,
                             style: AdminTextStyles.caption(
-                              color: AppColors.textMuted,
+                              color: context.palette.textMuted,
                               fontSize: 10.5,
                             ),
                             maxLines: 1,

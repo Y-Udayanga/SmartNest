@@ -13,6 +13,7 @@ import '../../data/repositories/mock_communication_repository.dart';
 import '../../domain/conversation_security.dart';
 import '../widgets/conversation_card.dart';
 import 'chat_detail_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Conversation Inbox Screen titled "Messages" (Requirements 1, 2, 3, 11, 13).
 /// Displays role-filtered conversation cards, real-time search across contact names,
@@ -140,17 +141,17 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
         : 0;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.palette.card,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: widget.showAppBarBackButton
             ? IconButton(
-                icon: const Icon(
+                icon:  Icon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 20,
-                  color: AppColors.primaryText,
+                  color: context.palette.textPrimary,
                 ),
                 onPressed: () => Navigator.pop(context),
               )
@@ -270,7 +271,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
         children: [
           // Search & Filter Header Container
           Container(
-            color: Colors.white,
+            color: context.palette.card,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Column(
               children: [
@@ -278,9 +279,9 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
                 Container(
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
+                    color: context.palette.background,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: TextField(
                     key: const Key('inbox_search_bar'),
@@ -289,7 +290,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
                     decoration: InputDecoration(
                       hintText: 'Search by contact, child, or message...',
                       hintStyle: AppTextStyles.caption(
-                        color: AppColors.textMuted,
+                        color: context.palette.textMuted,
                         fontSize: 13,
                       ),
                       prefixIcon: const Icon(
@@ -299,10 +300,10 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
                       ),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(
+                              icon:  Icon(
                                 Icons.clear_rounded,
                                 size: 18,
-                                color: AppColors.textMuted,
+                                color: context.palette.textMuted,
                               ),
                               onPressed: () {
                                 _searchController.clear();
@@ -391,10 +392,10 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.skyBlueDark : AppColors.backgroundCream,
+          color: isSelected ? AppColors.skyBlueDark : context.palette.background,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+            color: isSelected ? AppColors.skyBlueDark : context.palette.border,
           ),
         ),
         child: Text(
@@ -402,7 +403,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
           style: AppTextStyles.caption(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : AppColors.textSecondary,
+            color: isSelected ? Colors.white : context.palette.textSecondary,
           ),
         ),
       ),
@@ -488,7 +489,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.primarySkyBlue, width: 1.5),
               ),
@@ -511,7 +512,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
                   : 'Conversations with assigned teachers and parents will appear here.',
               style: AppTextStyles.caption(
                 fontSize: 12.5,
-                color: AppColors.textMuted,
+                color: context.palette.textMuted,
               ),
               textAlign: TextAlign.center,
             ),

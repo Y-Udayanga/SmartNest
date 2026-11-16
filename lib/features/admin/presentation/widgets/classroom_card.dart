@@ -3,6 +3,7 @@ import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/admin_models.dart';
 import 'status_chip.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class ClassroomCard extends StatelessWidget {
   final AdminClassroomModel classroom;
@@ -49,11 +50,11 @@ class ClassroomCard extends StatelessWidget {
     } else if (occupancyRatio >= 0.85) {
       progressColor = AppColors.yellowDark;
       capacityBadgeText = 'Near Capacity';
-      capacityBadgeBg = AppColors.yellowLight;
+      capacityBadgeBg = context.palette.yellowTint;
       capacityBadgeFg = AppColors.yellowDark;
     } else {
       progressColor = AppColors.mintGreenDark;
-      capacityBadgeBg = AppColors.mintGreenLight;
+      capacityBadgeBg = context.palette.mintTint;
       capacityBadgeFg = AppColors.mintGreenDark;
     }
 
@@ -64,16 +65,16 @@ class ClassroomCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: classroom.status != ClassroomStatus.active
-              ? AppColors.cardBorder.withValues(alpha: 0.6)
-              : AppColors.cardBorder,
+              ? context.palette.border.withValues(alpha: 0.6)
+              : context.palette.border,
         ),
-        boxShadow: const [
+        boxShadow:  [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: context.palette.shadow,
             blurRadius: 12,
             offset: Offset(0, 4),
           ),
@@ -99,7 +100,7 @@ class ClassroomCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: classroom.status != ClassroomStatus.active
                             ? const Color(0xFFF0F2F5)
-                            : AppColors.mintGreenLight,
+                            : context.palette.mintTint,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: AppColors.secondaryMintGreen.withValues(alpha: 0.5),
@@ -124,7 +125,7 @@ class ClassroomCard extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppColors.skyBlueLight,
+                                  color: context.palette.skyTint,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -176,7 +177,7 @@ class ClassroomCard extends StatelessWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert, color: AppColors.textSecondary, size: 20),
+                      icon:  Icon(Icons.more_vert, color: context.palette.textSecondary, size: 20),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -208,11 +209,11 @@ class ClassroomCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                         PopupMenuItem(
                           value: 'edit',
                           child: Row(
                             children: [
-                              Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryText),
+                              Icon(Icons.edit_outlined, size: 18, color: context.palette.textPrimary),
                               SizedBox(width: 8),
                               Text('Edit Classroom'),
                             ],
@@ -308,7 +309,7 @@ class ClassroomCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.cardBorder),
+                 Divider(height: 1, color: context.palette.border),
                 const SizedBox(height: 10),
 
                 // Footer Row: Lead Teacher assignment indicator + View Roster button
@@ -327,7 +328,7 @@ class ClassroomCard extends StatelessWidget {
                                     ? Icons.warning_amber_rounded
                                     : Icons.person_pin_circle_outlined,
                                 size: 16,
-                                color: isUnassigned ? AppColors.yellowDark : AppColors.textSecondary,
+                                color: isUnassigned ? AppColors.yellowDark : context.palette.textSecondary,
                               ),
                               const SizedBox(width: 5),
                               Expanded(
@@ -337,7 +338,7 @@ class ClassroomCard extends StatelessWidget {
                                       : 'Lead: ${classroom.leadTeacherName}',
                                   style: AdminTextStyles.caption(
                                     fontSize: 12.5,
-                                    color: isUnassigned ? AppColors.yellowDark : AppColors.primaryText,
+                                    color: isUnassigned ? AppColors.yellowDark : context.palette.textPrimary,
                                     fontWeight: isUnassigned ? FontWeight.w600 : FontWeight.w500,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -356,7 +357,7 @@ class ClassroomCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        backgroundColor: AppColors.skyBlueLight,
+                        backgroundColor: context.palette.skyTint,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       child: Text(

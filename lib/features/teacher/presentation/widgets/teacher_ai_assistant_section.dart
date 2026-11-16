@@ -11,6 +11,7 @@ import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
 import '../../../ai/presentation/screens/ai_results_screen.dart';
 import '../../../ai/presentation/session/ai_copilot_session.dart';
 import 'ai_teaching_insight_card.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Prompt used when a teacher opens the lesson planner from the dashboard.
 ///
@@ -108,7 +109,7 @@ class _TeacherAiAssistantSectionState extends State<TeacherAiAssistantSection> {
           const SizedBox(height: 4),
           Text(
             'Sign in with a teacher account that belongs to a nursery to use the copilot and lesson planner.',
-            style: TeacherTextStyles.caption(color: AppColors.textMuted),
+            style: TeacherTextStyles.caption(color: context.palette.textMuted),
           ),
         ],
         const SizedBox(height: 10),
@@ -254,7 +255,7 @@ class _TeacherAiEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: context.palette.card,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         key: cardKey,
@@ -292,7 +293,7 @@ class _TeacherAiEntry extends StatelessWidget {
                       subtitle,
                       style: TeacherTextStyles.caption(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/payment_model.dart';
 import '../../data/models/admin_models.dart';
 import 'status_chip.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class FeeSummaryCard extends StatelessWidget {
   final AdminFeeModel fee;
@@ -46,16 +47,16 @@ class FeeSummaryCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: fee.isOverdue
               ? AppColors.error.withValues(alpha: 0.3)
-              : AppColors.cardBorder,
+              : context.palette.border,
         ),
-        boxShadow: const [
+        boxShadow:  [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: context.palette.shadow,
             blurRadius: 12,
             offset: Offset(0, 4),
           ),
@@ -79,10 +80,10 @@ class FeeSummaryCard extends StatelessWidget {
                       height: 44,
                       decoration: BoxDecoration(
                         color: fee.status == PaymentStatus.paid
-                            ? AppColors.mintGreenLight
+                            ? context.palette.mintTint
                             : fee.isOverdue
                             ? const Color(0xFFFFECEB)
-                            : AppColors.yellowLight,
+                            : context.palette.yellowTint,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
@@ -112,7 +113,7 @@ class FeeSummaryCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: AdminTextStyles.caption(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textSecondary,
+                                    color: context.palette.textSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -142,9 +143,9 @@ class FeeSummaryCard extends StatelessWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: const Icon(
+                      icon:  Icon(
                         Icons.more_vert,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                         size: 20,
                       ),
                       padding: EdgeInsets.zero,
@@ -189,14 +190,14 @@ class FeeSummaryCard extends StatelessWidget {
                             ),
                           ),
                         if (!fee.isVoided)
-                          const PopupMenuItem(
+                           PopupMenuItem(
                             value: 'edit',
                             child: Row(
                               children: [
                                 Icon(
                                   Icons.edit_outlined,
                                   size: 18,
-                                  color: AppColors.primaryText,
+                                  color: context.palette.textPrimary,
                                 ),
                                 SizedBox(width: 8),
                                 Text('Edit Invoice'),
@@ -312,7 +313,7 @@ class FeeSummaryCard extends StatelessWidget {
                                       ? (fee.isOverdue
                                             ? AppColors.error
                                             : AppColors.yellowDark)
-                                      : AppColors.textSecondary,
+                                      : context.palette.textSecondary,
                                 ),
                               ),
                             ),
@@ -335,7 +336,7 @@ class FeeSummaryCard extends StatelessWidget {
                           size: 14,
                           color: fee.isOverdue
                               ? AppColors.error
-                              : AppColors.textSecondary,
+                              : context.palette.textSecondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -343,7 +344,7 @@ class FeeSummaryCard extends StatelessWidget {
                           style: AdminTextStyles.caption(
                             color: fee.isOverdue
                                 ? AppColors.error
-                                : AppColors.textSecondary,
+                                : context.palette.textSecondary,
                             fontWeight: fee.isOverdue
                                 ? FontWeight.w600
                                 : FontWeight.w400,
@@ -357,7 +358,7 @@ class FeeSummaryCard extends StatelessWidget {
                         onPressed: onRecordPayment,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primarySkyBlue,
-                          foregroundColor: AppColors.primaryText,
+                          foregroundColor: context.palette.textPrimary,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -373,7 +374,7 @@ class FeeSummaryCard extends StatelessWidget {
                         label: Text(
                           'Record Payment',
                           style: AdminTextStyles.button(
-                            color: AppColors.primaryText,
+                            color: context.palette.textPrimary,
                             fontSize: 11.5,
                           ),
                         ),

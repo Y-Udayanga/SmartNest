@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Friendly highlights carousel showing creative work, participation,
 /// new activities, and teacher-recorded milestones.
@@ -76,7 +77,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                   decoration: BoxDecoration(
                     color: _currentPage == index
                         ? AppColors.peachDark
-                        : AppColors.cardBorder,
+                        : context.palette.border,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -166,7 +167,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                 Text(
                   item.dateText,
                   style: AppTextStyles.caption(
-                    color: AppColors.textMuted,
+                    color: context.palette.textMuted,
                     fontSize: 11,
                   ),
                 ),
@@ -188,7 +189,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
             Text(
               item.description,
               style: AppTextStyles.caption(
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontSize: 12,
               ),
               maxLines: 2,
@@ -200,17 +201,17 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
             if (item.teacherComment != null)
               Row(
                 children: [
-                  const Icon(
+                   Icon(
                     Icons.format_quote_rounded,
                     size: 14,
-                    color: AppColors.textMuted,
+                    color: context.palette.textMuted,
                   ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       item.teacherComment!,
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                         
                         fontSize: 11,
                       ),

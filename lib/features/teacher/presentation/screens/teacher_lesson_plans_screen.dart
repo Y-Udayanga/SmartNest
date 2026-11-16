@@ -13,6 +13,7 @@ import '../../../../data/models/classroom_model.dart';
 import '../../../../data/models/lesson_plan_model.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_lesson_plans.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 enum _LiveLessonAction { edit, duplicate, complete, cancel }
 
@@ -357,8 +358,8 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
             }
 
             return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               padding: EdgeInsets.fromLTRB(
@@ -377,7 +378,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.cardBorder,
+                          color: context.palette.border,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -407,7 +408,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.skyBlueLight,
+                              color: context.palette.skyTint,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -434,7 +435,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.peachLight,
+                          color: context.palette.peachTint,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: AppColors.peachDark),
                         ),
@@ -473,11 +474,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       decoration: InputDecoration(
                         hintText: 'e.g. Exploring Colors & Sponge Dabber Art',
                         filled: true,
-                        fillColor: AppColors.backgroundCream,
+                        fillColor: context.palette.background,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: AppColors.cardBorder,
+                          borderSide:  BorderSide(
+                            color: context.palette.border,
                           ),
                         ),
                       ),
@@ -503,10 +504,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                   horizontal: 10,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.backgroundCream,
+                                  color: context.palette.background,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: AppColors.cardBorder,
+                                    color: context.palette.border,
                                   ),
                                 ),
                                 child: DropdownButtonHideUnderline(
@@ -573,10 +574,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                     vertical: 12,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.backgroundCream,
+                                    color: context.palette.background,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: AppColors.cardBorder,
+                                      color: context.palette.border,
                                     ),
                                   ),
                                   child: Row(
@@ -672,10 +673,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                     horizontal: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.backgroundCream,
+                                    color: context.palette.background,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: AppColors.cardBorder,
+                                      color: context.palette.border,
                                     ),
                                   ),
                                   child: DropdownButtonHideUnderline(
@@ -732,10 +733,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                     horizontal: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.backgroundCream,
+                                    color: context.palette.background,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: AppColors.cardBorder,
+                                      color: context.palette.border,
                                     ),
                                   ),
                                   child: DropdownButtonHideUnderline(
@@ -792,10 +793,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                     horizontal: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.backgroundCream,
+                                    color: context.palette.background,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: AppColors.cardBorder,
+                                      color: context.palette.border,
                                     ),
                                   ),
                                   child: DropdownButtonHideUnderline(
@@ -854,7 +855,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           avatar: Icon(
                             cat.icon,
                             size: 14,
-                            color: isSel ? cat.color : AppColors.textSecondary,
+                            color: isSel ? cat.color : context.palette.textSecondary,
                           ),
                           label: Text(cat.name),
                           selected: isSel,
@@ -862,13 +863,13 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                               setModalState(() => selectedCategory = cat.name),
                           selectedColor: cat.backgroundColor,
                           labelStyle: TeacherTextStyles.caption(
-                            color: isSel ? cat.color : AppColors.primaryText,
+                            color: isSel ? cat.color : context.palette.textPrimary,
                             fontWeight: isSel
                                 ? FontWeight.w700
                                 : FontWeight.w500,
                           ),
                           side: BorderSide(
-                            color: isSel ? cat.color : AppColors.cardBorder,
+                            color: isSel ? cat.color : context.palette.border,
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
@@ -890,11 +891,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       decoration: InputDecoration(
                         hintText: 'e.g. Primary Colors & Tactile Blending',
                         filled: true,
-                        fillColor: AppColors.backgroundCream,
+                        fillColor: context.palette.background,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: AppColors.cardBorder,
+                          borderSide:  BorderSide(
+                            color: context.palette.border,
                           ),
                         ),
                       ),
@@ -919,11 +920,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       decoration: InputDecoration(
                         hintText: 'e.g. Recognize common colors through interactive play.',
                         filled: true,
-                        fillColor: AppColors.backgroundCream,
+                        fillColor: context.palette.background,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: AppColors.cardBorder,
+                          borderSide:  BorderSide(
+                            color: context.palette.border,
                           ),
                         ),
                       ),
@@ -942,11 +943,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       decoration: InputDecoration(
                         hintText: 'e.g. Colored paper, toys, crayons, smocks',
                         filled: true,
-                        fillColor: AppColors.backgroundCream,
+                        fillColor: context.palette.background,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: AppColors.cardBorder,
+                          borderSide:  BorderSide(
+                            color: context.palette.border,
                           ),
                         ),
                       ),
@@ -966,11 +967,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         hintText:
                             'e.g. Tactile Creative Art & Guided Color Mixing',
                         filled: true,
-                        fillColor: AppColors.backgroundCream,
+                        fillColor: context.palette.background,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: AppColors.cardBorder,
+                          borderSide:  BorderSide(
+                            color: context.palette.border,
                           ),
                         ),
                       ),
@@ -990,11 +991,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       decoration: InputDecoration(
                         hintText: '1. Introduce colors.\n2. Show matching objects.\n3. Encourage group participation.\n4. Finish with drawing activity.',
                         filled: true,
-                        fillColor: AppColors.backgroundCream,
+                        fillColor: context.palette.background,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: AppColors.cardBorder,
+                          borderSide:  BorderSide(
+                            color: context.palette.border,
                           ),
                         ),
                       ),
@@ -1011,11 +1012,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       decoration: InputDecoration(
                         hintText: 'Safety precautions, center setup reminders, or individual notes...',
                         filled: true,
-                        fillColor: AppColors.backgroundCream,
+                        fillColor: context.palette.background,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: AppColors.cardBorder,
+                          borderSide:  BorderSide(
+                            color: context.palette.border,
                           ),
                         ),
                       ),
@@ -1044,13 +1045,13 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                   setModalState(() => planStatus = st),
                               selectedColor: st.backgroundColor,
                               labelStyle: TeacherTextStyles.caption(
-                                color: isSel ? st.color : AppColors.primaryText,
+                                color: isSel ? st.color : context.palette.textPrimary,
                                 fontWeight: isSel
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                               ),
                               side: BorderSide(
-                                color: isSel ? st.color : AppColors.cardBorder,
+                                color: isSel ? st.color : context.palette.border,
                               ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
@@ -1083,9 +1084,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                     requireGoals: false,
                                   ),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.textSecondary,
-                              side: const BorderSide(
-                                color: AppColors.cardBorder,
+                              foregroundColor: context.palette.textSecondary,
+                              side:  BorderSide(
+                                color: context.palette.border,
                               ),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
@@ -1223,7 +1224,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
       );
     }
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showAppBar ? AppBar(
         title: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1239,7 +1240,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               'Lesson Plan Management',
               style: TeacherTextStyles.caption(
                 fontSize: 10,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
             ),
           ],
@@ -1266,14 +1267,14 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.cardBorder.withValues(alpha: 0.3),
+              color: context.palette.border.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(12),
             ),
             child: TabBar(
               controller: _tabController,
               indicatorSize: TabBarIndicatorSize.tab,
               indicator: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.card,
                 borderRadius: BorderRadius.circular(10),
                 boxShadow: const [
                   BoxShadow(
@@ -1284,7 +1285,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 ],
               ),
               labelColor: AppColors.skyBlueDark,
-              unselectedLabelColor: AppColors.textSecondary,
+              unselectedLabelColor: context.palette.textSecondary,
               labelStyle: TeacherTextStyles.caption(
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -1432,7 +1433,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.skyBlueLight,
+                  color: context.palette.skyTint,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -1465,9 +1466,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -1482,7 +1483,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.yellowLight,
+              color: context.palette.yellowTint,
               borderRadius: BorderRadius.circular(14),
             ),
             child: const Center(
@@ -1507,9 +1508,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.backgroundCream,
+                        color: context.palette.background,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppColors.cardBorder),
+                        border: Border.all(color: context.palette.border),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<ClassroomModel>(
@@ -1566,9 +1567,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1587,7 +1588,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 'Weekly Schedule',
                 style: TeacherTextStyles.caption(
                   fontSize: 11,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
               Text(
@@ -1671,7 +1672,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 color: isSelected
                     ? AppColors.skyBlueDark
                     : isToday
-                    ? AppColors.skyBlueLight.withValues(alpha: 0.6)
+                    ? context.palette.skyTint.withValues(alpha: 0.6)
                     : Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
@@ -1679,7 +1680,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       ? AppColors.skyBlueDark
                       : isToday
                       ? AppColors.skyBlueDark.withValues(alpha: 0.5)
-                      : AppColors.cardBorder,
+                      : context.palette.border,
                   width: isToday ? 1.5 : 1.0,
                 ),
                 boxShadow: isSelected
@@ -1703,7 +1704,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           : FontWeight.w500,
                       color: isSelected
                           ? Colors.white
-                          : AppColors.textSecondary,
+                          : context.palette.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -1712,7 +1713,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     style: TeacherTextStyles.cardTitle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: isSelected ? Colors.white : AppColors.primaryText,
+                      color: isSelected ? Colors.white : context.palette.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -1722,7 +1723,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     decoration: BoxDecoration(
                       color: isSelected
                           ? Colors.white.withValues(alpha: 0.25)
-                          : AppColors.backgroundCream,
+                          : context.palette.background,
                       shape: BoxShape.circle,
                     ),
                     child: Center(
@@ -1761,7 +1762,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           '$total',
           Icons.menu_book_rounded,
           AppColors.skyBlueDark,
-          AppColors.skyBlueLight,
+          context.palette.skyTint,
         ),
         const SizedBox(width: 8),
         _buildSummaryCard(
@@ -1769,7 +1770,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           '$planned',
           Icons.calendar_today_rounded,
           AppColors.skyBlueDark,
-          AppColors.skyBlueLight,
+          context.palette.skyTint,
         ),
         const SizedBox(width: 8),
         _buildSummaryCard(
@@ -1777,14 +1778,14 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           '$completed',
           Icons.check_circle_rounded,
           AppColors.mintGreenDark,
-          AppColors.mintGreenLight,
+          context.palette.mintTint,
         ),
         const SizedBox(width: 8),
         _buildSummaryCard(
           'Drafts',
           '$draft',
           Icons.edit_note_rounded,
-          AppColors.textSecondary,
+          context.palette.textSecondary,
           const Color(0xFFF1F5F9),
         ),
       ],
@@ -1802,9 +1803,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.cardBorder),
+          border: Border.all(color: context.palette.border),
         ),
         child: Column(
           children: [
@@ -1821,7 +1822,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               label,
               style: TeacherTextStyles.caption(
                 fontSize: 10.5,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
             ),
           ],
@@ -1866,7 +1867,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.lavenderLight,
+                  color: context.palette.lavenderTint,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -1958,9 +1959,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   margin: const EdgeInsets.only(right: 10),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2011,7 +2012,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         '${tmpl.durationMinutes} mins',
                         style: TeacherTextStyles.caption(
                           fontSize: 10,
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -2033,9 +2034,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -2092,7 +2093,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         Text(
                           '•',
                           style: TextStyle(
-                            color: AppColors.textMuted,
+                            color: context.palette.textMuted,
                             fontSize: 10,
                           ),
                         ),
@@ -2163,7 +2164,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   overflow: TextOverflow.ellipsis,
                   style: TeacherTextStyles.caption(
                     fontSize: 11.5,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -2196,15 +2197,15 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
+                    color: context.palette.background,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Text(
                     m,
                     style: TeacherTextStyles.caption(
                       fontSize: 10.5,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 );
@@ -2215,7 +2216,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
           // Expandable Section
           if (isExpanded) ...[
-            const Divider(height: 14, color: AppColors.cardBorder),
+             Divider(height: 14, color: context.palette.border),
             if (plan.stepActivities.isNotEmpty) ...[
               Text(
                 'Step-by-Step Activities:',
@@ -2248,7 +2249,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 'Teacher Notes: ${plan.teacherNotes}',
                 style: TeacherTextStyles.caption(
                   fontSize: 11.5,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -2298,7 +2299,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         size: 19,
                         color: plan.planStatus == LessonPlanStatus.completed
                             ? AppColors.mintGreenDark
-                            : AppColors.textSecondary,
+                            : context.palette.textSecondary,
                       ),
                       tooltip: plan.planStatus == LessonPlanStatus.completed
                           ? 'Mark Planned'
@@ -2494,17 +2495,17 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Center(
         child: Column(
           children: [
-            const Icon(
+             Icon(
               Icons.calendar_today_outlined,
               size: 36,
-              color: AppColors.textMuted,
+              color: context.palette.textMuted,
             ),
             const SizedBox(height: 8),
             Text(
@@ -2571,7 +2572,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           // Filter Controls
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            color: Colors.white,
+            color: context.palette.card,
             child: Column(
               children: [
                 TextField(
@@ -2595,18 +2596,18 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                           )
                         : null,
                     filled: true,
-                    fillColor: AppColors.backgroundCream,
+                    fillColor: context.palette.background,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 10,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                      borderSide:  BorderSide(color: context.palette.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                      borderSide:  BorderSide(color: context.palette.border),
                     ),
                   ),
                 ),
@@ -2619,9 +2620,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.backgroundCream,
+                          color: context.palette.background,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.cardBorder),
+                          border: Border.all(color: context.palette.border),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
@@ -2657,9 +2658,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.backgroundCream,
+                          color: context.palette.background,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.cardBorder),
+                          border: Border.all(color: context.palette.border),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
@@ -2697,7 +2698,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
             ),
           ),
 
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
 
           // All Lessons List
           Expanded(
@@ -2708,10 +2709,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
+                           Icon(
                             Icons.menu_book_rounded,
                             size: 48,
-                            color: AppColors.textMuted,
+                            color: context.palette.textMuted,
                           ),
                           const SizedBox(height: 12),
                           Text(

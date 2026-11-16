@@ -5,6 +5,7 @@ import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/classroom_activity_model.dart';
 import 'teacher_add_daily_activity_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Type alias for explicit ClassroomActivityManagementScreen references.
 typedef ClassroomActivityManagementScreen = TeacherDailyActivitiesScreen;
@@ -40,62 +41,62 @@ class _TeacherDailyActivitiesScreenState
   bool _isSearchExpanded = false;
 
   // Categories for Filtering & Creation
-  static const List<Map<String, dynamic>> _categories = [
+  static  List<Map<String, dynamic>> _categories = [
     {
       'name': 'Creative Arts',
       'emoji': '🎨',
       'icon': Icons.palette_rounded,
       'color': AppColors.peachDark,
-      'bg': AppColors.peachLight,
+      'bg': context.palette.peachTint,
     },
     {
       'name': 'Learning',
       'emoji': '🧠',
       'icon': Icons.lightbulb_rounded,
       'color': AppColors.lavenderDark,
-      'bg': AppColors.lavenderLight,
+      'bg': context.palette.lavenderTint,
     },
     {
       'name': 'Language',
       'emoji': '🔤',
       'icon': Icons.menu_book_rounded,
       'color': AppColors.skyBlueDark,
-      'bg': AppColors.skyBlueLight,
+      'bg': context.palette.skyTint,
     },
     {
       'name': 'Outdoor Play',
       'emoji': '🌳',
       'icon': Icons.nature_people_rounded,
       'color': AppColors.mintGreenDark,
-      'bg': AppColors.mintGreenLight,
+      'bg': context.palette.mintTint,
     },
     {
       'name': 'Music',
       'emoji': '🎵',
       'icon': Icons.music_note_rounded,
       'color': AppColors.skyBlueDark,
-      'bg': AppColors.skyBlueLight,
+      'bg': context.palette.skyTint,
     },
     {
       'name': 'Storytelling',
       'emoji': '📚',
       'icon': Icons.auto_stories_rounded,
       'color': AppColors.yellowDark,
-      'bg': AppColors.yellowLight,
+      'bg': context.palette.yellowTint,
     },
     {
       'name': 'Physical Development',
       'emoji': '🏃',
       'icon': Icons.sports_gymnastics_rounded,
       'color': AppColors.peachDark,
-      'bg': AppColors.peachLight,
+      'bg': context.palette.peachTint,
     },
     {
       'name': 'Sensory Play',
       'emoji': '✨',
       'icon': Icons.flare_rounded,
       'color': AppColors.mintGreenDark,
-      'bg': AppColors.mintGreenLight,
+      'bg': context.palette.mintTint,
     },
   ];
 
@@ -176,10 +177,10 @@ class _TeacherDailyActivitiesScreenState
     final filteredActivities = _getFilteredActivities();
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showAppBar
           ? AppBar(
-              backgroundColor: Colors.white,
+              backgroundColor: context.palette.card,
               elevation: 0,
               surfaceTintColor: Colors.transparent,
               automaticallyImplyLeading: widget.showAppBarBackButton,
@@ -191,14 +192,14 @@ class _TeacherDailyActivitiesScreenState
                     style: TeacherTextStyles.cardTitle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: context.palette.textPrimary,
                     ),
                   ),
                   Text(
                     'Classroom Activities & Schedule',
                     style: TeacherTextStyles.caption(
                       fontSize: 11,
-                      color: AppColors.textMuted,
+                      color: context.palette.textMuted,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -281,7 +282,7 @@ class _TeacherDailyActivitiesScreenState
                             style: TeacherTextStyles.cardTitle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                           TextButton.icon(
@@ -381,7 +382,7 @@ class _TeacherDailyActivitiesScreenState
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
@@ -403,7 +404,7 @@ class _TeacherDailyActivitiesScreenState
                       'Classroom Activities',
                       style: TeacherTextStyles.screenTitle(
                         fontSize: 19,
-                        color: AppColors.textPrimary,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -422,9 +423,9 @@ class _TeacherDailyActivitiesScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.peachLight),
+                  border: Border.all(color: context.palette.peachTint),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -453,7 +454,7 @@ class _TeacherDailyActivitiesScreenState
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.peachDark.withValues(alpha: 0.3)),
                   ),
@@ -468,12 +469,12 @@ class _TeacherDailyActivitiesScreenState
                         style: TeacherTextStyles.cardTitle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.palette.textPrimary,
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.arrow_drop_down_rounded,
-                          size: 18, color: AppColors.textSecondary),
+                       Icon(Icons.arrow_drop_down_rounded,
+                          size: 18, color: context.palette.textSecondary),
                     ],
                   ),
                 ),
@@ -482,15 +483,15 @@ class _TeacherDailyActivitiesScreenState
               // Current Date display
               Row(
                 children: [
-                  const Icon(Icons.calendar_today_rounded,
-                      size: 13.5, color: AppColors.textSecondary),
+                   Icon(Icons.calendar_today_rounded,
+                      size: 13.5, color: context.palette.textSecondary),
                   const SizedBox(width: 5),
                   Text(
                     formattedDate,
                     style: TeacherTextStyles.caption(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ],
@@ -537,7 +538,7 @@ class _TeacherDailyActivitiesScreenState
                       borderRadius: BorderRadius.circular(12),
                     ),
                     selected: isSelected,
-                    selectedTileColor: AppColors.peachLight.withValues(alpha: 0.5),
+                    selectedTileColor: context.palette.peachTint.withValues(alpha: 0.5),
                     onTap: () {
                       repo.selectClassroom(c.id);
                       Navigator.pop(context);
@@ -568,9 +569,9 @@ class _TeacherDailyActivitiesScreenState
             label: 'Total',
             value: total.toString(),
             icon: Icons.dashboard_rounded,
-            color: AppColors.textPrimary,
+            color: context.palette.textPrimary,
             bgColor: Colors.white,
-            borderColor: AppColors.cardBorder,
+            borderColor: context.palette.border,
             onTap: () => setState(() => _selectedTab = 'All'),
             isSelected: _selectedTab == 'All',
           ),
@@ -582,7 +583,7 @@ class _TeacherDailyActivitiesScreenState
             value: upcoming.toString(),
             icon: Icons.event_available_rounded,
             color: AppColors.skyBlueDark,
-            bgColor: AppColors.skyBlueLight.withValues(alpha: 0.5),
+            bgColor: context.palette.skyTint.withValues(alpha: 0.5),
             borderColor: AppColors.skyBlueDark.withValues(alpha: 0.3),
             onTap: () => setState(() => _selectedTab = 'Upcoming'),
             isSelected: _selectedTab == 'Upcoming',
@@ -595,7 +596,7 @@ class _TeacherDailyActivitiesScreenState
             value: ongoing.toString(),
             icon: Icons.play_circle_fill_rounded,
             color: AppColors.peachDark,
-            bgColor: AppColors.peachLight.withValues(alpha: 0.5),
+            bgColor: context.palette.peachTint.withValues(alpha: 0.5),
             borderColor: AppColors.peachDark.withValues(alpha: 0.3),
             onTap: () => setState(() => _selectedTab = 'Ongoing'),
             isSelected: _selectedTab == 'Ongoing',
@@ -608,7 +609,7 @@ class _TeacherDailyActivitiesScreenState
             value: completed.toString(),
             icon: Icons.check_circle_rounded,
             color: AppColors.mintGreenDark,
-            bgColor: AppColors.mintGreenLight.withValues(alpha: 0.5),
+            bgColor: context.palette.mintTint.withValues(alpha: 0.5),
             borderColor: AppColors.mintGreenDark.withValues(alpha: 0.3),
             onTap: () => setState(() => _selectedTab = 'Completed'),
             isSelected: _selectedTab == 'Completed',
@@ -667,7 +668,7 @@ class _TeacherDailyActivitiesScreenState
               label,
               style: TeacherTextStyles.caption(
                 fontSize: 11,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
               maxLines: 1,
@@ -685,9 +686,9 @@ class _TeacherDailyActivitiesScreenState
   Widget _buildSearchBar() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -701,8 +702,8 @@ class _TeacherDailyActivitiesScreenState
         style: TeacherTextStyles.body(fontSize: 13.5),
         decoration: InputDecoration(
           hintText: 'Search title, category, materials, teacher...',
-          hintStyle: TeacherTextStyles.caption(fontSize: 13, color: AppColors.textMuted),
-          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 20),
+          hintStyle: TeacherTextStyles.caption(fontSize: 13, color: context.palette.textMuted),
+          prefixIcon:  Icon(Icons.search_rounded, color: context.palette.textMuted, size: 20),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
                   icon: const Icon(Icons.clear_rounded, size: 18),
@@ -744,15 +745,15 @@ class _TeacherDailyActivitiesScreenState
               label: Text(t['label']!),
               selected: isSelected,
               selectedColor: AppColors.peachDark,
-              backgroundColor: Colors.white,
+              backgroundColor: context.palette.card,
               labelStyle: TeacherTextStyles.button(
                 fontSize: 12.5,
-                color: isSelected ? Colors.white : AppColors.textSecondary,
+                color: isSelected ? Colors.white : context.palette.textSecondary,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
                 side: BorderSide(
-                  color: isSelected ? AppColors.peachDark : AppColors.cardBorder,
+                  color: isSelected ? AppColors.peachDark : context.palette.border,
                 ),
               ),
               onSelected: (_) {
@@ -782,18 +783,18 @@ class _TeacherDailyActivitiesScreenState
             child: FilterChip(
               label: Text(cat),
               selected: isSelected,
-              selectedColor: AppColors.peachLight,
-              backgroundColor: Colors.white.withValues(alpha: 0.9),
+              selectedColor: context.palette.peachTint,
+              backgroundColor: context.palette.card.withValues(alpha: 0.9),
               checkmarkColor: AppColors.peachDark,
               labelStyle: TeacherTextStyles.caption(
                 fontSize: 11.5,
-                color: isSelected ? AppColors.peachDark : AppColors.textSecondary,
+                color: isSelected ? AppColors.peachDark : context.palette.textSecondary,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(
-                  color: isSelected ? AppColors.peachDark : AppColors.cardBorder,
+                  color: isSelected ? AppColors.peachDark : context.palette.border,
                 ),
               ),
               onSelected: (_) {
@@ -817,7 +818,7 @@ class _TeacherDailyActivitiesScreenState
         'name': activity.category,
         'emoji': '✨',
         'color': AppColors.skyBlueDark,
-        'bg': AppColors.skyBlueLight,
+        'bg': context.palette.skyTint,
       },
     );
 
@@ -828,12 +829,12 @@ class _TeacherDailyActivitiesScreenState
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: status == PlannedActivityStatus.ongoing
               ? AppColors.peachDark.withValues(alpha: 0.5)
-              : AppColors.cardBorder,
+              : context.palette.border,
           width: status == PlannedActivityStatus.ongoing ? 1.8 : 1.0,
         ),
         boxShadow: [
@@ -883,7 +884,7 @@ class _TeacherDailyActivitiesScreenState
                             style: TeacherTextStyles.cardTitle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -940,7 +941,7 @@ class _TeacherDailyActivitiesScreenState
                   activity.description,
                   style: TeacherTextStyles.body(
                     fontSize: 12.5,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -952,7 +953,7 @@ class _TeacherDailyActivitiesScreenState
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
+                    color: context.palette.background,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -965,7 +966,7 @@ class _TeacherDailyActivitiesScreenState
                         style: TeacherTextStyles.caption(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: context.palette.textPrimary,
                         ),
                       ),
                       const Spacer(),
@@ -977,7 +978,7 @@ class _TeacherDailyActivitiesScreenState
                         style: TeacherTextStyles.caption(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: context.palette.textPrimary,
                         ),
                       ),
                     ],
@@ -989,23 +990,23 @@ class _TeacherDailyActivitiesScreenState
                 // Teacher & Student Group
                 Row(
                   children: [
-                    const Icon(Icons.person_outline_rounded,
-                        size: 13, color: AppColors.textMuted),
+                     Icon(Icons.person_outline_rounded,
+                        size: 13, color: context.palette.textMuted),
                     const SizedBox(width: 4),
                     Text(
                       activity.assignedTeacher,
                       style: TeacherTextStyles.caption(
                         fontSize: 11,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
-                    const Text(' • ', style: TextStyle(color: AppColors.textMuted)),
+                     Text(' • ', style: TextStyle(color: context.palette.textMuted)),
                     Expanded(
                       child: Text(
                         activity.studentGroup,
                         style: TeacherTextStyles.caption(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1036,7 +1037,7 @@ class _TeacherDailyActivitiesScreenState
                           fontWeight: FontWeight.w600,
                           color: activity.isChecklistFullyPrepared
                               ? AppColors.mintGreenDark
-                              : AppColors.textSecondary,
+                              : context.palette.textSecondary,
                         ),
                       ),
                       const Spacer(),
@@ -1074,7 +1075,7 @@ class _TeacherDailyActivitiesScreenState
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.lavenderLight.withValues(alpha: 0.6),
+                      color: context.palette.lavenderTint.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: AppColors.lavenderDark.withValues(alpha: 0.3),
@@ -1180,16 +1181,16 @@ class _TeacherDailyActivitiesScreenState
                         icon: const Icon(Icons.replay_rounded, size: 15),
                         label: const Text('Restore / Upcoming'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.textSecondary,
-                          side: const BorderSide(color: AppColors.cardBorder),
+                          foregroundColor: context.palette.textSecondary,
+                          side:  BorderSide(color: context.palette.border),
                           textStyle: TeacherTextStyles.button(fontSize: 11.5),
                         ),
                       ),
 
                     // More Options Popup Menu
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert_rounded,
-                          color: AppColors.textSecondary, size: 20),
+                      icon:  Icon(Icons.more_vert_rounded,
+                          color: context.palette.textSecondary, size: 20),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       onSelected: (val) {
                         if (val == 'details') {
@@ -1303,7 +1304,7 @@ class _TeacherDailyActivitiesScreenState
               'No activities found',
               style: TeacherTextStyles.screenTitle(
                 fontSize: 17,
-                color: AppColors.textPrimary,
+                color: context.palette.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -1313,7 +1314,7 @@ class _TeacherDailyActivitiesScreenState
                   : 'There are no $_selectedTab activities for ${repo.currentClassroom.name}. Plan a new learning activity!',
               style: TeacherTextStyles.body(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -1358,14 +1359,14 @@ class _TeacherDailyActivitiesScreenState
                 'name': currentActivity.category,
                 'emoji': '✨',
                 'color': AppColors.skyBlueDark,
-                'bg': AppColors.skyBlueLight,
+                'bg': context.palette.skyTint,
               },
             );
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.88,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
               ),
               child: Column(
@@ -1452,9 +1453,9 @@ class _TeacherDailyActivitiesScreenState
                           Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: AppColors.backgroundCream,
+                              color: context.palette.background,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.cardBorder),
+                              border: Border.all(color: context.palette.border),
                             ),
                             child: Row(
                               children: [
@@ -1516,7 +1517,7 @@ class _TeacherDailyActivitiesScreenState
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: AppColors.lavenderLight.withValues(alpha: 0.5),
+                                color: context.palette.lavenderTint.withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: AppColors.lavenderDark.withValues(alpha: 0.3),
@@ -1544,7 +1545,7 @@ class _TeacherDailyActivitiesScreenState
                                               'Classroom Lesson Plan',
                                           style: TeacherTextStyles.cardTitle(
                                             fontSize: 13.5,
-                                            color: AppColors.textPrimary,
+                                            color: context.palette.textPrimary,
                                           ),
                                         ),
                                       ],
@@ -1571,7 +1572,7 @@ class _TeacherDailyActivitiesScreenState
                           Text(
                             currentActivity.description,
                             style: TeacherTextStyles.body(
-                                fontSize: 13.5, color: AppColors.textPrimary),
+                                fontSize: 13.5, color: context.palette.textPrimary),
                           ),
 
                           const SizedBox(height: 16),
@@ -1589,7 +1590,7 @@ class _TeacherDailyActivitiesScreenState
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: AppColors.mintGreenLight,
+                                    color: context.palette.mintTint,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: AppColors.mintGreenDark.withValues(alpha: 0.3),
@@ -1628,7 +1629,7 @@ class _TeacherDailyActivitiesScreenState
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF9F7F5),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.cardBorder),
+                                border: Border.all(color: context.palette.border),
                               ),
                               child: Text(
                                 currentActivity.materialsRequired,
@@ -1664,15 +1665,15 @@ class _TeacherDailyActivitiesScreenState
                               child: Text(
                                 'No preparation checklist items configured.',
                                 style: TeacherTextStyles.caption(
-                                    color: AppColors.textMuted),
+                                    color: context.palette.textMuted),
                               ),
                             )
                           else
                             Material(
-                              color: Colors.white,
+                              color: context.palette.card,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
-                                side: const BorderSide(color: AppColors.cardBorder),
+                                side:  BorderSide(color: context.palette.border),
                               ),
                               child: Column(
                                 children: currentActivity.preparationChecklist.map((chk) {
@@ -1683,8 +1684,8 @@ class _TeacherDailyActivitiesScreenState
                                       style: TeacherTextStyles.body(
                                         fontSize: 13,
                                         color: chk.isCompleted
-                                          ? AppColors.textMuted
-                                          : AppColors.textPrimary,
+                                          ? context.palette.textMuted
+                                          : context.palette.textPrimary,
                                       ).copyWith(
                                         decoration: chk.isCompleted
                                             ? TextDecoration.lineThrough
@@ -1715,7 +1716,7 @@ class _TeacherDailyActivitiesScreenState
                               width: double.infinity,
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: AppColors.yellowLight.withValues(alpha: 0.4),
+                                color: context.palette.yellowTint.withValues(alpha: 0.4),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: AppColors.yellowDark.withValues(alpha: 0.3),
@@ -1738,7 +1739,7 @@ class _TeacherDailyActivitiesScreenState
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.palette.card,
                       border: Border(top: BorderSide(color: Colors.grey.shade200)),
                       boxShadow: [
                         BoxShadow(
@@ -1895,11 +1896,11 @@ class _TeacherDailyActivitiesScreenState
       decoration: BoxDecoration(
         color: const Color(0xFFF9F7F5),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: AppColors.textSecondary),
+          Icon(icon, size: 16, color: context.palette.textSecondary),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -1907,7 +1908,7 @@ class _TeacherDailyActivitiesScreenState
               children: [
                 Text(label,
                     style: TeacherTextStyles.caption(
-                        fontSize: 10, color: AppColors.textMuted)),
+                        fontSize: 10, color: context.palette.textMuted)),
                 Text(
                   value,
                   style: TeacherTextStyles.cardTitle(fontSize: 12),
@@ -2028,7 +2029,7 @@ class _TeacherDailyActivitiesScreenState
                             child: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: AppColors.backgroundCream,
+                                color: context.palette.background,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(s,
@@ -2119,8 +2120,8 @@ class _TeacherDailyActivitiesScreenState
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.90,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
               ),
               child: Column(
@@ -2169,7 +2170,7 @@ class _TeacherDailyActivitiesScreenState
                                 margin: const EdgeInsets.only(bottom: 14),
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: AppColors.peachLight,
+                                  color: context.palette.peachTint,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(color: AppColors.peachDark),
                                 ),
@@ -2248,16 +2249,16 @@ class _TeacherDailyActivitiesScreenState
                                   label: Text(c['name'] as String),
                                   selected: isSel,
                                   selectedColor: c['bg'] as Color,
-                                  backgroundColor: Colors.white,
+                                  backgroundColor: context.palette.card,
                                   labelStyle: TeacherTextStyles.caption(
                                     fontSize: 11.5,
                                     fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                                    color: isSel ? c['color'] as Color : AppColors.textSecondary,
+                                    color: isSel ? c['color'] as Color : context.palette.textSecondary,
                                   ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(10),
                                     side: BorderSide(
-                                      color: isSel ? c['color'] as Color : AppColors.cardBorder,
+                                      color: isSel ? c['color'] as Color : context.palette.border,
                                     ),
                                   ),
                                   onSelected: (_) {
@@ -2388,7 +2389,7 @@ class _TeacherDailyActivitiesScreenState
                               'Calculated duration: ${durationMins > 0 ? durationMins : 45} minutes',
                               style: TeacherTextStyles.caption(
                                 fontSize: 11.5,
-                                color: durationMins <= 0 ? AppColors.error : AppColors.textSecondary,
+                                color: durationMins <= 0 ? AppColors.error : context.palette.textSecondary,
                               ),
                             ),
 
@@ -2504,7 +2505,7 @@ class _TeacherDailyActivitiesScreenState
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFBF9F7),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColors.cardBorder),
+                                border: Border.all(color: context.palette.border),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2521,7 +2522,7 @@ class _TeacherDailyActivitiesScreenState
                                             size: 16,
                                             color: item.isCompleted
                                                 ? AppColors.mintGreenDark
-                                                : AppColors.textMuted,
+                                                : context.palette.textMuted,
                                           ),
                                           const SizedBox(width: 8),
                                           Expanded(
@@ -2618,7 +2619,7 @@ class _TeacherDailyActivitiesScreenState
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.palette.card,
                       border: Border(top: BorderSide(color: Colors.grey.shade200)),
                     ),
                     child: SafeArea(

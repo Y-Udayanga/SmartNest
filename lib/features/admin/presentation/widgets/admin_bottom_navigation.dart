@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminBottomNavigation extends StatelessWidget {
   final int currentIndex;
@@ -16,7 +17,7 @@ class AdminBottomNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         boxShadow: const [
           BoxShadow(
@@ -32,16 +33,16 @@ class AdminBottomNavigation extends StatelessWidget {
           currentIndex: currentIndex,
           onTap: onTap,
           type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.white,
+          backgroundColor: context.palette.card,
           selectedItemColor: AppColors.skyBlueDark,
-          unselectedItemColor: AppColors.textMuted,
+          unselectedItemColor: context.palette.textMuted,
           selectedLabelStyle: AdminTextStyles.caption(
             color: AppColors.skyBlueDark,
             fontWeight: FontWeight.w700,
             fontSize: 11.5,
           ),
           unselectedLabelStyle: AdminTextStyles.caption(
-            color: AppColors.textMuted,
+            color: context.palette.textMuted,
             fontWeight: FontWeight.w500,
             fontSize: 11.5,
           ),

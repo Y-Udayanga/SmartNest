@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 enum StatusChipType {
   active,
@@ -36,12 +37,12 @@ class StatusChip extends StatelessWidget {
     switch (type) {
       case StatusChipType.active:
       case StatusChipType.paid:
-        bg = AppColors.mintGreenLight;
+        bg = context.palette.mintTint;
         fg = AppColors.mintGreenDark;
         break;
       case StatusChipType.pending:
       case StatusChipType.partiallyPaid:
-        bg = AppColors.yellowLight;
+        bg = context.palette.yellowTint;
         fg = AppColors.yellowDark;
         break;
       case StatusChipType.overdue:
@@ -50,10 +51,10 @@ class StatusChip extends StatelessWidget {
         break;
       case StatusChipType.inactive:
         bg = const Color(0xFFF0F3F7);
-        fg = AppColors.textSecondary;
+        fg = context.palette.textSecondary;
         break;
       case StatusChipType.custom:
-        bg = customBgColor ?? AppColors.skyBlueLight;
+        bg = customBgColor ?? context.palette.skyTint;
         fg = customTextColor ?? AppColors.skyBlueDark;
         break;
     }

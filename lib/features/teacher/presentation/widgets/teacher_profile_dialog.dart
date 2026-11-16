@@ -5,6 +5,7 @@ import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../../../auth/presentation/screens/user_profile_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherProfileDialog extends StatelessWidget {
   const TeacherProfileDialog({super.key});
@@ -30,7 +31,7 @@ class TeacherProfileDialog extends StatelessWidget {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.card,
       child: Padding(
         padding: const EdgeInsets.all(22),
         child: Column(
@@ -74,7 +75,7 @@ class TeacherProfileDialog extends StatelessWidget {
             ),
 
             const SizedBox(height: 16),
-            const Divider(height: 1, color: AppColors.cardBorder),
+             Divider(height: 1, color: context.palette.border),
             const SizedBox(height: 14),
 
             // Bio / Info
@@ -82,7 +83,7 @@ class TeacherProfileDialog extends StatelessWidget {
               teacher.bio,
               style: TeacherTextStyles.bodyText(
                 fontSize: 12.5,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 height: 1.4,
               ),
               textAlign: TextAlign.center,
@@ -94,17 +95,17 @@ class TeacherProfileDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: AppColors.backgroundCream,
+                color: context.palette.background,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: context.palette.border),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _buildStatItem('Experience', '${teacher.yearsOfExperience} Yrs'),
-                  Container(width: 1, height: 26, color: AppColors.cardBorder),
+                  Container(width: 1, height: 26, color: context.palette.border),
                   _buildStatItem('Class', teacher.primaryClassName),
-                  Container(width: 1, height: 26, color: AppColors.cardBorder),
+                  Container(width: 1, height: 26, color: context.palette.border),
                   _buildStatItem('Students', '${repo.totalStudentsCount}'),
                 ],
               ),
@@ -154,7 +155,7 @@ class TeacherProfileDialog extends StatelessWidget {
                   'Close',
                   style: TeacherTextStyles.caption(
                     fontSize: 13,
-                    color: AppColors.textMuted,
+                    color: context.palette.textMuted,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -178,7 +179,7 @@ class TeacherProfileDialog extends StatelessWidget {
             style: TeacherTextStyles.statistics(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryText,
+              color: context.palette.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
@@ -187,7 +188,7 @@ class TeacherProfileDialog extends StatelessWidget {
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             maxLines: 1,
-            style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textSecondary),
+            style: TeacherTextStyles.caption(fontSize: 11, color: context.palette.textSecondary),
           ),
         ],
       ),

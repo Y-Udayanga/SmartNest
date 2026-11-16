@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class SuggestionChip extends StatelessWidget {
   final String label;
@@ -42,7 +43,7 @@ class SuggestionChip extends StatelessWidget {
               ? Text(
                   label,
                   style: AppTextStyles.dashboardLabel(
-                    color: selected ? accent : AppColors.primaryText,
+                    color: selected ? accent : context.palette.textPrimary,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -53,14 +54,14 @@ class SuggestionChip extends StatelessWidget {
                     Icon(
                       icon,
                       size: 18,
-                      color: selected ? accent : AppColors.primaryText,
+                      color: selected ? accent : context.palette.textPrimary,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         label,
                         style: AppTextStyles.dashboardLabel(
-                          color: selected ? accent : AppColors.primaryText,
+                          color: selected ? accent : context.palette.textPrimary,
                           fontWeight: selected
                               ? FontWeight.w700
                               : FontWeight.w600,

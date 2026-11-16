@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../data/models/child_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Interactive modal sheet to switch between child profiles with smooth animations.
 class DevelopmentChildSelectorSheet extends StatelessWidget {
@@ -38,8 +39,8 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration:  BoxDecoration(
+        color: context.palette.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
@@ -63,7 +64,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                   width: 44,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: AppColors.cardBorder,
+                    color: context.palette.border,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -88,7 +89,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'View learning progress & milestones',
-                        style: AppTextStyles.caption(color: AppColors.textSecondary),
+                        style: AppTextStyles.caption(color: context.palette.textSecondary),
                       ),
                       ],
                     ),
@@ -97,7 +98,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.mintGreenLight,
+                      color: context.palette.mintTint,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -134,13 +135,13 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.skyBlueLight
-                            : AppColors.backgroundCream.withValues(alpha: 0.5),
+                            ? context.palette.skyTint
+                            : context.palette.background.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.skyBlueDark
-                              : AppColors.cardBorder,
+                              : context.palette.border,
                           width: isSelected ? 1.8 : 1.0,
                         ),
                         boxShadow: isSelected
@@ -180,7 +181,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                                     Text(
                                       '(${child.age} yrs)',
                                       style: AppTextStyles.caption(
-                                        color: AppColors.textSecondary,
+                                        color: context.palette.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -189,7 +190,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                                 Text(
                                   '${child.className} • Teacher: ${child.teacherName}',
                                   style: AppTextStyles.caption(
-                                    color: AppColors.textSecondary,
+                                    color: context.palette.textSecondary,
                                   ),
                                 ),
                               ],
@@ -209,9 +210,9 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                               ),
                             )
                           else
-                            const Icon(
+                             Icon(
                               Icons.chevron_right_rounded,
-                              color: AppColors.textMuted,
+                              color: context.palette.textMuted,
                             ),
                         ],
                       ),

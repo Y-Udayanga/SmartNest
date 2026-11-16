@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_result.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIResponseFeedback extends StatelessWidget {
   final AIFeedbackChoice value;
@@ -67,11 +68,11 @@ class AIResponseFeedback extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: selected
             ? AppColors.lavenderDark
-            : AppColors.primaryText,
-        backgroundColor: selected ? AppColors.lavenderLight : Colors.white,
+            : context.palette.textPrimary,
+        backgroundColor: selected ? context.palette.lavenderTint : Colors.white,
         minimumSize: const Size(44, 44),
         side: BorderSide(
-          color: selected ? AppColors.lavenderDark : AppColors.cardBorder,
+          color: selected ? AppColors.lavenderDark : context.palette.border,
         ),
       ),
     );

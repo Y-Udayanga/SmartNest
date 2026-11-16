@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../data/models/ai_result.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AITeachingAnswerCard extends StatefulWidget {
   final AIResult result;
@@ -52,7 +53,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.secondaryMintGreen),
       ),
@@ -141,7 +142,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.mintGreenLight,
+        color: context.palette.mintTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -166,7 +167,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Material(
-        color: AppColors.backgroundCream,
+        color: context.palette.background,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -196,7 +197,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
                       open
                           ? Icons.expand_less_rounded
                           : Icons.expand_more_rounded,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ],
                 ),

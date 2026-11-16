@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../widgets/admin_app_bar.dart';
 import '../widgets/admin_scope.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminProfileScreen extends StatelessWidget {
   const AdminProfileScreen({super.key});
@@ -11,7 +11,7 @@ class AdminProfileScreen extends StatelessWidget {
     final account = AdminScope.accountOf(context);
     final repository = AdminScope.repositoryOf(context);
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: const AdminAppBar(title: 'Admin Profile', showBackButton: true),
       body: ListenableBuilder(
         listenable: Listenable.merge([account, repository]),

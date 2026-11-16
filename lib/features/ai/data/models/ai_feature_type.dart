@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Live assistant features. Access is decided from the signed-in role,
 /// not from a control on the AI screens.
@@ -133,15 +134,15 @@ extension AIFeatureTypeDetails on AIFeatureType {
   Color get tint {
     switch (this) {
       case AIFeatureType.teacherCopilot:
-        return AppColors.mintGreenLight;
+        return SmartNestPalette.active.mintTint;
       case AIFeatureType.activityGeneration:
-        return AppColors.peachLight;
+        return SmartNestPalette.active.peachTint;
       case AIFeatureType.storyGeneration:
-        return AppColors.skyBlueLight;
+        return SmartNestPalette.active.skyTint;
       case AIFeatureType.parentCoaching:
-        return AppColors.lavenderLight;
+        return SmartNestPalette.active.lavenderTint;
       case AIFeatureType.adminInsights:
-        return AppColors.lavenderLight;
+        return SmartNestPalette.active.lavenderTint;
     }
   }
 

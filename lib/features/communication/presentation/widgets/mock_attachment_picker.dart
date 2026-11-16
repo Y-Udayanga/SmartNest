@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/attachment_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Interactive demonstration attachment picker sheet (Requirement 7).
 /// Allows parents and teachers to select from bundled demonstration media,
@@ -57,8 +58,8 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
         .toList();
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration:  BoxDecoration(
+        color: context.palette.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -75,7 +76,7 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
               width: 44,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.cardBorder,
+                color: context.palette.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -101,9 +102,9 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
                 ],
               ),
               IconButton(
-                icon: const Icon(
+                icon:  Icon(
                   Icons.close_rounded,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -116,9 +117,9 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
           Container(
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.backgroundCream,
+              color: context.palette.background,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: TabBar(
               controller: _tabController,
@@ -129,7 +130,7 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
                 borderRadius: BorderRadius.circular(10),
               ),
               labelColor: Colors.white,
-              unselectedLabelColor: AppColors.textSecondary,
+              unselectedLabelColor: context.palette.textSecondary,
               labelStyle: AppTextStyles.dashboardLabel(fontSize: 12.5),
               tabs: const [
                 Tab(text: 'Photos 🎨'),
@@ -171,7 +172,7 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
       shrinkWrap: true,
       itemCount: items.length,
       separatorBuilder: (_, _) =>
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
       itemBuilder: (context, index) {
         final item = items[index];
         return InkWell(
@@ -212,7 +213,7 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
                         '${item.fileName} • ${item.fileSizeFormatted}',
                         style: AppTextStyles.caption(
                           fontSize: 11.5,
-                          color: AppColors.textMuted,
+                          color: context.palette.textMuted,
                         ),
                       ),
                       if (item.description != null) ...[
@@ -228,10 +229,10 @@ class _MockAttachmentPickerState extends State<MockAttachmentPicker>
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(
+                 Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 14,
-                  color: AppColors.textMuted,
+                  color: context.palette.textMuted,
                 ),
               ],
             ),

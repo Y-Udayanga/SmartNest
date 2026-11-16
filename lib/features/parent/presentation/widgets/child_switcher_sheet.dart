@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../data/models/child_model.dart';
 import '../../data/parent_module_environment.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class ChildSwitcherSheet extends StatelessWidget {
   final String selectedChildId;
@@ -43,8 +44,8 @@ class ChildSwitcherSheet extends StatelessWidget {
         const <ChildModel>[];
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.cardSurface,
+      decoration:  BoxDecoration(
+        color: context.palette.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -57,7 +58,7 @@ class ChildSwitcherSheet extends StatelessWidget {
               width: 44,
               height: 5,
               decoration: BoxDecoration(
-                color: AppColors.cardBorder,
+                color: context.palette.border,
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -76,7 +77,7 @@ class ChildSwitcherSheet extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.skyBlueLight,
+                  color: context.palette.skyTint,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -106,12 +107,12 @@ class ChildSwitcherSheet extends StatelessWidget {
                   duration: const Duration(milliseconds: 250),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.skyBlueLight : Colors.white,
+                    color: isSelected ? context.palette.skyTint : Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
                           ? AppColors.skyBlueDark
-                          : AppColors.cardBorder,
+                          : context.palette.border,
                       width: isSelected ? 2 : 1,
                     ),
                     boxShadow: [
@@ -137,8 +138,8 @@ class ChildSwitcherSheet extends StatelessWidget {
                                     AppColors.secondaryMintGreen,
                                   ]
                                 : [
-                                    AppColors.cardBorder.withValues(alpha: 0.5),
-                                    AppColors.cardBorder,
+                                    context.palette.border.withValues(alpha: 0.5),
+                                    context.palette.border,
                                   ],
                           ),
                           shape: BoxShape.circle,
@@ -162,7 +163,7 @@ class ChildSwitcherSheet extends StatelessWidget {
                                   style: AppTextStyles.cardTitle(
                                     color: isSelected
                                         ? AppColors.skyBlueDark
-                                        : AppColors.primaryText,
+                                        : context.palette.textPrimary,
                                   ),
                                 ),
                                 if (isSelected) ...[

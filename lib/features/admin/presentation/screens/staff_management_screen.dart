@@ -13,6 +13,7 @@ import '../widgets/form_validation_message.dart';
 import '../widgets/search_filter_bar.dart';
 import '../widgets/status_chip.dart';
 import '../widgets/staff_management_card.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class StaffManagementScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -84,7 +85,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showAppBarBackButton
           ? const AdminAppBar(title: 'Teachers & Staff', showBackButton: true)
           : null,
@@ -179,14 +180,14 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
         key: const Key('add_staff_fab'),
         heroTag: 'add_staff_fab',
         backgroundColor: AppColors.primarySkyBlue,
-        foregroundColor: AppColors.primaryText,
+        foregroundColor: context.palette.textPrimary,
         elevation: 3,
         onPressed: () => _openStaffForm(context),
         icon: const Icon(Icons.person_add_alt_rounded),
         label: Text(
           'Add Staff',
           style: AdminTextStyles.button(
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
             fontSize: 14,
           ),
         ),
@@ -202,8 +203,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.lavenderLight.withValues(alpha: 0.9),
-            AppColors.skyBlueLight.withValues(alpha: 0.8),
+            context.palette.lavenderTint.withValues(alpha: 0.9),
+            context.palette.skyTint.withValues(alpha: 0.8),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -212,9 +213,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
         border: Border.all(
           color: AppColors.lavenderDark.withValues(alpha: 0.2),
         ),
-        boxShadow: const [
+        boxShadow:  [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: context.palette.shadow,
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
@@ -263,7 +264,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       'Meet the people who make learning special! Manage nursery educators, classroom allocations, and staff records.',
                       style: AdminTextStyles.bodyMedium(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],
@@ -275,12 +276,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.lavender, width: 2),
-                  boxShadow: const [
+                  boxShadow:  [
                     BoxShadow(
-                      color: AppColors.cardShadow,
+                      color: context.palette.shadow,
                       blurRadius: 6,
                       offset: Offset(0, 2),
                     ),
@@ -325,9 +326,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: context.palette.card.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -342,7 +343,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       'Ratio: ${repo.staffToChildRatio}',
                       style: AdminTextStyles.caption(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ],
@@ -371,7 +372,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           subtitle: '${repo.activeStaffCount} Active Employed',
           icon: Icons.badge_outlined,
           iconColor: AppColors.skyBlueDark,
-          accentBackground: AppColors.skyBlueLight,
+          accentBackground: context.palette.skyTint,
         ),
         DashboardSummaryCard(
           title: 'Active Teachers',
@@ -381,7 +382,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           badgeColor: AppColors.mintGreenDark,
           icon: Icons.school_outlined,
           iconColor: AppColors.mintGreenDark,
-          accentBackground: AppColors.mintGreenLight,
+          accentBackground: context.palette.mintTint,
         ),
         DashboardSummaryCard(
           title: 'Other Staff',
@@ -391,7 +392,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           badgeColor: AppColors.lavenderDark,
           icon: Icons.support_agent_outlined,
           iconColor: AppColors.lavenderDark,
-          accentBackground: AppColors.lavenderLight,
+          accentBackground: context.palette.lavenderTint,
         ),
         DashboardSummaryCard(
           title: 'Unassigned Teachers',
@@ -405,7 +406,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           iconColor: repo.unassignedTeachersCount > 0
               ? AppColors.yellowDark
               : AppColors.mintGreenDark,
-          accentBackground: AppColors.yellowLight,
+          accentBackground: context.palette.yellowTint,
         ),
       ],
     );
@@ -427,14 +428,14 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               style: AdminTextStyles.badge(
                 color: _selectedClassroomId == 'all'
                     ? Colors.white
-                    : AppColors.textSecondary,
+                    : context.palette.textSecondary,
                 fontSize: 12,
               ),
             ),
             selected: _selectedClassroomId == 'all',
             onSelected: (_) => setState(() => _selectedClassroomId = 'all'),
             selectedColor: AppColors.lavenderDark,
-            backgroundColor: Colors.white,
+            backgroundColor: context.palette.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -446,7 +447,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               style: AdminTextStyles.badge(
                 color: _selectedClassroomId == 'unassigned'
                     ? Colors.white
-                    : AppColors.textSecondary,
+                    : context.palette.textSecondary,
                 fontSize: 12,
               ),
             ),
@@ -454,7 +455,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             onSelected: (_) =>
                 setState(() => _selectedClassroomId = 'unassigned'),
             selectedColor: AppColors.lavenderDark,
-            backgroundColor: Colors.white,
+            backgroundColor: context.palette.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -470,7 +471,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                 label: Text(
                   '${cls.emoji} ${cls.name} ($count staff)',
                   style: AdminTextStyles.badge(
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                    color: isSelected ? Colors.white : context.palette.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -478,7 +479,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                 onSelected: (_) =>
                     setState(() => _selectedClassroomId = cls.id),
                 selectedColor: AppColors.lavenderDark,
-                backgroundColor: Colors.white,
+                backgroundColor: context.palette.card,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -500,7 +501,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             'Showing $count staff member${count == 1 ? '' : 's'}',
             style: AdminTextStyles.caption(
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -550,13 +551,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
         height: 46,
         width: 46,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.cardBorder),
+          border: Border.all(color: context.palette.border),
         ),
-        child: const Icon(
+        child:  Icon(
           Icons.sort_rounded,
-          color: AppColors.primaryText,
+          color: context.palette.textPrimary,
           size: 20,
         ),
       ),
@@ -583,8 +584,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       builder: (ctx) {
         return Container(
           height: MediaQuery.of(context).size.height * 0.85,
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
@@ -594,7 +595,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -612,7 +613,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                               width: 80,
                               height: 80,
                               decoration: BoxDecoration(
-                                color: AppColors.lavenderLight,
+                                color: context.palette.lavenderTint,
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: AppColors.lavender.withValues(
@@ -645,7 +646,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.skyBlueLight,
+                                    color: context.palette.skyTint,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
@@ -726,7 +727,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             staff.primaryClassroomName,
                             valueColor: staff.assignedClassroomIds.isNotEmpty
                                 ? AppColors.mintGreenDark
-                                : AppColors.textMuted,
+                                : context.palette.textMuted,
                           ),
                           _buildDetailRow(
                             'All Assigned Rooms',
@@ -841,9 +842,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.backgroundCream,
+        color: context.palette.background,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -856,7 +857,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 6),
           ...children,
         ],
@@ -875,7 +876,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
             child: Text(
               label,
               style: AdminTextStyles.caption(
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -885,7 +886,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               value,
               style: AdminTextStyles.bodyMedium(
                 fontSize: 13.5,
-                color: valueColor ?? AppColors.primaryText,
+                color: valueColor ?? context.palette.textPrimary,
                 fontWeight: valueColor != null
                     ? FontWeight.w600
                     : FontWeight.w400,
@@ -1039,8 +1040,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.92,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -1050,7 +1051,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1078,7 +1079,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.cardBorder),
+                   Divider(height: 1, color: context.palette.border),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.only(
@@ -1129,13 +1130,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                       height: 44,
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? AppColors.lavenderLight
-                                            : AppColors.backgroundCream,
+                                            ? context.palette.lavenderTint
+                                            : context.palette.background,
                                         shape: BoxShape.circle,
                                         border: Border.all(
                                           color: isSelected
                                               ? AppColors.lavenderDark
-                                              : AppColors.cardBorder,
+                                              : context.palette.border,
                                           width: isSelected ? 2.5 : 1,
                                         ),
                                       ),
@@ -1285,8 +1286,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.cardBorder,
+                                  borderSide:  BorderSide(
+                                    color: context.palette.border,
                                   ),
                                 ),
                               ),
@@ -1347,8 +1348,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                             borderRadius: BorderRadius.circular(
                                               12,
                                             ),
-                                            borderSide: const BorderSide(
-                                              color: AppColors.cardBorder,
+                                            borderSide:  BorderSide(
+                                              color: context.palette.border,
                                             ),
                                           ),
                                         ),
@@ -1412,7 +1413,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                     ),
                                     decoration: BoxDecoration(
                                       border: Border.all(
-                                        color: AppColors.cardBorder,
+                                        color: context.palette.border,
                                       ),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
@@ -1424,10 +1425,10 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                           '${selectedJoiningDate.year}-${selectedJoiningDate.month.toString().padLeft(2, '0')}-${selectedJoiningDate.day.toString().padLeft(2, '0')}',
                                           style: AdminTextStyles.formText(),
                                         ),
-                                        const Icon(
+                                         Icon(
                                           Icons.calendar_month_outlined,
                                           size: 18,
-                                          color: AppColors.textSecondary,
+                                          color: context.palette.textSecondary,
                                         ),
                                       ],
                                     ),
@@ -1465,8 +1466,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.cardBorder,
+                                  borderSide:  BorderSide(
+                                    color: context.palette.border,
                                   ),
                                 ),
                               ),
@@ -1549,7 +1550,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                   labelStyle: TextStyle(
                                     color: isSelected
                                         ? Colors.white
-                                        : AppColors.primaryText,
+                                        : context.palette.textPrimary,
                                     fontWeight: isPrimary
                                         ? FontWeight.w700
                                         : FontWeight.w600,
@@ -1600,7 +1601,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primarySkyBlue,
-                                  foregroundColor: AppColors.primaryText,
+                                  foregroundColor: context.palette.textPrimary,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -1614,7 +1615,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                             ? 'Save Staff Profile'
                                             : 'Complete Staff Registration'),
                                   style: AdminTextStyles.button(
-                                    color: AppColors.primaryText,
+                                    color: context.palette.textPrimary,
                                     fontSize: 15,
                                   ),
                                 ),
@@ -1666,8 +1667,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           builder: (modalCtx, setModalState) {
             return Container(
               height: MediaQuery.of(context).size.height * 0.7,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -1677,7 +1678,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1713,7 +1714,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.cardBorder),
+                   Divider(height: 1, color: context.palette.border),
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.all(20),
@@ -1734,13 +1735,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: isAssigned
-                                  ? AppColors.mintGreenLight
+                                  ? context.palette.mintTint
                                   : Colors.white,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isAssigned
                                     ? AppColors.mintGreenDark
-                                    : AppColors.cardBorder,
+                                    : context.palette.border,
                               ),
                             ),
                             child: Row(

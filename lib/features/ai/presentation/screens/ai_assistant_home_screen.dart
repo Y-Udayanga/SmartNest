@@ -21,6 +21,7 @@ import '../widgets/ai_welcome_header.dart';
 import '../widgets/smartnest_ai_mascot.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_results_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIAssistantHomeScreen extends StatefulWidget {
   const AIAssistantHomeScreen({super.key});
@@ -353,9 +354,9 @@ class _AdminNotice extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Text(
         'AI activity, story, and coaching tools are for parent and teacher accounts. Administrator access stays with nursery records.',
@@ -374,7 +375,7 @@ class _UsageCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.yellowLight,
+        color: context.palette.yellowTint,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.softYellow),
       ),

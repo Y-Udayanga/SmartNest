@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import 'smartnest_ai_mascot.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIChatBubble extends StatelessWidget {
   final String text;
@@ -46,7 +47,7 @@ class AIChatBubble extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: width * 0.78),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: fromUser ? AppColors.skyBlueLight : Colors.white,
+              color: fromUser ? context.palette.skyTint : Colors.white,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(20),
                 topRight: const Radius.circular(20),
@@ -64,7 +65,7 @@ class AIChatBubble extends StatelessWidget {
               style: AppTextStyles.body(
                 fontSize: 15,
                 height: 1.45,
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
               ),
             ),
           ),
@@ -75,7 +76,7 @@ class AIChatBubble extends StatelessWidget {
               style: AppTextStyles.caption(
                 fontSize: 11,
                 height: 1.3,
-                color: AppColors.textMuted,
+                color: context.palette.textMuted,
               ),
             ),
           ],
@@ -126,8 +127,8 @@ class _EmojiAvatar extends StatelessWidget {
       width: 36,
       height: 36,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration:  BoxDecoration(
+        color: context.palette.card,
         shape: BoxShape.circle,
       ),
       child: Text(emoji, style: const TextStyle(fontSize: 18)),

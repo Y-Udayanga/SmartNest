@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/theme_controller.dart';
 import '../../data/models/settings_model.dart';
 import '../../data/repositories/firestore_settings_repository.dart';
 import '../../data/repositories/mock_settings_repository.dart';
@@ -56,6 +57,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _textScale = s.textScaleFactor;
       _notificationPrefs.clear();
       _notificationPrefs.addAll(s.notificationPreferences);
+      ThemeController.instance.applyFromStorage(s.themePreference);
     } catch (_) {}
   }
 
@@ -77,6 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _notificationPrefs.addAll(s.notificationPreferences);
           _isLoading = false;
         });
+        ThemeController.instance.applyFromStorage(s.themePreference);
       }
     } catch (e) {
       if (mounted) {
@@ -105,6 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       } else {
         MockSettingsRepository.instance.update(updated);
       }
+      ThemeController.instance.applyFromStorage(updated.themePreference);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Settings saved successfully')),
@@ -136,6 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _notificationPrefs.clear();
           _notificationPrefs.addAll(def.notificationPreferences);
         });
+        ThemeController.instance.applyFromStorage(def.themePreference);
       } else {
         MockSettingsRepository.instance.resetToDefaults();
         _loadMockSettings();
@@ -264,8 +269,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ButtonSegment(value: AppThemePreference.dark, label: Text('Dark')),
           ],
           selected: {_themePreference},
-          onSelectionChanged: (val) =>
-              setState(() => _themePreference = val.first),
+          onSelectionChanged: (val) {
+            final next = val.first;
+            setState(() => _themePreference = next);
+            ThemeController.instance.setPreference(next);
+          },
         ),
       ],
     );

@@ -25,6 +25,7 @@ import '../widgets/ai_prompt_input.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_result_detail_screen.dart';
 import 'ai_results_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIActivityGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
@@ -308,7 +309,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
               ? 'Choices shape a classroom sample. They are not a record about a child.'
               : 'Choices shape a simple home sample. They are not a record about your child.',
           style: AppTextStyles.body(
-            color: AppColors.textSecondary,
+            color: context.palette.textSecondary,
             fontSize: 14,
           ),
         ),
@@ -461,7 +462,7 @@ class _ActivityHeader extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.peachLight,
+        color: context.palette.peachTint,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
@@ -481,7 +482,7 @@ class _ActivityHeader extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Turn little ideas into big adventures!',
-                  style: AppTextStyles.body(color: AppColors.textSecondary),
+                  style: AppTextStyles.body(color: context.palette.textSecondary),
                 ),
               ],
             ),
@@ -543,7 +544,7 @@ class _ActivityArtState extends State<_ActivityArt>
         width: 72,
         height: 72,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(22),
         ),
         child: const Icon(
@@ -594,7 +595,7 @@ class _ActivityPreview extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.accentPeach),
       ),
@@ -720,7 +721,7 @@ class _ActivityPreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.peachLight,
+        color: context.palette.peachTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(

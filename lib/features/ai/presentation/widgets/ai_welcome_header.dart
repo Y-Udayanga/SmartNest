@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import 'smartnest_ai_mascot.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIWelcomeHeader extends StatelessWidget {
   final String greeting;
@@ -134,7 +135,7 @@ class _AvatarButton extends StatelessWidget {
       button: true,
       label: 'Your profile',
       child: Material(
-        color: Colors.white,
+        color: context.palette.card,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),

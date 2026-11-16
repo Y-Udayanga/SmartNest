@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/smart_nest_palette.dart';
 import '../theme/auth_text_styles.dart';
 import '../../features/auth/data/models/user_profile_model.dart';
 import '../../features/auth/data/models/user_role.dart';
@@ -40,7 +41,7 @@ class SmartNestDashboardAppBar extends StatefulWidget implements PreferredSizeWi
   final Key? profileButtonKey;
   final Key? logoutButtonKey;
   final Key? notificationButtonKey;
-  final Color backgroundColor;
+  final Color? backgroundColor;
   final double elevation;
   final double height;
 
@@ -64,7 +65,7 @@ class SmartNestDashboardAppBar extends StatefulWidget implements PreferredSizeWi
     this.profileButtonKey,
     this.logoutButtonKey,
     this.notificationButtonKey,
-    this.backgroundColor = Colors.white,
+    this.backgroundColor,
     this.elevation = 0,
     this.height = kToolbarHeight,
   });
@@ -158,17 +159,19 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
     final resolvedSubtitle = widget.subtitle ??
         '${user.fullName} • ${widget.role.label}';
 
+    final palette = context.palette;
     return AppBar(
-      backgroundColor: widget.backgroundColor,
+      backgroundColor: widget.backgroundColor ?? palette.card,
+      foregroundColor: palette.textPrimary,
       elevation: widget.elevation,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       automaticallyImplyLeading: false,
       leading: widget.leading,
       titleSpacing: 16,
-      shape: const Border(
+      shape: Border(
         bottom: BorderSide(
-          color: AppColors.cardBorder,
+          color: palette.border,
           width: 1.0,
         ),
       ),
@@ -199,10 +202,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
                 if (resolvedSubtitle.isNotEmpty && !isCompactScreen)
                   Text(
                     resolvedSubtitle,
-                    style: AppTextStyles.caption(
-                      color: AppColors.textSecondary,
-                      fontSize: 11,
-                    ),
+                    style: AppTextStyles.caption(fontSize: 11),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
                   ),
@@ -222,9 +222,9 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
             icon: Stack(
               clipBehavior: Clip.none,
               children: [
-                const Icon(
+                Icon(
                   Icons.notifications_none_rounded,
-                  color: AppColors.primaryText,
+                  color: palette.textPrimary,
                   size: 22,
                 ),
                 if (widget.unreadNotifications > 0)
@@ -263,7 +263,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: AppColors.peachLight,
+                    color: palette.peachTint,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: AppColors.accentPeach.withValues(alpha: 0.7),
@@ -285,9 +285,9 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
             tooltip: 'Logout',
             padding: const EdgeInsets.symmetric(horizontal: 6),
             constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-            icon: const Icon(
+            icon: Icon(
               Icons.logout_rounded,
-              color: AppColors.textSecondary,
+              color: palette.textSecondary,
               size: 21,
             ),
             onPressed: () {

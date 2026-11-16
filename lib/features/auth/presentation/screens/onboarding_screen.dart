@@ -7,6 +7,7 @@ import '../widgets/onboarding_illustrations.dart';
 import '../widgets/onboarding_page_indicator.dart';
 import '../widgets/smartnest_brand_widget.dart';
 import 'login_placeholder_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Data model representing a single onboarding page
 class OnboardingPageModel {
@@ -57,7 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       badgeText: 'Preschool Community',
       badgeIcon: Icons.cottage_rounded,
       primaryColor: AppColors.skyBlueDark,
-      lightColor: AppColors.skyBlueLight,
+      lightColor: context.palette.skyTint,
       illustrationBuilder: (anim) =>
           WelcomeOnboardingIllustration(floatAnimation: anim),
     ),
@@ -68,7 +69,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       badgeText: 'Stay Connected',
       badgeIcon: Icons.favorite_rounded,
       primaryColor: AppColors.peachDark,
-      lightColor: AppColors.peachLight,
+      lightColor: context.palette.peachTint,
       illustrationBuilder: (anim) =>
           ConnectedOnboardingIllustration(floatAnimation: anim),
     ),
@@ -79,7 +80,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       badgeText: 'Empower Teachers',
       badgeIcon: Icons.auto_stories_rounded,
       primaryColor: AppColors.mintGreenDark,
-      lightColor: AppColors.mintGreenLight,
+      lightColor: context.palette.mintTint,
       illustrationBuilder: (anim) =>
           TeacherOnboardingIllustration(floatAnimation: anim),
     ),
@@ -90,7 +91,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       badgeText: 'Grow Together',
       badgeIcon: Icons.auto_awesome_rounded,
       primaryColor: AppColors.lavenderDark,
-      lightColor: AppColors.lavenderLight,
+      lightColor: context.palette.lavenderTint,
       illustrationBuilder: (anim) =>
           CommunityOnboardingIllustration(floatAnimation: anim),
     ),
@@ -185,16 +186,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         body: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                AppColors.backgroundCream,
+                context.palette.background,
                 activePage.lightColor.withValues(alpha: 0.35),
-                AppColors.backgroundCream,
+                context.palette.background,
               ],
               stops: const [0.0, 0.5, 1.0],
             ),
@@ -218,7 +219,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             Icons.arrow_back_ios_new_rounded,
                             size: 20,
                           ),
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                           tooltip: 'Previous',
                           onPressed: _previousPage,
                         )
@@ -234,7 +235,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         TextButton(
                           onPressed: _completeOnboarding,
                           style: TextButton.styleFrom(
-                            foregroundColor: AppColors.textSecondary,
+                            foregroundColor: context.palette.textSecondary,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 8,
@@ -243,7 +244,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           child: Text(
                             'Skip',
                             style: AuthTextStyles.formLabel(
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                               fontSize: 14.5,
                             ),
                           ),
@@ -327,9 +328,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             if (_currentPage > 0)
                               OutlinedButton(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.primaryText,
-                                  side: const BorderSide(
-                                    color: AppColors.cardBorder,
+                                  foregroundColor: context.palette.textPrimary,
+                                  side:  BorderSide(
+                                    color: context.palette.border,
                                   ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
@@ -343,7 +344,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                 child: Text(
                                   'Back',
                                   style: AuthTextStyles.formLabel(
-                                    color: AppColors.primaryText,
+                                    color: context.palette.textPrimary,
                                   ),
                                 ),
                               ),
@@ -463,7 +464,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   textAlign: TextAlign.center,
                   style: AuthTextStyles.onboardingTitle(
                     fontSize: 26,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                   ),
                 ),
 
@@ -477,7 +478,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     textAlign: TextAlign.center,
                     style: AuthTextStyles.description(
                       fontSize: 15,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                       height: 1.45,
                     ),
                   ),

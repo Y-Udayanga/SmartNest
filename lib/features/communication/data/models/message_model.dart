@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/data/models/user_role.dart';
 import 'attachment_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Simulated delivery progress indicators for demonstration.
 /// As per Requirement 5: Clearly identified as simulated.
@@ -31,9 +32,9 @@ enum MessageDeliveryStatus {
   Color get iconColor {
     switch (this) {
       case MessageDeliveryStatus.sending:
-        return AppColors.textMuted;
+        return SmartNestPalette.active.textMuted;
       case MessageDeliveryStatus.sent:
-        return AppColors.textMuted;
+        return SmartNestPalette.active.textMuted;
       case MessageDeliveryStatus.delivered:
         return AppColors.skyBlueDark;
       case MessageDeliveryStatus.read:

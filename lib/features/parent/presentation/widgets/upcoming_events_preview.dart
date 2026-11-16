@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/models/event_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class UpcomingEventsPreview extends StatelessWidget {
   final List<PreschoolEvent> events;
@@ -34,7 +35,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                   width: 50,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: AppColors.skyBlueLight,
+                    color: context.palette.skyTint,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: AppColors.primarySkyBlue.withValues(alpha: 0.5),
@@ -54,7 +55,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                       Text(
                         '${event.dateTime.day}',
                         style: AppTextStyles.dataLabel(
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
@@ -74,7 +75,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                             child: Text(
                               event.title,
                               style: AppTextStyles.cardTitle(
-                                color: AppColors.primaryText,
+                                color: context.palette.textPrimary,
                               ).copyWith(fontSize: 15),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -89,8 +90,8 @@ class UpcomingEventsPreview extends StatelessWidget {
                                   : 'RSVP',
                               backgroundColor:
                                   event.parentRsvpStatus!.contains('Attending')
-                                  ? AppColors.mintGreenLight
-                                  : AppColors.peachLight,
+                                  ? context.palette.mintTint
+                                  : context.palette.peachTint,
                               textColor:
                                   event.parentRsvpStatus!.contains('Attending')
                                   ? AppColors.mintGreenDark
@@ -103,10 +104,10 @@ class UpcomingEventsPreview extends StatelessWidget {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(
+                           Icon(
                             Icons.schedule_rounded,
                             size: 13,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -122,10 +123,10 @@ class UpcomingEventsPreview extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(
+                           Icon(
                             Icons.place_outlined,
                             size: 13,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -155,8 +156,8 @@ class UpcomingEventsPreview extends StatelessWidget {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardSurface,
+        decoration:  BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.all(24),
@@ -169,7 +170,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                 width: 44,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -184,14 +185,14 @@ class UpcomingEventsPreview extends StatelessWidget {
               children: [
                 StatusPill(
                   label: event.category,
-                  backgroundColor: AppColors.skyBlueLight,
+                  backgroundColor: context.palette.skyTint,
                   textColor: AppColors.skyBlueDark,
                 ),
                 const SizedBox(width: 8),
                 if (event.parentRsvpStatus != null)
                   StatusPill(
                     label: event.parentRsvpStatus!,
-                    backgroundColor: AppColors.mintGreenLight,
+                    backgroundColor: context.palette.mintTint,
                     textColor: AppColors.mintGreenDark,
                   ),
               ],
@@ -212,11 +213,11 @@ class UpcomingEventsPreview extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      side: const BorderSide(color: AppColors.cardBorder),
+                      side:  BorderSide(color: context.palette.border),
                     ),
                     child: Text(
                       'Close',
-                      style: AppTextStyles.button(color: AppColors.primaryText),
+                      style: AppTextStyles.button(color: context.palette.textPrimary),
                     ),
                   ),
                 ),
@@ -228,7 +229,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           behavior: SnackBarBehavior.floating,
-                          backgroundColor: AppColors.primaryText,
+                          backgroundColor: context.palette.textPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -268,7 +269,7 @@ class UpcomingEventsPreview extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: AppTextStyles.body(color: AppColors.primaryText),
+              style: AppTextStyles.body(color: context.palette.textPrimary),
             ),
           ),
         ],

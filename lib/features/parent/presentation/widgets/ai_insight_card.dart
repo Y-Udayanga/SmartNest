@@ -6,6 +6,7 @@ import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../data/parent_module_environment.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AiInsightCard extends StatefulWidget {
   final AiInsightModel insight;
@@ -54,7 +55,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                           : Icons.favorite_border_rounded,
                       color: widget.insight.isFavorited
                           ? AppColors.peachDark
-                          : AppColors.textMuted,
+                          : context.palette.textMuted,
                       size: 22,
                     ),
                     onPressed: widget.onFavoriteToggle,
@@ -91,7 +92,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.lavenderLight,
+                  color: context.palette.lavenderTint,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: AppColors.lavenderDark.withValues(alpha: 0.2),
@@ -112,7 +113,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                     Text(
                       widget.insight.title,
                       style: AppTextStyles.cardTitle(
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -136,9 +137,9 @@ class _AiInsightCardState extends State<AiInsightCard> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.85),
+              color: context.palette.card.withValues(alpha: 0.85),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,7 +153,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                 Expanded(
                   child: Text(
                     widget.insight.observation,
-                    style: AppTextStyles.body(color: AppColors.primaryText)
+                    style: AppTextStyles.body(color: context.palette.textPrimary)
                         .copyWith(fontSize: 13.5),
                   ),
                 ),
@@ -165,7 +166,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.mintGreenLight,
+                color: context.palette.mintTint,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.secondaryMintGreen),
               ),
@@ -193,7 +194,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                   const SizedBox(height: 6),
                   Text(
                     widget.insight.recommendation,
-                    style: AppTextStyles.body(color: AppColors.primaryText)
+                    style: AppTextStyles.body(color: context.palette.textPrimary)
                         .copyWith(fontSize: 13),
                   ),
                 ],
@@ -242,7 +243,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                   });
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      backgroundColor: AppColors.primaryText,
+                      backgroundColor: context.palette.textPrimary,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -264,13 +265,13 @@ class _AiInsightCardState extends State<AiInsightCard> {
                   ),
                   decoration: BoxDecoration(
                     color: _feedbackGiven
-                        ? AppColors.mintGreenLight
+                        ? context.palette.mintTint
                         : Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _feedbackGiven
                           ? AppColors.secondaryMintGreen
-                          : AppColors.cardBorder,
+                          : context.palette.border,
                     ),
                   ),
                   child: Row(
@@ -282,7 +283,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                         size: 13,
                         color: _feedbackGiven
                             ? AppColors.mintGreenDark
-                            : AppColors.textSecondary,
+                            : context.palette.textSecondary,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -290,7 +291,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                         style: AppTextStyles.dashboardLabel(
                           color: _feedbackGiven
                               ? AppColors.mintGreenDark
-                              : AppColors.textSecondary,
+                              : context.palette.textSecondary,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'admin_scope.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class ConfirmationDialog extends StatelessWidget {
   final String title;
@@ -58,7 +59,7 @@ class ConfirmationDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.card,
       elevation: 6,
       child: Padding(
         padding: const EdgeInsets.all(22.0),
@@ -89,7 +90,7 @@ class ConfirmationDialog extends StatelessWidget {
             Text(
               message,
               style: AdminTextStyles.body(
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontSize: 14,
               ),
             ),
@@ -98,7 +99,7 @@ class ConfirmationDialog extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.yellowLight,
+                  color: context.palette.yellowTint,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: AppColors.yellowDark.withValues(alpha: 0.3),
@@ -135,7 +136,7 @@ class ConfirmationDialog extends StatelessWidget {
                   child: Text(
                     cancelLabel,
                     style: AdminTextStyles.bodyMedium(
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ),

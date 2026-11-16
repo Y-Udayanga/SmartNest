@@ -18,6 +18,7 @@ import 'classroom_management_screen.dart';
 import 'fee_management_screen.dart';
 import 'staff_management_screen.dart';
 import 'student_management_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminMainScaffold extends StatefulWidget {
   final int initialIndex;
@@ -103,7 +104,7 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
 
     return _scope(
       Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         appBar: AdminAppBar(
           title: _currentTitle,
           actions: [

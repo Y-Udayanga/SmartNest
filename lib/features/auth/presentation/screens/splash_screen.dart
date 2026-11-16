@@ -6,6 +6,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../../services/startup_routing_handler.dart';
 import '../widgets/animated_logo_component.dart';
 import '../widgets/splash_illustration.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Animated Splash Screen for SmartNest.
 /// Introduces the application with warm pastel aesthetics, coordinated animations,
@@ -158,15 +159,15 @@ class _SplashScreenState extends State<SplashScreen>
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration:  BoxDecoration(
           // Warm pastel gradient consistent with SmartNest design guidelines
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              AppColors.backgroundCream,
-              AppColors.skyBlueLight,
-              AppColors.mintGreenLight,
+              context.palette.background,
+              context.palette.skyTint,
+              context.palette.mintTint,
             ],
             stops: [0.0, 0.6, 1.0],
           ),
@@ -246,7 +247,7 @@ class _SplashScreenState extends State<SplashScreen>
           'Preparing SmartNest...',
           style: AuthTextStyles.description(
             fontSize: 13,
-            color: AppColors.textSecondary.withValues(alpha: 0.8),
+            color: context.palette.textSecondary.withValues(alpha: 0.8),
           ),
         ),
       ],
@@ -259,12 +260,12 @@ class _SplashScreenState extends State<SplashScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.error.withValues(alpha: 0.25)),
-        boxShadow: const [
+        boxShadow:  [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: context.palette.shadow,
             blurRadius: 14,
             offset: Offset(0, 4),
           ),
@@ -308,14 +309,14 @@ class _SplashScreenState extends State<SplashScreen>
                 child: Text(
                   'Continue Anyway',
                   style: AuthTextStyles.profileDetail(
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primarySkyBlue,
-                  foregroundColor: AppColors.primaryText,
+                  foregroundColor: context.palette.textPrimary,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Quick Navigation buttons providing one-tap access to all 5 module sub-sections:
 /// 1. Category Details
@@ -32,7 +33,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
         label: 'Category Details',
         icon: Icons.category_rounded,
         color: AppColors.skyBlueDark,
-        bgColor: AppColors.skyBlueLight,
+        bgColor: context.palette.skyTint,
         borderColor: AppColors.primarySkyBlue,
         onTap: onCategoryDetails,
       ),
@@ -41,7 +42,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
         label: 'Observation History',
         icon: Icons.history_edu_rounded,
         color: AppColors.lavenderDark,
-        bgColor: AppColors.lavenderLight,
+        bgColor: context.palette.lavenderTint,
         borderColor: AppColors.lavender,
         onTap: onObservationHistory,
       ),
@@ -50,7 +51,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
         label: 'Progress Charts',
         icon: Icons.insights_rounded,
         color: AppColors.mintGreenDark,
-        bgColor: AppColors.mintGreenLight,
+        bgColor: context.palette.mintTint,
         borderColor: AppColors.secondaryMintGreen,
         onTap: onProgressCharts,
       ),
@@ -68,7 +69,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
         label: 'Monthly Report',
         icon: Icons.summarize_rounded,
         color: AppColors.yellowDark,
-        bgColor: AppColors.yellowLight,
+        bgColor: context.palette.yellowTint,
         borderColor: AppColors.softYellow,
         onTap: onMonthlyReport,
       ),
@@ -114,7 +115,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
                   width: 110,
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: item.borderColor.withValues(alpha: 0.6),
@@ -143,7 +144,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
                       Text(
                         item.label,
                         style: AppTextStyles.caption(
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 10.5,
                         ),

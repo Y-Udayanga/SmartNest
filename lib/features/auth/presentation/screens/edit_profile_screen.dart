@@ -8,6 +8,7 @@ import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/auth_session_controller.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Available preset avatars for preschool community members
 const List<String> kPresetAvatars = [
@@ -237,14 +238,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: context.palette.card,
           elevation: 0,
           leading: IconButton(
             key: const Key('edit_profile_back_button'),
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
             tooltip: 'Back',
             onPressed: () async {
               final shouldPop = await _confirmDiscardChanges();
@@ -267,13 +268,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Navigator.of(context).pop();
                 }
               },
-              child: const Text(
+              child:  Text(
                 'Cancel',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
             ),
@@ -328,16 +329,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.05),
+            color: context.palette.shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         children: [
@@ -420,13 +421,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   height: 44,
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? AppColors.skyBlueLight
-                        : AppColors.backgroundCream,
+                        ? context.palette.skyTint
+                        : context.palette.background,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSelected
                           ? AppColors.skyBlueDark
-                          : AppColors.cardBorder,
+                          : context.palette.border,
                       width: isSelected ? 2.0 : 1.0,
                     ),
                   ),
@@ -456,17 +457,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     _selectedAvatarEmoji = roleDefaultEmoji;
                   });
                 },
-                icon: const Icon(
+                icon:  Icon(
                   Icons.refresh_rounded,
                   size: 15,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
-                label: const Text(
+                label:  Text(
                   'Reset to Default Avatar',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -479,17 +480,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       _selectedAvatarEmoji = _originalUser.avatarEmoji;
                     });
                   },
-                  icon: const Icon(
+                  icon:  Icon(
                     Icons.restart_alt_rounded,
                     size: 15,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
-                  label: const Text(
+                  label:  Text(
                     'Revert to Saved Avatar',
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -505,12 +506,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.05),
+            color: context.palette.shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -520,7 +521,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children:  [
               Icon(
                 Icons.badge_outlined,
                 size: 18,
@@ -534,7 +535,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     fontFamily: 'Outfit',
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
@@ -553,10 +554,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               hintText: 'Enter your full name',
               prefixIcon: const Icon(Icons.person_outline_rounded, size: 20),
               filled: true,
-              fillColor: AppColors.backgroundCream,
+              fillColor: context.palette.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.cardBorder),
+                borderSide:  BorderSide(color: context.palette.border),
               ),
             ),
             validator: (val) {
@@ -585,10 +586,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               hintText: 'e.g. +94 77 123 4567',
               prefixIcon: const Icon(Icons.phone_outlined, size: 20),
               filled: true,
-              fillColor: AppColors.backgroundCream,
+              fillColor: context.palette.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.cardBorder),
+                borderSide:  BorderSide(color: context.palette.border),
               ),
             ),
             validator: (val) {
@@ -624,10 +625,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               hintText: 'e.g. name@example.com',
               prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
               filled: true,
-              fillColor: AppColors.backgroundCream,
+              fillColor: context.palette.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.cardBorder),
+                borderSide:  BorderSide(color: context.palette.border),
               ),
             ),
             validator: (val) {
@@ -650,12 +651,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget _buildPreferencesSection() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.05),
+            color: context.palette.shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -669,7 +670,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                children: const [
+                children:  [
                   Icon(
                     Icons.tune_rounded,
                     size: 18,
@@ -683,7 +684,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         fontFamily: 'Outfit',
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ),
@@ -703,11 +704,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 initialValue: _selectedLanguage,
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: AppColors.backgroundCream,
+                  fillColor: context.palette.background,
                   prefixIcon: const Icon(Icons.language_rounded, size: 20),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.cardBorder),
+                    borderSide:  BorderSide(color: context.palette.border),
                   ),
                 ),
                 items: const [
@@ -746,18 +747,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle:  Text(
                   'Receive updates regarding daily attendance, logs, and events',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 11.5,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
                 value: _pushNotifications,
                 onChanged: (val) => setState(() => _pushNotifications = val),
               ),
-              const Divider(height: 1, color: AppColors.cardBorder),
+               Divider(height: 1, color: context.palette.border),
 
               // Activity alerts switch
               SwitchListTile(
@@ -773,12 +774,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle:  Text(
                   'Receive tailored nursery insights and daily progress summaries',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 11.5,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
                 value: _activityAlerts,
@@ -795,19 +796,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.backgroundCream.withValues(alpha: 0.6),
+        color: context.palette.background.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children:  [
               Icon(
                 Icons.lock_outline_rounded,
                 size: 16,
-                color: AppColors.textMuted,
+                color: context.palette.textMuted,
               ),
               SizedBox(width: 8),
               Expanded(
@@ -817,7 +818,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     fontFamily: 'Outfit',
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -826,17 +827,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: 10),
 
           _buildImmutableRow('User Identifier', _originalUser.id),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
 
           _buildImmutableRow('Account Role', _originalUser.role.label),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
 
           _buildImmutableRow(
             'Nursery Association',
             _originalUser.nurseryInfo ??
                 'SmartNest Early Learning Centre - Colombo',
           ),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
 
           _buildImmutableRow('Permissions', 'Role-Managed Access Policy'),
         ],
@@ -851,10 +852,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Flexible(
           child: Text(
             label,
-            style: const TextStyle(
+            style:  TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
           ),
         ),
@@ -863,29 +864,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: AppColors.cardBorder.withValues(alpha: 0.7),
+                color: context.palette.border.withValues(alpha: 0.7),
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                 Icon(
                   Icons.lock_rounded,
                   size: 11,
-                  color: AppColors.textMuted,
+                  color: context.palette.textMuted,
                 ),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
                     value,
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primaryText,
+                      color: context.palette.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),

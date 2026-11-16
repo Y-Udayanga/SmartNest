@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class QuickActionItem {
   final String title;
@@ -49,35 +50,35 @@ class QuickActionsGrid extends StatelessWidget {
         title: 'Mark\nAttendance',
         icon: Icons.how_to_reg_rounded,
         color: AppColors.mintGreenDark,
-        bgColor: AppColors.mintGreenLight,
+        bgColor: context.palette.mintTint,
         onTap: onMarkAttendance,
       ),
       QuickActionItem(
         title: 'View\nStudents',
         icon: Icons.people_alt_rounded,
         color: AppColors.skyBlueDark,
-        bgColor: AppColors.skyBlueLight,
+        bgColor: context.palette.skyTint,
         onTap: onViewStudents,
       ),
       QuickActionItem(
         title: 'Add Daily\nActivity',
         icon: Icons.add_task_rounded,
         color: AppColors.peachDark,
-        bgColor: AppColors.peachLight,
+        bgColor: context.palette.peachTint,
         onTap: onAddDailyActivity,
       ),
       QuickActionItem(
         title: 'Child\nObservation',
         icon: Icons.rate_review_rounded,
         color: AppColors.lavenderDark,
-        bgColor: AppColors.lavenderLight,
+        bgColor: context.palette.lavenderTint,
         onTap: onAddObservation,
       ),
       QuickActionItem(
         title: 'Lesson\nPlans',
         icon: Icons.menu_book_rounded,
         color: AppColors.yellowDark,
-        bgColor: AppColors.yellowLight,
+        bgColor: context.palette.yellowTint,
         onTap: onManageLessonPlans,
       ),
       QuickActionItem(
@@ -98,7 +99,7 @@ class QuickActionsGrid extends StatelessWidget {
         title: 'Parent\nMessages',
         icon: Icons.forum_rounded,
         color: AppColors.skyBlueDark,
-        bgColor: AppColors.skyBlueLight,
+        bgColor: context.palette.skyTint,
         onTap: onMessages ?? () {},
       ),
     ];
@@ -136,10 +137,10 @@ class _QuickActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: AppColors.cardBorder,
+          color: context.palette.border,
           width: 1.1,
         ),
         boxShadow: const [
@@ -179,7 +180,7 @@ class _QuickActionTile extends StatelessWidget {
                   style: TeacherTextStyles.caption(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                     height: 1.2,
                   ),
                   textAlign: TextAlign.center,

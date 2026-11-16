@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class QuickAccessItem {
   final String title;
@@ -59,9 +59,9 @@ class QuickAccessGrid extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.cardBorder, width: 1.1),
+                  border: Border.all(color: context.palette.border, width: 1.1),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x0A273449),
@@ -124,7 +124,7 @@ class QuickAccessGrid extends StatelessWidget {
                       item.title,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.dashboardLabel(
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),

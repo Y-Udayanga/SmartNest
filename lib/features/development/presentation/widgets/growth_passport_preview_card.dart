@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Growth Passport Preview Card displaying memorable milestone entries,
 /// keepsake stamps, and direct navigation to the full Growth Passport screen.
@@ -72,9 +73,9 @@ class GrowthPassportPreviewCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Row(
               children: [
@@ -90,7 +91,7 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                       ),
                       Text(
                         'New milestone stamps will be stamped as your child explores!',
-                        style: AppTextStyles.caption(color: AppColors.textSecondary),
+                        style: AppTextStyles.caption(color: context.palette.textSecondary),
                       ),
                     ],
                   ),
@@ -165,7 +166,7 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                       Text(
                         DateFormat('MMMM d, yyyy').format(latestEntry!.date),
                         style: AppTextStyles.caption(
-                          color: AppColors.textMuted,
+                          color: context.palette.textMuted,
                           fontSize: 11,
                         ),
                       ),
@@ -215,7 +216,7 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                               '"${latestEntry!.quoteOrMilestone}"',
                               style: AppTextStyles.body(
                                 fontSize: 13,
-                                color: AppColors.primaryText,
+                                color: context.palette.textPrimary,
                                 
                               ),
                             ),
@@ -243,7 +244,7 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                               child: Text(
                                 'Recorded by ${latestEntry!.teacherName}',
                                 style: AppTextStyles.caption(
-                                  color: AppColors.textSecondary,
+                                  color: context.palette.textSecondary,
                                   fontSize: 11,
                                 ),
                                 overflow: TextOverflow.ellipsis,

@@ -13,6 +13,7 @@ import '../widgets/smartnest_brand_widget.dart';
 import 'edit_profile_screen.dart';
 import 'profile_settings_screen.dart';
 import 'role_selection_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Comprehensive, accessible, and unified User Profile Screen for SmartNest.
 /// Reusable across Parent, Teacher, and Administrator roles with:
@@ -98,13 +99,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       return [_buildInfoRow('Linked children', '${user.linkedStudentIds.length}')];
     }
     if (user.linkedChildren.isEmpty) {
-      return const [
+      return  [
         Text(
           'No children are linked to this account.',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 12.5,
-            color: AppColors.textSecondary,
+            color: context.palette.textSecondary,
           ),
         ),
       ];
@@ -117,7 +118,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.skyBlueLight.withValues(alpha: 0.4),
+              color: context.palette.skyTint.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.25)),
             ),
@@ -134,21 +135,21 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     children: [
                       Text(
                         _linkedChild(token)?.name ?? token,
-                        style: const TextStyle(
+                        style:  TextStyle(
                           fontFamily: 'Outfit',
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                         ),
                       ),
                       Text(
                         _linkedChild(token) == null
                             ? 'Linked child'
                             : '${_linkedChild(token)!.className} • ${_linkedChild(token)!.nurseryName}',
-                        style: const TextStyle(
+                        style:  TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 11.5,
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -207,7 +208,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
+          children:  [
             Text(
               'SmartNest Early Learning Platform',
               style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700, fontSize: 14),
@@ -215,7 +216,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             SizedBox(height: 4),
             Text(
               'Version 1.0.0 (AI Powered Prototype)',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: AppColors.textSecondary),
+              style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: context.palette.textSecondary),
             ),
             SizedBox(height: 12),
             Text(
@@ -243,20 +244,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   Widget build(BuildContext context) {
     final user = _resolveUser();
     if (user == null) {
-      return const Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+      return  Scaffold(
+        backgroundColor: context.palette.background,
         body: Center(
           child: Text(
             'Sign in to view your SmartNest profile.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'Inter', color: AppColors.textSecondary),
+            style: TextStyle(fontFamily: 'Inter', color: context.palette.textSecondary),
           ),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
@@ -298,7 +299,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         'SmartNest Early Learning • v1.0.0',
                         style: AuthTextStyles.description(
                           fontSize: 11.5,
-                          color: AppColors.textMuted,
+                          color: context.palette.textMuted,
                         ),
                       ),
                     ),
@@ -318,20 +319,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
             user.role.badgeBackground.withValues(alpha: 0.65),
-            AppColors.backgroundCream,
+            context.palette.background,
           ],
           stops: const [0.0, 1.0],
         ),
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.06),
+            color: context.palette.shadow.withValues(alpha: 0.06),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -347,11 +348,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               if (canPop)
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.cardShadow.withValues(alpha: 0.08),
+                        color: context.palette.shadow.withValues(alpha: 0.08),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
@@ -360,7 +361,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   child: IconButton(
                     key: const Key('profile_back_button'),
                     icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -390,7 +391,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 width: 96,
                 height: 96,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                   border: Border.all(color: user.role.badgeColor, width: 2.5),
                   boxShadow: [
@@ -440,10 +441,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             key: const Key('profile_email'),
             user.email,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style:  TextStyle(
               fontFamily: 'Inter',
               fontSize: 13,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -487,15 +488,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.school_outlined, size: 15, color: AppColors.textMuted),
+               Icon(Icons.school_outlined, size: 15, color: context.palette.textMuted),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   _nurseryLabel(user),
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -511,7 +512,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             child: ElevatedButton.icon(
               key: const Key('profile_edit_button'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: context.palette.card,
                 foregroundColor: user.role.badgeColor,
                 elevation: 0,
                 side: BorderSide(color: user.role.badgeColor, width: 1.4),
@@ -549,20 +550,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         cardIcon = Icons.family_restroom_rounded;
         contentChildren = [
           _buildInfoRow('Guardian Name', user.fullName),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Primary Email', user.email),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Contact Phone', user.phoneNumber),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Nursery Association', _nurseryLabel(user)),
-          const Divider(height: 14, color: AppColors.cardBorder),
-          const Text(
+           Divider(height: 14, color: context.palette.border),
+           Text(
             'Linked Children',
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
           ),
           const SizedBox(height: 6),
@@ -575,15 +576,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         cardIcon = Icons.school_rounded;
         contentChildren = [
           _buildInfoRow('Teacher Name', user.fullName),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Email', user.email),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Phone', user.phoneNumber),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Assigned Classroom', user.assignedClassroom ?? 'Not assigned'),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Nursery Association', _nurseryLabel(user)),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Teaching Scope', 'Lead Early Childhood Educator & Curriculum Mentor'),
         ];
         break;
@@ -593,15 +594,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         cardIcon = Icons.admin_panel_settings_rounded;
         contentChildren = [
           _buildInfoRow("Administrator's Name", user.fullName),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Email', user.email),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Phone', user.phoneNumber),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Nursery Name', _nurseryLabel(user)),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Administrative Role', 'Preschool Administrator / Governance Director'),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Authority Scope', 'Full Operational & Staff Provisioning Access'),
         ];
         break;
@@ -611,12 +612,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       key: const Key('profile_role_info_card'),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.04),
+            color: context.palette.shadow.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -632,11 +633,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               Expanded(
                 child: Text(
                   cardTitle,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontFamily: 'Outfit',
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
@@ -654,12 +655,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       key: const Key('profile_personal_info_card'),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.04),
+            color: context.palette.shadow.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -669,7 +670,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children:  [
               Icon(Icons.badge_outlined, size: 18, color: AppColors.skyBlueDark),
               SizedBox(width: 8),
               Expanded(
@@ -679,7 +680,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     fontFamily: 'Outfit',
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
@@ -687,13 +688,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
           const SizedBox(height: 12),
           _buildInfoRow('Full Name', user.fullName),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Email Address', user.email),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Phone Number', user.phoneNumber),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('User Identifier (ID)', user.id, isLock: true),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Account Status', user.accountStatus, isBadge: true),
         ],
       ),
@@ -705,12 +706,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       key: const Key('profile_nursery_info_card'),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.04),
+            color: context.palette.shadow.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -720,7 +721,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
+            children:  [
               Icon(Icons.school_outlined, size: 18, color: AppColors.skyBlueDark),
               SizedBox(width: 8),
               Expanded(
@@ -730,7 +731,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     fontFamily: 'Outfit',
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
@@ -741,13 +742,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             'Nursery Centre',
             _nurseryLabel(user),
           ),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Campus Location', AuthSessionController.instance.isLiveSession ? 'Not provided' : 'Colombo Central Campus, Sri Lanka'),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Accreditation', 'Licensed Pre-School • ECCE Certified'),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Academic Term', 'Term 3 • 2026/2027 Academic Year'),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
           _buildInfoRow('Operating Hours', 'Mon – Fri • 7:30 AM – 5:30 PM'),
         ],
       ),
@@ -758,12 +759,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     return Container(
       key: const Key('profile_preferences_card'),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.04),
+            color: context.palette.shadow.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -777,7 +778,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                children: const [
+                children:  [
                   Icon(Icons.tune_rounded, size: 18, color: AppColors.skyBlueDark),
                   SizedBox(width: 8),
                   Expanded(
@@ -787,7 +788,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         fontFamily: 'Outfit',
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ),
@@ -809,9 +810,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            subtitle: const Text(
+            subtitle:  Text(
               'Instant alerts on check-in, messages, and nursery updates',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
+              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
             value: user.pushNotificationsEnabled,
             onChanged: (val) async {
@@ -822,7 +823,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               );
             },
           ),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
 
           // Daily Activity Alerts switch
           SwitchListTile(
@@ -838,9 +839,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            subtitle: const Text(
+            subtitle:  Text(
               'Receive learning activity notifications',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
+              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
             value: user.activityAlertsEnabled,
             onChanged: (val) async {
@@ -851,11 +852,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               );
             },
           ),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
 
           // App Theme
           _buildInfoRow('App Theme', 'Light (Preschool Pastel Palette)', isBadge: true),
-          const Divider(height: 14, color: AppColors.cardBorder),
+           Divider(height: 14, color: context.palette.border),
 
           // Preferred Language
           _buildInfoRow('Language', user.preferredLanguage),
@@ -870,12 +871,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     return Container(
       key: const Key('profile_account_actions_card'),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.04),
+            color: context.palette.shadow.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -889,7 +890,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                children: const [
+                children:  [
                   Icon(Icons.manage_accounts_outlined, size: 18, color: AppColors.skyBlueDark),
                   SizedBox(width: 8),
                   Expanded(
@@ -899,7 +900,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         fontFamily: 'Outfit',
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ),
@@ -914,7 +915,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.edit_outlined, size: 18, color: AppColors.skyBlueDark),
@@ -923,14 +924,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               'Edit Profile',
               style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
-            subtitle: const Text(
+            subtitle:  Text(
               'Update your display name, phone, and avatar',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
+              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
+            trailing:  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
             onTap: () => _openEditProfile(user),
           ),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
 
           ListTile(
             key: const Key('profile_settings_button'),
@@ -938,7 +939,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.settings_outlined, size: 18, color: AppColors.skyBlueDark),
@@ -947,14 +948,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               'Settings',
               style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
-            subtitle: const Text(
+            subtitle:  Text(
               'Notifications and activity alerts',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
+              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
+            trailing:  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
             onTap: _openSettings,
           ),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
 
           // View Role Information action
           ListTile(
@@ -972,11 +973,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               'View Role Information',
               style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
-            subtitle: const Text(
+            subtitle:  Text(
               'Review permissions and role capabilities',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
+              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
+            trailing:  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -987,7 +988,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               );
             },
           ),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
 
           // About SmartNest action
           ListTile(
@@ -996,7 +997,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.skyBlueDark),
@@ -1005,11 +1006,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               'About SmartNest',
               style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
-            subtitle: const Text(
+            subtitle:  Text(
               'Version 1.0.0 • SmartNest',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: AppColors.textSecondary),
+              style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
+            trailing:  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
             onTap: () => _showAboutDialog(context),
           ),
           const SizedBox(height: 16),
@@ -1053,10 +1054,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         Flexible(
           child: Text(
             label,
-            style: const TextStyle(
+            style:  TextStyle(
               fontFamily: 'Inter',
               fontSize: 12.5,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
           ),
         ),
@@ -1066,7 +1067,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ? Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.mintGreenLight,
+                    color: context.palette.mintTint,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -1084,17 +1085,17 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (isLock) ...[
-                      const Icon(Icons.lock_rounded, size: 12, color: AppColors.textMuted),
+                       Icon(Icons.lock_rounded, size: 12, color: context.palette.textMuted),
                       const SizedBox(width: 4),
                     ],
                     Flexible(
                       child: Text(
                         value,
-                        style: const TextStyle(
+                        style:  TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),

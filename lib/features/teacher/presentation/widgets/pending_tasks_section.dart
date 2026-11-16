@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/teacher_task_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class PendingTasksSection extends StatelessWidget {
   final List<TeacherTaskModel> tasks;
@@ -26,8 +27,8 @@ class PendingTasksSection extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: task.isCompleted
-                  ? AppColors.cardBorder.withValues(alpha: 0.6)
-                  : AppColors.cardBorder,
+                  ? context.palette.border.withValues(alpha: 0.6)
+                  : context.palette.border,
               width: 1.1,
             ),
             boxShadow: [
@@ -57,7 +58,7 @@ class PendingTasksSection extends StatelessWidget {
                         color: task.isCompleted ? AppColors.success : Colors.white,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: task.isCompleted ? AppColors.success : AppColors.textMuted,
+                          color: task.isCompleted ? AppColors.success : context.palette.textMuted,
                           width: 2,
                         ),
                       ),
@@ -87,8 +88,8 @@ class PendingTasksSection extends StatelessWidget {
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w600,
                                   color: task.isCompleted
-                                      ? AppColors.textMuted
-                                      : AppColors.primaryText,
+                                      ? context.palette.textMuted
+                                      : context.palette.textPrimary,
                                 ).copyWith(
                                   decoration: task.isCompleted
                                       ? TextDecoration.lineThrough
@@ -104,8 +105,8 @@ class PendingTasksSection extends StatelessWidget {
                           style: TeacherTextStyles.caption(
                             fontSize: 12,
                             color: task.isCompleted
-                                ? AppColors.textMuted
-                                : AppColors.textSecondary,
+                                ? context.palette.textMuted
+                                : context.palette.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -124,7 +125,7 @@ class PendingTasksSection extends StatelessWidget {
                                 style: TeacherTextStyles.caption(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w500,
-                                  color: AppColors.textSecondary,
+                                  color: context.palette.textSecondary,
                                 ),
                               ),
                             ),
@@ -134,7 +135,7 @@ class PendingTasksSection extends StatelessWidget {
                               size: 12,
                               color: task.priority == TaskPriority.high
                                   ? AppColors.error
-                                  : AppColors.textMuted,
+                                  : context.palette.textMuted,
                             ),
                             const SizedBox(width: 3),
                             Text(
@@ -144,7 +145,7 @@ class PendingTasksSection extends StatelessWidget {
                                 fontWeight: FontWeight.w500,
                                 color: task.priority == TaskPriority.high
                                     ? AppColors.error
-                                    : AppColors.textSecondary,
+                                    : context.palette.textSecondary,
                               ),
                             ),
                           ],
@@ -160,7 +161,7 @@ class PendingTasksSection extends StatelessWidget {
                     onPressed: () => onNavigateTask(task.targetRoute),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(
-                        color: task.isCompleted ? AppColors.cardBorder : AppColors.skyBlueDark,
+                        color: task.isCompleted ? context.palette.border : AppColors.skyBlueDark,
                         width: 1.1,
                       ),
                       shape: RoundedRectangleBorder(
@@ -175,7 +176,7 @@ class PendingTasksSection extends StatelessWidget {
                       style: TeacherTextStyles.caption(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: task.isCompleted ? AppColors.textMuted : AppColors.skyBlueDark,
+                        color: task.isCompleted ? context.palette.textMuted : AppColors.skyBlueDark,
                       ),
                     ),
                   ),

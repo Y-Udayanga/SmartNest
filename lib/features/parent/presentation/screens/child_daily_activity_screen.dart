@@ -19,6 +19,7 @@ import '../session/parent_child_scope.dart';
 import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/activity_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class ChildDailyActivityScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -151,19 +152,6 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
         nurseryNow.month,
         nurseryNow.day,
       ).add(const Duration(days: 14)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.skyBlueDark,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: AppColors.primaryText,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
     if (picked != null && picked != _selectedDate) {
       _onDateSelected(picked);
@@ -182,8 +170,8 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
 
   Widget _buildLive(BuildContext context, ParentHistorySnapshot snapshot) {
     if (snapshot.isLoading) {
-      return const Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+      return  Scaffold(
+        backgroundColor: context.palette.background,
         body: AppLoadingIndicator(
           key: Key('parent_activity_loading'),
           message: 'Loading activities',
@@ -192,7 +180,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
     }
     if (snapshot.isPermissionDenied) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         body: AppErrorState(
           key: const Key('parent_activity_denied'),
           title: 'Activities unavailable',
@@ -202,7 +190,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
     }
     if (snapshot.isFailure) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         body: AppErrorState(
           key: const Key('parent_activity_failure'),
           title: 'Activities unavailable',
@@ -245,7 +233,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
     final publishedNote = live == null ? null : _publishedNote(live.activities);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -363,14 +351,14 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.palette.card,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.cardBorder),
+                              border: Border.all(color: context.palette.border),
                             ),
-                            child: const Icon(
+                            child:  Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 16,
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -413,9 +401,9 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: context.palette.card.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.cardBorder),
+                      border: Border.all(color: context.palette.border),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -429,7 +417,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                         Text(
                           '$dateString ${isToday ? "(Today)" : ""}',
                           style: AppTextStyles.dataLabel(
-                            color: AppColors.primaryText,
+                            color: context.palette.textPrimary,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -438,7 +426,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                         Text(
                           '• ${child.name}',
                           style: AppTextStyles.caption(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ],
@@ -467,10 +455,10 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               ),
               tooltip: 'Previous Day',
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: context.palette.card,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: AppColors.cardBorder),
+                  side:  BorderSide(color: context.palette.border),
                 ),
               ),
             ),
@@ -483,9 +471,9 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x06273449),
@@ -510,10 +498,10 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(
+                     Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 16,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ],
                 ),
@@ -525,10 +513,10 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                   _onDateSelected(_selectedDate.add(const Duration(days: 1))),
               tooltip: 'Next Day',
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
+                backgroundColor: context.palette.card,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: AppColors.cardBorder),
+                  side:  BorderSide(color: context.palette.border),
                 ),
               ),
             ),
@@ -566,7 +554,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       color: isSelected
                           ? AppColors.skyBlueDark
                           : isToday
-                          ? AppColors.skyBlueLight
+                          ? context.palette.skyTint
                           : Colors.white,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
@@ -574,7 +562,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                             ? AppColors.skyBlueDark
                             : isToday
                             ? AppColors.primarySkyBlue
-                            : AppColors.cardBorder,
+                            : context.palette.border,
                         width: isSelected || isToday ? 1.5 : 1,
                       ),
                     ),
@@ -585,7 +573,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           style: AppTextStyles.dashboardLabel(
                             color: isSelected
                                 ? Colors.white
-                                : AppColors.textSecondary,
+                                : context.palette.textSecondary,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -596,7 +584,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           style: AppTextStyles.dataLabel(
                             color: isSelected
                                 ? Colors.white
-                                : AppColors.primaryText,
+                                : context.palette.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                           ),
@@ -644,7 +632,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.peachLight,
+                  color: context.palette.peachTint,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
@@ -689,9 +677,9 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -723,13 +711,13 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               const SizedBox(width: 4),
               Text(
                 'New Skill: ',
-                style: AppTextStyles.caption(color: AppColors.primaryText)
+                style: AppTextStyles.caption(color: context.palette.textPrimary)
                     .copyWith(fontWeight: FontWeight.w700),
               ),
               Expanded(
                 child: Text(
                   highlight.newSkillPracticed,
-                  style: AppTextStyles.caption(color: AppColors.textSecondary),
+                  style: AppTextStyles.caption(color: context.palette.textSecondary),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -765,8 +753,8 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               ),
               StatusPill(
                 label: 'Teacher Observed',
-                backgroundColor: AppColors.backgroundCream,
-                textColor: AppColors.textSecondary,
+                backgroundColor: context.palette.background,
+                textColor: context.palette.textSecondary,
                 fontSize: 10.5,
               ),
             ],
@@ -788,7 +776,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                   '😌 Calm',
                   calmCount,
                   AppColors.skyBlueDark,
-                  AppColors.skyBlueLight,
+                  context.palette.skyTint,
                 ),
               ),
               const SizedBox(width: 8),
@@ -797,7 +785,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                   '🤩 Excited',
                   excitedCount,
                   AppColors.peachDark,
-                  AppColors.peachLight,
+                  context.palette.peachTint,
                 ),
               ),
               const SizedBox(width: 8),
@@ -806,7 +794,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                   '😴 Tired',
                   tiredCount,
                   AppColors.lavenderDark,
-                  AppColors.lavenderLight,
+                  context.palette.lavenderTint,
                 ),
               ),
             ],
@@ -835,7 +823,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               child: LinearProgressIndicator(
                 value: 0.94,
                 minHeight: 7,
-                backgroundColor: AppColors.backgroundCream,
+                backgroundColor: context.palette.background,
                 valueColor: const AlwaysStoppedAnimation<Color>(
                   AppColors.mintGreenDark,
                 ),
@@ -897,10 +885,10 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               selected: isSelected,
               label: Text(category),
               labelStyle: AppTextStyles.dashboardLabel(
-                color: isSelected ? Colors.white : AppColors.primaryText,
+                color: isSelected ? Colors.white : context.palette.textPrimary,
                 fontSize: 12.5,
               ),
-              backgroundColor: Colors.white,
+              backgroundColor: context.palette.card,
               selectedColor: AppColors.skyBlueDark,
               checkmarkColor: Colors.white,
               shape: RoundedRectangleBorder(
@@ -908,7 +896,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 side: BorderSide(
                   color: isSelected
                       ? AppColors.skyBlueDark
-                      : AppColors.cardBorder,
+                      : context.palette.border,
                 ),
               ),
               onSelected: (_) => _onCategorySelected(category),
@@ -986,7 +974,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                     child: Container(
                       width: 2,
                       margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                     ),
                   ),
               ],
@@ -1013,16 +1001,16 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           fontSize: 11,
                         ),
                         const Spacer(),
-                        const Icon(
+                         Icon(
                           Icons.schedule_rounded,
                           size: 13,
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           activity.time,
                           style: AppTextStyles.dataLabel(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1039,7 +1027,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       Text(
                         activity.description,
                         style: AppTextStyles.body(
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                           fontSize: 13,
                         ),
                         maxLines: 2,
@@ -1063,7 +1051,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.mintGreenLight,
+                              color: context.palette.mintTint,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
@@ -1124,8 +1112,8 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardSurface,
+        decoration:  BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.all(24),
@@ -1138,7 +1126,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 width: 44,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -1175,7 +1163,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                         style: AppTextStyles.dataLabel(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -1209,7 +1197,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               Text(
                 activity.learningObjective,
                 style: AppTextStyles.body(
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                   fontSize: 13,
                 ),
               ),
@@ -1227,7 +1215,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 children: activity.skillsPracticed.map((skill) {
                   return StatusPill(
                     label: skill,
-                    backgroundColor: AppColors.skyBlueLight,
+                    backgroundColor: context.palette.skyTint,
                     textColor: AppColors.skyBlueDark,
                     icon: Icons.check_circle_outline_rounded,
                   );
@@ -1244,7 +1232,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.mintGreenLight,
+                  color: context.palette.mintTint,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.secondaryMintGreen),
                 ),

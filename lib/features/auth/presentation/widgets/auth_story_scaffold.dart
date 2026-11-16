@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// The illustrated shell used only by sign-in and registration.
 class AuthStoryScaffold extends StatefulWidget {
@@ -81,7 +82,7 @@ class _AuthStoryScaffoldState extends State<AuthStoryScaffold>
       width: double.infinity,
       padding: EdgeInsets.all(wide ? 30 : 20),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.97),
+        color: context.palette.card.withValues(alpha: 0.97),
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: Colors.white, width: 1.5),
         boxShadow: [
@@ -144,7 +145,7 @@ class _AuthStoryScaffoldState extends State<AuthStoryScaffold>
             children: [
               if (widget.leading != null) ...[
                 Material(
-                  color: Colors.white.withValues(alpha: 0.92),
+                  color: context.palette.card.withValues(alpha: 0.92),
                   shape: const CircleBorder(),
                   child: widget.leading,
                 ),
@@ -157,7 +158,7 @@ class _AuthStoryScaffoldState extends State<AuthStoryScaffold>
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(5, 5, 16, 5),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.94),
+                      color: context.palette.card.withValues(alpha: 0.94),
                       borderRadius: BorderRadius.circular(40),
                     ),
                     child: Row(
@@ -261,7 +262,7 @@ class _AuthStoryScaffoldState extends State<AuthStoryScaffold>
           vertical: wide ? 12 : 8,
         ),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.94),
+          color: context.palette.card.withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(18),
           boxShadow: const [
             BoxShadow(

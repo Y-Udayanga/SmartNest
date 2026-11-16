@@ -9,6 +9,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/auth_story_scaffold.dart';
 import 'role_selection_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Comprehensive, accessible, and beautiful Registration Screen for SmartNest.
 /// Provides live registration with:
@@ -198,11 +199,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.cardShadow.withValues(alpha: 0.15),
+                  color: context.palette.shadow.withValues(alpha: 0.15),
                   blurRadius: 28,
                   offset: const Offset(0, 10),
                 ),
@@ -218,7 +219,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(
-                      color: AppColors.mintGreenLight,
+                      color: context.palette.mintTint,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: AppColors.secondaryMintGreen,
@@ -237,7 +238,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     textAlign: TextAlign.center,
                     style: AuthTextStyles.screenHeading(
                       fontSize: 22,
-                      color: AppColors.primaryText,
+                      color: context.palette.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -246,7 +247,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     textAlign: TextAlign.center,
                     style: AuthTextStyles.description(
                       fontSize: 14.5,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -259,7 +260,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.yellowLight,
+                      color: context.palette.yellowTint,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: AppColors.softYellow,
@@ -297,9 +298,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.backgroundCream,
+                      color: context.palette.background,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.cardBorder),
+                      border: Border.all(color: context.palette.border),
                     ),
                     child: Column(
                       children: [
@@ -412,7 +413,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 12.5,
-            color: AppColors.textSecondary,
+            color: context.palette.textSecondary,
           ),
         ),
         const SizedBox(width: 8),
@@ -424,7 +425,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               fontFamily: 'Inter',
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: AppColors.primaryText,
+              color: context.palette.textPrimary,
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -463,7 +464,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             "Let's begin a wonderful learning journey together!",
             style: AuthTextStyles.description(
               fontSize: 14,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
           ),
           const SizedBox(height: 24),
@@ -501,7 +502,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         title: 'Parent',
                         subtitle: 'Family & Child',
                         accentColor: AppColors.skyBlueDark,
-                        lightColor: AppColors.skyBlueLight,
+                        lightColor: context.palette.skyTint,
                         isSelected: _selectedRole == UserRole.parent,
                         onTap: () {
                           setState(() {
@@ -517,7 +518,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         title: 'Teacher',
                         subtitle: 'Educator & Class',
                         accentColor: AppColors.mintGreenDark,
-                        lightColor: AppColors.mintGreenLight,
+                        lightColor: context.palette.mintTint,
                         isSelected: _selectedRole == UserRole.teacher,
                         onTap: () {
                           setState(() {
@@ -536,15 +537,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.cardBorder.withValues(alpha: 0.35),
+                    color: context.palette.border.withValues(alpha: 0.35),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                       Icon(
                         Icons.lock_outline_rounded,
                         size: 14,
-                        color: AppColors.textMuted,
+                        color: context.palette.textMuted,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -553,7 +554,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 11,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ),
@@ -707,7 +708,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 11.5,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ] else ...[
@@ -722,7 +723,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColors.skyBlueLight.withValues(alpha: 0.5),
+                      color: context.palette.skyTint.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: AppColors.primarySkyBlue.withValues(alpha: 0.5),
@@ -778,7 +779,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
                       size: 20,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                     onPressed: () {
                       setState(() {
@@ -808,7 +809,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
                       size: 20,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                     onPressed: () {
                       setState(() {
@@ -885,7 +886,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 13,
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                               height: 1.35,
                             ),
                           ),
@@ -1024,7 +1025,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -1051,7 +1052,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               fontSize: 11,
               color: complete
                   ? const Color(0xFF258574)
-                  : AppColors.textSecondary,
+                  : context.palette.textSecondary,
             ),
           ),
           const SizedBox(height: 8),
@@ -1144,7 +1145,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   fontSize: 11.5,
                   color: isSatisfied
                       ? const Color(0xFF21735E)
-                      : AppColors.textSecondary,
+                      : context.palette.textSecondary,
                 ).copyWith(
                   fontWeight: isSatisfied ? FontWeight.w600 : FontWeight.w400,
                 ),
@@ -1175,14 +1176,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
           color: isSelected ? lightColor : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? accentColor : AppColors.cardBorder,
+            color: isSelected ? accentColor : context.palette.border,
             width: isSelected ? 2.0 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
               color: isSelected
                   ? accentColor.withValues(alpha: 0.12)
-                  : AppColors.cardShadow.withValues(alpha: 0.04),
+                  : context.palette.shadow.withValues(alpha: 0.04),
               blurRadius: isSelected ? 10 : 6,
               offset: const Offset(0, 3),
             ),
@@ -1207,7 +1208,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ? Icons.check_circle_rounded
                       : Icons.circle_outlined,
                   size: 18,
-                  color: isSelected ? accentColor : AppColors.textMuted,
+                  color: isSelected ? accentColor : context.palette.textMuted,
                 ),
               ],
             ),
@@ -1220,7 +1221,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   fontFamily: 'Poppins',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? accentColor : AppColors.primaryText,
+                  color: isSelected ? accentColor : context.palette.textPrimary,
                 ),
               ),
             ),
@@ -1232,7 +1233,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 11,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
             ),
@@ -1257,7 +1258,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         border: Border.all(color: const Color(0xFFE0EAE4)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.04),
+            color: context.palette.shadow.withValues(alpha: 0.04),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -1312,7 +1313,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             fontFamily: 'Inter',
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
           ),
         ),
         const SizedBox(height: 6),
@@ -1326,10 +1327,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AuthTextStyles.inputHint(fontSize: 14),
-            prefixIcon: Icon(icon, size: 20, color: AppColors.textSecondary),
+            prefixIcon: Icon(icon, size: 20, color: context.palette.textSecondary),
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: context.palette.card,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 14,

@@ -25,6 +25,7 @@ import 'teacher_student_list_screen.dart';
 import 'teacher_daily_activities_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_reports_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherMainScaffold extends StatefulWidget {
   final int initialIndex;
@@ -192,7 +193,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
 
   Widget _navigationBar() => Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           boxShadow: [
             BoxShadow(
@@ -208,16 +209,16 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
             currentIndex: _currentIndex,
             onTap: _onTabTapped,
             type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.white,
+            backgroundColor: context.palette.card,
             selectedItemColor: AppColors.skyBlueDark,
-            unselectedItemColor: AppColors.textMuted,
+            unselectedItemColor: context.palette.textMuted,
             selectedLabelStyle: TeacherTextStyles.caption(
               color: AppColors.skyBlueDark,
               fontWeight: FontWeight.w700,
               fontSize: 11.5,
             ),
             unselectedLabelStyle: TeacherTextStyles.caption(
-              color: AppColors.textMuted,
+              color: context.palette.textMuted,
               fontWeight: FontWeight.w500,
               fontSize: 11.5,
             ),

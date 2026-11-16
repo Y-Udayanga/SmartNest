@@ -18,6 +18,7 @@ import '../widgets/live_message_transcript.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/message_composer.dart';
 import '../widgets/typing_indicator.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Interactive Chat Detail Screen adhering to Requirements 4, 5, 6, 8, 9, 10, 13:
 /// - Responsive message history with date separators
@@ -181,9 +182,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   Widget build(BuildContext context) {
     if (_liveFeed != null) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: context.palette.card,
           elevation: 0,
           surfaceTintColor: Colors.transparent,
           title: Text(
@@ -213,19 +214,19 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         : 'Simulate Parent Reply';
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.palette.card,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leadingWidth: 40,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(
+          icon:  Icon(
             Icons.arrow_back_ios_new_rounded,
             size: 20,
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -286,11 +287,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                             ),
                           ),
                           const SizedBox(width: 4),
-                          const Text(
+                           Text(
                             '•',
                             style: TextStyle(
                               fontSize: 10,
-                              color: AppColors.textMuted,
+                              color: context.palette.textMuted,
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -301,7 +302,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.caption(
                                 fontSize: 11,
-                                color: AppColors.textMuted,
+                                color: context.palette.textMuted,
                               ),
                             ),
                           ),
@@ -338,7 +339,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
-              color: AppColors.yellowLight,
+              color: context.palette.yellowTint,
               border: Border(
                 bottom: BorderSide(
                   color: AppColors.yellowDark.withValues(alpha: 0.25),
@@ -376,7 +377,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.palette.card,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: AppColors.yellowDark.withValues(alpha: 0.4),
@@ -453,15 +454,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.palette.card,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.cardBorder),
+                            border: Border.all(color: context.palette.border),
                           ),
                           child: Text(
                             _formatDateSeparator(message.timestamp),
                             style: AppTextStyles.caption(
                               fontSize: 11,
-                              color: AppColors.textMuted,
+                              color: context.palette.textMuted,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

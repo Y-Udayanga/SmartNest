@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../data/models/development_models.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// SmartNest AI-inspired learning insight card with demo suggestion banner,
 /// observation context, and home follow-up activity.
@@ -58,7 +59,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.peachLight,
+                  color: context.palette.peachTint,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: AppColors.accentPeach,
@@ -92,7 +93,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
           Text(
             insight.observationContext,
             style: AppTextStyles.body(
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
               fontSize: 12.5,
             ),
           ),
@@ -102,7 +103,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.9),
+              color: context.palette.card.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: AppColors.primarySkyBlue.withValues(alpha: 0.4),
@@ -129,7 +130,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
                       Text(
                         insight.homeFollowUpSuggestion,
                         style: AppTextStyles.caption(
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -150,7 +151,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
               Text(
                 'Activity: "${insight.recommendedActivityTitle}"',
                 style: AppTextStyles.caption(
-                  color: AppColors.textMuted,
+                  color: context.palette.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -193,8 +194,8 @@ class SmartNestAiInsightCard extends StatelessWidget {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration:  BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
@@ -207,7 +208,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -222,7 +223,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               insight.homeFollowUpSuggestion,
-              style: AppTextStyles.body(color: AppColors.textSecondary),
+              style: AppTextStyles.body(color: context.palette.textSecondary),
             ),
             const SizedBox(height: 16),
             _buildStepRow(1, 'Gather simple household items (colored papers, leaves, or crayons).'),
@@ -258,8 +259,8 @@ class SmartNestAiInsightCard extends StatelessWidget {
           Container(
             width: 22,
             height: 22,
-            decoration: const BoxDecoration(
-              color: AppColors.skyBlueLight,
+            decoration:  BoxDecoration(
+              color: context.palette.skyTint,
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -277,7 +278,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
             child: Text(
               text,
               style: AppTextStyles.caption(
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
                 fontSize: 12,
               ),
             ),

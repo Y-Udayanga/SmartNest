@@ -13,6 +13,7 @@ import 'admin_profile_screen.dart';
 import '../widgets/admin_section_header.dart';
 import '../widgets/dashboard_summary_card.dart';
 import 'fee_management_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   final ValueChanged<int>? onNavigateTab;
@@ -52,8 +53,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration:  BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
@@ -73,13 +74,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
               ],
             ),
-            const Divider(color: AppColors.cardBorder),
+             Divider(color: context.palette.border),
             if (alerts.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Text(
                   'No critical alerts at this time.',
-                  style: AdminTextStyles.body(color: AppColors.textSecondary),
+                  style: AdminTextStyles.body(color: context.palette.textSecondary),
                 ),
               )
             else
@@ -89,7 +90,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   leading: CircleAvatar(
                     backgroundColor: a.urgency == 'High'
                         ? const Color(0xFFFFECEB)
-                        : AppColors.yellowLight,
+                        : context.palette.yellowTint,
                     child: Icon(
                       a.urgency == 'High'
                           ? Icons.warning_rounded
@@ -143,10 +144,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppColors.cardBorder),
-              boxShadow: const [
+              border: Border.all(color: context.palette.border),
+              boxShadow:  [
                 BoxShadow(
-                  color: AppColors.cardShadow,
+                  color: context.palette.shadow,
                   blurRadius: 18,
                   offset: Offset(0, 6),
                 ),
@@ -183,7 +184,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                   todayDate,
                                   style: AdminTextStyles.caption(
                                     fontSize: 11.5,
-                                    color: AppColors.textSecondary,
+                                    color: context.palette.textSecondary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -200,16 +201,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.palette.card,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.cardBorder),
+                          border: Border.all(color: context.palette.border),
                         ),
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            const Icon(
+                             Icon(
                               Icons.notifications_none_rounded,
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                               size: 22,
                             ),
                             if (alerts.isNotEmpty)
@@ -242,7 +243,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       width: 54,
                       height: 54,
                       decoration: BoxDecoration(
-                        color: AppColors.peachLight,
+                        color: context.palette.peachTint,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: AppColors.accentPeach.withValues(alpha: 0.6),
@@ -268,7 +269,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.peachLight,
+                              color: context.palette.peachTint,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -290,7 +291,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           Text(
                             'Nursery Administration & Core Management Hub',
                             style: AdminTextStyles.caption(
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                               fontSize: 12.5,
                             ),
                           ),
@@ -301,7 +302,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
 
                 const SizedBox(height: 14),
-                const Divider(height: 1, color: AppColors.cardBorder),
+                 Divider(height: 1, color: context.palette.border),
                 const SizedBox(height: 12),
 
                 // Profile action & Return to Login action
@@ -342,7 +343,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       child: TextButton.icon(
                         key: const Key('dashboard_logout_button'),
                         style: TextButton.styleFrom(
-                          foregroundColor: AppColors.textSecondary,
+                          foregroundColor: context.palette.textSecondary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -353,7 +354,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         label: Text(
                           'Return to Login',
                           style: AdminTextStyles.bodyMedium(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontSize: 13,
                           ),
                         ),
@@ -392,7 +393,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 badgeColor: AppColors.mintGreenDark,
                 icon: Icons.groups_rounded,
                 iconColor: AppColors.skyBlueDark,
-                accentBackground: AppColors.skyBlueLight,
+                accentBackground: context.palette.skyTint,
                 onTap: () => widget.onNavigateTab?.call(1),
               ),
               DashboardSummaryCard(
@@ -405,7 +406,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 badgeColor: AppColors.mintGreenDark,
                 icon: Icons.badge_rounded,
                 iconColor: AppColors.mintGreenDark,
-                accentBackground: AppColors.mintGreenLight,
+                accentBackground: context.palette.mintTint,
                 onTap: () => widget.onNavigateTab?.call(2),
               ),
               DashboardSummaryCard(
@@ -416,7 +417,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 badgeColor: AppColors.peachDark,
                 icon: Icons.meeting_room_rounded,
                 iconColor: AppColors.peachDark,
-                accentBackground: AppColors.peachLight,
+                accentBackground: context.palette.peachTint,
                 onTap: () => widget.onNavigateTab?.call(3),
               ),
               DashboardSummaryCard(
@@ -430,7 +431,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     : AppColors.yellowDark,
                 icon: Icons.pending_actions_rounded,
                 iconColor: AppColors.yellowDark,
-                accentBackground: AppColors.yellowLight,
+                accentBackground: context.palette.yellowTint,
                 onTap: () {
                   AdminScope.push(
                     context,
@@ -449,7 +450,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 badgeColor: AppColors.mintGreenDark,
                 icon: Icons.payments_rounded,
                 iconColor: AppColors.mintGreenDark,
-                accentBackground: AppColors.mintGreenLight,
+                accentBackground: context.palette.mintTint,
                 onTap: () {
                   AdminScope.push(
                     context,
@@ -465,7 +466,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 badgeColor: AppColors.lavenderDark,
                 icon: Icons.event_seat_rounded,
                 iconColor: AppColors.lavenderDark,
-                accentBackground: AppColors.lavenderLight,
+                accentBackground: context.palette.lavenderTint,
                 onTap: () => widget.onNavigateTab?.call(3),
               ),
             ],
@@ -488,7 +489,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 decoration: BoxDecoration(
                   color: isHigh
                       ? const Color(0xFFFFF5F4)
-                      : AppColors.yellowLight,
+                      : context.palette.yellowTint,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isHigh
@@ -573,9 +574,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -674,14 +675,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.card,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isFull
                       ? AppColors.error.withValues(alpha: 0.4)
                       : isNearCapacity
                       ? AppColors.yellowDark.withValues(alpha: 0.3)
-                      : AppColors.cardBorder,
+                      : context.palette.border,
                 ),
               ),
               child: Column(
@@ -719,7 +720,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               fontSize: 11.5,
                               color: isNearCapacity
                                   ? AppColors.yellowDark
-                                  : AppColors.textSecondary,
+                                  : context.palette.textSecondary,
                             ),
                           ),
                         ],
@@ -793,9 +794,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Column(
               children: [
@@ -818,7 +819,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   '${repo.overdueInvoicesCount} Accounts Flagged',
                   color: repo.overdueInvoicesCount > 0
                       ? AppColors.error
-                      : AppColors.textSecondary,
+                      : context.palette.textSecondary,
                 ),
               ],
             ),
@@ -835,16 +836,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: repo.auditLogs.take(5).length,
               separatorBuilder: (_, _) =>
-                  const Divider(height: 16, color: AppColors.cardBorder),
+                   Divider(height: 16, color: context.palette.border),
               itemBuilder: (ctx, i) {
                 final log = repo.auditLogs[i];
                 return Row(
@@ -853,7 +854,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: AppColors.skyBlueLight,
+                        color: context.palette.skyTint,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
@@ -940,7 +941,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               textAlign: TextAlign.end,
               style: AdminTextStyles.financialAmount(
                 fontSize: 14,
-                color: color ?? AppColors.primaryText,
+                color: color ?? context.palette.textPrimary,
               ),
             ),
           ),
@@ -955,28 +956,28 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         label: 'Register\nStudent',
         icon: Icons.person_add_alt_1_rounded,
         color: AppColors.skyBlueDark,
-        bgColor: AppColors.skyBlueLight,
+        bgColor: context.palette.skyTint,
         onTap: () => widget.onNavigateTab?.call(1),
       ),
       _QuickActionItem(
         label: 'Add\nTeacher',
         icon: Icons.badge_rounded,
         color: AppColors.mintGreenDark,
-        bgColor: AppColors.mintGreenLight,
+        bgColor: context.palette.mintTint,
         onTap: () => widget.onNavigateTab?.call(2),
       ),
       _QuickActionItem(
         label: 'Create\nClassroom',
         icon: Icons.meeting_room_rounded,
         color: AppColors.peachDark,
-        bgColor: AppColors.peachLight,
+        bgColor: context.palette.peachTint,
         onTap: () => widget.onNavigateTab?.call(3),
       ),
       _QuickActionItem(
         label: 'Manage\nFees',
         icon: Icons.receipt_long_rounded,
         color: AppColors.yellowDark,
-        bgColor: AppColors.yellowLight,
+        bgColor: context.palette.yellowTint,
         onTap: () {
           AdminScope.push(
             context,
@@ -988,14 +989,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         label: 'View\nReports',
         icon: Icons.analytics_rounded,
         color: AppColors.lavenderDark,
-        bgColor: AppColors.lavenderLight,
+        bgColor: context.palette.lavenderTint,
         onTap: () => widget.onNavigateTab?.call(4),
       ),
       _QuickActionItem(
         label: 'View All\nStudents',
         icon: Icons.groups_rounded,
         color: AppColors.skyBlueDark,
-        bgColor: AppColors.skyBlueLight,
+        bgColor: context.palette.skyTint,
         onTap: () => widget.onNavigateTab?.call(1),
       ),
     ];
@@ -1018,12 +1019,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     horizontal: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.cardBorder),
-                    boxShadow: const [
+                    border: Border.all(color: context.palette.border),
+                    boxShadow:  [
                       BoxShadow(
-                        color: AppColors.cardShadow,
+                        color: context.palette.shadow,
                         blurRadius: 8,
                         offset: Offset(0, 2),
                       ),
@@ -1045,7 +1046,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         item.label,
                         textAlign: TextAlign.center,
                         style: AdminTextStyles.badge(
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                           fontSize: 11.5,
                         ),
                       ),

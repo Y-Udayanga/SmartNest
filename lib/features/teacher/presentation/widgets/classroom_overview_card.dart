@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/classroom_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 typedef ClassroomOverviewCounts = ({
   int students, int? present, int? absent, int? late, int? unmarked,
@@ -30,8 +31,8 @@ class ClassroomOverviewCard extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -44,7 +45,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.cardBorder,
+                    color: context.palette.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -60,7 +61,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppColors.skyBlueLight,
+                      color: context.palette.skyTint,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -87,10 +88,10 @@ class ClassroomOverviewCard extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.skyBlueLight : Colors.white,
+                      color: isSelected ? context.palette.skyTint : Colors.white,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                        color: isSelected ? AppColors.skyBlueDark : context.palette.border,
                         width: isSelected ? 1.5 : 1,
                       ),
                     ),
@@ -100,9 +101,9 @@ class ClassroomOverviewCard extends StatelessWidget {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.palette.card,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.cardBorder),
+                            border: Border.all(color: context.palette.border),
                           ),
                           child: Center(
                             child: Text(c.emoji, style: const TextStyle(fontSize: 22)),
@@ -157,10 +158,10 @@ class ClassroomOverviewCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: AppColors.cardBorder,
+          color: context.palette.border,
           width: 1.2,
         ),
         boxShadow: const [
@@ -182,7 +183,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: AppColors.mintGreenLight,
+                  color: context.palette.mintTint,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: AppColors.secondaryMintGreen,
@@ -221,7 +222,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppColors.skyBlueLight,
+                              color: context.palette.skyTint,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Row(
@@ -250,7 +251,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                     Text(
                       liveCounts == null ? 'SmartNest Preschool • ${classroom.roomNumber}' : 'Assigned classroom',
                       style: TeacherTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                         fontSize: 12.5,
                       ),
                     ),
@@ -266,16 +267,16 @@ class ClassroomOverviewCard extends StatelessWidget {
           if (liveCounts == null) Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.backgroundCream,
+              color: context.palette.background,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.6)),
+              border: Border.all(color: context.palette.border.withValues(alpha: 0.6)),
             ),
             child: Row(
               children: [
-                const Icon(
+                 Icon(
                   Icons.badge_outlined,
                   size: 15,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -283,7 +284,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                     'Lead: ${classroom.leadTeacherName} • Assist: ${classroom.assistantTeacherName}',
                     style: TeacherTextStyles.caption(
                       fontSize: 11.5,
-                      color: AppColors.primaryText,
+                      color: context.palette.textPrimary,
                       fontWeight: FontWeight.w500,
                     ),
                     maxLines: 1,
@@ -303,7 +304,7 @@ class ClassroomOverviewCard extends StatelessWidget {
           ),
 
           const SizedBox(height: 16),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 14),
 
           // Attendance Counts Row
@@ -355,7 +356,7 @@ class ClassroomOverviewCard extends StatelessWidget {
               _buildStatPill(
                 label: 'Total Students',
                 value: '$totalStudents',
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
                 bgColor: const Color(0xFFF1F5F9),
                 borderColor: const Color(0xFFCBD5E1),
                 icon: Icons.groups_rounded,
@@ -364,7 +365,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                 label: 'Present',
                 value: present?.toString() ?? '—',
                 color: AppColors.mintGreenDark,
-                bgColor: AppColors.mintGreenLight,
+                bgColor: context.palette.mintTint,
                 borderColor: AppColors.secondaryMintGreen,
                 icon: Icons.check_circle_rounded,
               ),

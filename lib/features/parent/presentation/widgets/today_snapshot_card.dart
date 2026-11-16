@@ -9,6 +9,7 @@ import '../../../../data/models/child_model.dart';
 import '../../data/parent_module_environment.dart';
 import '../session/parent_child_selection.dart';
 import '../screens/child_attendance_history_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TodaySnapshotCard extends StatelessWidget {
   final ChildModel child;
@@ -92,7 +93,7 @@ class TodaySnapshotCard extends StatelessWidget {
                           child: Text(
                             child.name,
                             style: AppTextStyles.cardTitle(
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ).copyWith(fontSize: 19),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -112,9 +113,9 @@ class TodaySnapshotCard extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.palette.card,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.cardBorder),
+                              border: Border.all(color: context.palette.border),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -141,14 +142,14 @@ class TodaySnapshotCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       '${child.age} yrs • ${child.className} • Teacher: ${child.teacherName}',
-                      style: AppTextStyles.caption(color: AppColors.primaryText)
+                      style: AppTextStyles.caption(color: context.palette.textPrimary)
                           .copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 1),
                     Text(
                       child.nurseryName,
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ).copyWith(fontSize: 12),
                     ),
                   ],
@@ -166,7 +167,7 @@ class TodaySnapshotCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.card,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: AppColors.secondaryMintGreen,
@@ -185,8 +186,8 @@ class TodaySnapshotCard extends StatelessWidget {
                   Container(
                     width: 32,
                     height: 32,
-                    decoration: const BoxDecoration(
-                      color: AppColors.mintGreenLight,
+                    decoration:  BoxDecoration(
+                      color: context.palette.mintTint,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -224,7 +225,7 @@ class TodaySnapshotCard extends StatelessWidget {
                             Text(
                               bannerTemperature,
                               style: AppTextStyles.dataLabel(
-                                color: AppColors.textSecondary,
+                                color: context.palette.textSecondary,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -236,7 +237,7 @@ class TodaySnapshotCard extends StatelessWidget {
                           bannerDetail,
                           key: const Key('parent_attendance_banner_detail'),
                           style: AppTextStyles.caption(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontSize: 12,
                           ),
                           maxLines: 1,
@@ -246,10 +247,10 @@ class TodaySnapshotCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(
+                   Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 12,
-                    color: AppColors.textMuted,
+                    color: context.palette.textMuted,
                   ),
                 ],
               ),
@@ -299,7 +300,7 @@ class TodaySnapshotCard extends StatelessWidget {
                 child: _buildMetricTile(
                   icon: Icons.water_drop_rounded,
                   iconColor: AppColors.skyBlueDark,
-                  iconBg: AppColors.skyBlueLight,
+                  iconBg: context.palette.skyTint,
                   label: 'Hydration',
                   value: live ? '—' : (demoChild ? '710 ml' : '—'),
                 ),
@@ -326,9 +327,9 @@ class TodaySnapshotCard extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 88),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.cardBorder),
+          border: Border.all(color: context.palette.border),
           boxShadow: const [
             BoxShadow(
               color: Color(0x06273449),
@@ -353,7 +354,7 @@ class TodaySnapshotCard extends StatelessWidget {
                 Text(
                   label,
                   style: AppTextStyles.caption(
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontSize: 11,
                   ),
                   maxLines: 1,
@@ -363,7 +364,7 @@ class TodaySnapshotCard extends StatelessWidget {
                 Text(
                   value,
                   style: AppTextStyles.dataLabel(
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.5,
                   ),
@@ -403,8 +404,8 @@ class TodaySnapshotCard extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardSurface,
+        decoration:  BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.all(24),
@@ -417,7 +418,7 @@ class TodaySnapshotCard extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),

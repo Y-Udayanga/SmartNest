@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIAssistantScaffold extends StatelessWidget {
   final String title;
@@ -18,7 +18,7 @@ class AIAssistantScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
         title: Text(
