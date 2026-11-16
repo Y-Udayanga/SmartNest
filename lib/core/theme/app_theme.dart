@@ -5,9 +5,9 @@ import 'app_colors.dart';
 import 'smart_nest_palette.dart';
 
 class AppTheme {
-  static ThemeData get lightTheme => _build(SmartNestPalette.light);
+  static final ThemeData lightTheme = _build(SmartNestPalette.light);
 
-  static ThemeData get darkTheme => _build(SmartNestPalette.dark);
+  static final ThemeData darkTheme = _build(SmartNestPalette.dark);
 
   static ThemeData _build(SmartNestPalette palette) {
     final primaryText = palette.textPrimary;

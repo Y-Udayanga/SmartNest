@@ -59,7 +59,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: context.palette.peachTint,
+                  color: SmartNestPalette.active.peachTint,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: AppColors.accentPeach,
@@ -93,7 +93,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
           Text(
             insight.observationContext,
             style: AppTextStyles.body(
-              color: context.palette.textSecondary,
+              color: SmartNestPalette.active.textSecondary,
               fontSize: 12.5,
             ),
           ),
@@ -103,7 +103,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: context.palette.card.withValues(alpha: 0.9),
+              color: SmartNestPalette.active.card.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: AppColors.primarySkyBlue.withValues(alpha: 0.4),
@@ -130,7 +130,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
                       Text(
                         insight.homeFollowUpSuggestion,
                         style: AppTextStyles.caption(
-                          color: context.palette.textPrimary,
+                          color: SmartNestPalette.active.textPrimary,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -151,7 +151,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
               Text(
                 'Activity: "${insight.recommendedActivityTitle}"',
                 style: AppTextStyles.caption(
-                  color: context.palette.textMuted,
+                  color: SmartNestPalette.active.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -195,7 +195,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
       isScrollControlled: true,
       builder: (context) => Container(
         decoration:  BoxDecoration(
-          color: context.palette.card,
+          color: SmartNestPalette.active.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
@@ -208,7 +208,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: context.palette.border,
+                  color: SmartNestPalette.active.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -223,7 +223,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               insight.homeFollowUpSuggestion,
-              style: AppTextStyles.body(color: context.palette.textSecondary),
+              style: AppTextStyles.body(color: SmartNestPalette.active.textSecondary),
             ),
             const SizedBox(height: 16),
             _buildStepRow(1, 'Gather simple household items (colored papers, leaves, or crayons).'),
@@ -260,7 +260,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
             width: 22,
             height: 22,
             decoration:  BoxDecoration(
-              color: context.palette.skyTint,
+              color: SmartNestPalette.active.skyTint,
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -278,7 +278,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
             child: Text(
               text,
               style: AppTextStyles.caption(
-                color: context.palette.textPrimary,
+                color: SmartNestPalette.active.textPrimary,
                 fontSize: 12,
               ),
             ),

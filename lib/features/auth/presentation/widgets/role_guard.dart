@@ -57,7 +57,7 @@ class RoleGuard extends StatelessWidget {
 
   Widget _buildUnauthorizedView(String message) {
     return Scaffold(
-      backgroundColor: context.palette.background,
+      backgroundColor: SmartNestPalette.active.background,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -76,7 +76,7 @@ class RoleGuard extends StatelessWidget {
                   fontFamily: 'Outfit',
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: context.palette.textPrimary,
+                  color: SmartNestPalette.active.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -86,7 +86,7 @@ class RoleGuard extends StatelessWidget {
                 style:  TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 14,
-                  color: context.palette.textSecondary,
+                  color: SmartNestPalette.active.textSecondary,
                 ),
               ),
             ],

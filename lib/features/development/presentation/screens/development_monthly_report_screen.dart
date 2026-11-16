@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../data/mock/mock_parent_data.dart';
@@ -10,7 +11,6 @@ import '../../../../data/models/child_observation_model.dart';
 import '../../data/models/development_models.dart';
 import '../../data/repositories/development_repository.dart';
 import 'development_growth_passport_screen.dart';
-import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Monthly, observation-based learning report. It deliberately avoids scores.
 class DevelopmentMonthlyReportScreen extends StatefulWidget {
@@ -93,7 +93,7 @@ class _DevelopmentMonthlyReportScreenState
     final categories = _monthlyCategories(observations);
     final monthLabel = DateFormat('MMMM yyyy').format(_month);
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF6),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,

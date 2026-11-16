@@ -32,6 +32,7 @@ void main() {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: mode,
+          themeAnimationDuration: Duration.zero,
           home: Builder(
             builder: (context) {
               return Scaffold(

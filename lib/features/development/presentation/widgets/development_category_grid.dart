@@ -50,7 +50,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
             Text(
               '8 Core Areas',
               style: AppTextStyles.caption(
-                color: context.palette.textSecondary,
+                color: SmartNestPalette.active.textSecondary,
                 fontWeight: FontWeight.w600,
                 fontSize: 11,
               ),
@@ -92,7 +92,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
         width: width,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
-          color: context.palette.card,
+          color: SmartNestPalette.active.card,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: cat.accentColor.withValues(alpha: 0.35),
@@ -162,7 +162,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
             Text(
               cat.description,
               style: AppTextStyles.caption(
-                color: context.palette.textSecondary,
+                color: SmartNestPalette.active.textSecondary,
                 fontSize: 11,
               ),
               maxLines: 2,

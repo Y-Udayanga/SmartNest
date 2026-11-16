@@ -105,62 +105,62 @@ class _TeacherAddDailyActivityScreenState
   bool _isFormDirty = false;
 
   // The 8 Activity Categories required
-  static  List<Map<String, dynamic>> _categories = [
+  static List<Map<String, dynamic>> get _categories => [
     {
       'name': 'Learning',
       'icon': Icons.lightbulb_rounded,
       'emoji': '🧠',
       'color': AppColors.lavenderDark,
-      'bg': context.palette.lavenderTint,
+      'bg': SmartNestPalette.active.lavenderTint,
     },
     {
       'name': 'Creative Arts',
       'icon': Icons.palette_rounded,
       'emoji': '🎨',
       'color': AppColors.peachDark,
-      'bg': context.palette.peachTint,
+      'bg': SmartNestPalette.active.peachTint,
     },
     {
       'name': 'Outdoor Play',
       'icon': Icons.nature_people_rounded,
       'emoji': '🌳',
       'color': AppColors.mintGreenDark,
-      'bg': context.palette.mintTint,
+      'bg': SmartNestPalette.active.mintTint,
     },
     {
       'name': 'Music',
       'icon': Icons.music_note_rounded,
       'emoji': '🎵',
       'color': AppColors.skyBlueDark,
-      'bg': context.palette.skyTint,
+      'bg': SmartNestPalette.active.skyTint,
     },
     {
       'name': 'Storytelling',
       'icon': Icons.auto_stories_rounded,
       'emoji': '📚',
       'color': AppColors.yellowDark,
-      'bg': context.palette.yellowTint,
+      'bg': SmartNestPalette.active.yellowTint,
     },
     {
       'name': 'Physical Activity',
       'icon': Icons.sports_gymnastics_rounded,
       'emoji': '🏃',
       'color': AppColors.peachDark,
-      'bg': context.palette.peachTint,
+      'bg': SmartNestPalette.active.peachTint,
     },
     {
       'name': 'Social Skills',
       'icon': Icons.handshake_rounded,
       'emoji': '🤝',
       'color': AppColors.lavenderDark,
-      'bg': context.palette.lavenderTint,
+      'bg': SmartNestPalette.active.lavenderTint,
     },
     {
       'name': 'Rest',
       'icon': Icons.bedtime_rounded,
       'emoji': '💤',
       'color': AppColors.skyBlueDark,
-      'bg': context.palette.skyTint,
+      'bg': SmartNestPalette.active.skyTint,
     },
   ];
 
@@ -591,7 +591,7 @@ class _TeacherAddDailyActivityScreenState
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: context.palette.mintTint,
+                  color: SmartNestPalette.active.mintTint,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
@@ -616,7 +616,7 @@ class _TeacherAddDailyActivityScreenState
               Text(
                 _demo == null ? 'Parent Timeline' : 'Publishing Simulation:',
                 style: TeacherTextStyles.formLabel(
-                  color: context.palette.textPrimary,
+                  color: SmartNestPalette.active.textPrimary,
                   fontSize: 13,
                 ),
               ),
@@ -627,7 +627,7 @@ class _TeacherAddDailyActivityScreenState
                     : 'This activity will be published to the local mock Parent Daily Activity Feed. Parents will see this learning activity along with their child\'s individual participation status ($participatedCount of $trackedCount marked participated).',
                 style: TeacherTextStyles.bodyText(
                   fontSize: 13,
-                  color: context.palette.textMuted,
+                  color: SmartNestPalette.active.textMuted,
                 ),
               ),
               if (_demo != null) const SizedBox(height: 12),
@@ -635,7 +635,7 @@ class _TeacherAddDailyActivityScreenState
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: context.palette.skyTint.withValues(alpha: 0.5),
+                    color: SmartNestPalette.active.skyTint.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -665,7 +665,7 @@ class _TeacherAddDailyActivityScreenState
               onPressed: () => Navigator.pop(ctx),
               child: Text(
                 'Cancel',
-                style: TeacherTextStyles.button(color: context.palette.textMuted),
+                style: TeacherTextStyles.button(color: SmartNestPalette.active.textMuted),
               ),
             ),
             ElevatedButton(
@@ -863,7 +863,7 @@ class _TeacherAddDailyActivityScreenState
         }
       },
       child: Scaffold(
-        backgroundColor: context.palette.background,
+        backgroundColor: SmartNestPalette.active.background,
         body: SafeArea(
           child: Column(
             children: [
@@ -872,11 +872,11 @@ class _TeacherAddDailyActivityScreenState
 
               // Tab Bar (New Activity Form / Recent Activities)
               Container(
-                color: context.palette.card,
+                color: SmartNestPalette.active.card,
                 child: TabBar(
                   controller: _tabController,
                   labelColor: AppColors.skyBlueDark,
-                  unselectedLabelColor: context.palette.textMuted,
+                  unselectedLabelColor: SmartNestPalette.active.textMuted,
                   indicatorColor: AppColors.skyBlueDark,
                   indicatorWeight: 3,
                   labelStyle: TeacherTextStyles.button(fontSize: 13),
@@ -924,8 +924,8 @@ class _TeacherAddDailyActivityScreenState
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration:  BoxDecoration(
-        color: context.palette.card,
-        border: Border(bottom: BorderSide(color: context.palette.border)),
+        color: SmartNestPalette.active.card,
+        border: Border(bottom: BorderSide(color: SmartNestPalette.active.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -937,7 +937,7 @@ class _TeacherAddDailyActivityScreenState
                   icon:  Icon(
                     Icons.arrow_back_ios_new_rounded,
                     size: 18,
-                    color: context.palette.textPrimary,
+                    color: SmartNestPalette.active.textPrimary,
                   ),
                   onPressed: () async {
                     if (await _onWillPop() && mounted) {
@@ -962,7 +962,7 @@ class _TeacherAddDailyActivityScreenState
                       "Capture today's learning moments!",
                       style: TeacherTextStyles.caption(
                         fontSize: 12,
-                        color: context.palette.textMuted,
+                        color: SmartNestPalette.active.textMuted,
                       ),
                     ),
                   ],
@@ -975,7 +975,7 @@ class _TeacherAddDailyActivityScreenState
                 height: 48,
                 decoration: BoxDecoration(
                   gradient:  LinearGradient(
-                    colors: [context.palette.lavenderTint, context.palette.peachTint],
+                    colors: [SmartNestPalette.active.lavenderTint, SmartNestPalette.active.peachTint],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -1004,7 +1004,7 @@ class _TeacherAddDailyActivityScreenState
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: context.palette.skyTint.withValues(alpha: 0.5),
+                    color: SmartNestPalette.active.skyTint.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: AppColors.skyBlueDark.withValues(alpha: 0.2),
@@ -1046,9 +1046,9 @@ class _TeacherAddDailyActivityScreenState
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: context.palette.background,
+                      color: SmartNestPalette.active.background,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: context.palette.border),
+                      border: Border.all(color: SmartNestPalette.active.border),
                     ),
                     child: Row(
                       children: [
@@ -1108,7 +1108,7 @@ class _TeacherAddDailyActivityScreenState
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: context.palette.peachTint,
+            color: SmartNestPalette.active.peachTint,
             child: Row(
               children: [
                 const Icon(
@@ -1191,9 +1191,9 @@ class _TeacherAddDailyActivityScreenState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.palette.card,
+        color: SmartNestPalette.active.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.palette.border),
+        border: Border.all(color: SmartNestPalette.active.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1221,7 +1221,7 @@ class _TeacherAddDailyActivityScreenState
                 'Auto-fills fields',
                 style: TeacherTextStyles.caption(
                   fontSize: 11,
-                  color: context.palette.textMuted,
+                  color: SmartNestPalette.active.textMuted,
                 ),
               ),
             ],
@@ -1240,11 +1240,11 @@ class _TeacherAddDailyActivityScreenState
                     ),
                     label: Text(tmpl.templateName),
                     labelStyle: TeacherTextStyles.caption(
-                      color: context.palette.textPrimary,
+                      color: SmartNestPalette.active.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
-                    backgroundColor: context.palette.background,
-                    side:  BorderSide(color: context.palette.border),
+                    backgroundColor: SmartNestPalette.active.background,
+                    side:  BorderSide(color: SmartNestPalette.active.border),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -1266,9 +1266,9 @@ class _TeacherAddDailyActivityScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.palette.card,
+        color: SmartNestPalette.active.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.palette.border),
+        border: Border.all(color: SmartNestPalette.active.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1295,7 +1295,7 @@ class _TeacherAddDailyActivityScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: context.palette.peachTint,
+                  color: SmartNestPalette.active.peachTint,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -1324,7 +1324,7 @@ class _TeacherAddDailyActivityScreenState
             decoration: InputDecoration(
               hintText: 'e.g. Alphabet Phonics & Letter Tracing',
               filled: true,
-              fillColor: context.palette.background,
+              fillColor: SmartNestPalette.active.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -1369,7 +1369,7 @@ class _TeacherAddDailyActivityScreenState
                         : (cat['bg'] as Color).withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isSel ? color : context.palette.border,
+                      color: isSel ? color : SmartNestPalette.active.border,
                       width: isSel ? 1.5 : 1,
                     ),
                   ),
@@ -1384,7 +1384,7 @@ class _TeacherAddDailyActivityScreenState
                       Text(
                         cat['name'] as String,
                         style: TeacherTextStyles.caption(
-                          color: isSel ? Colors.white : context.palette.textPrimary,
+                          color: isSel ? Colors.white : SmartNestPalette.active.textPrimary,
                           fontWeight: isSel ? FontWeight.w700 : FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -1413,9 +1413,9 @@ class _TeacherAddDailyActivityScreenState
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: context.palette.background,
+                      color: SmartNestPalette.active.background,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: context.palette.border),
+                      border: Border.all(color: SmartNestPalette.active.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1452,7 +1452,7 @@ class _TeacherAddDailyActivityScreenState
                 child: Text(
                   '—',
                   style: TextStyle(
-                    color: context.palette.textMuted,
+                    color: SmartNestPalette.active.textMuted,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -1465,9 +1465,9 @@ class _TeacherAddDailyActivityScreenState
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: context.palette.background,
+                      color: SmartNestPalette.active.background,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: context.palette.border),
+                      border: Border.all(color: SmartNestPalette.active.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1533,9 +1533,9 @@ class _TeacherAddDailyActivityScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.palette.card,
+        color: SmartNestPalette.active.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.palette.border),
+        border: Border.all(color: SmartNestPalette.active.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1573,7 +1573,7 @@ class _TeacherAddDailyActivityScreenState
             decoration: InputDecoration(
               hintText: 'Describe learning experiences, interactive prompts, and child engagement...',
               filled: true,
-              fillColor: context.palette.background,
+              fillColor: SmartNestPalette.active.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -1619,15 +1619,15 @@ class _TeacherAddDailyActivityScreenState
                     _isFormDirty = true;
                   });
                 },
-                selectedColor: context.palette.lavenderTint,
+                selectedColor: SmartNestPalette.active.lavenderTint,
                 checkmarkColor: AppColors.lavenderDark,
                 labelStyle: TeacherTextStyles.caption(
-                  color: isSel ? AppColors.lavenderDark : context.palette.textPrimary,
+                  color: isSel ? AppColors.lavenderDark : SmartNestPalette.active.textPrimary,
                   fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                   fontSize: 12,
                 ),
                 side: BorderSide(
-                  color: isSel ? AppColors.lavenderDark : context.palette.border,
+                  color: isSel ? AppColors.lavenderDark : SmartNestPalette.active.border,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -1647,9 +1647,9 @@ class _TeacherAddDailyActivityScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.palette.card,
+        color: SmartNestPalette.active.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.palette.border),
+        border: Border.all(color: SmartNestPalette.active.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1676,7 +1676,7 @@ class _TeacherAddDailyActivityScreenState
               Text(
                 'Optional',
                 style: TeacherTextStyles.caption(
-                  color: context.palette.textMuted,
+                  color: SmartNestPalette.active.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -1695,7 +1695,7 @@ class _TeacherAddDailyActivityScreenState
               Text(
                 '(Optional)',
                 style: TeacherTextStyles.caption(
-                  color: context.palette.textMuted,
+                  color: SmartNestPalette.active.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -1709,7 +1709,7 @@ class _TeacherAddDailyActivityScreenState
             decoration: InputDecoration(
               hintText: 'e.g. Washable paints, textured sponges, safety smocks',
               filled: true,
-              fillColor: context.palette.background,
+              fillColor: SmartNestPalette.active.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -1733,7 +1733,7 @@ class _TeacherAddDailyActivityScreenState
               Text(
                 '(Optional)',
                 style: TeacherTextStyles.caption(
-                  color: context.palette.textMuted,
+                  color: SmartNestPalette.active.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -1748,7 +1748,7 @@ class _TeacherAddDailyActivityScreenState
             decoration: InputDecoration(
               hintText: 'e.g. Children showed exceptional teamwork sharing art trays.',
               filled: true,
-              fillColor: context.palette.background,
+              fillColor: SmartNestPalette.active.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -1768,9 +1768,9 @@ class _TeacherAddDailyActivityScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.palette.card,
+        color: SmartNestPalette.active.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.palette.border),
+        border: Border.all(color: SmartNestPalette.active.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1797,7 +1797,7 @@ class _TeacherAddDailyActivityScreenState
               Text(
                 '${_attachedPhotos.length}/4 Photos (Optional)',
                 style: TeacherTextStyles.caption(
-                  color: context.palette.textMuted,
+                  color: SmartNestPalette.active.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -1824,10 +1824,10 @@ class _TeacherAddDailyActivityScreenState
                       child: Container(
                         width: 90,
                         decoration: BoxDecoration(
-                          color: context.palette.background,
+                          color: SmartNestPalette.active.background,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: context.palette.border,
+                            color: SmartNestPalette.active.border,
                             style: BorderStyle.solid,
                           ),
                         ),
@@ -1924,10 +1924,10 @@ class _TeacherAddDailyActivityScreenState
                   horizontal: 16,
                 ),
                 decoration: BoxDecoration(
-                  color: context.palette.background,
+                  color: SmartNestPalette.active.background,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: context.palette.border,
+                    color: SmartNestPalette.active.border,
                     style: BorderStyle.solid,
                   ),
                 ),
@@ -1936,7 +1936,7 @@ class _TeacherAddDailyActivityScreenState
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: context.palette.skyTint,
+                        color: SmartNestPalette.active.skyTint,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
@@ -1959,7 +1959,7 @@ class _TeacherAddDailyActivityScreenState
                       textAlign: TextAlign.center,
                       style: TeacherTextStyles.caption(
                         fontSize: 11,
-                        color: context.palette.textMuted,
+                        color: SmartNestPalette.active.textMuted,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -2003,7 +2003,7 @@ class _TeacherAddDailyActivityScreenState
             maxHeight: MediaQuery.of(ctx).size.height * 0.75,
           ),
           decoration:  BoxDecoration(
-            color: context.palette.card,
+            color: SmartNestPalette.active.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -2015,7 +2015,7 @@ class _TeacherAddDailyActivityScreenState
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: context.palette.border,
+                    color: SmartNestPalette.active.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -2040,7 +2040,7 @@ class _TeacherAddDailyActivityScreenState
                 'Choose from authorized classroom moments to attach to this activity record:',
                 style: TeacherTextStyles.caption(
                   fontSize: 12,
-                  color: context.palette.textMuted,
+                  color: SmartNestPalette.active.textMuted,
                 ),
               ),
               const SizedBox(height: 14),
@@ -2088,13 +2088,13 @@ class _TeacherAddDailyActivityScreenState
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: isAlreadyAdded
-                              ? context.palette.mintTint
-                              : context.palette.background,
+                              ? SmartNestPalette.active.mintTint
+                              : SmartNestPalette.active.background,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isAlreadyAdded
                                 ? AppColors.mintGreenDark
-                                : context.palette.border,
+                                : SmartNestPalette.active.border,
                             width: isAlreadyAdded ? 2 : 1,
                           ),
                         ),
@@ -2186,9 +2186,9 @@ class _TeacherAddDailyActivityScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.palette.card,
+        color: SmartNestPalette.active.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.palette.border),
+        border: Border.all(color: SmartNestPalette.active.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2217,7 +2217,7 @@ class _TeacherAddDailyActivityScreenState
             'Mark individual participation or bulk select. Absence notes are preserved.',
             style: TeacherTextStyles.caption(
               fontSize: 12,
-              color: context.palette.textMuted,
+              color: SmartNestPalette.active.textMuted,
             ),
           ),
           const SizedBox(height: 12),
@@ -2231,28 +2231,28 @@ class _TeacherAddDailyActivityScreenState
                   'Participated',
                   participatedCount,
                   AppColors.mintGreenDark,
-                  context.palette.mintTint,
+                  SmartNestPalette.active.mintTint,
                 ),
                 const SizedBox(width: 8),
                 _buildParticipationStatChip(
                   'Partial',
                   partialCount,
                   AppColors.skyBlueDark,
-                  context.palette.skyTint,
+                  SmartNestPalette.active.skyTint,
                 ),
                 const SizedBox(width: 8),
                 _buildParticipationStatChip(
                   'Did Not Join',
                   didNotJoinCount,
                   AppColors.peachDark,
-                  context.palette.peachTint,
+                  SmartNestPalette.active.peachTint,
                 ),
                 const SizedBox(width: 8),
                 _buildParticipationStatChip(
                   'Not Marked',
                   notMarkedCount,
-                  context.palette.textMuted,
-                  context.palette.background,
+                  SmartNestPalette.active.textMuted,
+                  SmartNestPalette.active.background,
                 ),
               ],
             ),
@@ -2272,10 +2272,10 @@ class _TeacherAddDailyActivityScreenState
                     prefixIcon:  Icon(
                       Icons.search_rounded,
                       size: 18,
-                      color: context.palette.textMuted,
+                      color: SmartNestPalette.active.textMuted,
                     ),
                     filled: true,
-                    fillColor: context.palette.background,
+                    fillColor: SmartNestPalette.active.background,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -2332,17 +2332,17 @@ class _TeacherAddDailyActivityScreenState
                         label: Text(f),
                         selected: isSel,
                         onSelected: (_) => setState(() => _studentFilter = f),
-                        selectedColor: context.palette.skyTint,
+                        selectedColor: SmartNestPalette.active.skyTint,
                         labelStyle: TeacherTextStyles.caption(
                           color: isSel
                               ? AppColors.skyBlueDark
-                              : context.palette.textPrimary,
+                              : SmartNestPalette.active.textPrimary,
                           fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                         ),
                         side: BorderSide(
                           color: isSel
                               ? AppColors.skyBlueDark
-                              : context.palette.border,
+                              : SmartNestPalette.active.border,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -2360,7 +2360,7 @@ class _TeacherAddDailyActivityScreenState
             physics: const NeverScrollableScrollPhysics(),
             itemCount: filteredStudents.length,
             separatorBuilder: (_, _) =>
-                 Divider(height: 1, color: context.palette.border),
+                 Divider(height: 1, color: SmartNestPalette.active.border),
             itemBuilder: (ctx, i) {
               final student = filteredStudents[i];
               final part =
@@ -2434,7 +2434,7 @@ class _TeacherAddDailyActivityScreenState
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: context.palette.skyTint,
+                  color: SmartNestPalette.active.skyTint,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
@@ -2471,7 +2471,7 @@ class _TeacherAddDailyActivityScreenState
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: context.palette.peachTint,
+                              color: SmartNestPalette.active.peachTint,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -2490,7 +2490,7 @@ class _TeacherAddDailyActivityScreenState
                       '${student.studentDisplayId} • Age ${student.age}',
                       style: TeacherTextStyles.caption(
                         fontSize: 11,
-                        color: context.palette.textMuted,
+                        color: SmartNestPalette.active.textMuted,
                       ),
                     ),
                   ],
@@ -2506,7 +2506,7 @@ class _TeacherAddDailyActivityScreenState
                   size: 18,
                   color: entry.notes?.isNotEmpty == true
                       ? AppColors.skyBlueDark
-                      : context.palette.textMuted,
+                      : SmartNestPalette.active.textMuted,
                 ),
                 tooltip: 'Student observation note',
                 onPressed: () => _editStudentNote(student, entry),
@@ -2554,7 +2554,7 @@ class _TeacherAddDailyActivityScreenState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: context.palette.skyTint.withValues(alpha: 0.4),
+                color: SmartNestPalette.active.skyTint.withValues(alpha: 0.4),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -2569,7 +2569,7 @@ class _TeacherAddDailyActivityScreenState
                     child: Text(
                       entry.notes!,
                       style: TeacherTextStyles.caption(
-                        color: context.palette.textPrimary,
+                        color: SmartNestPalette.active.textPrimary,
                         fontSize: 11,
                       ),
                       maxLines: 2,
@@ -2607,17 +2607,17 @@ class _TeacherAddDailyActivityScreenState
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
-            color: isSelected ? status.color : context.palette.background,
+            color: isSelected ? status.color : SmartNestPalette.active.background,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: isSelected ? status.color : context.palette.border,
+              color: isSelected ? status.color : SmartNestPalette.active.border,
             ),
           ),
           child: Center(
             child: Text(
               label,
               style: TeacherTextStyles.caption(
-                color: isSelected ? Colors.white : context.palette.textPrimary,
+                color: isSelected ? Colors.white : SmartNestPalette.active.textPrimary,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 10.5,
               ),
@@ -2710,8 +2710,8 @@ class _TeacherAddDailyActivityScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: context.palette.card,
-        border:  Border(top: BorderSide(color: context.palette.border)),
+        color: SmartNestPalette.active.card,
+        border:  Border(top: BorderSide(color: SmartNestPalette.active.border)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -2810,7 +2810,7 @@ class _TeacherAddDailyActivityScreenState
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: context.palette.skyTint,
+                color: SmartNestPalette.active.skyTint,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Icon(
@@ -2827,7 +2827,7 @@ class _TeacherAddDailyActivityScreenState
             const SizedBox(height: 4),
             Text(
               'Switch back to the form tab to log your first daily activity.',
-              style: TeacherTextStyles.caption(color: context.palette.textMuted),
+              style: TeacherTextStyles.caption(color: SmartNestPalette.active.textMuted),
             ),
             if (_demo == null)
               TextButton(onPressed: _loadRecent, child: const Text('Refresh')),
@@ -2867,9 +2867,9 @@ class _TeacherAddDailyActivityScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.palette.card,
+        color: SmartNestPalette.active.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.palette.border),
+        border: Border.all(color: SmartNestPalette.active.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -2887,7 +2887,7 @@ class _TeacherAddDailyActivityScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: context.palette.lavenderTint,
+                  color: SmartNestPalette.active.lavenderTint,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -2905,7 +2905,7 @@ class _TeacherAddDailyActivityScreenState
                   '• $formattedDate • ${act.startTime}–${act.endTime}',
                   style: TeacherTextStyles.caption(
                     fontSize: 11,
-                    color: context.palette.textMuted,
+                    color: SmartNestPalette.active.textMuted,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -2917,8 +2917,8 @@ class _TeacherAddDailyActivityScreenState
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: act.isPublished
-                      ? context.palette.mintTint
-                      : context.palette.peachTint,
+                      ? SmartNestPalette.active.mintTint
+                      : SmartNestPalette.active.peachTint,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
@@ -2964,7 +2964,7 @@ class _TeacherAddDailyActivityScreenState
             act.description,
             style: TeacherTextStyles.bodyText(
               fontSize: 12.5,
-              color: context.palette.textPrimary.withValues(alpha: 0.8),
+              color: SmartNestPalette.active.textPrimary.withValues(alpha: 0.8),
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -3046,7 +3046,7 @@ class _TeacherAddDailyActivityScreenState
             maxHeight: MediaQuery.of(ctx).size.height * 0.85,
           ),
           decoration:  BoxDecoration(
-            color: context.palette.card,
+            color: SmartNestPalette.active.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -3059,7 +3059,7 @@ class _TeacherAddDailyActivityScreenState
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: context.palette.border,
+                      color: SmartNestPalette.active.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -3082,8 +3082,8 @@ class _TeacherAddDailyActivityScreenState
                       ),
                       decoration: BoxDecoration(
                         color: act.isPublished
-                            ? context.palette.mintTint
-                            : context.palette.peachTint,
+                            ? SmartNestPalette.active.mintTint
+                            : SmartNestPalette.active.peachTint,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -3105,7 +3105,7 @@ class _TeacherAddDailyActivityScreenState
                   '${act.category} • ${act.classroomName} • ${DateFormat('EEEE, MMM d, y').format(act.date)}',
                   style: TeacherTextStyles.caption(
                     fontSize: 12,
-                    color: context.palette.textMuted,
+                    color: SmartNestPalette.active.textMuted,
                   ),
                 ),
                 Text(
@@ -3117,7 +3117,7 @@ class _TeacherAddDailyActivityScreenState
                   ),
                 ),
                 const SizedBox(height: 14),
-                 Divider(height: 1, color: context.palette.border),
+                 Divider(height: 1, color: SmartNestPalette.active.border),
                 const SizedBox(height: 14),
 
                 // Description
@@ -3149,7 +3149,7 @@ class _TeacherAddDailyActivityScreenState
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: context.palette.lavenderTint,
+                          color: SmartNestPalette.active.lavenderTint,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -3212,9 +3212,9 @@ class _TeacherAddDailyActivityScreenState
                           width: 110,
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: context.palette.background,
+                            color: SmartNestPalette.active.background,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: context.palette.border),
+                            border: Border.all(color: SmartNestPalette.active.border),
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -3249,7 +3249,7 @@ class _TeacherAddDailyActivityScreenState
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: context.palette.background,
+                    color: SmartNestPalette.active.background,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(

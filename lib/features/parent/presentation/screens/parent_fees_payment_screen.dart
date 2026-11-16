@@ -698,7 +698,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF9F2),
+                              color: context.palette.background,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: const Color(0xFFFFCC80),

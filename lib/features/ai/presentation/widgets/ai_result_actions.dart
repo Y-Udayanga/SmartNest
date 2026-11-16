@@ -141,9 +141,9 @@ class AIResultActions extends StatelessWidget {
         icon: Icon(icon, size: 18),
         label: Text(label),
         style: OutlinedButton.styleFrom(
-          foregroundColor: context.palette.textPrimary,
+          foregroundColor: SmartNestPalette.active.textPrimary,
           minimumSize: const Size(44, 44),
-          side:  BorderSide(color: context.palette.border),
+          side:  BorderSide(color: SmartNestPalette.active.border),
         ),
       ),
     );

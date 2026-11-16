@@ -50,7 +50,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   int _currentPage = 0;
 
   // The 4 onboarding pages specified in Prompt 2
-  static final List<OnboardingPageModel> _pages = [
+  static List<OnboardingPageModel> get _pages => [
     OnboardingPageModel(
       index: 0,
       title: 'Welcome to SmartNest!',
@@ -58,7 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       badgeText: 'Preschool Community',
       badgeIcon: Icons.cottage_rounded,
       primaryColor: AppColors.skyBlueDark,
-      lightColor: context.palette.skyTint,
+      lightColor: SmartNestPalette.active.skyTint,
       illustrationBuilder: (anim) =>
           WelcomeOnboardingIllustration(floatAnimation: anim),
     ),
@@ -69,7 +69,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       badgeText: 'Stay Connected',
       badgeIcon: Icons.favorite_rounded,
       primaryColor: AppColors.peachDark,
-      lightColor: context.palette.peachTint,
+      lightColor: SmartNestPalette.active.peachTint,
       illustrationBuilder: (anim) =>
           ConnectedOnboardingIllustration(floatAnimation: anim),
     ),
@@ -80,7 +80,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       badgeText: 'Empower Teachers',
       badgeIcon: Icons.auto_stories_rounded,
       primaryColor: AppColors.mintGreenDark,
-      lightColor: context.palette.mintTint,
+      lightColor: SmartNestPalette.active.mintTint,
       illustrationBuilder: (anim) =>
           TeacherOnboardingIllustration(floatAnimation: anim),
     ),
@@ -91,7 +91,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       badgeText: 'Grow Together',
       badgeIcon: Icons.auto_awesome_rounded,
       primaryColor: AppColors.lavenderDark,
-      lightColor: context.palette.lavenderTint,
+      lightColor: SmartNestPalette.active.lavenderTint,
       illustrationBuilder: (anim) =>
           CommunityOnboardingIllustration(floatAnimation: anim),
     ),
@@ -186,16 +186,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         }
       },
       child: Scaffold(
-        backgroundColor: context.palette.background,
+        backgroundColor: SmartNestPalette.active.background,
         body: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                context.palette.background,
+                SmartNestPalette.active.background,
                 activePage.lightColor.withValues(alpha: 0.35),
-                context.palette.background,
+                SmartNestPalette.active.background,
               ],
               stops: const [0.0, 0.5, 1.0],
             ),
@@ -219,7 +219,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             Icons.arrow_back_ios_new_rounded,
                             size: 20,
                           ),
-                          color: context.palette.textPrimary,
+                          color: SmartNestPalette.active.textPrimary,
                           tooltip: 'Previous',
                           onPressed: _previousPage,
                         )
@@ -235,7 +235,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         TextButton(
                           onPressed: _completeOnboarding,
                           style: TextButton.styleFrom(
-                            foregroundColor: context.palette.textSecondary,
+                            foregroundColor: SmartNestPalette.active.textSecondary,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 8,
@@ -244,7 +244,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           child: Text(
                             'Skip',
                             style: AuthTextStyles.formLabel(
-                              color: context.palette.textSecondary,
+                              color: SmartNestPalette.active.textSecondary,
                               fontSize: 14.5,
                             ),
                           ),
@@ -328,9 +328,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             if (_currentPage > 0)
                               OutlinedButton(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: context.palette.textPrimary,
+                                  foregroundColor: SmartNestPalette.active.textPrimary,
                                   side:  BorderSide(
-                                    color: context.palette.border,
+                                    color: SmartNestPalette.active.border,
                                   ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
@@ -344,7 +344,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                 child: Text(
                                   'Back',
                                   style: AuthTextStyles.formLabel(
-                                    color: context.palette.textPrimary,
+                                    color: SmartNestPalette.active.textPrimary,
                                   ),
                                 ),
                               ),
@@ -464,7 +464,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   textAlign: TextAlign.center,
                   style: AuthTextStyles.onboardingTitle(
                     fontSize: 26,
-                    color: context.palette.textPrimary,
+                    color: SmartNestPalette.active.textPrimary,
                   ),
                 ),
 
@@ -478,7 +478,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     textAlign: TextAlign.center,
                     style: AuthTextStyles.description(
                       fontSize: 15,
-                      color: context.palette.textSecondary,
+                      color: SmartNestPalette.active.textSecondary,
                       height: 1.45,
                     ),
                   ),

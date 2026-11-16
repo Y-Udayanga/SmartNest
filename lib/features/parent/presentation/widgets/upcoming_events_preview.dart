@@ -35,7 +35,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                   width: 50,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: context.palette.skyTint,
+                    color: SmartNestPalette.active.skyTint,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: AppColors.primarySkyBlue.withValues(alpha: 0.5),
@@ -55,7 +55,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                       Text(
                         '${event.dateTime.day}',
                         style: AppTextStyles.dataLabel(
-                          color: context.palette.textPrimary,
+                          color: SmartNestPalette.active.textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
@@ -75,7 +75,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                             child: Text(
                               event.title,
                               style: AppTextStyles.cardTitle(
-                                color: context.palette.textPrimary,
+                                color: SmartNestPalette.active.textPrimary,
                               ).copyWith(fontSize: 15),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -90,8 +90,8 @@ class UpcomingEventsPreview extends StatelessWidget {
                                   : 'RSVP',
                               backgroundColor:
                                   event.parentRsvpStatus!.contains('Attending')
-                                  ? context.palette.mintTint
-                                  : context.palette.peachTint,
+                                  ? SmartNestPalette.active.mintTint
+                                  : SmartNestPalette.active.peachTint,
                               textColor:
                                   event.parentRsvpStatus!.contains('Attending')
                                   ? AppColors.mintGreenDark
@@ -107,7 +107,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                            Icon(
                             Icons.schedule_rounded,
                             size: 13,
-                            color: context.palette.textSecondary,
+                            color: SmartNestPalette.active.textSecondary,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -126,7 +126,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                            Icon(
                             Icons.place_outlined,
                             size: 13,
-                            color: context.palette.textSecondary,
+                            color: SmartNestPalette.active.textSecondary,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -157,7 +157,7 @@ class UpcomingEventsPreview extends StatelessWidget {
       isScrollControlled: true,
       builder: (context) => Container(
         decoration:  BoxDecoration(
-          color: context.palette.card,
+          color: SmartNestPalette.active.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.all(24),
@@ -170,7 +170,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                 width: 44,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: context.palette.border,
+                  color: SmartNestPalette.active.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -185,14 +185,14 @@ class UpcomingEventsPreview extends StatelessWidget {
               children: [
                 StatusPill(
                   label: event.category,
-                  backgroundColor: context.palette.skyTint,
+                  backgroundColor: SmartNestPalette.active.skyTint,
                   textColor: AppColors.skyBlueDark,
                 ),
                 const SizedBox(width: 8),
                 if (event.parentRsvpStatus != null)
                   StatusPill(
                     label: event.parentRsvpStatus!,
-                    backgroundColor: context.palette.mintTint,
+                    backgroundColor: SmartNestPalette.active.mintTint,
                     textColor: AppColors.mintGreenDark,
                   ),
               ],
@@ -213,11 +213,11 @@ class UpcomingEventsPreview extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      side:  BorderSide(color: context.palette.border),
+                      side:  BorderSide(color: SmartNestPalette.active.border),
                     ),
                     child: Text(
                       'Close',
-                      style: AppTextStyles.button(color: context.palette.textPrimary),
+                      style: AppTextStyles.button(color: SmartNestPalette.active.textPrimary),
                     ),
                   ),
                 ),
@@ -229,7 +229,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           behavior: SnackBarBehavior.floating,
-                          backgroundColor: context.palette.textPrimary,
+                          backgroundColor: SmartNestPalette.active.textPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -269,7 +269,7 @@ class UpcomingEventsPreview extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: AppTextStyles.body(color: context.palette.textPrimary),
+              style: AppTextStyles.body(color: SmartNestPalette.active.textPrimary),
             ),
           ),
         ],

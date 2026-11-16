@@ -42,7 +42,7 @@ class ConversationDetailsSheet extends StatelessWidget {
 
     return Container(
       decoration:  BoxDecoration(
-        color: context.palette.card,
+        color: SmartNestPalette.active.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
@@ -59,7 +59,7 @@ class ConversationDetailsSheet extends StatelessWidget {
                 width: 44,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: context.palette.border,
+                  color: SmartNestPalette.active.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -83,7 +83,7 @@ class ConversationDetailsSheet extends StatelessWidget {
                       border: Border.all(color: Colors.white, width: 3),
                       boxShadow:  [
                         BoxShadow(
-                          color: context.palette.shadow,
+                          color: SmartNestPalette.active.shadow,
                           blurRadius: 10,
                           offset: Offset(0, 4),
                         ),
@@ -109,7 +109,7 @@ class ConversationDetailsSheet extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: context.palette.skyTint,
+                      color: SmartNestPalette.active.skyTint,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -126,14 +126,14 @@ class ConversationDetailsSheet extends StatelessWidget {
             ),
 
             const SizedBox(height: 24),
-             Divider(color: context.palette.border, height: 1),
+             Divider(color: SmartNestPalette.active.border, height: 1),
             const SizedBox(height: 18),
 
             // Metadata rows
             _buildDetailRow(
               icon: Icons.face_rounded,
               iconColor: AppColors.peachDark,
-              iconBgColor: context.palette.peachTint,
+              iconBgColor: SmartNestPalette.active.peachTint,
               label: 'Associated Child',
               value:
                   '${conversation.childAvatarEmoji} ${conversation.childName}',
@@ -142,7 +142,7 @@ class ConversationDetailsSheet extends StatelessWidget {
             _buildDetailRow(
               icon: Icons.room_rounded,
               iconColor: AppColors.mintGreenDark,
-              iconBgColor: context.palette.mintTint,
+              iconBgColor: SmartNestPalette.active.mintTint,
               label: 'Assigned Classroom',
               value: conversation.classroomName,
             ),
@@ -150,7 +150,7 @@ class ConversationDetailsSheet extends StatelessWidget {
             _buildDetailRow(
               icon: Icons.chat_bubble_outline_rounded,
               iconColor: AppColors.lavenderDark,
-              iconBgColor: context.palette.lavenderTint,
+              iconBgColor: SmartNestPalette.active.lavenderTint,
               label: 'Conversation Purpose',
               value: conversation.contextDescription,
             ),
@@ -158,7 +158,7 @@ class ConversationDetailsSheet extends StatelessWidget {
             _buildDetailRow(
               icon: Icons.verified_user_outlined,
               iconColor: AppColors.success,
-              iconBgColor: context.palette.mintTint,
+              iconBgColor: SmartNestPalette.active.mintTint,
               label: 'Privacy & Safety Notice',
               value: 'Official preschool communications only. Personal contact numbers and sensitive details are withheld to safeguard nursery privacy.',
             ),
@@ -171,7 +171,7 @@ class ConversationDetailsSheet extends StatelessWidget {
               height: 48,
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  side:  BorderSide(color: context.palette.border),
+                  side:  BorderSide(color: SmartNestPalette.active.border),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -180,7 +180,7 @@ class ConversationDetailsSheet extends StatelessWidget {
                 child: Text(
                   'Close Details',
                   style: AppTextStyles.dashboardLabel(
-                    color: context.palette.textPrimary,
+                    color: SmartNestPalette.active.textPrimary,
                     fontSize: 14,
                   ),
                 ),
@@ -202,9 +202,9 @@ class ConversationDetailsSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: context.palette.background,
+        color: SmartNestPalette.active.background,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: context.palette.border),
+        border: Border.all(color: SmartNestPalette.active.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,7 +225,7 @@ class ConversationDetailsSheet extends StatelessWidget {
                 Text(
                   label,
                   style: AppTextStyles.caption(
-                    color: context.palette.textMuted,
+                    color: SmartNestPalette.active.textMuted,
                     fontSize: 11.5,
                   ),
                 ),
@@ -234,7 +234,7 @@ class ConversationDetailsSheet extends StatelessWidget {
                   value,
                   style: AppTextStyles.body(
                     fontSize: 13,
-                    color: context.palette.textPrimary,
+                    color: SmartNestPalette.active.textPrimary,
                   ),
                 ),
               ],

@@ -68,7 +68,7 @@ class _DevelopmentGrowthPassportScreenState
     final child = _repo.currentChild;
     final entries = _entries;
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF6),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,

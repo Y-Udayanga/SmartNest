@@ -206,7 +206,7 @@ class _LiveAiPanelState extends State<LiveAiPanel> {
               'Generate a response when you need one. Suggestions are created from the current context and are ready for your review.',
               style: AppTextStyles.body(
                 fontSize: 13,
-                color: context.palette.textSecondary,
+                color: SmartNestPalette.active.textSecondary,
               ),
             ),
           if (_result != null) ...[
@@ -323,10 +323,10 @@ class LiveAiResponse extends StatelessWidget {
             ),
             _chip(
               DateFormat('MMM d · h:mm a').format(result.createdAt),
-              context.palette.textSecondary,
+              SmartNestPalette.active.textSecondary,
             ),
             if (result.modelUsed != null)
-              _chip(result.modelUsed!, context.palette.textSecondary),
+              _chip(result.modelUsed!, SmartNestPalette.active.textSecondary),
           ],
         ),
         const SizedBox(height: 12),
@@ -403,7 +403,7 @@ class LiveAiResponse extends StatelessWidget {
   Widget _chip(String label, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(
-      color: context.palette.card,
+      color: SmartNestPalette.active.card,
       borderRadius: BorderRadius.circular(30),
       border: Border.all(color: color.withValues(alpha: 0.18)),
     ),

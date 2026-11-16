@@ -42,11 +42,11 @@ class ThemeController extends ChangeNotifier {
   void start() {
     if (_started) return;
     _started = true;
-    if (FirebaseService.isInitialized) {
-      _authSub = FirebaseAuth.instance.authStateChanges().listen((_) {
-        _onSession();
-      });
-    }
+    if (!FirebaseService.isInitialized) return;
+    _authSub = FirebaseAuth.instance.authStateChanges().listen(
+      (_) => _onSession(),
+      onError: (Object _) {},
+    );
     AuthSessionController.instance.addListener(_onSession);
     _onSession();
   }

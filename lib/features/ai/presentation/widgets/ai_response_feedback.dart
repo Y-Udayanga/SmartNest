@@ -68,11 +68,11 @@ class AIResponseFeedback extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: selected
             ? AppColors.lavenderDark
-            : context.palette.textPrimary,
-        backgroundColor: selected ? context.palette.lavenderTint : Colors.white,
+            : SmartNestPalette.active.textPrimary,
+        backgroundColor: selected ? SmartNestPalette.active.lavenderTint : Colors.white,
         minimumSize: const Size(44, 44),
         side: BorderSide(
-          color: selected ? AppColors.lavenderDark : context.palette.border,
+          color: selected ? AppColors.lavenderDark : SmartNestPalette.active.border,
         ),
       ),
     );

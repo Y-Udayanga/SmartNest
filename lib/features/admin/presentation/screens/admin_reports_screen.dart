@@ -94,7 +94,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         builder: (_) => AdminScope.capture(
           context,
           Scaffold(
-            backgroundColor: context.palette.background,
+            backgroundColor: SmartNestPalette.active.background,
             appBar: const AdminAppBar(
               title: 'Report Preview',
               showBackButton: true,
@@ -108,7 +108,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.palette.background,
+    backgroundColor: SmartNestPalette.active.background,
     appBar: widget.showAppBarBackButton
         ? const AdminAppBar(title: 'Nursery Reports', showBackButton: true)
         : null,
@@ -205,7 +205,7 @@ class _ReportBody extends StatelessWidget {
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
-      side:  BorderSide(color: context.palette.border),
+      side:  BorderSide(color: SmartNestPalette.active.border),
     ),
     child: Padding(
       padding: const EdgeInsets.all(20),
@@ -281,43 +281,43 @@ class _ReportBody extends StatelessWidget {
         'Total Students',
         '${data.students.length}',
         'Current snapshot • includes all statuses',
-        context.palette.skyTint,
+        SmartNestPalette.active.skyTint,
       ),
       (
         'Active Staff',
         '${data.activeStaff.length}',
         'Current snapshot',
-        context.palette.mintTint,
+        SmartNestPalette.active.mintTint,
       ),
       (
         'Active Classrooms',
         '${data.activeClassrooms}',
         'Current snapshot',
-        context.palette.lavenderTint,
+        SmartNestPalette.active.lavenderTint,
       ),
       (
         'Classroom Occupancy',
         '${(data.occupancy * 100).toStringAsFixed(1)}%',
         'Current active students / active room capacity',
-        context.palette.peachTint,
+        SmartNestPalette.active.peachTint,
       ),
       (
         'Total Fees Invoiced',
         money(data.invoiced),
         'Selected billing months • net of voids',
-        context.palette.skyTint,
+        SmartNestPalette.active.skyTint,
       ),
       (
         'Total Fees Collected',
         money(data.collected),
         'Payments dated within selected period',
-        context.palette.mintTint,
+        SmartNestPalette.active.mintTint,
       ),
       (
         'Outstanding Fees',
         money(data.outstanding),
         'Selected billing months • balance today',
-        context.palette.yellowTint,
+        SmartNestPalette.active.yellowTint,
       ),
     ];
     return LayoutBuilder(
@@ -462,7 +462,7 @@ class _ReportBody extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         children: [
           Card(
-            color: context.palette.lavenderTint,
+            color: SmartNestPalette.active.lavenderTint,
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(

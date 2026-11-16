@@ -31,7 +31,7 @@ class TeacherProfileDialog extends StatelessWidget {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: context.palette.card,
+      backgroundColor: SmartNestPalette.active.card,
       child: Padding(
         padding: const EdgeInsets.all(22),
         child: Column(
@@ -75,7 +75,7 @@ class TeacherProfileDialog extends StatelessWidget {
             ),
 
             const SizedBox(height: 16),
-             Divider(height: 1, color: context.palette.border),
+             Divider(height: 1, color: SmartNestPalette.active.border),
             const SizedBox(height: 14),
 
             // Bio / Info
@@ -83,7 +83,7 @@ class TeacherProfileDialog extends StatelessWidget {
               teacher.bio,
               style: TeacherTextStyles.bodyText(
                 fontSize: 12.5,
-                color: context.palette.textSecondary,
+                color: SmartNestPalette.active.textSecondary,
                 height: 1.4,
               ),
               textAlign: TextAlign.center,
@@ -95,17 +95,17 @@ class TeacherProfileDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: context.palette.background,
+                color: SmartNestPalette.active.background,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: context.palette.border),
+                border: Border.all(color: SmartNestPalette.active.border),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _buildStatItem('Experience', '${teacher.yearsOfExperience} Yrs'),
-                  Container(width: 1, height: 26, color: context.palette.border),
+                  Container(width: 1, height: 26, color: SmartNestPalette.active.border),
                   _buildStatItem('Class', teacher.primaryClassName),
-                  Container(width: 1, height: 26, color: context.palette.border),
+                  Container(width: 1, height: 26, color: SmartNestPalette.active.border),
                   _buildStatItem('Students', '${repo.totalStudentsCount}'),
                 ],
               ),
@@ -155,7 +155,7 @@ class TeacherProfileDialog extends StatelessWidget {
                   'Close',
                   style: TeacherTextStyles.caption(
                     fontSize: 13,
-                    color: context.palette.textMuted,
+                    color: SmartNestPalette.active.textMuted,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -179,7 +179,7 @@ class TeacherProfileDialog extends StatelessWidget {
             style: TeacherTextStyles.statistics(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: context.palette.textPrimary,
+              color: SmartNestPalette.active.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
@@ -188,7 +188,7 @@ class TeacherProfileDialog extends StatelessWidget {
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             maxLines: 1,
-            style: TeacherTextStyles.caption(fontSize: 11, color: context.palette.textSecondary),
+            style: TeacherTextStyles.caption(fontSize: 11, color: SmartNestPalette.active.textSecondary),
           ),
         ],
       ),
