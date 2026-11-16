@@ -207,6 +207,7 @@ class FirestoreParentCalendarGateway implements ParentCalendarGateway {
   ) {
     Query<Map<String, dynamic>> query = _firestore
         .collection('announcements')
+        .where('visibility', isEqualTo: 'parent')
         .where('nurseryId', isEqualTo: nurseryId)
         .where('publicationStatus', isEqualTo: 'published')
         .where('audience', isEqualTo: audience);

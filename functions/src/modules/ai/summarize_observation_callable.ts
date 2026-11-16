@@ -1,8 +1,7 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 import { callerFromAuthToken } from "./contract";
-import { createGoogleGenAiGenerator } from "./gemini_client";
-import { geminiApiKey } from "./gemini_secret";
+import { createGoogleVertexGenerator } from "./vertex_client";
 import type { AiGenerator } from "./generate_handler";
 import { ModelCircuitBreaker } from "./model_fallback";
 import {
@@ -24,18 +23,17 @@ const modelBreaker = new ModelCircuitBreaker();
  */
 export const summarizeObservation = onCall(
   {
-    secrets: [geminiApiKey],
     enforceAppCheck: true,
     timeoutSeconds: 30,
     memory: "256MiB",
   },
   async (request) => {
     const stores = await observationStoresFromAdmin();
-    const secret = readBoundSecret();
+    const project = process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT;
     let generator: AiGenerator | undefined;
-    if (secret != null && stores != null) {
+    if (project && stores != null) {
       try {
-        generator = await createGoogleGenAiGenerator(secret, { breaker: modelBreaker });
+        generator = await createGoogleVertexGenerator(project, { breaker: modelBreaker });
       } catch {
         generator = undefined;
       }
@@ -107,14 +105,3 @@ export const publishObservationSummary = onCall(
     return { id: result.summary.id, publishedToParents: true };
   },
 );
-
-function readBoundSecret(): string | null {
-  try {
-    const value = geminiApiKey.value();
-    if (typeof value !== "string") return null;
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : null;
-  } catch {
-    return null;
-  }
-}

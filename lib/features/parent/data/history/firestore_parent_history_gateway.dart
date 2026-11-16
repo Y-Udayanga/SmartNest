@@ -33,8 +33,18 @@ class FirestoreParentHistoryGateway implements ParentHistoryGateway {
         .collection('attendance')
         .where('nurseryId', isEqualTo: nurseryId)
         .where('studentId', isEqualTo: studentId)
-        .where('date', isGreaterThanOrEqualTo: startDay)
-        .where('date', isLessThanOrEqualTo: endDay)
+        .where(
+          'date',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(
+            DateTime.parse('${startDay}T00:00:00Z'),
+          ),
+        )
+        .where(
+          'date',
+          isLessThanOrEqualTo: Timestamp.fromDate(
+            DateTime.parse('${endDay}T00:00:00Z'),
+          ),
+        )
         .orderBy('date')
         .limit(parentHistoryAttendanceLimit);
     return _query(query, (document) {

@@ -89,7 +89,12 @@ AttendanceRecord? decodeParentHistoryAttendance({
   required String nurseryId,
   required ParentHistoryRange range,
 }) {
-  if (!_documentBelongsToStudent(documentId, studentId)) return null;
+  final day = _dayKeyOf(data['date']);
+  final canonical =
+      '$nurseryId~${data['classroomId']}~${day?.replaceAll('-', '')}~$studentId';
+  if (!_documentBelongsToStudent(documentId, studentId) &&
+      documentId != canonical)
+    return null;
   final recordStudent = readOptionalString(data['studentId']);
   final recordNursery = readOptionalString(data['nurseryId']);
   if (recordStudent != studentId.trim()) return null;
@@ -106,7 +111,9 @@ AttendanceRecord? decodeParentHistoryAttendance({
     date: parsedDay,
     status: status,
     classroomId: readOptionalString(data['classroomId']),
-    checkInTime: readOptionalString(data['checkInTime']),
+    checkInTime:
+        readOptionalString(data['checkInTime']) ??
+        readOptionalString(data['arrivalTime']),
     checkOutTime: readOptionalString(data['checkOutTime']),
     morningTemperatureCelsius: data['morningTemperatureCelsius'] is num
         ? (data['morningTemperatureCelsius'] as num).toDouble()

@@ -1,8 +1,7 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 import { callerFromAuthToken } from "./contract";
-import { createGoogleGenAiGenerator } from "./gemini_client";
-import { geminiApiKey } from "./gemini_secret";
+import { createGoogleVertexGenerator } from "./vertex_client";
 import { type AiGenerator, clientView, handleGenerateAi } from "./generate_handler";
 import { aiResultCancellation } from "./ai_result_callable";
 import { aiResultStoreFromAdmin } from "./ai_result_store";
@@ -13,29 +12,35 @@ const quota = new MemoryAiQuota();
 const budget = new MemoryAiBudget();
 const usage = new MemoryUsageLedger();
 const modelBreaker = new ModelCircuitBreaker();
+let cachedGenerator: Promise<AiGenerator> | undefined;
+let cachedProject: string | undefined;
 
 /**
  * Callable `generateAi`.
  *
  * The coordinator re-exports this from `functions/src/index.ts`.
  * Auth UID, role, and nurseryId come only from the verified token.
- * App Check is required. The Gemini key is read from the bound secret
- * at invocation time and is passed only into the GenAI client constructor.
+ * App Check is required. Vertex AI uses runtime ADC and the project billing account.
+ * A Developer API key is not used by the production generation path.
  */
 export const generateAi = onCall(
   {
-    secrets: [geminiApiKey],
     enforceAppCheck: true,
     timeoutSeconds: 30,
     memory: "256MiB",
   },
   async (request) => {
-    const secret = readBoundSecret();
+    const project = process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT;
     let generator: AiGenerator | undefined;
-    if (secret != null) {
+    if (project) {
       try {
-        generator = await createGoogleGenAiGenerator(secret, { breaker: modelBreaker });
+        if (!cachedGenerator || cachedProject !== project) {
+          cachedProject = project;
+          cachedGenerator = createGoogleVertexGenerator(project, { breaker: modelBreaker });
+        }
+        generator = await cachedGenerator;
       } catch {
+        cachedGenerator = undefined;
         generator = {
           async generate() {
             throw new Error("client_unavailable");
@@ -49,7 +54,7 @@ export const generateAi = onCall(
       data: request.data,
       caller: callerFromAuthToken(request.auth?.uid, request.auth?.token),
       appCheckPresent: request.app != null,
-      secretPresent: secret != null,
+      secretPresent: Boolean(project), // Coordinator compatibility: ADC is configured.
       generator,
       quota,
       budget,
@@ -65,14 +70,3 @@ export const generateAi = onCall(
     return view.body;
   },
 );
-
-function readBoundSecret(): string | null {
-  try {
-    const value = geminiApiKey.value();
-    if (typeof value !== "string") return null;
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : null;
-  } catch {
-    return null;
-  }
-}

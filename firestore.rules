@@ -382,7 +382,8 @@ service cloud.firestore {
         && resource.data.nurseryId == request.auth.token.nurseryId
         && resource.data.publicationStatus == 'published'
         && resource.data.visibility != 'private'
-        && resource.data.audience in ['parent', 'all', 'classroom'];
+        && (resource.data.audience in ['parent', 'all', 'nursery']
+          || (resource.data.audience == 'classroom' && resource.data.classroomIds.hasAny(ownUser().linkedStudentClassroomIds)));
       allow write: if false;
     }
 
@@ -704,6 +705,10 @@ service cloud.firestore {
 
     // Recipient-owned in-app notifications
     match /notifications/{notificationId} {
+      function validReadState(data) {
+        return data.isRead == true && (data.readAt is timestamp || (data.readAt is string && data.readAt.size() <= 40));
+      }
+
       allow read, delete: if comm_signedIn()
         && resource.data.recipientUid == request.auth.uid
         && resource.data.nurseryId == comm_claimNursery();
@@ -712,7 +717,8 @@ service cloud.firestore {
       allow update: if comm_signedIn()
         && resource.data.recipientUid == request.auth.uid
         && resource.data.nurseryId == comm_claimNursery()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt', 'updatedAt']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt', 'updatedAt'])
+        && validReadState(request.resource.data);
 
       allow create: if false; // Created via privileged server fan-out only
     }

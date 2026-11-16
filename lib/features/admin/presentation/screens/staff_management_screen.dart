@@ -26,6 +26,7 @@ class StaffManagementScreen extends StatefulWidget {
 class _StaffManagementScreenState extends State<StaffManagementScreen> {
   late final repo = AdminScope.repositoryOf(context);
   final TextEditingController _searchController = TextEditingController();
+  final _resultsAnchor = GlobalKey();
   String _selectedFilterId = 'all';
   String _selectedClassroomId = 'all';
   String _sortBy = 'Name (A-Z)';
@@ -41,6 +42,23 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     repo.removeListener(_onRepoChanged);
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _openSummary(String filter) {
+    setState(() {
+      _selectedFilterId = filter;
+      _searchController.clear();
+      _selectedClassroomId = 'all';
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _resultsAnchor.currentContext;
+      if (mounted && target != null)
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.1,
+        );
+    });
   }
 
   void _onRepoChanged() {
@@ -126,6 +144,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               const SizedBox(height: 12),
 
               // 5. RESULTS COUNT & ACTIVE FILTERS HEADER
+              SizedBox(key: _resultsAnchor, height: 1),
               _buildResultsCountHeader(staffList.length),
 
               const SizedBox(height: 10),
@@ -366,6 +385,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       childAspectRatio: 1.25,
       children: [
         DashboardSummaryCard(
+          onTap: () => _openSummary('all'),
           title: 'Total Staff',
           value: '${repo.totalStaffCount}',
           subtitle: '${repo.activeStaffCount} Active Employed',
@@ -374,6 +394,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           accentBackground: AppColors.skyBlueLight,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('activeTeachers'),
           title: 'Active Teachers',
           value: '${repo.activeTeachersCount}',
           subtitle: 'Classroom Educators',
@@ -384,6 +405,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           accentBackground: AppColors.mintGreenLight,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('other'),
           title: 'Other Staff',
           value: '${repo.otherStaffCount}',
           subtitle: 'Nursing, Support, Admin',
@@ -394,6 +416,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
           accentBackground: AppColors.lavenderLight,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('unassignedTeachers'),
           title: 'Unassigned Teachers',
           value: '${repo.unassignedTeachersCount}',
           subtitle: 'Available for Roster',

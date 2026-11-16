@@ -8,7 +8,8 @@
         ".git",
         "test",
         "*.log",
-        "ai"
+        "ai",
+        "notifications"
       ],
       "predeploy": [
         "npm --prefix functions run build"
@@ -24,9 +25,21 @@
       "predeploy": [
         "npm --prefix functions run build:ai"
       ]
+    },
+    {
+      "source": "functions/notifications",
+      "codebase": "notifications",
+      "ignore": [
+        "node_modules",
+        "*.log"
+      ],
+      "predeploy": [
+        "npm --prefix functions run build:notifications"
+      ]
     }
   ],
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   }
 }

@@ -48,17 +48,22 @@ export const AGE_BANDS = [
  * the preview id is the verified replacement. `modelUsed` must be the model
  * that actually returned text.
  */
-export const APPROVED_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-3.1-flash-lite-preview",
+export const REQUESTED_MODEL_ORDER = [
   "gemini-3.8-flash",
   "gemini-3.6-flash",
   "gemini-3.7-flash",
   "gemini-3.5-flash",
   "gemini-3.5-flash-lite",
   "gemini-2.5-flash-lite",
-  "gemini-3-flash-preview",
+  "gemini-3-flash",
   "gemini-3.1-flash-lite",
+] as const;
+
+export const APPROVED_MODELS = [
+  ...REQUESTED_MODEL_ORDER,
+  "gemini-3-flash-preview", // Published Vertex ID for the requested alias.
+  "gemini-2.5-flash", // Existing result compatibility.
+  "gemini-3.1-flash-lite-preview",
 ] as const;
 
 export type ApprovedModel = (typeof APPROVED_MODELS)[number];
