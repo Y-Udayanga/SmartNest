@@ -25,6 +25,7 @@ class AIFeatureAccess {
       case UserRole.teacher:
         return teacherFeatures;
       case UserRole.admin:
+        return const [AIFeatureType.adminInsights];
       case null:
         return const [];
     }

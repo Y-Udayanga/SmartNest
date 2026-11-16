@@ -1,3 +1,5 @@
+import '../widgets/teacher_ai_assistant_section.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../auth/data/repositories/auth_repository.dart';
@@ -150,6 +152,14 @@ class _FirebaseTeacherHomeState extends State<FirebaseTeacherHome> {
                     onObservationsTap: widget.onObservations,
                   ),
                   const SizedBox(height: 18),
+                  TeacherAiAssistantSection(
+                    classroom: widget.classroom,
+                    liveGeneration: true,
+                    demoInsight: '',
+                    onDemoApply: () {},
+                    onDemoRotated: (_) {},
+                  ),
+                  const SizedBox(height: 20),
                   const SectionHeader(title: 'Quick Actions'),
                   QuickActionsGrid(
                     onMarkAttendance: widget.onAttendance,

@@ -8,7 +8,7 @@ import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.d
 import 'package:smartnest/features/auth/presentation/screens/login_placeholder_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/onboarding_placeholder_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/pending_role_screen.dart';
-import 'package:smartnest/features/auth/presentation/widgets/admin_placeholder_screen.dart';
+import 'package:smartnest/features/admin/presentation/screens/admin_main_scaffold.dart';
 import 'package:smartnest/features/auth/services/role_navigation_service.dart';
 import 'package:smartnest/features/auth/services/startup_routing_handler.dart';
 import 'package:smartnest/features/parent/presentation/screens/parent_main_scaffold.dart';
@@ -96,7 +96,7 @@ void main() {
       const adminState = AuthState.authenticated(user: verifiedAdminProfile);
       expect(
         StartupRoutingHandler.resolveDestination(adminState),
-        isA<AdminPlaceholderScreen>(),
+        isA<AdminMainScaffold>(),
       );
     });
 
@@ -152,7 +152,7 @@ void main() {
       );
       expect(
         RoleNavigationService.getDestinationForUser(verifiedAdminProfile),
-        isA<AdminPlaceholderScreen>(),
+        isA<AdminMainScaffold>(),
       );
     });
   });

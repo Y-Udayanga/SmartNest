@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-/// Demo assistant features. Access is decided from the signed-in role,
+/// Live assistant features. Access is decided from the signed-in role,
 /// not from a control on the AI screens.
 enum AIFeatureType {
   teacherCopilot,
   activityGeneration,
   storyGeneration,
   parentCoaching,
+  adminInsights,
 }
 
 class AIParameterGroup {
@@ -34,6 +35,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return 'AI Story Generator';
       case AIFeatureType.parentCoaching:
         return 'AI Parent Coach';
+      case AIFeatureType.adminInsights:
+        return 'AI Nursery Insights';
     }
   }
 
@@ -47,6 +50,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return 'Stories';
       case AIFeatureType.parentCoaching:
         return 'Parent coach';
+      case AIFeatureType.adminInsights:
+        return 'Nursery insights';
     }
   }
 
@@ -60,6 +65,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return 'Create imaginative stories for little learners.';
       case AIFeatureType.parentCoaching:
         return 'Explore helpful suggestions for learning together at home.';
+      case AIFeatureType.adminInsights:
+        return 'Review nursery operations using current, anonymized dashboard totals.';
     }
   }
 
@@ -73,6 +80,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return 'Describe a gentle story. The assistant writes a short tale you can read aloud and edit.';
       case AIFeatureType.parentCoaching:
         return 'Ask for a home-learning idea. Guidance stays general and is not medical or psychological treatment.';
+      case AIFeatureType.adminInsights:
+        return 'Ask about nursery operations. The assistant uses the figures you provide and identifies missing evidence.';
     }
   }
 
@@ -86,6 +95,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return Icons.menu_book_rounded;
       case AIFeatureType.parentCoaching:
         return Icons.favorite_rounded;
+      case AIFeatureType.adminInsights:
+        return Icons.insights_rounded;
     }
   }
 
@@ -99,6 +110,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return Icons.auto_awesome_rounded;
       case AIFeatureType.parentCoaching:
         return Icons.family_restroom_rounded;
+      case AIFeatureType.adminInsights:
+        return Icons.auto_awesome_rounded;
     }
   }
 
@@ -111,6 +124,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
       case AIFeatureType.storyGeneration:
         return AppColors.skyBlueDark;
       case AIFeatureType.parentCoaching:
+        return AppColors.lavenderDark;
+      case AIFeatureType.adminInsights:
         return AppColors.lavenderDark;
     }
   }
@@ -125,6 +140,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return AppColors.skyBlueLight;
       case AIFeatureType.parentCoaching:
         return AppColors.lavenderLight;
+      case AIFeatureType.adminInsights:
+        return AppColors.lavenderLight;
     }
   }
 
@@ -137,6 +154,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
       case AIFeatureType.storyGeneration:
         return AppColors.primarySkyBlue;
       case AIFeatureType.parentCoaching:
+        return AppColors.lavender;
+      case AIFeatureType.adminInsights:
         return AppColors.lavender;
     }
   }
@@ -166,6 +185,10 @@ extension AIFeatureTypeDetails on AIFeatureType {
           'Suggest a calm way to practice sharing at home',
           'Help me shape a gentle bedtime routine',
           'Suggest ten minutes of side-by-side play',
+        ];
+      case AIFeatureType.adminInsights:
+        return const [
+          'Help prioritize nursery administration tasks using the available figures.',
         ];
     }
   }
@@ -209,6 +232,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
             choices: ['Circle time', 'Small group'],
           ),
         ];
+      case AIFeatureType.adminInsights:
+        return const [];
     }
   }
 }

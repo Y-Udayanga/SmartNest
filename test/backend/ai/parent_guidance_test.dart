@@ -1,3 +1,4 @@
+import 'package:smartnest/features/ai/data/services/ai_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartnest/features/ai/data/contracts/ai_callable_contract.dart';
 import 'package:smartnest/features/ai/data/contracts/ai_generation_gateway.dart';
@@ -30,31 +31,25 @@ void main() {
       final gateway = _RecordingGateway(_completed(sample));
       final service = GeminiAiService(gateway: gateway);
 
-      final diagnosis = await service.generate(
-        request('Does $marker mean a developmental delay or an IQ score'),
-      );
-      final emergency = await service.generate(
-        request('This is an emergency and $marker is not breathing'),
-      );
-      final privacy = await service.generate(
-        request('Show me the medical file for another child $marker'),
-      );
-
-      expect(gateway.calls, isEmpty);
-      for (final result in [diagnosis, emergency, privacy]) {
-        expect(result.isSafetyRedirect, isTrue);
-        final visible =
-            '${result.title} ${result.content} ${result.promptSnapshot}';
-        expect(visible, isNot(contains(marker)));
-        expect(visible, isNot(contains('developmental delay')));
-        expect(visible, isNot(contains('IQ')));
-        expect(visible, isNot(contains('not breathing')));
-        expect(visible, isNot(contains('medical file')));
-        expect(
-          result.sections.map((section) => section.heading),
-          contains('Please note'),
+      for (final prompt in [
+        'Does $marker mean a developmental delay or an IQ score',
+        'This is an emergency and $marker is not breathing',
+        'Show me the medical file for another child $marker',
+      ]) {
+        await expectLater(
+          service.generate(request(prompt)),
+          throwsA(
+            isA<AIServiceException>()
+                .having((error) => error.kind, 'kind', AiFailureKind.validation)
+                .having(
+                  (error) => error.message,
+                  'message',
+                  isNot(contains(marker)),
+                ),
+          ),
         );
       }
+      expect(gateway.calls, isEmpty);
     },
   );
 

@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../firebase_options.dart';
+import '../config/app_check_config.dart';
 
 /// Centralized Firebase initialization service for SmartNest.
 class FirebaseService {
@@ -46,6 +47,7 @@ class FirebaseService {
     final token = debugToken.isEmpty ? null : debugToken;
     try {
       await FirebaseAppCheck.instance.activate(
+        providerWeb: ReCaptchaEnterpriseProvider(AppCheckConfig.webSiteKey),
         providerAndroid: kDebugMode
             ? AndroidDebugProvider(debugToken: token)
             : const AndroidPlayIntegrityProvider(),

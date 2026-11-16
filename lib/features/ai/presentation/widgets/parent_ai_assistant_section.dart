@@ -1,21 +1,15 @@
+import 'live_ai_panel.dart';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/ai_badge.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../data/models/ai_feature_type.dart';
-import '../../data/models/ai_generation_phase.dart';
-import '../../data/models/ai_result.dart';
-import '../../data/repositories/ai_result_repository.dart';
 import '../../domain/ai_account_session.dart';
 import '../../domain/parent_ai_context.dart';
 import '../controllers/ai_controller.dart';
-import '../navigation/ai_feature_pages.dart';
 import '../navigation/parent_ai_pages.dart';
-import '../screens/ai_results_screen.dart';
-import 'ai_error_state.dart';
 
 /// Marks a home recommendation so it is not mixed with another AI result.
 const String parentHomeRecommendationSource = 'parent-home-recommendation';
@@ -132,8 +126,7 @@ class _ParentAiAssistantSectionState extends State<ParentAiAssistantSection> {
       _ParentAiEntry(
         cardKey: const Key('parent-ai-coach'),
         title: 'AI Parent Coach',
-        subtitle:
-            'General home-learning guidance for ${learning.ageBand}.',
+        subtitle: 'General home-learning guidance for ${learning.ageBand}.',
         icon: AIFeatureType.parentCoaching.icon,
         accent: AIFeatureType.parentCoaching.accent,
         tint: AIFeatureType.parentCoaching.tint,
@@ -246,242 +239,24 @@ class _ParentAiEntry extends StatelessWidget {
   }
 }
 
-class ParentLearningRecommendationCard extends StatefulWidget {
-  final ParentAiContext learning;
-  final bool liveGeneration;
-  final AIController? assistant;
-
+class ParentLearningRecommendationCard extends StatelessWidget {
   const ParentLearningRecommendationCard({
     super.key,
     required this.learning,
     required this.liveGeneration,
     this.assistant,
   });
-
+  final ParentAiContext learning;
+  final bool liveGeneration;
+  final AIController? assistant;
   @override
-  State<ParentLearningRecommendationCard> createState() =>
-      _ParentLearningRecommendationCardState();
-}
-
-class _ParentLearningRecommendationCardState
-    extends State<ParentLearningRecommendationCard> {
-  bool _bound = false;
-  String? _notice;
-  String? _noticeTitle;
-  bool _noticeRetry = false;
-
-  AIController get _assistant => widget.assistant ?? AIController.instance;
-
-  @override
-  void initState() {
-    super.initState();
-    _bind();
-  }
-
-  @override
-  void didUpdateWidget(covariant ParentLearningRecommendationCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.liveGeneration != widget.liveGeneration ||
-        oldWidget.assistant != widget.assistant) {
-      _unbind(oldWidget.assistant ?? AIController.instance);
-      _bind();
-    }
-  }
-
-  @override
-  void dispose() {
-    _unbind(_assistant);
-    super.dispose();
-  }
-
-  void _bind() {
-    if (_bound || !widget.liveGeneration) return;
-    _assistant.addListener(_refresh);
-    AIResultRepository.instance.addListener(_refresh);
-    _bound = true;
-  }
-
-  void _unbind(AIController assistant) {
-    if (!_bound) return;
-    assistant.removeListener(_refresh);
-    AIResultRepository.instance.removeListener(_refresh);
-    _bound = false;
-  }
-
-  void _refresh() {
-    if (!mounted) return;
-    final phase = SchedulerBinding.instance.schedulerPhase;
-    final building =
-        phase == SchedulerPhase.persistentCallbacks ||
-        phase == SchedulerPhase.midFrameMicrotasks;
-    if (building) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() {});
-      });
-      return;
-    }
-    setState(() {});
-  }
-
-  Future<void> _generate() async {
-    final learning = widget.learning;
-    final again = _result() != null;
-    final prompt = again
-        ? 'Suggest a different gentle home learning idea. Age group: ${learning.ageBand}. Interest: ${learning.interest}. Use everyday materials and keep the idea short.'
-        : learning.recommendationPrompt;
-    setState(() {
-      _notice = null;
-      _noticeTitle = null;
-      _noticeRetry = false;
-    });
-    await _assistant.submit(
-      type: AIFeatureType.parentCoaching,
-      prompt: prompt,
-      parameters: {
-        ...learning.coachParameters,
-        'source': parentHomeRecommendationSource,
-      },
-    );
-    if (!mounted) return;
-    final failed = _assistant.phase == AIGenerationPhase.error;
-    setState(() {
-      _notice = failed ? _assistant.errorMessage : null;
-      _noticeTitle = failed ? _assistant.failureTitle : null;
-      _noticeRetry = failed && _assistant.canRetry;
-    });
-  }
-
-  AIResult? _result() {
-    final owner = AiAccountSession.instance.account?.id;
-    if (owner == null || owner.isEmpty) return null;
-    final latest = _assistant.latestResult;
-    if (latest != null &&
-        latest.ownerUserId == owner &&
-        latest.parameters['source'] == parentHomeRecommendationSource) {
-      return latest;
-    }
-    final saved = AIResultRepository.instance.resultsFor(owner).where(
-      (result) => result.parameters['source'] == parentHomeRecommendationSource,
-    );
-    if (saved.isEmpty) return null;
-    return saved.first;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final learning = widget.learning;
-    final result = widget.liveGeneration ? _result() : null;
-    final busy = widget.liveGeneration && _assistant.isBusy;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFF7F2FF), Color(0xFFFFF8F2)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.lavenderDark.withValues(alpha: 0.25)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(
-            width: double.infinity,
-            height: 32,
-            child: FittedBox(
-              alignment: Alignment.centerLeft,
-              fit: BoxFit.scaleDown,
-              child: AiBadge(label: 'Home learning idea', showSparkle: true),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'A home idea for ages ${learning.ageBand}, focused on ${learning.interest}.',
-            style: AppTextStyles.body(fontSize: 14),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'This uses the age group and a learning interest only. Nothing is published automatically.',
-            style: AppTextStyles.caption(color: AppColors.textMuted),
-          ),
-          if (!widget.liveGeneration) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Connect the live assistant to generate a new idea. Saved results stay available.',
-              style: AppTextStyles.caption(color: AppColors.textSecondary),
-            ),
-          ],
-          if (busy) ...[
-            const SizedBox(height: 12),
-            const LinearProgressIndicator(minHeight: 3),
-            const SizedBox(height: 8),
-            Text(
-              'Generating a suggestion…',
-              style: AppTextStyles.caption(color: AppColors.lavenderDark),
-            ),
-          ],
-          if (_notice != null) ...[
-            const SizedBox(height: 12),
-            AIErrorState(
-              title: _noticeTitle ?? 'Assistant paused',
-              message: _notice!,
-              onRetry: _noticeRetry ? _generate : null,
-            ),
-          ],
-          if (result != null) ...[
-            const SizedBox(height: 12),
-            Text(result.title, style: AppTextStyles.cardTitle(fontSize: 16)),
-            if (result.sections.isNotEmpty &&
-                result.sections.first.body.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                result.sections.first.body,
-                style: AppTextStyles.body(fontSize: 14),
-              ),
-            ],
-          ],
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (widget.liveGeneration)
-                FilledButton.icon(
-                  key: const Key('parent-ai-recommend-generate'),
-                  onPressed: busy ? null : _generate,
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-                  label: Text(
-                    result == null
-                        ? 'Generate suggestion'
-                        : 'Generate another suggestion',
-                  ),
-                ),
-              if (result != null) ...[
-                OutlinedButton(
-                  key: const Key('parent-ai-recommend-save'),
-                  onPressed: () => AIResultRepository.instance.setSaved(
-                    result.id,
-                    !result.isSaved,
-                  ),
-                  child: Text(result.isSaved ? 'Saved' : 'Save suggestion'),
-                ),
-                OutlinedButton(
-                  key: const Key('parent-ai-recommend-open'),
-                  onPressed: () => openAIResultDetail(context, result.id),
-                  child: const Text('Open full result'),
-                ),
-              ],
-              TextButton(
-                key: const Key('parent-ai-recommend-results'),
-                onPressed: () => openAIResultsPage(context),
-                child: const Text('Saved recommendations'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => LiveAiPanel(
+    title: 'AI Home Learning',
+    type: AIFeatureType.parentCoaching,
+    contextKey: '${learning.ageBand}:${learning.interest}',
+    prompt: () => learning.recommendationPrompt,
+    parameters: learning.coachParameters,
+    source: parentHomeRecommendationSource,
+    assistant: assistant,
+  );
 }

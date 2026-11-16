@@ -59,6 +59,12 @@ void openAIFeaturePage(
           );
         }
         switch (type) {
+          case AIFeatureType.adminInsights:
+            return AIStudioScreen(
+              feature: type,
+              initialPrompt: initialPrompt,
+              onRefine: refine,
+            );
           case AIFeatureType.teacherCopilot:
             return AITeacherCopilotScreen(
               initialPrompt: initialPrompt,

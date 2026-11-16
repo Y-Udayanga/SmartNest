@@ -71,6 +71,10 @@ class MockAIService implements AIService {
 
   _Draft _draftFor(AIRequest request) {
     switch (request.type) {
+      case AIFeatureType.adminInsights:
+        throw const AIServiceException(
+          'Administrator insights require a live provider.',
+        );
       case AIFeatureType.activityGeneration:
         return _activity(request);
       case AIFeatureType.storyGeneration:

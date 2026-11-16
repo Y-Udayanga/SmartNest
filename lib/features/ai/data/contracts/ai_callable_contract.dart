@@ -33,6 +33,8 @@ class AiCallableContract {
 
   /// Team chain. The retired client default `gemini-1.5-flash` is not approved.
   static const approvedModels = [
+    'gemini-2.5-flash',
+    'gemini-3.1-flash-lite-preview',
     'gemini-3.8-flash',
     'gemini-3.6-flash',
     'gemini-3.7-flash',
@@ -54,7 +56,7 @@ class AiCallableContract {
       AIFeatureType.activityGeneration,
       AIFeatureType.storyGeneration,
     ],
-    UserRole.admin: <AIFeatureType>[],
+    UserRole.admin: <AIFeatureType>[AIFeatureType.adminInsights],
   };
 
   static const _healthTerms = [

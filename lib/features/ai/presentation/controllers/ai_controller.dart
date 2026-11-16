@@ -182,6 +182,20 @@ class AIController extends ChangeNotifier {
 
     try {
       final result = await _service.generate(request);
+      final current = AiAccountSession.instance.account;
+      if (current?.id != account.id ||
+          current?.nurseryId != account.nurseryId) {
+        _latestResult = null;
+        _phase = AIGenerationPhase.idle;
+        _status = AiAssistantStatus.idle;
+        notifyListeners();
+        return null;
+      }
+      if (!DashboardDataPolicy.useFixtures && !result.fromCallable) {
+        throw const AIServiceException(
+          'The assistant did not return a verified server response. Please retry.',
+        );
+      }
       if (result.content.trim().isEmpty && result.sections.isEmpty) {
         _failService(
           const AIServiceException(

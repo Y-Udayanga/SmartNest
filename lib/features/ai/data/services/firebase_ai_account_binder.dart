@@ -22,10 +22,7 @@ class FirebaseAiAccountBinder {
     });
   }
 
-  static Future<void> _publish(
-    User? user, {
-    required bool forceRefresh,
-  }) async {
+  static Future<void> _publish(User? user, {required bool forceRefresh}) async {
     if (AiAccountSession.instance.isDemonstration) return;
     if (user == null) {
       AiAccountSession.instance.applyTrustedClaims(
@@ -45,6 +42,7 @@ class FirebaseAiAccountBinder {
       roleClaim = null;
       nurseryClaim = null;
     }
+    if (FirebaseAuth.instance.currentUser?.uid != user.uid) return;
     AiAccountSession.instance.applyTrustedClaims(
       uid: user.uid,
       roleClaim: roleClaim,

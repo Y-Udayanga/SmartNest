@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../data/parent_module_environment.dart';
@@ -17,7 +16,6 @@ import '../widgets/welcome_header.dart';
 import '../widgets/today_snapshot_card.dart';
 import '../widgets/today_overview_section.dart';
 import '../widgets/quick_access_grid.dart';
-import '../widgets/ai_insight_card.dart';
 import '../widgets/live_activity_timeline.dart';
 import '../widgets/teacher_note_card.dart';
 import '../widgets/upcoming_events_preview.dart';
@@ -157,7 +155,6 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         : demo!.dailyActivities
               .where((activity) => activity.childId == currentChild.id)
               .toList();
-    final topInsight = live == null ? demo!.aiInsights.first : null;
     final events = live != null ? live.events : demo!.upcomingEvents;
 
     // 4 Overview Cards for Section C
@@ -513,26 +510,6 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
                 const SizedBox(height: 24),
 
-                if (live == null && topInsight != null) ...[
-                  SectionHeader(
-                    title: 'SmartNest AI Insight',
-                    subtitle: 'Simulated developmental observation & home tip',
-                    icon: Icons.auto_awesome_rounded,
-                    iconColor: AppColors.lavenderDark,
-                  ),
-                  const SizedBox(height: 8),
-                  AiInsightCard(
-                    insight: topInsight,
-                    onFavoriteToggle: () {
-                      setState(() {
-                        demo?.toggleInsightFavorite(topInsight.id);
-                      });
-                    },
-                    onViewAll: _showAllInsightsDialog,
-                  ),
-                  const SizedBox(height: 24),
-                ],
-
                 ParentAiAssistantSection(
                   learning: ParentAiContext.fromChild(currentChild),
                   liveGeneration:
@@ -672,103 +649,6 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
   void _showNotificationsSheet() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const NotificationInboxScreen()),
-    );
-  }
-
-  void _showAllInsightsDialog() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardSurface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'All AI Learning Insights (Simulated)',
-              style: AppTextStyles.cardTitle().copyWith(fontSize: 18),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Simulated observations from SmartNest nursery assistant',
-              style: AppTextStyles.caption(),
-            ),
-            const SizedBox(height: 16),
-            ...(ParentModuleEnvironment.instance.demoCatalog?.aiInsights ??
-                    const [])
-                .map((insight) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.backgroundCream,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                insight.iconEmoji,
-                                style: const TextStyle(fontSize: 20),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  insight.title,
-                                  style: AppTextStyles.cardTitle(fontSize: 15),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            insight.observation,
-                            style: AppTextStyles.body(fontSize: 13),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '💡 Home tip: ${insight.recommendation}',
-                            style: AppTextStyles.caption(
-                              color: AppColors.lavenderDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

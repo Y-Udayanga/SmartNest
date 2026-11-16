@@ -20,10 +20,7 @@ class AIServiceException implements Exception {
   final String message;
   final AiFailureKind kind;
 
-  const AIServiceException(
-    this.message, {
-    this.kind = AiFailureKind.failed,
-  });
+  const AIServiceException(this.message, {this.kind = AiFailureKind.failed});
 
   @override
   String toString() => message;

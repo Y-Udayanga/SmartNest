@@ -36,11 +36,11 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
     final age =
         _sectionBody('Age group') ??
         result.parameters['ageBand'] ??
-        '4–5 years';
+        'Not specified';
     final duration =
         _sectionBody('Duration') ??
         result.parameters['duration'] ??
-        '15 minutes';
+        'Not specified';
     final details = result.sections.where(
       (section) =>
           section.heading != 'Age group' && section.heading != 'Duration',
@@ -59,7 +59,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AiBadge(label: 'Demo'),
+          const AiBadge(label: 'AI response'),
           const SizedBox(height: 8),
           Text(result.title, style: AppTextStyles.cardTitle(fontSize: 17)),
           const SizedBox(height: 8),
@@ -75,7 +75,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
           for (final section in details) _sectionTile(section),
           const SizedBox(height: 8),
           Text(
-            'Refine this demo',
+            'Refine this response',
             style: AppTextStyles.bodyMedium(fontSize: 13.5),
           ),
           const SizedBox(height: 6),

@@ -307,6 +307,9 @@ async function completeWithGenerator(
       systemInstruction: buildLessonSystemInstruction(value.feature, value.ageBand),
     });
   } catch (error) {
+    if (error && typeof error === "object" && "reason" in error && error.reason === "billing") {
+      return fail(requestId, {ok: false, code: "failed-precondition", reason: "provider_billing", message: "The AI provider needs additional credits. Please contact the administrator."});
+    }
     if (error instanceof LessonPlanRejected) {
       return fail(requestId, {
         ok: false,

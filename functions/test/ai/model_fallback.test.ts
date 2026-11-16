@@ -20,6 +20,8 @@ const CHAIN = [...APPROVED_MODELS];
 
 test("the candidate order matches the team chain", () => {
   assert.deepEqual(CHAIN, [
+    "gemini-2.5-flash",
+    "gemini-3.1-flash-lite-preview",
     "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.7-flash",
@@ -35,11 +37,11 @@ test("the candidate order matches the team chain", () => {
 test("catalog intersection keeps order and drops models the key cannot call", () => {
   const selected = selectCandidates(CHAIN, [
     "models/gemini-3.1-flash-lite",
-    "gemini-3.6-flash",
+    "gemini-3.1-flash-lite-preview",
     "gemini-2.0-flash",
-    "gemini-3.6-flash",
+    "gemini-3.1-flash-lite-preview",
   ]);
-  assert.deepEqual(selected, ["gemini-3.6-flash", "gemini-3.1-flash-lite"]);
+  assert.deepEqual(selected, ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite"]);
 });
 
 test("generateContent support is required before a listed model is usable", () => {
@@ -105,19 +107,19 @@ const input = {
   prompt: "Plan a counting game",
   ageBand: "3–4 years",
   requestId: "ai_req_fallback",
-  model: "gemini-3.8-flash",
+  model: "gemini-2.5-flash",
   systemInstruction: "safety",
 };
 
 test("429 falls back and reports the model that answered", async () => {
   const run = scripted({
     available: CHAIN,
-    onModel: (model) => (model === "gemini-3.8-flash" ? { status: 429, message: "rate limit" } : "ok"),
+    onModel: (model) => (model === "gemini-2.5-flash" ? { status: 429, message: "rate limit" } : "ok"),
   });
   const result = await run.generator.generate(input);
-  assert.deepEqual(run.calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);
-  assert.equal(result.modelUsed, "gemini-3.6-flash");
-  assert.equal(result.output, "draft from gemini-3.6-flash");
+  assert.deepEqual(run.calls, ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview"]);
+  assert.equal(result.modelUsed, "gemini-3.1-flash-lite-preview");
+  assert.equal(result.output, "draft from gemini-3.1-flash-lite-preview");
   assert.deepEqual(run.sleeps, [100]);
 });
 
@@ -132,27 +134,27 @@ test("401 stops the chain", async () => {
     assert.equal(JSON.stringify(error).includes("should-not-leak"), false);
     return true;
   });
-  assert.deepEqual(run.calls, ["gemini-3.8-flash"]);
+  assert.deepEqual(run.calls, ["gemini-2.5-flash"]);
 });
 
 test("404 skips the missing model", async () => {
   const run = scripted({
     available: CHAIN,
-    onModel: (model) => (model === "gemini-3.8-flash" ? { status: 404, message: "model not found" } : "ok"),
+    onModel: (model) => (model === "gemini-2.5-flash" ? { status: 404, message: "model not found" } : "ok"),
   });
   const result = await run.generator.generate(input);
-  assert.deepEqual(run.calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);
-  assert.equal(result.modelUsed, "gemini-3.6-flash");
+  assert.deepEqual(run.calls, ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview"]);
+  assert.equal(result.modelUsed, "gemini-3.1-flash-lite-preview");
 });
 
 test("timeouts fall back to the next verified model", async () => {
   const run = scripted({
     available: CHAIN,
-    onModel: (model) => (model === "gemini-3.8-flash" ? { code: "ETIMEDOUT", message: "timed out" } : "ok"),
+    onModel: (model) => (model === "gemini-2.5-flash" ? { code: "ETIMEDOUT", message: "timed out" } : "ok"),
   });
   const result = await run.generator.generate(input);
-  assert.equal(result.modelUsed, "gemini-3.6-flash");
-  assert.deepEqual(run.calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);
+  assert.equal(result.modelUsed, "gemini-3.1-flash-lite-preview");
+  assert.deepEqual(run.calls, ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview"]);
 });
 
 test("exhaustion does not name a model that failed", async () => {
@@ -166,8 +168,8 @@ test("exhaustion does not name a model that failed", async () => {
     assert.equal("modelUsed" in error, false);
     return true;
   });
-  assert.equal(run.calls.length, CHAIN.length);
-  assert.deepEqual(run.sleeps, [100, 200, 400, 800, 800, 800, 800]);
+  assert.equal(run.calls.length, 8);
+  assert.deepEqual(run.sleeps, [100, 200, 400, 800, 800, 800, 800, 800]);
 });
 
 test("unsafe content, bad requests, and permission errors do not continue", async () => {
@@ -186,7 +188,7 @@ test("unsafe content, bad requests, and permission errors do not continue", asyn
       assert.equal(error.reason, entry.reason);
       return true;
     });
-    assert.deepEqual(run.calls, ["gemini-3.8-flash"]);
+    assert.deepEqual(run.calls, ["gemini-2.5-flash"]);
   }
 });
 
@@ -213,7 +215,7 @@ test("latency and call budgets stop the chain", async () => {
     assert.equal(error.reason, "exhausted");
     return true;
   });
-  assert.deepEqual(latency.calls, ["gemini-3.8-flash"]);
+  assert.deepEqual(latency.calls, ["gemini-2.5-flash"]);
 
   const calls = scripted({
     available: CHAIN,
@@ -221,7 +223,7 @@ test("latency and call budgets stop the chain", async () => {
     onModel: () => ({ status: 500 }),
   });
   await assert.rejects(calls.generator.generate(input));
-  assert.deepEqual(calls.calls, ["gemini-3.8-flash"]);
+  assert.deepEqual(calls.calls, ["gemini-2.5-flash"]);
 });
 
 test("the circuit breaker skips a model that keeps failing", async () => {
@@ -229,10 +231,10 @@ test("the circuit breaker skips a model that keeps failing", async () => {
   const first = scripted({
     available: CHAIN,
     breaker,
-    onModel: (model) => (model === "gemini-3.8-flash" ? { status: 429 } : "ok"),
+    onModel: (model) => (model === "gemini-2.5-flash" ? { status: 429 } : "ok"),
   });
   const firstResult = await first.generator.generate(input);
-  assert.equal(firstResult.modelUsed, "gemini-3.6-flash");
+  assert.equal(firstResult.modelUsed, "gemini-3.1-flash-lite-preview");
 
   const secondCalls: string[] = [];
   const second = createFallbackGenerator({
@@ -256,8 +258,8 @@ test("the circuit breaker skips a model that keeps failing", async () => {
     },
   });
   const secondResult = await second.generate(input);
-  assert.deepEqual(secondCalls, ["gemini-3.6-flash"]);
-  assert.equal(secondResult.modelUsed, "gemini-3.6-flash");
+  assert.deepEqual(secondCalls, ["gemini-3.1-flash-lite-preview"]);
+  assert.equal(secondResult.modelUsed, "gemini-3.1-flash-lite-preview");
 });
 
 test("backoff grows and jitter stays inside the exponential window", () => {
@@ -289,7 +291,7 @@ test("the handler reports the fallback model rather than the first candidate", a
   const caller: ModelInvoker = {
     async generate(model) {
       calls.push(model);
-      if (model === "gemini-3.8-flash") throw { status: 429 };
+      if (model === "gemini-2.5-flash") throw { status: 429 };
       return sampleTeacherLesson("3–4 years");
     },
   };
@@ -321,11 +323,33 @@ test("the handler reports the fallback model rather than the first candidate", a
   });
   assert.equal(result.ok, true);
   if (result.ok) {
-    assert.equal(result.response.modelUsed, "gemini-3.6-flash");
-    assert.notEqual(result.response.modelUsed, "gemini-3.8-flash");
+    assert.equal(result.response.modelUsed, "gemini-3.1-flash-lite-preview");
+    assert.notEqual(result.response.modelUsed, "gemini-2.5-flash");
     assert.equal(result.response.output, sampleTeacherLesson("3–4 years"));
     assert.equal(result.response.safetyInstructions.length > 0, true);
   }
-  assert.deepEqual(calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);
+  assert.deepEqual(calls, ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview"]);
   assert.equal(buildModelSystemInstruction().includes("nursery"), true);
+});
+
+ test("402 billing stops without retries or a fabricated answer", async () => {
+  const run = scripted({available: CHAIN, onModel: () => ({status: 402, message: "Your prepayment credits are depleted."})});
+  await assert.rejects(run.generator.generate(input), (error: unknown) => {
+    assert.ok(error instanceof FallbackStopped);
+    assert.equal(error.reason, "billing");
+    return true;
+  });
+  assert.deepEqual(run.calls, [CHAIN[0]]);
+  assert.deepEqual(run.sleeps, []);
+  const result = await handleGenerateAi({data: {feature: "adminInsights", prompt: "Summarize current totals: 0 students, 0 staff", ageBand: "3–5 years"}, caller: callerFromAuthToken("admin_uid", {role:"admin",nurseryId:"nursery_a"}), appCheckPresent:true,secretPresent:true,generator:run.generator,createRequestId:()=>"billing_probe"});
+  assert.equal(result.ok, false);
+  if (!result.ok) { assert.equal(result.reason, "provider_billing"); assert.equal(result.code,"failed-precondition"); }
+});
+ test("nursery insights require an administrator claim", async () => {
+  for (const role of ["parent", "teacher", "admin"]) {
+    let generated = false;
+    const result = await handleGenerateAi({data:{feature:"adminInsights",prompt:"Summarize current totals: 0 students, 0 staff",ageBand:"3–5 years"},caller:callerFromAuthToken("uid",{role,nurseryId:"nursery_a"}),appCheckPresent:true,secretPresent:true,createRequestId:()=>"admin_probe",generator:{async generate(input){generated=true;assert.match(input.systemInstruction,/never invent/i);return {modelUsed:CHAIN[0],output:"## Overview\nThere are no student records in the supplied totals."};}}});
+    assert.equal(generated, role === "admin");
+    assert.equal(result.ok, role === "admin");
+  }
 });

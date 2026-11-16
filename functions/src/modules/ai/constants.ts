@@ -16,6 +16,7 @@ export const AI_FEATURES = [
   "activityGeneration",
   "storyGeneration",
   "parentCoaching",
+  "adminInsights",
 ] as const;
 
 export type AiFeature = (typeof AI_FEATURES)[number];
@@ -23,13 +24,12 @@ export type AiFeature = (typeof AI_FEATURES)[number];
 export type AiRole = "parent" | "teacher" | "admin";
 
 /**
- * Mirrors AIFeatureAccess. Administrators are authenticated but have no
- * assistant feature. A missing or unknown claim is not treated as parent.
+ * Mirrors AIFeatureAccess. Administrators can request nursery insights. A missing or unknown claim is not treated as parent.
  */
 export const FEATURES_BY_ROLE: Record<AiRole, readonly AiFeature[]> = {
   parent: ["activityGeneration", "storyGeneration", "parentCoaching"],
   teacher: ["teacherCopilot", "activityGeneration", "storyGeneration"],
-  admin: [],
+  admin: ["adminInsights"],
 };
 
 /** Closed age-band set used by the assistant screens, en dash form. */
@@ -48,6 +48,8 @@ export const AGE_BANDS = [
  * that actually returned text.
  */
 export const APPROVED_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-3.1-flash-lite-preview",
   "gemini-3.8-flash",
   "gemini-3.6-flash",
   "gemini-3.7-flash",

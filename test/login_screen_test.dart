@@ -6,7 +6,7 @@ import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.d
 import 'package:smartnest/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/login_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/register_screen.dart';
-import 'package:smartnest/features/auth/presentation/widgets/admin_placeholder_screen.dart';
+import 'package:smartnest/features/admin/presentation/screens/admin_main_scaffold.dart';
 import 'package:smartnest/features/parent/presentation/screens/parent_main_scaffold.dart';
 import 'package:smartnest/features/teacher/presentation/screens/teacher_main_scaffold.dart';
 
@@ -274,7 +274,7 @@ void main() {
       expect(MockAuthRepository.instance.isLoggedIn, isTrue);
     });
 
-    testWidgets('Sign In as Admin navigates to AdminPlaceholderScreen', (
+    testWidgets('Sign In as Admin navigates to AdminMainScaffold', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(const Size(600, 950));
@@ -305,7 +305,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
 
       // Navigated to Admin destination
-      expect(find.byType(AdminPlaceholderScreen), findsOneWidget);
+      expect(find.byType(AdminMainScaffold), findsOneWidget);
       expect(MockAuthRepository.instance.currentUser?.role, UserRole.admin);
       expect(MockAuthRepository.instance.isLoggedIn, isTrue);
     });
@@ -397,6 +397,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      await tester.ensureVisible(find.text('Create Account'));
       await tester.tap(find.text('Create Account'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

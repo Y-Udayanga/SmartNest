@@ -1,3 +1,4 @@
+import 'package:smartnest/features/admin/presentation/screens/admin_profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartnest/core/theme/app_theme.dart';
@@ -153,7 +154,7 @@ void main() {
       expect(MockAuthRepository.instance.currentUser?.activityAlertsEnabled, isFalse);
     });
 
-    testWidgets('About SmartNest dialog renders demonstration disclaimer and closes cleanly', (tester) async {
+    testWidgets('About SmartNest dialog explains account access and closes cleanly', (tester) async {
       await tester.binding.setSurfaceSize(const Size(420, 1100));
       MockAuthRepository.instance.setCurrentUser(MockAuthRepository.demoParent);
 
@@ -170,7 +171,7 @@ void main() {
 
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.textContaining('Version 1.0.0'), findsWidgets);
-      expect(find.textContaining('demonstration mode'), findsOneWidget);
+      expect(find.textContaining('SmartNest connects your account'), findsOneWidget);
 
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
@@ -451,7 +452,7 @@ void main() {
 
       await _ensureVisibleAndTap(tester, adminProfileBtn, settle: true);
 
-      expect(find.byType(UserProfileScreen), findsOneWidget);
+      expect(find.byType(AdminProfileScreen), findsOneWidget);
       expect(find.text('Dr. Sarah Jenkins'), findsWidgets);
     });
   });

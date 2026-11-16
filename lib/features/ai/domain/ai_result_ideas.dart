@@ -16,6 +16,8 @@ class AIResultIdea {
 class AIResultIdeas {
   static List<AIResultIdea> forType(AIFeatureType type) {
     switch (type) {
+      case AIFeatureType.adminInsights:
+        return const [];
       case AIFeatureType.teacherCopilot:
         return const [
           AIResultIdea(

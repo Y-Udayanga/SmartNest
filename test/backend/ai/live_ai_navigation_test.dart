@@ -1,3 +1,4 @@
+import 'package:smartnest/features/ai/domain/ai_account_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartnest/core/config/dashboard_data_policy.dart';
@@ -23,6 +24,12 @@ void main() {
       DashboardDataPolicy.enableFixtures();
       AuthRepositoryProvider.reset();
     });
+    AiAccountSession.instance.useTrustedSession();
+    AiAccountSession.instance.applyTrustedClaims(
+      uid: 'teacher_live',
+      roleClaim: 'teacher',
+      nurseryClaim: 'nursery_a',
+    );
     AIController.instance.reset();
     await tester.pumpWidget(
       MaterialApp(

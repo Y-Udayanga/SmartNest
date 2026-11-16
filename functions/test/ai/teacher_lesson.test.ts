@@ -137,12 +137,12 @@ test("invalid lesson JSON falls back, and age or auth failures stop", async () =
   const caller: ModelInvoker = {
     async generate(model) {
       calls.push(model);
-      if (model === "gemini-3.8-flash") return "not json";
+      if (model === "gemini-2.5-flash") return "not json";
       return sampleTeacherLesson("3\u20134 years");
     },
   };
   const generator = createFallbackGenerator({
-    chain: ["gemini-3.8-flash", "gemini-3.6-flash"],
+    chain: ["gemini-2.5-flash", "gemini-3.6-flash"],
     random: () => 0,
     budgets: {
       baseBackoffMs: 0,
@@ -154,7 +154,7 @@ test("invalid lesson JSON falls back, and age or auth failures stop", async () =
     clock: { now: () => 0, sleep: async () => undefined },
     catalog: {
       async listGenerateContentModels() {
-        return ["gemini-3.8-flash", "gemini-3.6-flash"];
+        return ["gemini-2.5-flash", "gemini-3.6-flash"];
       },
     },
     caller,
@@ -171,7 +171,7 @@ test("invalid lesson JSON falls back, and age or auth failures stop", async () =
     generator,
     createRequestId: () => "ai_req_lesson",
   });
-  assert.deepEqual(calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);
+  assert.deepEqual(calls, ["gemini-2.5-flash", "gemini-3.6-flash"]);
   assert.equal(result.ok, true);
   if (result.ok) {
     assert.equal(result.response.modelUsed, "gemini-3.6-flash");
@@ -181,7 +181,7 @@ test("invalid lesson JSON falls back, and age or auth failures stop", async () =
 
   const ageCalls: string[] = [];
   const ageGenerator = createFallbackGenerator({
-    chain: ["gemini-3.8-flash", "gemini-3.6-flash"],
+    chain: ["gemini-2.5-flash", "gemini-3.6-flash"],
     random: () => 0,
     budgets: {
       baseBackoffMs: 0,
@@ -193,7 +193,7 @@ test("invalid lesson JSON falls back, and age or auth failures stop", async () =
     clock: { now: () => 0, sleep: async () => undefined },
     catalog: {
       async listGenerateContentModels() {
-        return ["gemini-3.8-flash", "gemini-3.6-flash"];
+        return ["gemini-2.5-flash", "gemini-3.6-flash"];
       },
     },
     caller: {
@@ -215,7 +215,7 @@ test("invalid lesson JSON falls back, and age or auth failures stop", async () =
     generator: ageGenerator,
     createRequestId: () => "ai_req_age",
   });
-  assert.deepEqual(ageCalls, ["gemini-3.8-flash"]);
+  assert.deepEqual(ageCalls, ["gemini-2.5-flash"]);
   assert.equal(ageResult.ok, false);
   const ageEncoded = JSON.stringify(ageResult);
   assert.equal(ageEncoded.includes("Should Not Leak Age"), false);
@@ -252,7 +252,7 @@ test("invalid lesson JSON falls back, and age or auth failures stop", async () =
     secretPresent: true,
     generator: authGenerator,
   });
-  assert.deepEqual(authCalls, ["gemini-3.8-flash"]);
+  assert.deepEqual(authCalls, ["gemini-2.5-flash"]);
   assert.equal(authResult.ok, false);
   if (!authResult.ok) assert.equal(authResult.reason, "generation_failed");
 });
@@ -269,7 +269,7 @@ test("plain teacher text is rejected and other features stay free text", async (
     secretPresent: true,
     generator: {
       async generate() {
-        return { modelUsed: "gemini-3.8-flash", output: "Should Not Leak Prose" };
+        return { modelUsed: "gemini-2.5-flash", output: "Should Not Leak Prose" };
       },
     },
   });
@@ -288,7 +288,7 @@ test("plain teacher text is rejected and other features stay free text", async (
     secretPresent: true,
     generator: {
       async generate() {
-        return { modelUsed: "gemini-3.8-flash", output: "Should Not Leak Activity" };
+        return { modelUsed: "gemini-2.5-flash", output: "Should Not Leak Activity" };
       },
     },
   });
@@ -307,7 +307,7 @@ test("plain teacher text is rejected and other features stay free text", async (
     secretPresent: true,
     generator: {
       async generate() {
-        return { modelUsed: "gemini-3.8-flash", output: sampleParentGuidance("3\u20134 years") };
+        return { modelUsed: "gemini-2.5-flash", output: sampleParentGuidance("3\u20134 years") };
       },
     },
   });

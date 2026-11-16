@@ -39,12 +39,11 @@ AiCallableTransportException mapAiCallableTransport({
 }) {
   final lowered = (message ?? '').toLowerCase();
   final safe = _safeTransportMessage(message);
-  if (lowered.contains('app check') || lowered.contains('could not be verified')) {
+  if (lowered.contains('app check') ||
+      lowered.contains('could not be verified')) {
     return AiCallableTransportException(
       AiCallableTransportKind.unavailable,
-      message:
-          safe ??
-          'This app could not be verified. AI stays on the secure backend until App Check succeeds.',
+      message: safe ?? 'This app could not be verified. AI stays on the secure backend until App Check succeeds.',
     );
   }
   switch (code) {
@@ -82,9 +81,7 @@ AiCallableTransportException mapAiCallableTransport({
     case 'resource-exhausted':
       return AiCallableTransportException(
         AiCallableTransportKind.unavailable,
-        message:
-            safe ??
-            'The assistant is receiving too many requests. Please wait a moment and try again.',
+        message: safe ?? 'The assistant is receiving too many requests. Please wait a moment and try again.',
       );
     case 'not-found':
     case 'unimplemented':
@@ -162,10 +159,7 @@ class CallableAiGenerationGateway implements AiGenerationGateway {
       final raw = await client.call('generateAi', request.toJson());
       return AiCallableResponse.parse(raw);
     } on AiCallableTransportException catch (error) {
-      throw AIServiceException(
-        _messageFor(error),
-        kind: _kindFor(error.kind),
-      );
+      throw AIServiceException(_messageFor(error), kind: _kindFor(error.kind));
     }
   }
 }

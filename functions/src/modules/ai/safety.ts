@@ -20,6 +20,9 @@ export function buildModelSystemInstruction(): string {
 /** Teacher, activity, and story calls must return one closed JSON object. */
 export function buildLessonSystemInstruction(feature: string, ageBand: string): string {
   const base = buildModelSystemInstruction();
+  if (feature === "adminInsights") {
+    return [base, "Analyze only the anonymous nursery totals supplied in the request. Never invent enrollment, attendance, fees, trends, percentages, events, or personal information. When the supplied data is empty or insufficient, explicitly state that limitation. Return concise Markdown with headings: Overview, Priorities, Suggested next steps, and Missing information. No diagnoses or invented predictions."].join(" ");
+  }
   if (feature === "teacherCopilot") {
     const limits = ageLimits(ageBand);
     return [

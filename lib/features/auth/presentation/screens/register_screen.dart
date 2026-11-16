@@ -7,17 +7,17 @@ import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../services/role_navigation_service.dart';
-import '../widgets/registration_illustration.dart';
+import '../widgets/auth_story_scaffold.dart';
 import 'role_selection_screen.dart';
 
 /// Comprehensive, accessible, and beautiful Registration Screen for SmartNest.
-/// Provides demonstration mock registration with:
+/// Provides live registration with:
 /// - Interactive Role Selection (Parent and Teacher only; Admin restricted)
 /// - Required and role-specific form fields with user-friendly validation
 /// - Live animated password strength & matching checklist
 /// - Non-plaintext session credential handling
 /// - Duplicate email rejection
-/// - Demonstration confirmation dialog with direct Login or Dashboard routing
+/// - Confirmation dialog with account verification and sign-in routing
 class RegisterScreen extends StatefulWidget {
   final bool enableContinuousAnimation;
   final UserRole initialRole;
@@ -434,660 +434,647 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          key: const Key('register_back_button'),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          color: AppColors.primaryText,
-          tooltip: 'Back to Login',
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-          child: Form(
-            key: _formKey,
-            autovalidateMode: _autoValidateMode,
+  Widget build(BuildContext context) => AuthStoryScaffold(
+    registration: true,
+    enableContinuousAnimation: widget.enableContinuousAnimation,
+    leading: IconButton(
+      key: const Key('register_back_button'),
+      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+      tooltip: 'Back to Login',
+      onPressed: () => Navigator.of(context).pop(),
+    ),
+    child: Form(
+      key: _formKey,
+      autovalidateMode: _autoValidateMode,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AuthPageBadge(text: 'SmartNest Family', registration: true),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Join SmartNest',
+              style: AuthTextStyles.screenHeading(fontSize: 30),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "Let's begin a wonderful learning journey together!",
+            style: AuthTextStyles.description(
+              fontSize: 14,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 24),
+          // Error Banner (if any)
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: _generalErrorMessage != null
+                ? Padding(
+                    key: const Key('registration_general_error_banner'),
+                    padding: const EdgeInsets.only(bottom: 16.0),
+                    child: _buildErrorBanner(_generalErrorMessage!),
+                  )
+                : const SizedBox.shrink(
+                    key: Key('registration_no_error_placeholder'),
+                  ),
+          ),
+
+          // 2. Section: Role Selection
+          _buildSectionCard(
+            title: 'Requested User Role *',
+            icon: Icons.badge_outlined,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Screen Header
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'Join SmartNest',
-                    textAlign: TextAlign.center,
-                    style: AuthTextStyles.screenHeading(fontSize: 28),
-                  ),
+                Text(
+                  'Select your account type:',
+                  style: AuthTextStyles.description(fontSize: 13),
                 ),
-                const SizedBox(height: 6),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Text(
-                    "Let's begin a wonderful learning journey together!",
-                    textAlign: TextAlign.center,
-                    style: AuthTextStyles.description(
-                      fontSize: 14.5,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Friendly Nursery Illustration
-                RegistrationIllustration(
-                  enableContinuousAnimation: widget.enableContinuousAnimation,
-                ),
-                const SizedBox(height: 18),
-
-                // Error Banner (if any)
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: _generalErrorMessage != null
-                      ? Padding(
-                          key: const Key('registration_general_error_banner'),
-                          padding: const EdgeInsets.only(bottom: 16.0),
-                          child: _buildErrorBanner(_generalErrorMessage!),
-                        )
-                      : const SizedBox.shrink(
-                          key: Key('registration_no_error_placeholder'),
-                        ),
-                ),
-
-                // 2. Section: Role Selection
-                _buildSectionCard(
-                  title: 'Requested User Role *',
-                  icon: Icons.badge_outlined,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Select your account type:',
-                        style: AuthTextStyles.description(fontSize: 13),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildRoleCard(
-                              role: UserRole.parent,
-                              title: 'Parent',
-                              subtitle: 'Family & Child',
-                              emoji: '👨‍👩‍👧',
-                              accentColor: AppColors.skyBlueDark,
-                              lightColor: AppColors.skyBlueLight,
-                              isSelected: _selectedRole == UserRole.parent,
-                              onTap: () {
-                                setState(() {
-                                  _selectedRole = UserRole.parent;
-                                });
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildRoleCard(
-                              role: UserRole.teacher,
-                              title: 'Teacher',
-                              subtitle: 'Educator & Class',
-                              emoji: '👩‍🏫',
-                              accentColor: AppColors.mintGreenDark,
-                              lightColor: AppColors.mintGreenLight,
-                              isSelected: _selectedRole == UserRole.teacher,
-                              onTap: () {
-                                setState(() {
-                                  _selectedRole = UserRole.teacher;
-                                });
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      // Restricted Admin notice
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardBorder.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.lock_outline_rounded,
-                              size: 14,
-                              color: AppColors.textMuted,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                'Administrator accounts require institutional authorization and cannot be registered publicly.',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 11,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      // Explore Roles & Capabilities Button
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          key: const Key('explore_roles_button'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.skyBlueDark,
-                            side: BorderSide(
-                              color: AppColors.primarySkyBlue.withValues(
-                                alpha: 0.45,
-                              ),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                          ),
-                          onPressed: () async {
-                            final chosenRole = await Navigator.of(context)
-                                .push<UserRole>(
-                                  MaterialPageRoute(
-                                    builder: (_) => RoleSelectionScreen(
-                                      mode: RoleSelectionMode.registration,
-                                      initialRole: _selectedRole,
-                                      enableContinuousAnimation:
-                                          widget.enableContinuousAnimation,
-                                    ),
-                                  ),
-                                );
-                            if (chosenRole != null &&
-                                chosenRole != UserRole.admin &&
-                                mounted) {
-                              setState(() {
-                                _selectedRole = chosenRole;
-                              });
-                            }
-                          },
-                          icon: const Icon(Icons.explore_outlined, size: 16),
-                          label: const Text(
-                            'Explore Roles & Capabilities',
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                // 3. Section: Personal Details
-                _buildSectionCard(
-                  title: 'Personal Information',
-                  icon: Icons.person_outline_rounded,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildTextField(
-                        fieldKey: const Key('name_field'),
-                        controller: _nameController,
-                        label: 'Full Name *',
-                        hint: 'e.g. Kasuni Perera',
-                        icon: Icons.person_outline_rounded,
-                        textCapitalization: TextCapitalization.words,
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Full name is required';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      _buildTextField(
-                        fieldKey: const Key('email_field'),
-                        controller: _emailController,
-                        label: 'Email Address *',
-                        hint: 'e.g. kasuni.perera@example.com',
-                        icon: Icons.email_outlined,
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Email address is required';
-                          }
-                          final emailRegex = RegExp(
-                            r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-                          );
-                          if (!emailRegex.hasMatch(value.trim())) {
-                            return 'Please enter a valid email format';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      _buildTextField(
-                        fieldKey: const Key('phone_field'),
-                        controller: _phoneController,
-                        label: 'Phone Number *',
-                        hint: 'e.g. +94 77 123 4567',
-                        icon: Icons.phone_outlined,
-                        keyboardType: TextInputType.phone,
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Phone number is required';
-                          }
-                          final digitsOnly = value.replaceAll(
-                            RegExp(r'[^0-9]'),
-                            '',
-                          );
-                          if (digitsOnly.length < 7) {
-                            return 'Phone number must be at least 7 digits';
-                          }
-                          return null;
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                // 4. Section: Role-Specific Details (Conditional)
-                _buildSectionCard(
-                  title: _selectedRole == UserRole.parent
-                      ? 'Child Information (Optional)'
-                      : 'School & Classroom Reference (Optional)',
-                  icon: _selectedRole == UserRole.parent
-                      ? Icons.child_care_rounded
-                      : Icons.school_outlined,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_selectedRole == UserRole.parent) ...[
-                        _buildTextField(
-                          fieldKey: const Key('child_name_field'),
-                          controller: _childNameController,
-                          label: "Child's Full Name",
-                          hint: 'e.g. Amaya Perera',
-                          icon: Icons.child_friendly_rounded,
-                          textCapitalization: TextCapitalization.words,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Your administrator will verify and link your child’s student record.',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11.5,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ] else ...[
-                        _buildTextField(
-                          fieldKey: const Key('school_ref_field'),
-                          controller: _schoolRefController,
-                          label: 'Classroom / Nursery Reference',
-                          hint: 'e.g. Little Explorers or SN-COLOMBO-2026',
-                          icon: Icons.meeting_room_outlined,
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: AppColors.skyBlueLight.withValues(
-                              alpha: 0.5,
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: AppColors.primarySkyBlue.withValues(
-                                alpha: 0.5,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(
-                                Icons.verified_outlined,
-                                size: 16,
-                                color: AppColors.skyBlueDark,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'School association requires administrator verification. A self-entered school name does not establish verified teacher permissions.',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 11.5,
-                                    color: AppColors.skyBlueDark,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                // 5. Section: Security & Password Checklist
-                _buildSectionCard(
-                  title: 'Security & Password',
-                  icon: Icons.lock_outline_rounded,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildTextField(
-                        fieldKey: const Key('password_field'),
-                        controller: _passwordController,
-                        label: 'Password *',
-                        hint: 'Create your password',
-                        icon: Icons.lock_outline_rounded,
-                        obscureText: _obscurePassword,
-                        suffixIcon: IconButton(
-                          key: const Key('toggle_password_visibility'),
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            size: 20,
-                            color: AppColors.textSecondary,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Password is required';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      _buildTextField(
-                        fieldKey: const Key('confirm_password_field'),
-                        controller: _confirmPasswordController,
-                        label: 'Confirm Password *',
-                        hint: 'Re-enter your password',
-                        icon: Icons.lock_reset_rounded,
-                        obscureText: _obscureConfirmPassword,
-                        suffixIcon: IconButton(
-                          key: const Key('toggle_confirm_password_visibility'),
-                          icon: Icon(
-                            _obscureConfirmPassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            size: 20,
-                            color: AppColors.textSecondary,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscureConfirmPassword =
-                                  !_obscureConfirmPassword;
-                            });
-                          },
-                        ),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Please confirm your password';
-                          }
-                          if (value != _passwordController.text) {
-                            return 'Passwords do not match';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Friendly Password Strength Checklist
-                      _buildPasswordChecklist(),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-
-                // 6. Section: Terms and Privacy Acknowledgement
-                _buildSectionCard(
-                  title: 'Terms & Privacy',
-                  icon: Icons.gavel_rounded,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      InkWell(
-                        key: const Key('terms_checkbox_row'),
-                        borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildRoleCard(
+                        role: UserRole.parent,
+                        title: 'Parent',
+                        subtitle: 'Family & Child',
+                        accentColor: AppColors.skyBlueDark,
+                        lightColor: AppColors.skyBlueLight,
+                        isSelected: _selectedRole == UserRole.parent,
                         onTap: () {
                           setState(() {
-                            _acceptedTerms = !_acceptedTerms;
-                            if (_acceptedTerms) {
-                              _termsErrorMessage = null;
-                            }
+                            _selectedRole = UserRole.parent;
                           });
                         },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4.0),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: Checkbox(
-                                  key: const Key('terms_checkbox'),
-                                  value: _acceptedTerms,
-                                  activeColor: AppColors.skyBlueDark,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  onChanged: (val) {
-                                    setState(() {
-                                      _acceptedTerms = val ?? false;
-                                      if (_acceptedTerms) {
-                                        _termsErrorMessage = null;
-                                      }
-                                    });
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'I have read and agree to SmartNest\'s Terms of Service and Privacy Policy *',
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 13,
-                                    color: AppColors.primaryText,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ),
-                            ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildRoleCard(
+                        role: UserRole.teacher,
+                        title: 'Teacher',
+                        subtitle: 'Educator & Class',
+                        accentColor: AppColors.mintGreenDark,
+                        lightColor: AppColors.mintGreenLight,
+                        isSelected: _selectedRole == UserRole.teacher,
+                        onTap: () {
+                          setState(() {
+                            _selectedRole = UserRole.teacher;
+                          });
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                // Restricted Admin notice
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardBorder.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 14,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Administrator accounts require institutional authorization and cannot be registered publicly.',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
                           ),
                         ),
                       ),
-                      if (_termsErrorMessage != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          _termsErrorMessage!,
-                          style: AuthTextStyles.validationError(fontSize: 12),
-                        ),
-                      ],
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
-
-                // 7. Primary "Create Account" Button
+                const SizedBox(height: 10),
+                // Explore Roles & Capabilities Button
                 SizedBox(
                   width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    key: const Key('create_account_button'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.skyBlueDark,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      disabledBackgroundColor: AppColors.skyBlueDark.withValues(
-                        alpha: 0.6,
+                  child: OutlinedButton.icon(
+                    key: const Key('explore_roles_button'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.skyBlueDark,
+                      side: BorderSide(
+                        color: AppColors.primarySkyBlue.withValues(alpha: 0.45),
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
                       ),
                     ),
-                    onPressed: _isLoading ? null : _handleRegister,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.2,
-                              ),
-                            )
-                          : FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'Create Account',
-                                    style: AuthTextStyles.button(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 18,
-                                  ),
-                                ],
+                    onPressed: () async {
+                      final chosenRole = await Navigator.of(context)
+                          .push<UserRole>(
+                            MaterialPageRoute(
+                              builder: (_) => RoleSelectionScreen(
+                                mode: RoleSelectionMode.registration,
+                                initialRole: _selectedRole,
+                                enableContinuousAnimation:
+                                    widget.enableContinuousAnimation,
                               ),
                             ),
+                          );
+                      if (chosenRole != null &&
+                          chosenRole != UserRole.admin &&
+                          mounted) {
+                        setState(() {
+                          _selectedRole = chosenRole;
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.explore_outlined, size: 16),
+                    label: const Text(
+                      'Explore Roles & Capabilities',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // 8. Back to Sign In Link
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Already have an account?',
-                        style: AuthTextStyles.description(fontSize: 13.5),
-                      ),
-                      const SizedBox(width: 4),
-                      TextButton(
-                        key: const Key('sign_in_link_button'),
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          'Sign In',
-                          style: AuthTextStyles.formLabel(
-                            color: AppColors.skyBlueDark,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
               ],
             ),
           ),
-        ),
+          const SizedBox(height: 18),
+
+          // 3. Section: Personal Details
+          _buildSectionCard(
+            title: 'Personal Information',
+            icon: Icons.person_outline_rounded,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTextField(
+                  fieldKey: const Key('name_field'),
+                  controller: _nameController,
+                  label: 'Full Name *',
+                  hint: 'e.g. Kasuni Perera',
+                  icon: Icons.person_outline_rounded,
+                  textCapitalization: TextCapitalization.words,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Full name is required';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                _buildTextField(
+                  fieldKey: const Key('email_field'),
+                  controller: _emailController,
+                  label: 'Email Address *',
+                  hint: 'e.g. kasuni.perera@example.com',
+                  icon: Icons.email_outlined,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Email address is required';
+                    }
+                    final emailRegex = RegExp(
+                      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+                    );
+                    if (!emailRegex.hasMatch(value.trim())) {
+                      return 'Please enter a valid email format';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                _buildTextField(
+                  fieldKey: const Key('phone_field'),
+                  controller: _phoneController,
+                  label: 'Phone Number *',
+                  hint: 'e.g. +94 77 123 4567',
+                  icon: Icons.phone_outlined,
+                  keyboardType: TextInputType.phone,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Phone number is required';
+                    }
+                    final digitsOnly = value.replaceAll(RegExp(r'[^0-9]'), '');
+                    if (digitsOnly.length < 7) {
+                      return 'Phone number must be at least 7 digits';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // 4. Section: Role-Specific Details (Conditional)
+          _buildSectionCard(
+            title: _selectedRole == UserRole.parent
+                ? 'Child Information (Optional)'
+                : 'School & Classroom Reference (Optional)',
+            icon: _selectedRole == UserRole.parent
+                ? Icons.child_care_rounded
+                : Icons.school_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_selectedRole == UserRole.parent) ...[
+                  _buildTextField(
+                    fieldKey: const Key('child_name_field'),
+                    controller: _childNameController,
+                    label: "Child's Full Name",
+                    hint: 'e.g. Amaya Perera',
+                    icon: Icons.child_friendly_rounded,
+                    textCapitalization: TextCapitalization.words,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Your administrator will verify and link your child’s student record.',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ] else ...[
+                  _buildTextField(
+                    fieldKey: const Key('school_ref_field'),
+                    controller: _schoolRefController,
+                    label: 'Classroom / Nursery Reference',
+                    hint: 'e.g. Little Explorers or SN-COLOMBO-2026',
+                    icon: Icons.meeting_room_outlined,
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.skyBlueLight.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.primarySkyBlue.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.verified_outlined,
+                          size: 16,
+                          color: AppColors.skyBlueDark,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'School association requires administrator verification. A self-entered school name does not establish verified teacher permissions.',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 11.5,
+                              color: AppColors.skyBlueDark,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // 5. Section: Security & Password Checklist
+          _buildSectionCard(
+            title: 'Security & Password',
+            icon: Icons.lock_outline_rounded,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTextField(
+                  fieldKey: const Key('password_field'),
+                  controller: _passwordController,
+                  label: 'Password *',
+                  hint: 'Create your password',
+                  icon: Icons.lock_outline_rounded,
+                  obscureText: _obscurePassword,
+                  suffixIcon: IconButton(
+                    key: const Key('toggle_password_visibility'),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Password is required';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                _buildTextField(
+                  fieldKey: const Key('confirm_password_field'),
+                  controller: _confirmPasswordController,
+                  label: 'Confirm Password *',
+                  hint: 'Re-enter your password',
+                  icon: Icons.lock_reset_rounded,
+                  obscureText: _obscureConfirmPassword,
+                  suffixIcon: IconButton(
+                    key: const Key('toggle_confirm_password_visibility'),
+                    icon: Icon(
+                      _obscureConfirmPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscureConfirmPassword = !_obscureConfirmPassword;
+                      });
+                    },
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please confirm your password';
+                    }
+                    if (value != _passwordController.text) {
+                      return 'Passwords do not match';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+
+                // Friendly Password Strength Checklist
+                _buildPasswordChecklist(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // 6. Section: Terms and Privacy Acknowledgement
+          _buildSectionCard(
+            title: 'Terms & Privacy',
+            icon: Icons.gavel_rounded,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  key: const Key('terms_checkbox_row'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    setState(() {
+                      _acceptedTerms = !_acceptedTerms;
+                      if (_acceptedTerms) {
+                        _termsErrorMessage = null;
+                      }
+                    });
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4.0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Checkbox(
+                            key: const Key('terms_checkbox'),
+                            value: _acceptedTerms,
+                            activeColor: const Color(0xFF258574),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            onChanged: (val) {
+                              setState(() {
+                                _acceptedTerms = val ?? false;
+                                if (_acceptedTerms) {
+                                  _termsErrorMessage = null;
+                                }
+                              });
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'I have read and agree to SmartNest\'s Terms of Service and Privacy Policy *',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              color: AppColors.primaryText,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_termsErrorMessage != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _termsErrorMessage!,
+                    style: AuthTextStyles.validationError(fontSize: 12),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // 7. Primary "Create Account" Button
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              key: const Key('create_account_button'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF258574),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                disabledBackgroundColor: AppColors.skyBlueDark.withValues(
+                  alpha: 0.6,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              onPressed: _isLoading ? null : _handleRegister,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2.2,
+                        ),
+                      )
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Create Account',
+                              style: AuthTextStyles.button(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_forward_rounded, size: 18),
+                          ],
+                        ),
+                      ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 8. Back to Sign In Link
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Already have an account?',
+                  style: AuthTextStyles.description(fontSize: 13.5),
+                ),
+                const SizedBox(width: 4),
+                TextButton(
+                  key: const Key('sign_in_link_button'),
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'Sign In',
+                    style: AuthTextStyles.formLabel(
+                      color: AppColors.skyBlueDark,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
       ),
-    );
-  }
+    ),
+  );
 
   // --- Password Checklist UI ---
   Widget _buildPasswordChecklist() {
-    return Container(
-      padding: const EdgeInsets.all(12),
+    final complete = _satisfiedCount == 4;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return AnimatedContainer(
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.backgroundCream,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: complete
+              ? const [Color(0xFFE6F5EA), Color(0xFFF4FBEE)]
+              : const [Color(0xFFEEF5FD), Color(0xFFF0F7F1)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: complete ? const Color(0xFFADD6BE) : const Color(0xFFD9E7E9),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
-                child: Text(
-                  'Password Requirements',
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryText,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  complete
+                      ? Icons.verified_user_rounded
+                      : Icons.shield_outlined,
+                  size: 19,
+                  color: const Color(0xFF258574),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                '$_satisfiedCount / 4 satisfied',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: _satisfiedCount == 4
-                      ? AppColors.mintGreenDark
-                      : AppColors.textSecondary,
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'Password Requirements',
+                  style: AuthTextStyles.formLabel(fontSize: 12.5),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Text(
+            '$_satisfiedCount / 4 satisfied',
+            style: AuthTextStyles.formLabel(
+              fontSize: 11,
+              color: complete
+                  ? const Color(0xFF258574)
+                  : AppColors.textSecondary,
+            ),
+          ),
           const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: _satisfiedCount / 4.0,
-              backgroundColor: AppColors.cardBorder,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                _satisfiedCount == 4
-                    ? AppColors.mintGreenDark
-                    : _satisfiedCount >= 2
-                    ? AppColors.yellowDark
-                    : AppColors.accentPeach,
+          Row(
+            children: List.generate(
+              4,
+              (index) => Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: index == 3 ? 0 : 5),
+                  child: AnimatedContainer(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 300),
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: index < _satisfiedCount
+                          ? const Color(0xFF50A58B)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
               ),
-              minHeight: 4,
             ),
           ),
           const SizedBox(height: 10),
@@ -1096,19 +1083,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
             label: 'At least 8 characters',
             isSatisfied: _hasMinLength,
           ),
-          const SizedBox(height: 4),
           _buildChecklistItem(
             keyName: 'req_letter',
             label: 'At least one letter',
             isSatisfied: _hasLetter,
           ),
-          const SizedBox(height: 4),
           _buildChecklistItem(
             keyName: 'req_number',
             label: 'At least one number',
             isSatisfied: _hasNumber,
           ),
-          const SizedBox(height: 4),
           _buildChecklistItem(
             keyName: 'req_match',
             label: 'Password and confirmation match',
@@ -1123,50 +1107,58 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required String keyName,
     required String label,
     required bool isSatisfied,
-  }) {
-    return AnimatedContainer(
-      key: Key(keyName),
-      duration: const Duration(milliseconds: 250),
-      child: Row(
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: Icon(
-              isSatisfied
-                  ? Icons.check_circle_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              key: ValueKey(isSatisfied),
-              size: 16,
-              color: isSatisfied
-                  ? AppColors.mintGreenDark
-                  : AppColors.textMuted,
-            ),
+  }) => AnimatedContainer(
+    key: Key(keyName),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 250),
+    margin: const EdgeInsets.only(top: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+    decoration: BoxDecoration(
+      color: isSatisfied
+          ? Colors.white.withValues(alpha: 0.8)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      children: [
+        AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          child: Icon(
+            isSatisfied ? Icons.check_circle_rounded : Icons.circle_outlined,
+            key: ValueKey(isSatisfied),
+            size: 17,
+            color: isSatisfied
+                ? const Color(0xFF258574)
+                : const Color(0xFF8B9AA6),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                color: isSatisfied
-                    ? AppColors.mintGreenDark
-                    : AppColors.textSecondary,
-                fontWeight: isSatisfied ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style:
+                AuthTextStyles.description(
+                  fontSize: 11.5,
+                  color: isSatisfied
+                      ? const Color(0xFF21735E)
+                      : AppColors.textSecondary,
+                ).copyWith(
+                  fontWeight: isSatisfied ? FontWeight.w600 : FontWeight.w400,
+                ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 
   // --- Role Card Widget ---
   Widget _buildRoleCard({
     required UserRole role,
     required String title,
     required String subtitle,
-    required String emoji,
     required Color accentColor,
     required Color lightColor,
     required bool isSelected,
@@ -1203,7 +1195,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(emoji, style: const TextStyle(fontSize: 22)),
+                Icon(
+                  role == UserRole.parent
+                      ? Icons.family_restroom_rounded
+                      : Icons.school_rounded,
+                  size: 24,
+                  color: accentColor,
+                ),
                 Icon(
                   isSelected
                       ? Icons.check_circle_rounded
@@ -1254,9 +1252,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        color: const Color(0xFFF9FCFA),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE0EAE4)),
         boxShadow: [
           BoxShadow(
             color: AppColors.cardShadow.withValues(alpha: 0.04),
@@ -1272,7 +1270,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
             fit: BoxFit.scaleDown,
             child: Row(
               children: [
-                Icon(icon, size: 18, color: AppColors.skyBlueDark),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE7F2EC),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(icon, size: 18, color: const Color(0xFF258574)),
+                ),
                 const SizedBox(width: 8),
                 Text(title, style: AuthTextStyles.formLabel(fontSize: 15)),
               ],
@@ -1324,23 +1329,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
             prefixIcon: Icon(icon, size: 20, color: AppColors.textSecondary),
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: AppColors.backgroundCream,
+            fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 14,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.cardBorder),
+              borderSide: const BorderSide(color: Color(0xFFDDE8E2)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.cardBorder),
+              borderSide: const BorderSide(color: Color(0xFFDDE8E2)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(
-                color: AppColors.skyBlueDark,
+                color: Color(0xFF258574),
                 width: 1.6,
               ),
             ),

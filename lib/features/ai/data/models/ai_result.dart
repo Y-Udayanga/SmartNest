@@ -26,6 +26,7 @@ class AIResult {
 
   static const String sourceLabel = 'SmartNest sample library';
 
+  final String? modelUsed;
   final String id;
   final String requestId;
   final AIFeatureType type;
@@ -47,6 +48,7 @@ class AIResult {
   final String? refinedFromId;
 
   const AIResult({
+    this.modelUsed,
     required this.id,
     required this.requestId,
     required this.type,
@@ -142,6 +144,7 @@ class AIResult {
   }) {
     return AIResult(
       id: id,
+      modelUsed: modelUsed,
       requestId: requestId,
       type: type,
       title: title ?? this.title,

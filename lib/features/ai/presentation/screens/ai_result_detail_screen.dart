@@ -308,6 +308,8 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
     if (!DashboardDataPolicy.useFixtures) return null;
     final role = AiAccountSession.instance.role;
     switch (result.type) {
+      case AIFeatureType.adminInsights:
+        return null;
       case AIFeatureType.teacherCopilot:
         return role == UserRole.teacher ? 'Use in Lesson Planner' : null;
       case AIFeatureType.activityGeneration:

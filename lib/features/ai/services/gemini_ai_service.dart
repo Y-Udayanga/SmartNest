@@ -27,21 +27,9 @@ class GeminiAiService implements AIService {
     if (request.type == AIFeatureType.parentCoaching) {
       final redirect = ParentGuidance.redirectFor(request.prompt);
       if (redirect != null) {
-        return AIResult(
-          id: AIIds.next('ai_res'),
-          requestId: 'ai_req_redirect',
-          type: request.type,
-          title: 'Please talk with someone who can help',
-          content: redirect.message,
-          sections: redirect.sections,
-          createdAt: DateTime.now(),
-          mockStatus: AIMockStatus.generated,
-          isSaved: false,
-          ownerUserId: request.ownerUserId,
-          promptSnapshot: 'Redirected question',
-          parameters: const {},
-          isSafetyRedirect: true,
-          fromCallable: true,
+        throw AIServiceException(
+          redirect.message,
+          kind: AiFailureKind.validation,
         );
       }
     }
@@ -96,6 +84,7 @@ class GeminiAiService implements AIService {
     return AIResult(
       id: AIIds.next('ai_res'),
       requestId: completed.requestId,
+      modelUsed: completed.modelUsed,
       type: request.type,
       title:
           lesson?.plan?.title ??

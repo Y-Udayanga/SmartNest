@@ -28,6 +28,8 @@ class AIResultPresentation extends StatelessWidget {
 
   List<_Block> _blocks(AIResult result) {
     switch (result.type) {
+      case AIFeatureType.adminInsights:
+        return _named(result, const [], includeOverview: true);
       case AIFeatureType.teacherCopilot:
         return _named(result, const [
           _Wanted('Lesson idea', ['Lesson idea']),
@@ -136,6 +138,7 @@ class _IllustratedHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final emoji = switch (result.type) {
+      AIFeatureType.adminInsights => '✨',
       AIFeatureType.teacherCopilot => '🍎',
       AIFeatureType.activityGeneration => '🎨',
       AIFeatureType.storyGeneration => '📖',

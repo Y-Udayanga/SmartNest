@@ -1,3 +1,6 @@
+import '../../../ai/data/models/ai_feature_type.dart';
+import '../../../ai/presentation/widgets/live_ai_panel.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -7,7 +10,6 @@ import '../../../auth/presentation/widgets/smartnest_brand_widget.dart';
 import '../../data/repositories/admin_account_repository.dart';
 import '../widgets/admin_scope.dart';
 import 'admin_profile_screen.dart';
-import '../../data/models/admin_models.dart';
 import '../widgets/admin_section_header.dart';
 import '../widgets/dashboard_summary_card.dart';
 import 'fee_management_screen.dart';
@@ -24,7 +26,6 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   late final repo = AdminScope.repositoryOf(context);
   late final account = AdminScope.accountOf(context);
-  int _selectedAiInsightIndex = 0;
 
   @override
   void initState() {
@@ -124,7 +125,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           fullName: 'Nursery Administrator',
           email: '',
         );
-    final aiInsights = repo.getAiInsights();
     final alerts = repo.getImportantAlerts();
     final todayDate = DateFormat('EEEE, MMMM d, yyyy').format(DateTime.now());
 
@@ -398,7 +398,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               DashboardSummaryCard(
                 title: 'Active Teachers & Staff',
                 value: '${repo.activeStaffCount}',
-                subtitle: repo.activeStaffCount == 0 ? 'No staff recorded' : 'Ratio ${repo.staffToChildRatio}',
+                subtitle: repo.activeStaffCount == 0
+                    ? 'No staff recorded'
+                    : 'Ratio ${repo.staffToChildRatio}',
                 badgeText: 'Staff',
                 badgeColor: AppColors.mintGreenDark,
                 icon: Icons.badge_rounded,
@@ -440,8 +442,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 title: 'Collected Fees',
                 value:
                     'Rs. ${(repo.totalCollectedAmount / 1000).toStringAsFixed(0)}k',
-                subtitle: repo.totalBilledAmount == 0 ? 'No invoices recorded' :
-                    '${repo.collectionRatePercentage.toStringAsFixed(0)}% Collection Rate',
+                subtitle: repo.totalBilledAmount == 0
+                    ? 'No invoices recorded'
+                    : '${repo.collectionRatePercentage.toStringAsFixed(0)}% Collection Rate',
                 badgeText: 'Finance',
                 badgeColor: AppColors.mintGreenDark,
                 icon: Icons.payments_rounded,
@@ -537,24 +540,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             const SizedBox(height: 16),
           ],
 
-          // 4. SMARTNEST ADMIN INSIGHT (Simulated AI)
-          if (aiInsights.isNotEmpty) ...[
-            AdminSectionHeader(
-              title: 'SmartNest Admin Insight',
-              subtitle: 'Simulated AI predictions and planning recommendations',
-              actionLabel:
-                  '${_selectedAiInsightIndex + 1} of ${aiInsights.length}',
-              onAction: () {
-                setState(() {
-                  _selectedAiInsightIndex =
-                      (_selectedAiInsightIndex + 1) % aiInsights.length;
-                });
-              },
-            ),
-            const SizedBox(height: 8),
-            _buildAiInsightCard(aiInsights[_selectedAiInsightIndex]),
-            const SizedBox(height: 22),
-          ],
+          LiveAiPanel(
+            title: 'AI Nursery Insights',
+            type: AIFeatureType.adminInsights,
+            contextKey:
+                '${user.uid}:${repo.totalStudentsCount}:${repo.totalStaffCount}:${repo.totalClassroomsCount}:${repo.totalBilledAmount}:${repo.totalCollectedAmount}',
+            source: 'admin-nursery-insights',
+            parameters: const {'ageBand': '3–5 years'},
+            prompt: () =>
+                'Review these current anonymous nursery totals: enrolled students ${repo.totalStudentsCount}, staff ${repo.totalStaffCount}, classrooms ${repo.totalClassroomsCount}, billed amount ${repo.totalBilledAmount}, collected amount ${repo.totalCollectedAmount}. Give an overview, priorities and practical next steps. Do not invent trends, records or predictions. Identify missing information.',
+          ),
+          const SizedBox(height: 22),
 
           // 5. QUICK MANAGEMENT ACTIONS GRID
           AdminSectionHeader(
@@ -947,122 +943,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 color: color ?? AppColors.primaryText,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAiInsightCard(AdminAiInsight insight) {
-    Color badgeColor;
-    if (insight.urgency == 'High') {
-      badgeColor = AppColors.error;
-    } else if (insight.urgency == 'Moderate') {
-      badgeColor = AppColors.yellowDark;
-    } else {
-      badgeColor = AppColors.skyBlueDark;
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F8FF),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDDE3FF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F273449),
-            blurRadius: 12,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8EBFF),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome,
-                        size: 14,
-                        color: AppColors.lavenderDark,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          'AI Simulated Insight',
-                          style: AdminTextStyles.badge(
-                            color: AppColors.lavenderDark,
-                            fontSize: 11.5,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: badgeColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  insight.urgency,
-                  style: AdminTextStyles.badge(
-                    color: badgeColor,
-                    fontSize: 10.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(insight.title, style: AdminTextStyles.cardTitle(fontSize: 15)),
-          const SizedBox(height: 4),
-          Text(
-            insight.summary,
-            style: AdminTextStyles.body(
-              color: AppColors.textSecondary,
-              fontSize: 13,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(
-                Icons.lightbulb_outline,
-                size: 15,
-                color: AppColors.yellowDark,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  insight.recommendedAction,
-                  style: AdminTextStyles.caption(
-                    color: AppColors.yellowDark,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
           ),
         ],
       ),

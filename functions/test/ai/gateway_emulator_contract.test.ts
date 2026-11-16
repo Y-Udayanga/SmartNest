@@ -190,7 +190,7 @@ test("a completed payload carries the curated safety instructions", async () => 
     generator: {
       async generate(input) {
         systemInstruction = input.systemInstruction;
-        assert.equal(input.model, "gemini-3.8-flash");
+        assert.equal(input.model, "gemini-2.5-flash");
         return { modelUsed: input.model, output: sampleTeacherLesson() };
       },
     },

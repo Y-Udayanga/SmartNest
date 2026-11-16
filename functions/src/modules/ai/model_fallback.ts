@@ -14,6 +14,7 @@ import { ParentGuidanceRejected, reviewParentGuidance } from "./parent_guidance"
 import type { AiGenerator, AiGeneratorInput, AiGeneratorResult } from "./generate_handler";
 
 export type StopReason =
+  | "billing"
   | "auth"
   | "permission"
   | "unsafe"
@@ -182,6 +183,7 @@ export function classifyProviderFailure(error: unknown): {
 } {
   const status = readProviderStatus(error);
   const message = readProviderMessage(error);
+  if (status === 402 || /prepayment credits|billing.*depleted/i.test(message)) return { class: "stop", reason: "billing" };
   if (status === 401 || isAuthMessage(message)) {
     return { class: "stop", reason: "auth" };
   }

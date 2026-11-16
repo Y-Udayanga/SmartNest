@@ -86,7 +86,7 @@ class _AIStoryReaderState extends State<AIStoryReader> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AiBadge(label: 'Demo'),
+          const AiBadge(label: 'AI response'),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -241,7 +241,7 @@ class _AIStoryReaderState extends State<AIStoryReader> {
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: widget.result.shareText));
     if (!context.mounted) return;
-    showAISnackBar(context, 'Story copied. It is a demo from sample content.');
+    showAISnackBar(context, 'AI story copied.');
   }
 
   String? _section(String heading) {

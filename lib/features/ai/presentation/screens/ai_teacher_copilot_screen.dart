@@ -165,7 +165,8 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     final text = (prompt ?? _composer.text).trim();
     if (text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length < 3) {
       setState(
-        () => _validation = 'Add a few words so the assistant knows what to suggest.',
+        () => _validation =
+            'Add a few words so the assistant knows what to suggest.',
       );
       return;
     }
@@ -359,8 +360,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
                 if (_session.messages.isEmpty)
                   const AIEmptyState(
                     title: 'Start a classroom conversation',
-                    message:
-                        'Ask for a lesson, a teaching tip, an activity, or a story. Replies stay on this device for this visit.',
+                    message: 'Ask for a lesson, a teaching tip, an activity, or a story. Replies stay on this device for this visit.',
                   ),
                 for (final message in _session.messages) ...[
                   AIChatBubble(
@@ -558,9 +558,7 @@ class _CopilotHeader extends StatelessWidget {
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AiBadge(
-          label: live ? 'Secure assistant' : 'Demonstration',
-        ),
+        AiBadge(label: live ? 'Secure assistant' : 'Demonstration'),
         const SizedBox(height: 6),
         Text(
           'AI Teacher Copilot',

@@ -1,8 +1,29 @@
 {
-  "functions": [{
-    "source": "functions",
-    "codebase": "dashboard",
-    "ignore": ["node_modules", ".git", "test", "*.log"],
-    "predeploy": ["npm --prefix functions run build"]
-  }]
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "dashboard",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "test",
+        "*.log",
+        "ai"
+      ],
+      "predeploy": [
+        "npm --prefix functions run build"
+      ]
+    },
+    {
+      "source": "functions/ai",
+      "codebase": "ai",
+      "ignore": [
+        "node_modules",
+        "*.log"
+      ],
+      "predeploy": [
+        "npm --prefix functions run build:ai"
+      ]
+    }
+  ]
 }

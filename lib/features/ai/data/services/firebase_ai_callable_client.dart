@@ -58,10 +58,7 @@ class FirebaseAiCallableClient implements AiCallableClient {
     }
   }
 
-  Future<Object?> _callFunction(
-    String name,
-    Map<String, Object?> body,
-  ) async {
+  Future<Object?> _callFunction(String name, Map<String, Object?> body) async {
     final callable = FirebaseFunctions.instance.httpsCallable(
       name,
       options: HttpsCallableOptions(timeout: timeout),

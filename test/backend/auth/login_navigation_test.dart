@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartnest/core/theme/app_theme.dart';
+import 'package:smartnest/core/widgets/dashboard_footer.dart';
+import 'package:smartnest/features/admin/presentation/widgets/admin_bottom_navigation.dart';
 import 'package:smartnest/features/auth/data/models/auth_state.dart';
 import 'package:smartnest/features/auth/data/models/user_profile_model.dart';
 import 'package:smartnest/features/auth/data/models/user_role.dart';
@@ -9,7 +11,7 @@ import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.d
 import 'package:smartnest/features/auth/presentation/screens/login_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/pending_role_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/splash_screen.dart';
-import 'package:smartnest/features/auth/presentation/widgets/admin_placeholder_screen.dart';
+import 'package:smartnest/features/admin/presentation/screens/admin_main_scaffold.dart';
 import 'package:smartnest/features/parent/presentation/screens/parent_main_scaffold.dart';
 import 'package:smartnest/features/teacher/presentation/screens/teacher_main_scaffold.dart';
 
@@ -111,7 +113,7 @@ void main() {
     );
 
     testWidgets(
-      'Admin login routes to AdminPlaceholderScreen and clears back-stack',
+      'Admin login routes to AdminMainScaffold and clears back-stack',
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(800, 1200));
 
@@ -140,7 +142,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 900));
         await tester.pump(const Duration(milliseconds: 600));
 
-        expect(find.byType(AdminPlaceholderScreen), findsOneWidget);
+        expect(find.byType(AdminMainScaffold), findsOneWidget);
+        expect(find.byType(AdminBottomNavigation), findsOneWidget);
+        expect(find.byType(DashboardFooter), findsOneWidget);
+        expect(find.textContaining('currently under development'), findsNothing);
         expect(find.byType(LoginScreen), findsNothing);
       },
     );
