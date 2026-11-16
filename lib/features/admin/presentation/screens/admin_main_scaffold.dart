@@ -1,3 +1,4 @@
+import '../../../ai/presentation/screens/ai_chatbot_screen.dart';
 import '../../../../core/widgets/dashboard_footer.dart';
 
 import 'package:flutter/material.dart';
@@ -103,6 +104,7 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
 
     return _scope(
       Scaffold(
+        floatingActionButton: const AIChatbotButton(),
         backgroundColor: AppColors.backgroundCream,
         appBar: AdminAppBar(
           title: _currentTitle,

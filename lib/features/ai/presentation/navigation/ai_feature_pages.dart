@@ -1,3 +1,4 @@
+import '../screens/ai_chatbot_screen.dart';
 import '../../../../core/config/dashboard_data_policy.dart';
 import '../screens/ai_studio_screen.dart';
 
@@ -51,6 +52,7 @@ void openAIFeaturePage(
           );
         }
 
+        if (type == AIFeatureType.assistantChat) return const AIChatbotScreen();
         if (!DashboardDataPolicy.useFixtures) {
           return AIStudioScreen(
             feature: type,
@@ -59,6 +61,8 @@ void openAIFeaturePage(
           );
         }
         switch (type) {
+          case AIFeatureType.assistantChat:
+            return const AIChatbotScreen();
           case AIFeatureType.adminInsights:
             return AIStudioScreen(
               feature: type,

@@ -1,18 +1,20 @@
 import '../../auth/data/models/user_role.dart';
 import '../data/models/ai_feature_type.dart';
 
-/// Role rules for the demo assistant.
+/// Role rules for the live assistant.
 ///
 /// Parents and teachers see the tools listed for their signed-in role.
-/// Administrator accounts are not given those tools from this module.
+/// Administrators receive nursery insights and conversational assistance.
 class AIFeatureAccess {
   static const List<AIFeatureType> parentFeatures = [
+    AIFeatureType.assistantChat,
     AIFeatureType.activityGeneration,
     AIFeatureType.storyGeneration,
     AIFeatureType.parentCoaching,
   ];
 
   static const List<AIFeatureType> teacherFeatures = [
+    AIFeatureType.assistantChat,
     AIFeatureType.teacherCopilot,
     AIFeatureType.activityGeneration,
     AIFeatureType.storyGeneration,
@@ -25,7 +27,7 @@ class AIFeatureAccess {
       case UserRole.teacher:
         return teacherFeatures;
       case UserRole.admin:
-        return const [AIFeatureType.adminInsights];
+        return const [AIFeatureType.adminInsights, AIFeatureType.assistantChat];
       case null:
         return const [];
     }

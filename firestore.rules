@@ -1,0 +1,851 @@
+rules_version = '2';
+// Prototype integrated rules for SmartNest. Server callables own all authorization changes.
+// users: private owner profile; UID immutable; role/nursery/links server-controlled.
+// students: nurseryId, classroomId, guardianUids, status, profile; writes server-only.
+// staff/classrooms/fees/events: nursery-scoped records, mutations through admin callables.
+// attendance/observations/teacher_reports: validated assigned-teacher writes below.
+// Parent published timelines, progress, communication: scoped read/write contracts below.
+// Every unmatched document defaults to deny. No public or timed-development grants.
+service cloud.firestore {
+  match /databases/{database}/documents {
+// Merged docs/backend/teacher/teacher.firestore.rules
+
+    function teacherProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function activeTeacherIn(nurseryId) {
+      return request.auth != null
+        && request.auth.token.role == 'teacher'
+        && request.auth.token.nurseryId == nurseryId
+        && teacherProfile().nurseryId == nurseryId
+        && teacherProfile().role == 'teacher'
+        && teacherProfile().status == 'active';
+    }
+
+    function assignedTeacher(nurseryId, classroomId) {
+      return activeTeacherIn(nurseryId)
+        && classroomId in teacherProfile().assignedClassroomIds;
+    }
+
+    function attendanceStudent(studentId) {
+      return get(/databases/$(database)/documents/students/$(studentId)).data;
+    }
+
+    function isAttendanceIdPart(value) {
+      return value is string && value.matches('[A-Za-z0-9_-]{1,128}');
+    }
+
+    function attendanceDayKey(date) {
+      return string(date.year() * 10000 + date.month() * 100 + date.day());
+    }
+
+    function validAttendanceDate(date) {
+      return date is timestamp
+        && date == timestamp.date(date.year(), date.month(), date.day())
+        && date <= request.time + duration.value(330, 'm');
+    }
+
+    function validAttendanceNote(value) {
+      return value == null || (value is string && value.size() <= 500);
+    }
+
+    function validAttendanceWrite(attendanceId, data) {
+      let fields = ['nurseryId', 'classroomId', 'studentId', 'date', 'status',
+        'arrivalTime', 'absenceReason', 'teacherNote', 'authorUid', 'updatedAt'];
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        && isAttendanceIdPart(data.nurseryId)
+        && isAttendanceIdPart(data.classroomId)
+        && isAttendanceIdPart(data.studentId)
+        && validAttendanceDate(data.date)
+        && attendanceId == data.nurseryId + '~' + data.classroomId + '~'
+          + attendanceDayKey(data.date) + '~' + data.studentId
+        && data.status in ['present', 'late', 'absent', 'excused', 'unmarked']
+        && (data.arrivalTime == null || (
+          data.status in ['present', 'late'] && data.arrivalTime is string
+          && data.arrivalTime.matches('([01][0-9]|2[0-3]):[0-5][0-9]')))
+        && validAttendanceNote(data.absenceReason)
+        && (data.absenceReason == null || data.status in ['absent', 'excused'])
+        && validAttendanceNote(data.teacherNote)
+        && data.authorUid == request.auth.uid
+        && data.updatedAt == request.time
+        && assignedTeacher(data.nurseryId, data.classroomId)
+        && attendanceStudent(data.studentId).nurseryId == data.nurseryId
+        && attendanceStudent(data.studentId).classroomId == data.classroomId;
+    }
+
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /students/{studentId} {
+      allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classroomId);
+    }
+
+    match /attendance/{attendanceId} {
+      allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classroomId);
+      allow create: if request.auth != null
+        && validAttendanceWrite(attendanceId, request.resource.data);
+      allow update: if request.auth != null
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['nurseryId', 'classroomId', 'studentId', 'date'])
+        && validAttendanceWrite(attendanceId, request.resource.data);
+    }
+
+    match /observations/{observationId} {
+      function author(data) {
+        return assignedTeacher(data.nurseryId, data.classId)
+          && data.teacherUid == request.auth.uid;
+      }
+
+      function currentStudent(data) {
+        let student = attendanceStudent(data.studentId);
+        return student.nurseryId == data.nurseryId
+          && student.classroomId == data.classId && student.status == 'active';
+      }
+
+      function guardian(data) {
+        let student = attendanceStudent(data.studentId);
+        return request.auth != null && request.auth.token.role == 'parent'
+          && request.auth.token.nurseryId == data.nurseryId
+          && teacherProfile().role == 'parent' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == data.nurseryId
+          && student.nurseryId == data.nurseryId
+          && request.auth.uid in student.guardianUids;
+      }
+
+      function valid(data) {
+        let fields = ['nurseryId', 'classId', 'classroomId', 'studentId',
+          'teacherUid', 'title', 'categories', 'indicator', 'date',
+          'parentSummary', 'reviewStatus', 'revision', 'createdAt',
+          'updatedAt', 'reviewedAt'];
+        return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && isAttendanceIdPart(data.studentId) && isAttendanceIdPart(data.classId)
+          && data.classId == data.classroomId
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 120
+          && data.categories is list && data.categories.size() > 0
+          && data.categories.size() == data.categories.toSet().size()
+          && data.categories.hasOnly(['Communication & Language', 'Creative Expression',
+            'Social Interaction', 'Emotional Expression', 'Fine Motor Activities',
+            'Gross Motor Activities', 'Early Mathematics', 'Problem-Solving', 'Independence'])
+          && data.indicator in ['exploring', 'practicing', 'showingConfidence', 'notObserved']
+          && data.date is timestamp && data.date <= request.time
+          && data.parentSummary is string && data.parentSummary.size() <= 2000
+          && data.revision is int && data.updatedAt == request.time
+          && author(data) && currentStudent(data);
+      }
+
+      function draft(data) {
+        return data.reviewStatus == 'draft' && data.reviewedAt == null;
+      }
+
+      function matchingNotes(data) {
+        return getAfter(/databases/$(database)/documents/observations/$(observationId)/staff/notes)
+          .data.revision == data.revision;
+      }
+
+      allow get, list: if author(resource.data)
+        || (resource.data.reviewStatus == 'published' && guardian(resource.data));
+      allow create: if valid(request.resource.data) && draft(request.resource.data)
+        && request.resource.data.revision == 1
+        && request.resource.data.createdAt == request.time
+        && matchingNotes(request.resource.data);
+      allow update: if valid(request.resource.data)
+        && request.resource.data.revision == resource.data.revision + 1
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['nurseryId', 'classId', 'classroomId', 'studentId', 'teacherUid', 'createdAt'])
+        && ((draft(request.resource.data) && matchingNotes(request.resource.data))
+          || (resource.data.reviewStatus == 'draft'
+            && request.resource.data.reviewStatus == 'published'
+            && request.resource.data.reviewedAt == request.time
+            && request.resource.data.parentSummary.matches('(?s).*[^[:space:]].*')
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['revision', 'updatedAt', 'reviewStatus', 'reviewedAt'])));
+
+      match /staff/notes {
+        function observation() {
+          return get(/databases/$(database)/documents/observations/$(observationId)).data;
+        }
+
+        function updatedObservation() {
+          return getAfter(/databases/$(database)/documents/observations/$(observationId)).data;
+        }
+
+        allow get: if author(observation());
+        function validClientMutation(data) {
+          return author(updatedObservation())
+          && currentStudent(updatedObservation())
+          && draft(updatedObservation()) && updatedObservation().updatedAt == request.time
+          && data.keys().hasOnly(['notes', 'revision'])
+          && data.revision == updatedObservation().revision
+          && data.notes is string && data.notes.size() <= 4000;
+        }
+        allow create, update: if validClientMutation(request.resource.data);
+      }
+    }
+
+    match /lesson_plans/{lessonId} {
+      allow get, list: if request.auth != null && (
+        (assignedTeacher(resource.data.nurseryId, resource.data.classId)
+          && resource.data.teacherUid == request.auth.uid)
+        || (request.auth.token.role == 'admin'
+          && request.auth.token.nurseryId == resource.data.nurseryId
+          && teacherProfile().role == 'admin' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == resource.data.nurseryId));
+    }
+
+    match /teacher_reports/{reportId} {
+      function ownsReport(data) {
+        return assignedTeacher(data.nurseryId, data.classId)
+          && data.teacherUid == request.auth.uid;
+      }
+
+      function validReflection(reflection) {
+        let fields = ['whatWentWell', 'challengesEncountered', 'learningHighlights',
+          'prioritiesNextMonth', 'teacherNotes'];
+        return reflection is map && reflection.keys().hasAll(fields)
+          && reflection.keys().hasOnly(fields)
+          && reflection.whatWentWell is string && reflection.whatWentWell.size() <= 2000
+          && reflection.challengesEncountered is string && reflection.challengesEncountered.size() <= 2000
+          && reflection.learningHighlights is string && reflection.learningHighlights.size() <= 2000
+          && reflection.prioritiesNextMonth is string && reflection.prioritiesNextMonth.size() <= 2000
+          && reflection.teacherNotes is string && reflection.teacherNotes.size() <= 2000;
+      }
+
+      function validReport(data) {
+        let fields = ['nurseryId', 'classId', 'teacherUid', 'month', 'reflection', 'updatedAt'];
+        return request.auth != null && data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && isAttendanceIdPart(data.classId) && data.month is string
+          && data.month.matches('(19[7-9][0-9]|[2-9][0-9]{3})(0[1-9]|1[0-2])')
+          && !data.month.matches('9999.*')
+          && reportId == request.auth.uid + '_' + data.classId + '_' + data.month
+          && ownsReport(data)
+          && get(/databases/$(database)/documents/classrooms/$(data.classId)).data.nurseryId == data.nurseryId
+          && validReflection(data.reflection) && data.updatedAt == request.time;
+      }
+
+      allow get, list: if request.auth != null && (ownsReport(resource.data)
+        || (request.auth.token.role == 'admin'
+          && request.auth.token.nurseryId == resource.data.nurseryId
+          && teacherProfile().role == 'admin' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == resource.data.nurseryId));
+      allow create: if validReport(request.resource.data);
+      allow update: if validReport(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['reflection', 'updatedAt']);
+    }
+
+    match /classroom_activities/{activityId} {
+      allow get, list: if request.auth != null && (
+        (assignedTeacher(resource.data.nurseryId, resource.data.classId)
+          && resource.data.teacherUid == request.auth.uid)
+        || (request.auth.token.role == 'admin'
+          && request.auth.token.nurseryId == resource.data.nurseryId
+          && teacherProfile().role == 'admin' && teacherProfile().status == 'active'
+          && teacherProfile().nurseryId == resource.data.nurseryId));
+    }
+
+    match /meals/{mealId} {
+      function enrolledStudent(data) {
+        let student = attendanceStudent(data.studentId);
+        return student.nurseryId == data.nurseryId && student.classroomId == data.classId
+          && student.status == 'active';
+      }
+      allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classId)
+        && enrolledStudent(resource.data);
+    }
+
+    match /students/{studentId}/meal_timeline/{mealId} {
+      allow get, list: if request.auth != null && linkedGuardian(studentId, resource.data.nurseryId);
+    }
+
+    match /daily_activities/{activityId} {
+      allow get, list: if assignedTeacher(resource.data.nurseryId, resource.data.classId)
+        && resource.data.authorUid == request.auth.uid;
+    }
+
+    function linkedGuardian(studentId, nurseryId) {
+      let student = get(/databases/$(database)/documents/students/$(studentId)).data;
+      return request.auth.token.role == 'parent'
+        && request.auth.token.nurseryId == nurseryId
+        && teacherProfile().nurseryId == nurseryId
+        && teacherProfile().role == 'parent'
+        && teacherProfile().status == 'active'
+        && student.nurseryId == nurseryId
+        && request.auth.uid in student.guardianUids;
+    }
+
+    match /students/{studentId}/daily_activity_timeline/{activityId} {
+      allow get, list: if request.auth != null && linkedGuardian(studentId, resource.data.nurseryId);
+    }
+  
+// Merged docs/backend/parent/firestore.rules.parent.proposal
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function parentClaim() {
+      return signedIn()
+        && request.auth.token.role == 'parent'
+        && request.auth.token.nurseryId is string;
+    }
+
+    function ownUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function parentLinkedTo(studentId) {
+      return parentClaim()
+        && studentId in ownUser().linkedStudentIds
+        && request.auth.uid in resource.data.guardianUids
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && ownUser().nurseryId == request.auth.token.nurseryId;
+    }
+
+    function publishedHomeSuggestion(activityId) {
+      let activity = get(
+        /databases/$(database)/documents/home_activity_suggestions/$(activityId)
+      ).data;
+      return activity.publicationStatus == 'published'
+        && activity.nurseryId == request.auth.token.nurseryId
+        && (
+          activity.source == 'staff'
+          || (
+            activity.source == 'ai'
+            && activity.reviewStatus == 'approved'
+          )
+        );
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      // linkedStudentIds, role, and nurseryId are server-maintained.
+      // The auth module may still own unrelated profile fields; do not grant
+      // parents an update that can change linkedStudentIds.
+      allow create, update, delete: if false;
+    }
+
+    match /students/{studentId} {
+      allow get: if parentLinkedTo(studentId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /classrooms/{classroomId} {
+      allow get: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId;
+      allow list: if false;
+      allow write: if false;
+    }
+
+    match /nurseries/{nurseryId} {
+      allow get: if parentClaim()
+        && nurseryId == request.auth.token.nurseryId;
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // Staff documents expose authUid. Parents should read teacher display
+    // names from students/{id}.profile.teacherName instead of this collection.
+    match /staff/{staffId} {
+      allow read, write: if false;
+    }
+
+    // Attendance history is a studentId + date query. Parents cannot write it.
+    // guardianUids on the student document must include the signed-in uid.
+    match /attendance/{attendanceId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.studentId is string
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+    }
+
+    match /daily_activities/{activityId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && (
+          resource.data.publicationStatus == 'published'
+          || resource.data.visibility == 'parent'
+        )
+        && resource.data.studentIds.hasAny(ownUser().linkedStudentIds);
+      allow write: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && resource.data.visibility != 'private'
+        && resource.data.audience in ['parent', 'all', 'classroom'];
+      allow write: if false;
+    }
+
+    match /events/{eventId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.published == true;
+      allow write: if false;
+
+      // The parent RSVP is a separate document. The event master stays staff-owned.
+      match /rsvps/{rsvpUid} {
+        allow get, list: if parentClaim()
+          && request.auth.uid == rsvpUid
+          && resource.data.uid == request.auth.uid
+          && resource.data.studentId in ownUser().linkedStudentIds
+          && resource.data.nurseryId == request.auth.token.nurseryId;
+        function validClientMutation(data) {
+          return parentClaim()
+          && request.auth.uid == rsvpUid
+          && data.uid == request.auth.uid
+          && data.eventId == eventId
+          && data.studentId in ownUser().linkedStudentIds
+          && data.nurseryId == request.auth.token.nurseryId
+          && data.nurseryId == get(
+            /databases/$(database)/documents/events/$(eventId)
+          ).data.nurseryId
+          && get(
+            /databases/$(database)/documents/events/$(eventId)
+          ).data.published == true
+          && data.status in ['going', 'not_going', 'maybe']
+          && data.keys().hasOnly([
+            'eventId',
+            'uid',
+            'studentId',
+            'nurseryId',
+            'status'
+          ]);
+        }
+        allow create, update: if validClientMutation(request.resource.data);
+        allow delete: if false;
+      }
+    }
+
+    // Meal logs are staff-owned. Parents can list published rows for a linked
+    // student. They cannot create or change consumption, photos, or diet fields.
+    match /meals/{mealId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && resource.data.studentId is string
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+    }
+
+    // Published home suggestions are staff-owned or reviewed AI results.
+    // Parents cannot edit the lesson content.
+    match /home_activity_suggestions/{activityId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && (
+          resource.data.source == 'staff'
+          || (
+            resource.data.source == 'ai'
+            && resource.data.reviewStatus == 'approved'
+          )
+        )
+        && (
+          !('studentIds' in resource.data)
+          || resource.data.studentIds.size() == 0
+          || resource.data.studentIds.hasAny(ownUser().linkedStudentIds)
+        );
+      allow write: if false;
+    }
+
+    // One parent's favorite and completion. The document id is the suggestion id.
+    // Sibling progress is a different {studentId} document.
+    match /users/{uid}/home_activity_progress/{studentId}/items/{activityId} {
+      allow get, list: if parentClaim()
+        && request.auth.uid == uid
+        && studentId in ownUser().linkedStudentIds;
+      function validClientMutation(data) {
+        return parentClaim()
+        && request.auth.uid == uid
+        && studentId in ownUser().linkedStudentIds
+        && data.activityId == activityId
+        && data.studentId == studentId
+        && data.nurseryId == request.auth.token.nurseryId
+        && data.favorite is bool
+        && data.completed is bool
+        && data.keys().hasOnly([
+          'activityId',
+          'studentId',
+          'nurseryId',
+          'favorite',
+          'completed'
+        ])
+        && publishedHomeSuggestion(activityId);
+      }
+      allow create, update: if validClientMutation(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Invoices are admin-owned. Parents read their linked child's rows only.
+    match /fees/{invoiceId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+
+      match /transactions/{txid} {
+        allow get, list: if parentClaim()
+          && get(/databases/$(database)/documents/fees/$(invoiceId)).data.nurseryId
+              == request.auth.token.nurseryId
+          && get(/databases/$(database)/documents/fees/$(invoiceId)).data.studentId
+              in ownUser().linkedStudentIds
+          && request.auth.uid in get(
+            /databases/$(database)/documents/students/$(get(
+              /databases/$(database)/documents/fees/$(invoiceId)
+            ).data.studentId)
+          ).data.guardianUids;
+        allow write: if false;
+      }
+    }
+
+    match /observations/{observationId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.reviewStatus == 'published'
+        && resource.data.isDraft != true
+        && resource.data.visibility != 'private'
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+    }
+
+    match /growth_passports/{passportId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && resource.data.visibility != 'private'
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+    }
+
+    match /development_reports/{reportId} {
+      allow get, list: if parentClaim()
+        && resource.data.nurseryId == request.auth.token.nurseryId
+        && resource.data.publicationStatus == 'published'
+        && resource.data.visibility != 'private'
+        && resource.data.studentId in ownUser().linkedStudentIds
+        && request.auth.uid in get(
+          /databases/$(database)/documents/students/$(resource.data.studentId)
+        ).data.guardianUids;
+      allow write: if false;
+    }
+  
+// Merged docs/backend/admin/firestore.rules.proposal
+
+    function member(nurseryId) {
+      return request.auth != null && request.auth.token.nurseryId is string
+        && request.auth.token.nurseryId == nurseryId;
+    }
+    function admin(nurseryId) { return member(nurseryId) && request.auth.token.role == 'admin'; }
+    function guardian(nurseryId, studentId) {
+      return member(nurseryId) && request.auth.token.role == 'parent'
+        && get(/databases/$(database)/documents/students/$(studentId)).data.nurseryId == nurseryId
+        && request.auth.uid in get(/databases/$(database)/documents/students/$(studentId)).data.guardianUids
+        && studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedStudentIds;
+    }
+    match /nurseries/{nurseryId} {
+      allow get: if member(nurseryId) && request.auth.token.role in ['admin', 'teacher', 'parent'];
+    }
+    match /students/{studentId} {
+      allow get, list: if admin(resource.data.nurseryId)
+        || (member(resource.data.nurseryId) && request.auth.token.role == 'parent'
+          && request.auth.uid in resource.data.guardianUids
+          && studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.linkedStudentIds);
+      // Assigned-teacher access is merged with the teacher owner's query contract.
+    }
+    match /staff/{staffId} { allow get, list: if admin(resource.data.nurseryId); }
+    match /classrooms/{classroomId} { allow get, list: if admin(resource.data.nurseryId); }
+    match /fees/{invoiceId} {
+      allow get, list: if admin(resource.data.nurseryId)
+        || guardian(resource.data.nurseryId, resource.data.studentId);
+      match /transactions/{transactionId} {
+        allow get, list: if admin(get(/databases/$(database)/documents/fees/$(invoiceId)).data.nurseryId);
+      }
+    }
+    match /events/{eventId} {
+      allow get, list: if admin(resource.data.nurseryId);
+      // Parent visibility is through parentNurseryEvents (published + audience).
+      match /rsvps/{uid} {
+        allow get, list: if admin(get(/databases/$(database)/documents/events/$(eventId)).data.nurseryId);
+      }
+    }
+    // Private link reservations, migration manifests and other modules default deny.
+    match /{document=**} { allow read, write: if false; }
+  
+// Merged docs/backend/communication/firestore.rules.proposal
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function comm_signedIn() {
+      return request.auth != null
+        && request.auth.token.role is string
+        && request.auth.token.nurseryId is string;
+    }
+
+    function comm_claimRole() {
+      return request.auth.token.role;
+    }
+
+    function comm_claimNursery() {
+      return request.auth.token.nurseryId;
+    }
+
+    function comm_studentPath(studentId) {
+      return /databases/$(database)/documents/students/$(studentId);
+    }
+
+    function comm_userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function comm_classroomPath(classroomId) {
+      return /databases/$(database)/documents/classrooms/$(classroomId);
+    }
+
+    function comm_staffPath(uid) {
+      return /databases/$(database)/documents/staff/$(uid);
+    }
+
+    function comm_conversationAllows(data) {
+      let student = get(comm_studentPath(data.childId)).data;
+      let classroom = get(comm_classroomPath(student.classroomId)).data;
+      let profile = get(comm_userPath(request.auth.uid)).data;
+      let sameNursery = data.nurseryId == comm_claimNursery()
+        && student.nurseryId == data.nurseryId
+        && profile.nurseryId == data.nurseryId
+        && student.status == 'active'
+        && profile.status == 'active';
+      let parentAllowed = comm_claimRole() == 'parent'
+        && request.auth.uid == data.guardianUid
+        && request.auth.uid in data.participantUids
+        && request.auth.uid in student.guardianUids
+        && data.childId in profile.linkedStudentIds;
+      let teacherAllowed = comm_claimRole() == 'teacher'
+        && request.auth.uid == data.teacherUid
+        && request.auth.uid in data.participantUids
+        && request.auth.uid in classroom.staffUids
+        && student.classroomId in get(comm_staffPath(request.auth.uid)).data.assignedClassroomIds
+        && get(comm_staffPath(request.auth.uid)).data.nurseryId == data.nurseryId
+        && get(comm_staffPath(request.auth.uid)).data.status == 'active';
+      return comm_signedIn() && sameNursery && (parentAllowed || teacherAllowed);
+    }
+
+    match /conversations/{conversationId} {
+      allow read: if comm_conversationAllows(resource.data);
+      allow create, update, delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if comm_conversationAllows(
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data
+        );
+        allow create, update, delete: if false;
+      }
+
+      match /read_cursors/{uid} {
+        allow read: if comm_conversationAllows(
+          get(/databases/$(database)/documents/conversations/$(conversationId)).data
+        );
+        allow create, update, delete: if false;
+      }
+    }
+
+    function comm_announcementAllows(data) {
+      let sameNursery = data.nurseryId == comm_claimNursery();
+      let isAdmin = comm_claimRole() == 'admin';
+      let isTeacher = comm_claimRole() == 'teacher'
+        && (
+          (data.publicationStatus == 'published' && data.audience in ['everyone', 'allTeachers'])
+          || (
+            (data.audience in ['classroomTeachers', 'classroomParents'])
+            && (data.classroomId in get(comm_staffPath(request.auth.uid)).data.assignedClassroomIds)
+            && (data.publicationStatus == 'published' || data.authorUid == request.auth.uid)
+          )
+        );
+      let isParent = comm_claimRole() == 'parent'
+        && data.publicationStatus == 'published'
+        && (
+          data.audience in ['everyone', 'allParents']
+          || (
+            data.audience == 'classroomParents'
+            && data.classroomId != null
+            && (data.classroomId in get(comm_userPath(request.auth.uid)).data.linkedStudentClassroomIds)
+          )
+        );
+      return comm_signedIn() && sameNursery && (isAdmin || isTeacher || isParent);
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if comm_announcementAllows(resource.data);
+      allow create, update, delete: if false;
+    }
+
+    // Recipient-owned in-app notifications
+    match /notifications/{notificationId} {
+      allow read, delete: if comm_signedIn()
+        && resource.data.recipientUid == request.auth.uid
+        && resource.data.nurseryId == comm_claimNursery();
+
+      // Recipient may transition unread status
+      allow update: if comm_signedIn()
+        && resource.data.recipientUid == request.auth.uid
+        && resource.data.nurseryId == comm_claimNursery()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt', 'updatedAt']);
+
+      allow create: if false; // Created via privileged server fan-out only
+    }
+
+    // Private per-user FCM device tokens
+    match /users/{uid}/fcm_tokens/{tokenId} {
+      allow read, write: if comm_signedIn()
+        && request.auth.uid == uid
+        && comm_claimNursery() == get(comm_userPath(uid)).data.nurseryId;
+    }
+
+    function comm_emergencyAlertAllows(data) {
+      let sameNursery = data.nurseryId == comm_claimNursery();
+      let isAdmin = comm_claimRole() == 'admin';
+      let isTeacher = comm_claimRole() == 'teacher'
+        && (
+          (data.status != 'draft' && data.audience in ['everyone', 'allTeachers'])
+          || (
+            data.audience in ['classroomTeachers', 'classroomParents']
+            && data.classroomId != null
+            && (data.classroomId in get(comm_staffPath(request.auth.uid)).data.assignedClassroomIds)
+            && (data.status != 'draft' || data.createdByUserId == request.auth.uid)
+          )
+        );
+      let isParent = comm_claimRole() == 'parent'
+        && data.status != 'draft'
+        && (
+          data.audience in ['everyone', 'allParents']
+          || (
+            data.audience == 'classroomParents'
+            && data.classroomId != null
+            && (data.classroomId in get(comm_userPath(request.auth.uid)).data.linkedStudentClassroomIds)
+          )
+        );
+      return comm_signedIn() && sameNursery && (isAdmin || isTeacher || isParent);
+    }
+
+    // Controlled nursery incident records with unambiguous safety states
+    match /emergency_alerts/{alertId} {
+      allow read: if comm_emergencyAlertAllows(resource.data);
+      // Incident creation, activation, resolution, and cancellation are verified by server
+      allow create, update, delete: if false;
+    }
+
+    function comm_pickupAllows(data) {
+      let student = get(comm_studentPath(data.studentId)).data;
+      let classroom = get(comm_classroomPath(student.classroomId)).data;
+      let profile = get(comm_userPath(request.auth.uid)).data;
+      let sameNursery = data.nurseryId == comm_claimNursery()
+        && student.nurseryId == data.nurseryId;
+      let isAdmin = comm_claimRole() == 'admin';
+      let isTeacher = comm_claimRole() == 'teacher'
+        && student.classroomId in get(comm_staffPath(request.auth.uid)).data.assignedClassroomIds;
+      let isParent = comm_claimRole() == 'parent'
+        && data.studentId in profile.linkedStudentIds
+        && request.auth.uid in student.guardianUids;
+      return comm_signedIn() && sameNursery && (isAdmin || isTeacher || isParent);
+    }
+
+    // Authorized pickup contacts
+    match /pickup_authorizations/{authorizationId} {
+      allow read: if comm_pickupAllows(resource.data);
+      // Status transitions (review, approval, revocation) and creation verified by backend
+      allow create, update, delete: if false;
+    }
+
+    // Scheduled pickup requests
+    match /pickup_requests/{requestId} {
+      allow read: if comm_pickupAllows(resource.data);
+      allow create, update, delete: if false;
+    }
+
+    // User preferences & settings: strictly owner-scoped display attributes
+    match /users/{uid}/settings/main {
+      allow read: if comm_signedIn() && request.auth.uid == uid;
+      allow write: if comm_signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource == null ? {} : resource.data)
+            .affectedKeys()
+            .hasOnly(['theme', 'locale', 'notificationPreferences', 'textScaleFactor', 'updatedAt']);
+    }
+
+    // Nursery support requests & feedback
+    match /support_requests/{requestId} {
+      allow read: if comm_signedIn()
+        && (
+          resource.data.ownerUid == request.auth.uid
+          || (comm_claimRole() == 'admin' && resource.data.nurseryId == comm_claimNursery())
+        );
+      allow create: if comm_signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.nurseryId == comm_claimNursery()
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.deliveryStatus == 'persisted_no_email_dispatch';
+      allow update, delete: if false;
+    }
+  
+    // users/{uid}: private owner profile. Authorization fields are server-only.
+    function optionalText(data, key, maximum) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maximum);
+    }
+    function validUser(data, uid) {
+      return data.id == uid && data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() <= 254
+        && data.role in ['parent', 'teacher', 'admin', 'pending']
+        && optionalText(data, 'phoneNumber', 50) && optionalText(data, 'profilePicUrl', 2048)
+        && optionalText(data, 'avatarEmoji', 20) && optionalText(data, 'preferredLanguage', 50)
+        && (!('pushNotificationsEnabled' in data) || data.pushNotificationsEnabled is bool)
+        && (!('activityAlertsEnabled' in data) || data.activityAlertsEnabled is bool)
+        && data.updatedAt == request.time;
+    }
+    function validRegistration(data, uid) {
+      return validUser(data, uid)
+        && data.keys().hasOnly(['id','fullName','email','role','accountStatus','phoneNumber','assignedClassroom',
+          'linkedChildren','linkedStudentIds','assignedClassroomIds','createdAt','updatedAt'])
+        && data.email == request.auth.token.email && data.role in ['parent','teacher']
+        && data.accountStatus == 'Pending Verification' && data.createdAt == request.time
+        && data.linkedStudentIds is list && data.linkedStudentIds.size() == 0
+        && data.assignedClassroomIds is list && data.assignedClassroomIds.size() == 0
+        && data.linkedChildren is list && data.linkedChildren.size() <= 1
+        && (data.linkedChildren.size() == 0 || (data.linkedChildren[0] is string && data.linkedChildren[0].size() <= 120))
+        && optionalText(data, 'assignedClassroom', 120);
+    }
+    match /users/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid && validRegistration(request.resource.data, uid);
+      allow update: if request.auth != null && request.auth.uid == uid && validUser(request.resource.data, uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName','phoneNumber','profilePicUrl','avatarEmoji','preferredLanguage',
+          'pushNotificationsEnabled','activityAlertsEnabled','updatedAt']);
+    }
+    match /classrooms/{classroomId} {
+      allow get: if assignedTeacher(resource.data.nurseryId, classroomId);
+    }
+
+  }
+}

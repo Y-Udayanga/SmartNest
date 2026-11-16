@@ -47,16 +47,21 @@ class AiCallableContract {
 
   static const featuresByRole = {
     UserRole.parent: [
+      AIFeatureType.assistantChat,
       AIFeatureType.activityGeneration,
       AIFeatureType.storyGeneration,
       AIFeatureType.parentCoaching,
     ],
     UserRole.teacher: [
+      AIFeatureType.assistantChat,
       AIFeatureType.teacherCopilot,
       AIFeatureType.activityGeneration,
       AIFeatureType.storyGeneration,
     ],
-    UserRole.admin: <AIFeatureType>[AIFeatureType.adminInsights],
+    UserRole.admin: <AIFeatureType>[
+      AIFeatureType.adminInsights,
+      AIFeatureType.assistantChat,
+    ],
   };
 
   static const _healthTerms = [

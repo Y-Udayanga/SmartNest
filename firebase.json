@@ -25,5 +25,8 @@
         "npm --prefix functions run build:ai"
       ]
     }
-  ]
+  ],
+  "firestore": {
+    "rules": "firestore.rules"
+  }
 }

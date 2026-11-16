@@ -41,6 +41,7 @@ class AIAudienceContext {
   static Map<String, String> defaultParameters(AIFeatureType feature) {
     final ageBand = defaultAgeBand();
     switch (feature) {
+      case AIFeatureType.assistantChat:
       case AIFeatureType.adminInsights:
         return {'ageBand': '3–5 years'};
       case AIFeatureType.activityGeneration:

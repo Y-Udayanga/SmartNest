@@ -17,6 +17,7 @@ export const AI_FEATURES = [
   "storyGeneration",
   "parentCoaching",
   "adminInsights",
+  "assistantChat",
 ] as const;
 
 export type AiFeature = (typeof AI_FEATURES)[number];
@@ -27,9 +28,9 @@ export type AiRole = "parent" | "teacher" | "admin";
  * Mirrors AIFeatureAccess. Administrators can request nursery insights. A missing or unknown claim is not treated as parent.
  */
 export const FEATURES_BY_ROLE: Record<AiRole, readonly AiFeature[]> = {
-  parent: ["activityGeneration", "storyGeneration", "parentCoaching"],
-  teacher: ["teacherCopilot", "activityGeneration", "storyGeneration"],
-  admin: ["adminInsights"],
+  parent: ["assistantChat", "activityGeneration", "storyGeneration", "parentCoaching"],
+  teacher: ["assistantChat", "teacherCopilot", "activityGeneration", "storyGeneration"],
+  admin: ["assistantChat", "adminInsights"],
 };
 
 /** Closed age-band set used by the assistant screens, en dash form. */

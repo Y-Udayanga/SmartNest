@@ -1,3 +1,4 @@
+import '../widgets/pending_accounts_panel.dart';
 import '../../../ai/data/models/ai_feature_type.dart';
 import '../../../ai/presentation/widgets/live_ai_panel.dart';
 
@@ -133,6 +134,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const PendingAccountsPanel(),
+          const SizedBox(height: 18),
           // 1. ADMIN WELCOME HEADER & NURSERY HERO BANNER
           Container(
             padding: const EdgeInsets.all(20),
@@ -272,7 +275,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              'Good Morning, Admin!',
+                              'Good ${DateTime.now().hour < 12
+                                  ? 'morning'
+                                  : DateTime.now().hour < 17
+                                  ? 'afternoon'
+                                  : 'evening'}, Admin!',
                               style: AdminTextStyles.badge(
                                 color: AppColors.peachDark,
                                 fontSize: 11.5,

@@ -4,7 +4,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../core/widgets/section_header.dart';
-import '../../../auth/data/models/user_role.dart';
 import '../../../auth/services/role_navigation_service.dart';
 import '../../domain/ai_account_session.dart';
 import '../../data/models/ai_result.dart';
@@ -101,13 +100,8 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
   Widget build(BuildContext context) {
     final user = AiAccountSession.instance.account;
     final role = user?.role;
-    final missingNursery =
-        user != null && user.trusted && !user.hasNursery && role != UserRole.admin;
-    final showTools =
-        user != null &&
-        role != null &&
-        role != UserRole.admin &&
-        !missingNursery;
+    final missingNursery = user != null && user.trusted && !user.hasNursery;
+    final showTools = user != null && role != null && !missingNursery;
     final features = showTools
         ? AIFeatureAccess.forRole(role)
         : AIFeatureAccess.forRole(null);
@@ -142,17 +136,13 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
           else if (role == null)
             const AIEmptyState(
               title: 'Verified role required',
-              message:
-                  'This account has no parent or teacher role on its sign-in token. A role picked in the app is not used.',
+              message: 'This account has no approved role on its sign-in token. A role picked in the app is not used.',
             )
           else if (missingNursery)
             const AIEmptyState(
               title: 'Nursery assignment required',
-              message:
-                  'The signed-in account is missing a nursery assignment.',
+              message: 'The signed-in account is missing a nursery assignment.',
             )
-          else if (role == UserRole.admin)
-            const _AdminNotice()
           else ...[
             SectionHeader(
               title: 'Your AI tools',
@@ -232,9 +222,7 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
             AIEmptyState(
               compact: true,
               title: 'No AI results yet',
-              message: role == UserRole.admin
-                  ? 'Administrator accounts keep nursery records separate from AI suggestions.'
-                  : 'Your generated ideas will appear here.',
+              message: 'Your generated responses will appear here.',
               actionLabel: suggestions.isEmpty ? null : 'See inspiration',
               onAction: suggestions.isEmpty ? null : _scrollToInspiration,
             )
@@ -339,27 +327,6 @@ class _IntroCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AdminNotice extends StatelessWidget {
-  const _AdminNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Text(
-        'AI activity, story, and coaching tools are for parent and teacher accounts. Administrator access stays with nursery records.',
-        style: AppTextStyles.body(fontSize: 14.5, height: 1.4),
       ),
     );
   }

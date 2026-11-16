@@ -79,13 +79,33 @@ class FirestoreTeacherRosterSource implements TeacherRosterSource {
                   );
                 }
                 final profile = data['profile'] as Map<String, dynamic>? ?? {};
+                final birthDate = _dateTime(
+                  profile['dateOfBirth'] ?? profile['birthDate'],
+                );
+                final now = DateTime.now();
+                final age = birthDate == null
+                    ? null
+                    : now.year -
+                          birthDate.year -
+                          (now.month < birthDate.month ||
+                                  (now.month == birthDate.month &&
+                                      now.day < birthDate.day)
+                              ? 1
+                              : 0);
                 return ChildModel(
                   id: doc.id,
                   studentId: doc.id,
                   name: _string(profile['fullName']) ?? doc.id,
-                  age: profile['age'] is int ? profile['age'] as int : 0,
-                  birthDate: _date(profile['birthDate']),
-                  className: _string(profile['classroomName']) ?? classroomId,
+                  age:
+                      age ??
+                      (profile['age'] is int ? profile['age'] as int : 0),
+                  birthDate: _date(
+                    profile['dateOfBirth'] ?? profile['birthDate'],
+                  ),
+                  className:
+                      _string(profile['classroomName']) ??
+                      _string(profile['className']) ??
+                      classroomId,
                   teacherName: _string(profile['teacherName']) ?? '',
                   nurseryName: _string(profile['nurseryName']) ?? '',
                   avatarEmoji: _string(profile['avatarEmoji']) ?? '🌱',
@@ -116,7 +136,12 @@ class FirestoreTeacherRosterSource implements TeacherRosterSource {
     return ids.length == second.toSet().length && ids.containsAll(second);
   }
 
-  static String _date(Object? value) => value is Timestamp
-      ? value.toDate().toIso8601String().split('T').first
-      : '';
+  static DateTime? _dateTime(Object? value) => switch (value) {
+    Timestamp timestamp => timestamp.toDate(),
+    DateTime date => date,
+    String text => DateTime.tryParse(text),
+    _ => null,
+  };
+  static String _date(Object? value) =>
+      _dateTime(value)?.toIso8601String().split('T').first ?? '';
 }
