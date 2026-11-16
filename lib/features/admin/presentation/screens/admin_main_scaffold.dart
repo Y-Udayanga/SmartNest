@@ -1,3 +1,5 @@
+import '../../../../core/widgets/dashboard_footer.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -6,6 +8,7 @@ import '../../data/repositories/admin_account_repository.dart';
 import '../../data/repositories/admin_reporting_repository.dart';
 import '../../data/repositories/admin_events_repository.dart';
 import '../widgets/admin_scope.dart';
+import '../widgets/approve_account_dialog.dart';
 import '../widgets/admin_app_bar.dart';
 import '../widgets/admin_bottom_navigation.dart';
 import 'admin_dashboard_screen.dart';
@@ -105,6 +108,14 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
           title: _currentTitle,
           actions: [
             IconButton(
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              tooltip: 'Approve registered account',
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => const ApproveAccountDialog(),
+              ),
+            ),
+            IconButton(
               icon: const Icon(
                 Icons.event_available_rounded,
                 color: AppColors.skyBlueDark,
@@ -162,9 +173,11 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
           },
           child: IndexedStack(index: _currentIndex, children: screens),
         ),
-        bottomNavigationBar: AdminBottomNavigation(
-          currentIndex: _currentIndex,
-          onTap: _onTabTapped,
+        bottomNavigationBar: DashboardFooter(
+          navigation: AdminBottomNavigation(
+            currentIndex: _currentIndex,
+            onTap: _onTabTapped,
+          ),
         ),
       ),
     );

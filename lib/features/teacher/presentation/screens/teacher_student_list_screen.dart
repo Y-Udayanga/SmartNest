@@ -16,10 +16,12 @@ import 'teacher_student_detail_screen.dart';
 /// inspecting student profiles, and executing student-specific quick actions.
 class TeacherStudentListScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final bool showAppBar;
 
   const TeacherStudentListScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.showAppBar = true,
   });
 
   @override
@@ -376,30 +378,32 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
-      appBar: AppBar(
-        title: Text(
-          'My Classroom',
-          style: TeacherTextStyles.cardTitle(fontSize: 19, fontWeight: FontWeight.w700),
-        ),
-        centerTitle: true,
-        automaticallyImplyLeading: widget.showAppBarBackButton,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: 'Mark Attendance',
-            icon: const Icon(Icons.checklist_rtl_rounded, color: AppColors.skyBlueDark),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const TeacherAttendanceMarkingScreen(),
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: Text(
+                'My Classroom',
+                style: TeacherTextStyles.cardTitle(fontSize: 19, fontWeight: FontWeight.w700),
+              ),
+              centerTitle: true,
+              automaticallyImplyLeading: widget.showAppBarBackButton,
+              backgroundColor: Colors.white,
+              elevation: 0,
+              actions: [
+                IconButton(
+                  tooltip: 'Mark Attendance',
+                  icon: const Icon(Icons.checklist_rtl_rounded, color: AppColors.skyBlueDark),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const TeacherAttendanceMarkingScreen(),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
-        ],
-      ),
+              ],
+            )
+          : null,
       body: SafeArea(
         child: CustomScrollView(
           slivers: [

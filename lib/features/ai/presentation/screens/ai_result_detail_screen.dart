@@ -9,7 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/auth_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
@@ -279,6 +279,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                   const SizedBox(height: 16),
                   AIErrorState(
                     message: _controller.errorMessage ?? 'Please try again.',
+                    title: _controller.failureTitle,
                     onRetry: () => _generateAgain(result),
                   ),
                 ],
@@ -294,7 +295,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   bool _canReview(AIResult result) {
-    final role = AuthRepositoryProvider.instance.currentUser?.role;
+    final role = AiAccountSession.instance.role;
     if (role != UserRole.teacher) {
       return false;
     }
@@ -305,7 +306,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
 
   String? _handoffLabel(AIResult result) {
     if (!DashboardDataPolicy.useFixtures) return null;
-    final role = AuthRepositoryProvider.instance.currentUser?.role;
+    final role = AiAccountSession.instance.role;
     switch (result.type) {
       case AIFeatureType.teacherCopilot:
         return role == UserRole.teacher ? 'Use in Lesson Planner' : null;

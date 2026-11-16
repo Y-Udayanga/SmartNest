@@ -28,7 +28,7 @@ class DashboardDataSession {
     final user = auth.currentUser;
     final scope = !auth.isLoggedIn || user == null || !user.isRoleVerified
         ? ''
-        : '${user.id}:${user.nurseryId}:${user.role.id}:${user.assignedClassroomIds.join(",")}';
+        : '${user.id}:${user.nurseryId}:${user.role.id}:${user.assignedClassroomIds.join(",")}:${user.linkedStudentIds.join(",")}';
     if (_scope == scope) return;
     _scope = scope;
     DevelopmentRepository.instance.clearLiveData();

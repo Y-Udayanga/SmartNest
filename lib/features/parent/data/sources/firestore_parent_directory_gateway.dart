@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/parent_directory_record.dart';
@@ -5,11 +7,62 @@ import 'directory_read.dart';
 import 'parent_directory_gateway.dart';
 
 /// Live Firestore adapter. Every read is a single document get.
-class FirestoreParentDirectoryGateway implements ParentDirectoryGateway {
+class FirestoreParentDirectoryGateway
+    implements ParentDirectoryGateway, ParentDirectoryWatchGateway {
   FirestoreParentDirectoryGateway({FirebaseFirestore? firestore})
     : _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _firestore;
+
+  @override
+  Stream<void> watchDirectory(String uid) {
+    late StreamController<void> controller;
+    StreamSubscription<dynamic>? userSub;
+    final linkedSubs = <StreamSubscription<dynamic>>[];
+    String? scope;
+    controller = StreamController<void>(
+      onListen: () {
+        userSub = _firestore.collection('users').doc(uid).snapshots().listen((
+          doc,
+        ) {
+          final data = doc.data() ?? {};
+          final ids =
+              (data['linkedStudentIds'] as List? ?? [])
+                  .whereType<String>()
+                  .toList()
+                ..sort();
+          final nextScope = '${data['nurseryId']}|${ids.join(',')}';
+          if (scope != nextScope) {
+            scope = nextScope;
+            for (final sub in linkedSubs) {
+              unawaited(sub.cancel());
+            }
+            linkedSubs.clear();
+            for (final id in ids) {
+              linkedSubs.add(
+                _firestore
+                    .collection('students')
+                    .doc(id)
+                    .snapshots()
+                    .listen(
+                      (_) => controller.add(null),
+                      onError: controller.addError,
+                    ),
+              );
+            }
+          }
+          controller.add(null);
+        }, onError: controller.addError);
+      },
+      onCancel: () async {
+        await userSub?.cancel();
+        for (final sub in linkedSubs) {
+          await sub.cancel();
+        }
+      },
+    );
+    return controller.stream;
+  }
 
   @override
   Future<DirectoryRead<ParentUserRecord>> readOwnUser(String uid) {

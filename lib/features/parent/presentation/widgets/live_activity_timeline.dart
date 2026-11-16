@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
@@ -35,7 +36,8 @@ class LiveActivityTimeline extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: _getCategoryColor(activity.category).withValues(alpha: 0.18),
+                          color: _getCategoryColor(activity.category)
+                              .withValues(alpha: 0.18),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
@@ -47,9 +49,11 @@ class LiveActivityTimeline extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         activity.time,
-                        style: AppTextStyles.caption(
+                        style: AppTextStyles.dataLabel(
                           color: AppColors.textSecondary,
-                        ).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
@@ -66,7 +70,8 @@ class LiveActivityTimeline extends StatelessWidget {
                                 activity.title,
                                 style: AppTextStyles.cardTitle(
                                   color: AppColors.primaryText,
-                                ).copyWith(fontSize: 15.5),
+                                  fontSize: 15.5,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -93,21 +98,34 @@ class LiveActivityTimeline extends StatelessWidget {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.softYellow.withValues(alpha: 0.4),
+                                color: AppColors.softYellow.withValues(
+                                  alpha: 0.4,
+                                ),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.mood_rounded, size: 12, color: AppColors.yellowDark),
+                                  const Icon(
+                                    Icons.mood_rounded,
+                                    size: 12,
+                                    color: AppColors.yellowDark,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     activity.mood,
-                                    style: AppTextStyles.caption(
-                                      color: AppColors.yellowDark,
-                                    ).copyWith(fontSize: 11, fontWeight: FontWeight.w700),
+                                    style:
+                                        AppTextStyles.caption(
+                                          color: AppColors.yellowDark,
+                                        ).copyWith(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                   ),
                                 ],
                               ),
@@ -121,7 +139,11 @@ class LiveActivityTimeline extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 2),
-                            const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppColors.skyBlueDark),
+                            const Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 10,
+                              color: AppColors.skyBlueDark,
+                            ),
                           ],
                         ),
                       ],
@@ -143,7 +165,9 @@ class LiveActivityTimeline extends StatelessWidget {
               foregroundColor: AppColors.skyBlueDark,
               side: const BorderSide(color: AppColors.skyBlueDark, width: 1.2),
               padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
           ),
         ),
@@ -182,7 +206,8 @@ class LiveActivityTimeline extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: _getCategoryColor(activity.category).withValues(alpha: 0.2),
+                    color: _getCategoryColor(activity.category)
+                        .withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -196,7 +221,10 @@ class LiveActivityTimeline extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(activity.title, style: AppTextStyles.cardTitle().copyWith(fontSize: 18)),
+                      Text(
+                        activity.title,
+                        style: AppTextStyles.cardTitle().copyWith(fontSize: 18),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         '${activity.time} • ${activity.durationMinutes} mins • ${activity.category}',
@@ -208,11 +236,17 @@ class LiveActivityTimeline extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 18),
-            Text('Activity Description', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            Text(
+              'Activity Description',
+              style: AppTextStyles.dashboardLabel(fontSize: 14),
+            ),
             const SizedBox(height: 6),
             Text(activity.description, style: AppTextStyles.body()),
             const SizedBox(height: 16),
-            Text('Teacher Observations', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            Text(
+              'Teacher Observations',
+              style: AppTextStyles.dashboardLabel(fontSize: 14),
+            ),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.all(14),
@@ -224,19 +258,27 @@ class LiveActivityTimeline extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.format_quote_rounded, color: AppColors.mintGreenDark, size: 20),
+                  const Icon(
+                    Icons.format_quote_rounded,
+                    color: AppColors.mintGreenDark,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       activity.teacherNotes,
-                      style: AppTextStyles.body(color: AppColors.primaryText).copyWith(fontSize: 13.5),
+                      style: AppTextStyles.body(color: AppColors.primaryText)
+                          .copyWith(fontSize: 13.5),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
-            Text('Learning Domains', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            Text(
+              'Learning Domains',
+              style: AppTextStyles.dashboardLabel(fontSize: 14),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

@@ -31,6 +31,7 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/android/build/
 /coverage/
 
 # Symbolication related
@@ -56,3 +57,5 @@ lib/firebase_options.dart
 .env.*
 !.env.example
 scripts/set-admin-password.ps1
+functions/node_modules/
+functions/dist/

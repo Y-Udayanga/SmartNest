@@ -9,6 +9,7 @@ import 'package:smartnest/features/ai/data/contracts/ai_generation_gateway.dart'
 import 'package:smartnest/features/ai/data/contracts/teacher_lesson_plan.dart';
 import 'package:smartnest/features/ai/data/models/ai_feature_type.dart';
 import 'package:smartnest/features/ai/data/repositories/ai_result_repository.dart';
+import 'package:smartnest/features/ai/domain/ai_account_session.dart';
 import 'package:smartnest/features/ai/presentation/controllers/ai_controller.dart';
 import 'package:smartnest/features/ai/presentation/screens/ai_activity_generator_screen.dart';
 import 'package:smartnest/features/ai/presentation/screens/ai_parent_coach_screen.dart';
@@ -33,6 +34,7 @@ void main() {
     AIActivitySession.instance.reset();
     AIStorySession.instance.reset();
     AIParentCoachSession.instance.reset();
+    AiAccountSession.instance.useDemonstration();
     await MockAuthRepository.instance.logout();
   });
 

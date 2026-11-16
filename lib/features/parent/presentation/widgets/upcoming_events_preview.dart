@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
@@ -34,13 +36,15 @@ class UpcomingEventsPreview extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.skyBlueLight,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.primarySkyBlue.withValues(alpha: 0.5)),
+                    border: Border.all(
+                      color: AppColors.primarySkyBlue.withValues(alpha: 0.5),
+                    ),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        _getMonthAbbr(event.dateTime),
+                        DateFormat('MMM').format(event.dateTime).toUpperCase(),
                         style: AppTextStyles.dashboardLabel(
                           color: AppColors.skyBlueDark,
                           fontSize: 11,
@@ -49,9 +53,11 @@ class UpcomingEventsPreview extends StatelessWidget {
                       ),
                       Text(
                         '${event.dateTime.day}',
-                        style: AppTextStyles.cardTitle(
+                        style: AppTextStyles.dataLabel(
                           color: AppColors.primaryText,
-                        ).copyWith(fontSize: 18, fontWeight: FontWeight.w800),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ],
                   ),
@@ -77,11 +83,16 @@ class UpcomingEventsPreview extends StatelessWidget {
                           if (event.parentRsvpStatus != null) ...[
                             const SizedBox(width: 6),
                             StatusPill(
-                              label: event.parentRsvpStatus!.contains('Attending') ? 'Attending' : 'RSVP',
-                              backgroundColor: event.parentRsvpStatus!.contains('Attending')
+                              label:
+                                  event.parentRsvpStatus!.contains('Attending')
+                                  ? 'Attending'
+                                  : 'RSVP',
+                              backgroundColor:
+                                  event.parentRsvpStatus!.contains('Attending')
                                   ? AppColors.mintGreenLight
                                   : AppColors.peachLight,
-                              textColor: event.parentRsvpStatus!.contains('Attending')
+                              textColor:
+                                  event.parentRsvpStatus!.contains('Attending')
                                   ? AppColors.mintGreenDark
                                   : AppColors.peachDark,
                               fontSize: 10,
@@ -92,7 +103,11 @@ class UpcomingEventsPreview extends StatelessWidget {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(Icons.schedule_rounded, size: 13, color: AppColors.textSecondary),
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 13,
+                            color: AppColors.textSecondary,
+                          ),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
@@ -107,7 +122,11 @@ class UpcomingEventsPreview extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(Icons.place_outlined, size: 13, color: AppColors.textSecondary),
+                          const Icon(
+                            Icons.place_outlined,
+                            size: 13,
+                            color: AppColors.textSecondary,
+                          ),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
@@ -156,7 +175,10 @@ class UpcomingEventsPreview extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            Text(event.title, style: AppTextStyles.cardTitle().copyWith(fontSize: 19)),
+            Text(
+              event.title,
+              style: AppTextStyles.cardTitle().copyWith(fontSize: 19),
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -187,10 +209,15 @@ class UpcomingEventsPreview extends StatelessWidget {
                     onPressed: () => Navigator.pop(context),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       side: const BorderSide(color: AppColors.cardBorder),
                     ),
-                    child: Text('Close', style: AppTextStyles.button(color: AppColors.primaryText)),
+                    child: Text(
+                      'Close',
+                      style: AppTextStyles.button(color: AppColors.primaryText),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -202,7 +229,9 @@ class UpcomingEventsPreview extends StatelessWidget {
                         SnackBar(
                           behavior: SnackBarBehavior.floating,
                           backgroundColor: AppColors.primaryText,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           content: Text(
                             'Event added to family reminders!',
                             style: AppTextStyles.caption(color: Colors.white),
@@ -229,16 +258,21 @@ class UpcomingEventsPreview extends StatelessWidget {
         children: [
           SizedBox(
             width: 80,
-            child: Text(label, style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600)),
+            child: Text(
+              label,
+              style: AppTextStyles.caption().copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-          Expanded(child: Text(value, style: AppTextStyles.body(color: AppColors.primaryText))),
+          Expanded(
+            child: Text(
+              value,
+              style: AppTextStyles.body(color: AppColors.primaryText),
+            ),
+          ),
         ],
       ),
     );
-  }
-
-  String _getMonthAbbr(DateTime date) {
-    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-    return months[date.month - 1];
   }
 }

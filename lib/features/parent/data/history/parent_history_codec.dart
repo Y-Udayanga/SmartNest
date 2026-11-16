@@ -6,6 +6,31 @@ import '../models/parent_directory_record.dart';
 const int parentHistoryAttendanceLimit = 62;
 const int parentHistoryActivityLimit = 40;
 
+/// Asia/Colombo has no daylight saving. Nursery days use this fixed offset.
+const Duration _colomboOffset = Duration(hours: 5, minutes: 30);
+
+/// Colombo wall clock for the nursery day the parent is viewing.
+DateTime parentNurseryNow([DateTime? instant]) {
+  final wall = (instant ?? DateTime.now()).toUtc().add(_colomboOffset);
+  return DateTime(
+    wall.year,
+    wall.month,
+    wall.day,
+    wall.hour,
+    wall.minute,
+    wall.second,
+    wall.millisecond,
+  );
+}
+
+/// Calendar fields of a selected nursery day. Do not shift them through UTC.
+String parentHistoryCalendarKey(DateTime day) {
+  final year = day.year.toString().padLeft(4, '0');
+  final month = day.month.toString().padLeft(2, '0');
+  final date = day.day.toString().padLeft(2, '0');
+  return '$year-$month-$date';
+}
+
 /// Inclusive local-day window. Day keys sort correctly as `yyyy-MM-dd`.
 class ParentHistoryRange {
   const ParentHistoryRange({required this.startDay, required this.endDay});
@@ -23,13 +48,13 @@ ParentHistoryRange parentHistoryMonthWindow(DateTime month) {
   final start = DateTime(month.year, month.month - 1, 1);
   final end = DateTime(month.year, month.month + 1, 0);
   return ParentHistoryRange(
-    startDay: parentDashboardDayKey(start),
-    endDay: parentDashboardDayKey(end),
+    startDay: parentHistoryCalendarKey(start),
+    endDay: parentHistoryCalendarKey(end),
   );
 }
 
 ParentHistoryRange parentHistoryDay(DateTime day) {
-  final key = parentDashboardDayKey(day);
+  final key = parentHistoryCalendarKey(day);
   return ParentHistoryRange(startDay: key, endDay: key);
 }
 
@@ -116,23 +141,101 @@ ActivityModel? decodeParentHistoryActivity({
   if (dayKey == null || !range.contains(dayKey)) return null;
   final when = _dateTimeOf(data['date']);
   if (when == null) return null;
+  final startTime = readOptionalString(data['startTime']) ?? '';
+  final endTime = readOptionalString(data['endTime']) ?? '';
+  final classroom =
+      readOptionalString(data['className']) ??
+      readOptionalString(data['classroomName']);
+  final teacher =
+      readOptionalString(data['teacherName']) ??
+      readOptionalString(data['teacher']);
+  final tags = <String>[
+    if (classroom != null) 'classroom:$classroom',
+    if (teacher != null) 'teacher:$teacher',
+    ...readStringList(data['tags']),
+  ];
   return ActivityModel(
     id: document.id,
     childId: studentId.trim(),
-    date: when,
+    date: _calendarDate(dayKey),
     title: readOptionalString(data['title']) ?? 'Published activity',
-    category: readOptionalString(data['category']) ?? 'Activity',
+    category:
+        readOptionalString(data['category']) ??
+        readOptionalString(data['activityType']) ??
+        readOptionalString(data['type']) ??
+        'Activity',
     description: readOptionalString(data['description']) ?? '',
-    time: readOptionalString(data['time']) ?? '',
-    startTime: readOptionalString(data['startTime']) ?? '',
-    endTime: readOptionalString(data['endTime']) ?? '',
+    time: readOptionalString(data['time']) ?? startTime,
+    startTime: startTime,
+    endTime: endTime,
     durationMinutes: data['durationMinutes'] is num
         ? (data['durationMinutes'] as num).toInt()
         : 0,
-    teacherNotes: readOptionalString(data['teacherNotes']) ?? '',
+    teacherNotes: _publishedLearningNote(data),
     mood: readOptionalString(data['mood']) ?? '',
+    participationStatus: readOptionalString(data['participationStatus']) ?? '',
+    learningObjective: readOptionalString(data['learningObjective']) ?? '',
+    skillsPracticed: readStringList(data['skillsPracticed'] ?? data['skills']),
+    tags: tags,
     iconName: readOptionalString(data['iconName']) ?? 'palette',
+    illustrationEmoji: readOptionalString(data['illustrationEmoji']) ?? '🎨',
+    photoUrl: _authorizedAttachment(data),
   );
+}
+
+String parentActivityClassroom(ActivityModel activity) {
+  return _tagged(activity, 'classroom:');
+}
+
+String parentActivityTeacher(ActivityModel activity) {
+  return _tagged(activity, 'teacher:');
+}
+
+String _tagged(ActivityModel activity, String prefix) {
+  for (final tag in activity.tags) {
+    if (tag.startsWith(prefix)) return tag.substring(prefix.length);
+  }
+  return '';
+}
+
+/// Published learning notes only. Private teacher fields stay off the model.
+String _publishedLearningNote(Map<String, dynamic> data) {
+  return readOptionalString(data['teacherNotes']) ??
+      readOptionalString(data['learningNotes']) ??
+      '';
+}
+
+String? _authorizedAttachment(Map<String, dynamic> data) {
+  final direct = readOptionalString(data['photoUrl']);
+  if (_https(direct)) return direct;
+  final attachments = data['attachments'];
+  if (attachments is! List) return null;
+  for (final item in attachments) {
+    if (item is String && _https(item)) return item;
+    if (item is Map) {
+      final url =
+          readOptionalString(item['url']) ??
+          readOptionalString(item['downloadUrl']);
+      if (_https(url)) return url;
+    }
+  }
+  return null;
+}
+
+DateTime _calendarDate(String dayKey) {
+  final parts = dayKey.split('-');
+  return DateTime(
+    int.parse(parts[0]),
+    int.parse(parts[1]),
+    int.parse(parts[2]),
+    12,
+  );
+}
+
+bool _https(String? value) {
+  if (value == null) return false;
+  final uri = Uri.tryParse(value);
+  return uri != null && (uri.scheme == 'https' || uri.scheme == 'http');
 }
 
 List<AttendanceRecord> parentAttendanceForMonth(
@@ -218,7 +321,7 @@ List<AttendanceRecord> keepParentAttendance(
       .where(
         (record) =>
             record.childId == studentId.trim() &&
-            range.contains(parentDashboardDayKey(record.date)),
+            range.contains(parentHistoryCalendarKey(record.date)),
       )
       .toList();
 }
@@ -228,13 +331,38 @@ List<ActivityModel> keepParentActivities(
   required String studentId,
   required ParentHistoryRange range,
 }) {
-  return activities
+  final kept = activities
       .where(
         (activity) =>
             activity.childId == studentId.trim() &&
-            range.contains(parentDashboardDayKey(activity.date)),
+            range.contains(parentHistoryCalendarKey(activity.date)),
       )
       .toList();
+  kept.sort((a, b) {
+    final byDay = parentHistoryCalendarKey(a.date)
+        .compareTo(parentHistoryCalendarKey(b.date));
+    if (byDay != 0) return byDay;
+    return _clockMinutes(a).compareTo(_clockMinutes(b));
+  });
+  return kept;
+}
+
+int _clockMinutes(ActivityModel activity) {
+  final raw = activity.startTime.trim().isNotEmpty
+      ? activity.startTime
+      : activity.time;
+  final match = RegExp(
+    r'^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$',
+    caseSensitive: false,
+  ).firstMatch(raw.trim());
+  if (match == null) return 24 * 60;
+  var hour = int.parse(match.group(1)!);
+  final minute = int.parse(match.group(2) ?? '0');
+  final meridiem = match.group(3)?.toUpperCase();
+  if (hour > 23 || minute > 59) return 24 * 60;
+  if (meridiem == 'PM' && hour < 12) hour += 12;
+  if (meridiem == 'AM' && hour == 12) hour = 0;
+  return hour * 60 + minute;
 }
 
 bool _documentBelongsToStudent(String documentId, String studentId) {

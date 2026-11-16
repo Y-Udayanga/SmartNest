@@ -19,3 +19,8 @@ abstract class ParentDirectoryGateway {
 
   Future<DirectoryRead<ParentStaffRecord>> readStaff(String staffId);
 }
+
+/// Optional live invalidation for document-scoped directory adapters.
+abstract class ParentDirectoryWatchGateway {
+  Stream<void> watchDirectory(String uid);
+}

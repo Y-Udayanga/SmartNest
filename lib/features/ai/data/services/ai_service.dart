@@ -1,11 +1,29 @@
 import '../models/ai_request.dart';
 import '../models/ai_result.dart';
 
-/// Failure from the demo assistant that the UI can retry.
+/// Why a live or demo generation stopped.
+///
+/// The UI uses this to choose a message. A failure never becomes a made-up answer.
+enum AiFailureKind {
+  validation,
+  unauthenticated,
+  permissionDenied,
+  offline,
+  timeout,
+  unavailable,
+  empty,
+  failed,
+}
+
+/// Failure from the assistant that the UI can show.
 class AIServiceException implements Exception {
   final String message;
+  final AiFailureKind kind;
 
-  const AIServiceException(this.message);
+  const AIServiceException(
+    this.message, {
+    this.kind = AiFailureKind.failed,
+  });
 
   @override
   String toString() => message;

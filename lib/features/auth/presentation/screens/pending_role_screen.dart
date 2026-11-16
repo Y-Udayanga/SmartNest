@@ -25,6 +25,38 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
   AuthRepository get _repo =>
       widget.authRepository ?? AuthRepositoryProvider.instance;
 
+  bool _redirecting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _repo.addListener(_onAccountChanged);
+  }
+
+  void _onAccountChanged() {
+    if (!mounted || _redirecting) return;
+    if (_repo.isLoggedIn && _repo.currentUser != null) {
+      final user = _repo.currentUser!;
+      _redirecting = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _repo.isLoggedIn && _repo.currentUser?.id == user.id) {
+          RoleNavigationService.navigateToRoleDashboard(
+            context,
+            user.role,
+          );
+        }
+      });
+    } else {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _repo.removeListener(_onAccountChanged);
+    super.dispose();
+  }
+
   Future<void> _checkVerificationStatus() async {
     setState(() {
       _isChecking = true;
@@ -35,6 +67,7 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
       final state = await _repo.refreshSession();
       if (!mounted) return;
 
+      if (_redirecting) return;
       if (state.isAuthenticated && state.currentUser != null) {
         // User has been granted verified claims!
         RoleNavigationService.navigateToRoleDashboard(

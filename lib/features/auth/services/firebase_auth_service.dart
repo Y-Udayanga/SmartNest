@@ -175,10 +175,23 @@ class FirebaseAuthService {
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
-      await _firestore
-          .collection('users')
-          .doc(user.uid)
-          .set(profileData, SetOptions(merge: true));
+      try {
+        await _firestore
+            .collection('users')
+            .doc(user.uid)
+            .set(profileData, SetOptions(merge: true));
+      } catch (_) {
+        // Registration succeeds only when both the identity and profile exist.
+        // Roll back a new identity if its database profile cannot be saved.
+        try {
+          await user.delete();
+        } catch (_) {
+          await _auth.signOut();
+        }
+        throw const AuthException(
+          'Your account profile could not be saved. Please check your connection and try again.',
+        );
+      }
 
       // Return profile with isRoleVerified = false (requires server claims assignment)
       return UserProfileModel(
@@ -252,13 +265,9 @@ class FirebaseAuthService {
   /// Never defaults an unverified account to authorized Parent.
   Future<UserProfileModel> getUserProfile(String uid) async {
     Map<String, dynamic> data = {};
-    try {
-      final doc = await _firestore.collection('users').doc(uid).get();
-      if (doc.exists && doc.data() != null) {
-        data = doc.data()!;
-      }
-    } catch (_) {
-      // Local fallback or network issue reading firestore
+    final doc = await _firestore.collection('users').doc(uid).get();
+    if (doc.exists && doc.data() != null) {
+      data = doc.data()!;
     }
 
     final user = _auth.currentUser;

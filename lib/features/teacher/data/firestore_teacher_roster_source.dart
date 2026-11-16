@@ -40,7 +40,9 @@ class FirestoreTeacherRosterSource implements TeacherRosterSource {
           return (
             role: _string(data['role']),
             nurseryId: _string(data['nurseryId']),
-            status: _string(data['status']),
+            status:
+                _string(data['status'])?.toLowerCase() ??
+                _string(data['accountStatus'])?.toLowerCase(),
             classroomIds: _strings(data['assignedClassroomIds']),
           );
         })

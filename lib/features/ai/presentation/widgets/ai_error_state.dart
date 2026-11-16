@@ -5,9 +5,15 @@ import '../../../../core/theme/app_text_styles.dart';
 
 class AIErrorState extends StatelessWidget {
   final String message;
+  final String title;
   final VoidCallback? onRetry;
 
-  const AIErrorState({super.key, required this.message, this.onRetry});
+  const AIErrorState({
+    super.key,
+    required this.message,
+    this.title = 'Assistant paused',
+    this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +33,8 @@ class AIErrorState extends StatelessWidget {
               const Icon(Icons.error_outline_rounded, color: AppColors.error),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'Demo idea paused',
+                child:                 Text(
+                  title,
                   style: AppTextStyles.cardTitle(
                     fontSize: 16,
                     color: AppColors.error,

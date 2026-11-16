@@ -18,6 +18,7 @@ enum _LiveLessonAction { edit, duplicate, complete, cancel }
 
 class TeacherLessonPlansScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final bool showAppBar;
   final LessonPlanDraftPrefill? draftPrefill;
   final TeacherLessonPlans? livePlans;
   final ClassroomModel? liveClassroom;
@@ -26,6 +27,7 @@ class TeacherLessonPlansScreen extends StatefulWidget {
   const TeacherLessonPlansScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.showAppBar = true,
     this.draftPrefill,
     this.livePlans,
     this.liveClassroom,
@@ -113,7 +115,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Review this demo idea. Nothing is saved until you choose Save.',
+              'Review this lesson draft. Nothing is saved until you choose Save.',
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -1214,7 +1216,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   Widget build(BuildContext context) {
     if (!_demo && _live == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Lesson Planner')),
+        appBar: widget.showAppBar ? AppBar(title: const Text('Lesson Planner')) : null,
         body: const Center(
           child: Text('Open Lesson Plans from an assigned classroom.'),
         ),
@@ -1222,7 +1224,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     }
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
-      appBar: AppBar(
+      appBar: widget.showAppBar ? AppBar(
         title: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1312,7 +1314,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
             ),
           ),
         ),
-      ),
+      ) : null,
       body: _live != null && _loading
           ? const Center(child: CircularProgressIndicator())
           : _live != null && _loadFailed
@@ -1322,9 +1324,21 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 child: const Text('Could not load lesson plans. Retry'),
               ),
             )
-          : TabBarView(
-              controller: _tabController,
-              children: [_buildWeeklyPlannerTab(), _buildAllLessonsTab()],
+          : Column(
+              children: [
+                if (!widget.showAppBar)
+                  TabBar(
+                    controller: _tabController,
+                    labelColor: AppColors.skyBlueDark,
+                    tabs: const [Tab(text: 'Weekly Planner'), Tab(text: 'All Lessons')],
+                  ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [_buildWeeklyPlannerTab(), _buildAllLessonsTab()],
+                  ),
+                ),
+              ],
             ),
       floatingActionButton: _live != null && (_loading || _loadFailed)
           ? null

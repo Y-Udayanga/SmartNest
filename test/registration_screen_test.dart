@@ -130,7 +130,7 @@ void main() {
       expect(find.text('Classroom / Nursery Reference'), findsOneWidget);
       expect(find.text("Child's Full Name"), findsNothing);
       expect(
-        find.textContaining('School association is treated as pending demonstration information'),
+        find.textContaining('School association requires administrator verification'),
         findsOneWidget,
       );
 
@@ -304,7 +304,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(
-        find.text('You must accept the Terms and Privacy Policy to create a demo account.'),
+        find.text('You must accept the Terms and Privacy Policy to create an account.'),
         findsOneWidget,
       );
     });
@@ -422,13 +422,13 @@ void main() {
 
       // Confirmation dialog presented
       expect(find.text('Welcome to SmartNest!'), findsOneWidget);
-      expect(find.text('Your demo account has been created.'), findsOneWidget);
+      expect(find.text('Your account has been created.'), findsOneWidget);
       expect(find.descendant(of: find.byType(Dialog), matching: find.text('Nimali Fernando')), findsOneWidget);
       expect(find.descendant(of: find.byType(Dialog), matching: find.text('nimali@example.com')), findsOneWidget);
       expect(find.descendant(of: find.byType(Dialog), matching: find.text('Sahan Fernando')), findsOneWidget);
       expect(find.text('Pending Verification'), findsWidgets);
       expect(find.text('Sign In with New Account'), findsOneWidget);
-      expect(find.text('Go to Dashboard'), findsOneWidget);
+      expect(find.text('View Verification Status'), findsOneWidget);
 
       // Verify repository contains this new registered user
       expect(MockAuthRepository.instance.isEmailRegistered('nimali@example.com'), isTrue);
@@ -505,7 +505,7 @@ void main() {
       expect(find.text('Pending Verification'), findsWidgets);
 
       // Tap Go to Dashboard
-      final dashboardButton = find.text('Go to Dashboard');
+      final dashboardButton = find.text('View Verification Status');
       await tester.tap(dashboardButton);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));

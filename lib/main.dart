@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'core/services/firebase_service.dart';
 import 'core/services/dashboard_data_session.dart';
 import 'core/theme/app_theme.dart';
+import 'features/ai/data/services/firebase_ai_account_binder.dart';
 import 'features/auth/presentation/screens/splash_screen.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/data/repositories/firebase_auth_repository.dart';
@@ -18,6 +19,7 @@ void main() async {
     AuthRepositoryProvider.useFirebase = true;
     DashboardDataSession(AuthRepositoryProvider.instance).start();
   }
+  await FirebaseAiAccountBinder.attach();
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(

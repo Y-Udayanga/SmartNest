@@ -7,7 +7,7 @@ import 'smartnest_ai_mascot.dart';
 class AILoadingIndicator extends StatefulWidget {
   final String label;
 
-  const AILoadingIndicator({super.key, this.label = 'Preparing a demo idea…'});
+  const AILoadingIndicator({super.key, this.label = 'Writing a reply…'});
 
   @override
   State<AILoadingIndicator> createState() => _AILoadingIndicatorState();

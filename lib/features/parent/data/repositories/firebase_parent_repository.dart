@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../data/models/child_model.dart';
 import '../mapping/parent_child_mapper.dart';
 import '../models/parent_child_load_state.dart';
@@ -23,7 +25,11 @@ class FirebaseParentRepository extends ParentChildRepository {
   }) : _gateway = gateway, // ignore: prefer_initializing_formals
        _auth = authSession,
        _policy = policy ?? const ParentChildAccessPolicy(),
-       _mapper = mapper ?? const ParentChildMapper();
+       _mapper = mapper ?? const ParentChildMapper() {
+    _boundUid = _normalize(_auth.uid);
+    _watchDirectory(_boundUid);
+    _authSub = _auth.uidChanges.listen(_onAuthChanged);
+  }
 
   final ParentDirectoryGateway _gateway;
   final ParentAuthSession _auth;
@@ -31,6 +37,44 @@ class FirebaseParentRepository extends ParentChildRepository {
   final ParentChildMapper _mapper;
 
   ParentChildLoadState _state = const ParentChildLoadState.loading();
+  StreamSubscription<String?>? _authSub;
+  String? _boundUid;
+  StreamSubscription<void>? _directorySub;
+  Timer? _directoryDebounce;
+
+  void _watchDirectory(String? uid) {
+    unawaited(_directorySub?.cancel());
+    _directoryDebounce?.cancel();
+    final gateway = _gateway;
+    if (uid == null || gateway is! ParentDirectoryWatchGateway) return;
+    _directorySub = (gateway as ParentDirectoryWatchGateway)
+        .watchDirectory(uid)
+        .listen(
+          (_) {
+            _directoryDebounce?.cancel();
+            _directoryDebounce = Timer(const Duration(milliseconds: 100), () {
+              if (!_disposed && uid == _boundUid) {
+                unawaited(loadAuthorizedChildren());
+              }
+            });
+          },
+          onError: (Object error) {
+            if (_disposed || uid != _boundUid) return;
+            _generation++;
+            _publish(
+              const ParentChildLoadState.failure(
+                'Unable to keep child records up to date. Please refresh.',
+              ),
+              const [],
+              null,
+              const {},
+              const {},
+            );
+          },
+        );
+  }
+
+  bool _disposed = false;
   List<ChildModel> _children = const [];
   Map<String, ParentDashboardSubject> _subjects = const {};
   Map<String, Map<String, dynamic>> _profiles = const {};
@@ -142,18 +186,20 @@ class FirebaseParentRepository extends ParentChildRepository {
     final subjects = <String, ParentDashboardSubject>{};
     final profiles = <String, Map<String, dynamic>>{};
     var rejected = 0;
-    for (final studentId in user.linkedStudentIds) {
-      final DirectoryRead<ParentStudentRecord> studentRead;
-      try {
-        studentRead = await _gateway.readStudent(studentId);
-      } on ParentDirectoryException {
-        return _finish(
-          generation,
-          const ParentChildLoadState.failure(
-            'Child records could not be loaded.',
-          ),
-        );
-      }
+    final List<DirectoryRead<ParentStudentRecord>> studentReads;
+    try {
+      studentReads = await Future.wait(
+        user.linkedStudentIds.map(_gateway.readStudent),
+      );
+    } on ParentDirectoryException {
+      return _finish(
+        generation,
+        const ParentChildLoadState.failure(
+          'Child records could not be loaded.',
+        ),
+      );
+    }
+    for (final studentRead in studentReads) {
       if (generation != _generation) return _state;
 
       switch (studentRead) {
@@ -247,8 +293,9 @@ class FirebaseParentRepository extends ParentChildRepository {
             student: student,
             callerUid: uid,
           );
-          if (!allowed || student.isSample)
+          if (!allowed || student.isSample) {
             return const ParentChildReadDenied();
+          }
           return ParentChildReadAllowed(await _hydrate(student, user.fullName));
         case DirectoryDenied<ParentStudentRecord>():
         case DirectoryMiss<ParentStudentRecord>():
@@ -269,7 +316,7 @@ class FirebaseParentRepository extends ParentChildRepository {
       children: _children,
       selectedStudentId: id,
     );
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     return true;
   }
 
@@ -363,6 +410,43 @@ class FirebaseParentRepository extends ParentChildRepository {
         ? Map<String, Map<String, dynamic>>.unmodifiable(profiles)
         : const {};
     _state = next;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
+  }
+
+  void _onAuthChanged(String? uid) {
+    if (_disposed) return;
+    final next = _normalize(uid);
+    if (next == _boundUid) return;
+    _boundUid = next;
+    _watchDirectory(next);
+    if (next == null) {
+      _generation += 1;
+      _publish(
+        const ParentChildLoadState.permissionDenied(
+          'Sign in is required before child records can be read.',
+        ),
+        const [],
+        null,
+        const {},
+        const {},
+      );
+      return;
+    }
+    unawaited(loadAuthorizedChildren());
+  }
+
+  String? _normalize(String? uid) {
+    final value = uid?.trim();
+    if (value == null || value.isEmpty) return null;
+    return value;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _directoryDebounce?.cancel();
+    unawaited(_directorySub?.cancel());
+    unawaited(_authSub?.cancel());
+    super.dispose();
   }
 }

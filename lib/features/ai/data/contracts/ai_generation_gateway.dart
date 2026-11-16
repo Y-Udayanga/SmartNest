@@ -201,6 +201,7 @@ class UnavailableAiGenerationGateway implements AiGenerationGateway {
   Future<AiCallableResponse> generate(AiCallableRequest request) {
     throw const AIServiceException(
       'Live AI generation is unavailable. The assistant runs only through Cloud Functions.',
+      kind: AiFailureKind.unavailable,
     );
   }
 }

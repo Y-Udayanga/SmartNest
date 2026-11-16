@@ -37,7 +37,7 @@ class ChildDailyActivityScreen extends StatefulWidget {
 
 class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
     with SingleTickerProviderStateMixin, ParentChildViewSync {
-  DateTime _selectedDate = DateTime.now();
+  DateTime _selectedDate = parentNurseryNow();
   String _selectedCategory = 'All';
 
   final List<String> _categories = [
@@ -137,11 +137,20 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
   }
 
   Future<void> _openDatePicker(BuildContext context) async {
+    final nurseryNow = parentNurseryNow();
     final picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 30)),
-      lastDate: DateTime.now().add(const Duration(days: 14)),
+      firstDate: DateTime(
+        nurseryNow.year,
+        nurseryNow.month,
+        nurseryNow.day,
+      ).subtract(const Duration(days: 30)),
+      lastDate: DateTime(
+        nurseryNow.year,
+        nurseryNow.month,
+        nurseryNow.day,
+      ).add(const Duration(days: 14)),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -214,7 +223,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
       );
     }
     final child = ParentChildSelection.childOf(context);
-    final now = DateTime.now();
+    final now = parentNurseryNow();
     final isToday =
         _selectedDate.year == now.year &&
         _selectedDate.month == now.month &&
@@ -271,14 +280,20 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               if (live == null &&
                   !isFuture &&
                   activitiesForDate.isNotEmpty) ...[
-                _buildMoodParticipationCard(activitiesForDate),
+                _buildMoodParticipationCard(
+                  activitiesForDate,
+                  demoSummary: true,
+                ),
                 const SizedBox(height: 20),
               ],
               if (live != null &&
                   activitiesForDate.any(
                     (activity) => activity.mood.trim().isNotEmpty,
                   )) ...[
-                _buildMoodParticipationCard(activitiesForDate),
+                _buildMoodParticipationCard(
+                  activitiesForDate,
+                  demoSummary: false,
+                ),
                 const SizedBox(height: 20),
               ],
 
@@ -367,14 +382,19 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           children: [
                             Text(
                               "My Child's Day",
-                              style: AppTextStyles.screenTitle(fontSize: 22),
+                              style: AppTextStyles.screenTitle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Every little moment matters! ✨',
-                              style: AppTextStyles.caption(
+                              style: AppTextStyles.dashboardLabel(
                                 color: AppColors.skyBlueDark,
-                              ).copyWith(fontWeight: FontWeight.w700),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ],
                         ),
@@ -408,7 +428,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                         const SizedBox(width: 6),
                         Text(
                           '$dateString ${isToday ? "(Today)" : ""}',
-                          style: AppTextStyles.dashboardLabel(
+                          style: AppTextStyles.dataLabel(
                             color: AppColors.primaryText,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
@@ -484,7 +504,10 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                     const SizedBox(width: 8),
                     Text(
                       DateFormat('MMM yyyy').format(_selectedDate),
-                      style: AppTextStyles.cardTitle(fontSize: 14.5),
+                      style: AppTextStyles.dashboardLabel(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(width: 4),
                     const Icon(
@@ -517,15 +540,16 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
           scrollDirection: Axis.horizontal,
           child: Row(
             children: List.generate(7, (index) {
-              final dayDate = DateTime.now().add(Duration(days: index - 3));
+              final dayDate = parentNurseryNow().add(Duration(days: index - 3));
               final isSelected =
                   dayDate.year == _selectedDate.year &&
                   dayDate.month == _selectedDate.month &&
                   dayDate.day == _selectedDate.day;
+              final nurseryToday = parentNurseryNow();
               final isToday =
-                  dayDate.year == DateTime.now().year &&
-                  dayDate.month == DateTime.now().month &&
-                  dayDate.day == DateTime.now().day;
+                  dayDate.year == nurseryToday.year &&
+                  dayDate.month == nurseryToday.month &&
+                  dayDate.day == nurseryToday.day;
 
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
@@ -558,25 +582,24 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       children: [
                         Text(
                           DateFormat('E').format(dayDate).toUpperCase(),
-                          style:
-                              AppTextStyles.caption(
-                                color: isSelected
-                                    ? Colors.white
-                                    : AppColors.textSecondary,
-                              ).copyWith(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          style: AppTextStyles.dashboardLabel(
+                            color: isSelected
+                                ? Colors.white
+                                : AppColors.textSecondary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${dayDate.day}',
-                          style: AppTextStyles.cardTitle(
+                          style: AppTextStyles.dataLabel(
                             color: isSelected
                                 ? Colors.white
                                 : AppColors.primaryText,
                             fontSize: 16,
-                          ).copyWith(fontWeight: FontWeight.w800),
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         if (isToday) ...[
                           const SizedBox(height: 2),
@@ -718,7 +741,10 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
   }
 
   // 6. Mood & Participation Card
-  Widget _buildMoodParticipationCard(List<ActivityModel> activities) {
+  Widget _buildMoodParticipationCard(
+    List<ActivityModel> activities, {
+    required bool demoSummary,
+  }) {
     // Count moods
     int happyCount = activities.where((a) => a.mood == 'Happy').length;
     int calmCount = activities.where((a) => a.mood == 'Calm').length;
@@ -785,35 +811,37 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Overall Participation Rate',
-                style: AppTextStyles.caption(),
-              ),
-              Text(
-                '94% Active Engagement',
-                style: AppTextStyles.dashboardLabel(
-                  fontSize: 12,
-                  color: AppColors.mintGreenDark,
+          if (demoSummary) ...[
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Overall Participation Rate',
+                  style: AppTextStyles.caption(),
+                ),
+                Text(
+                  '94% Active Engagement',
+                  style: AppTextStyles.dashboardLabel(
+                    fontSize: 12,
+                    color: AppColors.mintGreenDark,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: 0.94,
+                minHeight: 7,
+                backgroundColor: AppColors.backgroundCream,
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  AppColors.mintGreenDark,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: 0.94,
-              minHeight: 7,
-              backgroundColor: AppColors.backgroundCream,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.mintGreenDark,
-              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -836,13 +864,20 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
         children: [
           Text(
             label,
-            style: AppTextStyles.caption(color: textColor)
-                .copyWith(fontSize: 11, fontWeight: FontWeight.w700),
+            style: AppTextStyles.dashboardLabel(
+              color: textColor,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             '$count times',
-            style: AppTextStyles.dashboardLabel(fontSize: 11, color: textColor),
+            style: AppTextStyles.dataLabel(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: textColor,
+            ),
           ),
         ],
       ),
@@ -986,13 +1021,11 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                         const SizedBox(width: 4),
                         Text(
                           activity.time,
-                          style:
-                              AppTextStyles.caption(
-                                color: AppColors.textSecondary,
-                              ).copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11.5,
-                              ),
+                          style: AppTextStyles.dataLabel(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
@@ -1001,54 +1034,67 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       activity.title,
                       style: AppTextStyles.cardTitle(fontSize: 16),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      activity.description,
-                      style: AppTextStyles.body(color: AppColors.textSecondary)
-                          .copyWith(fontSize: 13),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    if (activity.description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        activity.description,
+                        style: AppTextStyles.body(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    if (_activityPlace(activity).isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        _activityPlace(activity),
+                        style: AppTextStyles.caption(),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
+                        if (activity.participationStatus.trim().isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.mintGreenLight,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.stars_rounded,
+                                  size: 12,
+                                  color: AppColors.mintGreenDark,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  activity.participationStatus,
+                                  style:
+                                      AppTextStyles.caption(
+                                        color: AppColors.mintGreenDark,
+                                      ).copyWith(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                              ],
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: AppColors.mintGreenLight,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.stars_rounded,
-                                size: 12,
-                                color: AppColors.mintGreenDark,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                activity.participationStatus,
-                                style:
-                                    AppTextStyles.caption(
-                                      color: AppColors.mintGreenDark,
-                                    ).copyWith(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
                         const Spacer(),
                         Text(
                           'View Details',
                           style: AppTextStyles.dashboardLabel(
                             color: AppColors.skyBlueDark,
-                            fontSize: 11.5,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(width: 2),
@@ -1126,102 +1172,123 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       const SizedBox(height: 2),
                       Text(
                         '${activity.startTime} – ${activity.endTime} (${activity.durationMinutes} mins) • ${activity.category}',
-                        style: AppTextStyles.caption(),
+                        style: AppTextStyles.dataLabel(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
+            if (_activityPlace(activity).isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(_activityPlace(activity), style: AppTextStyles.caption()),
+            ],
             const SizedBox(height: 18),
-            Text(
-              'Activity Description',
-              style: AppTextStyles.dashboardLabel(fontSize: 14),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              activity.description,
-              style: AppTextStyles.body(fontSize: 13.5),
-            ),
-
-            const SizedBox(height: 14),
-            Text(
-              'Learning Objective',
-              style: AppTextStyles.dashboardLabel(fontSize: 14),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              activity.learningObjective,
-              style: AppTextStyles.body(
-                color: AppColors.textSecondary,
-                fontSize: 13,
+            if (activity.description.trim().isNotEmpty) ...[
+              Text(
+                'Activity Description',
+                style: AppTextStyles.dashboardLabel(fontSize: 14),
               ),
-            ),
-
-            const SizedBox(height: 14),
-            Text(
-              'Skills Practiced',
-              style: AppTextStyles.dashboardLabel(fontSize: 14),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: activity.skillsPracticed.map((skill) {
-                return StatusPill(
-                  label: skill,
-                  backgroundColor: AppColors.skyBlueLight,
-                  textColor: AppColors.skyBlueDark,
-                  icon: Icons.check_circle_outline_rounded,
-                );
-              }).toList(),
-            ),
-
-            const SizedBox(height: 14),
-            Text(
-              'Teacher Observation',
-              style: AppTextStyles.dashboardLabel(fontSize: 14),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.mintGreenLight,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.secondaryMintGreen),
+              const SizedBox(height: 4),
+              Text(
+                activity.description,
+                style: AppTextStyles.body(fontSize: 13.5),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.format_quote_rounded,
-                    color: AppColors.mintGreenDark,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      activity.teacherNotes,
-                      style: AppTextStyles.body(fontSize: 13)
-                          .copyWith(height: 1.4),
+              const SizedBox(height: 14),
+            ],
+            if (activity.learningObjective.trim().isNotEmpty) ...[
+              Text(
+                'Learning Objective',
+                style: AppTextStyles.dashboardLabel(fontSize: 14),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                activity.learningObjective,
+                style: AppTextStyles.body(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (activity.skillsPracticed.isNotEmpty) ...[
+              Text(
+                'Skills Practiced',
+                style: AppTextStyles.dashboardLabel(fontSize: 14),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: activity.skillsPracticed.map((skill) {
+                  return StatusPill(
+                    label: skill,
+                    backgroundColor: AppColors.skyBlueLight,
+                    textColor: AppColors.skyBlueDark,
+                    icon: Icons.check_circle_outline_rounded,
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+            ],
+            if (activity.teacherNotes.trim().isNotEmpty) ...[
+              Text(
+                'Teacher Observation',
+                style: AppTextStyles.dashboardLabel(fontSize: 14),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.mintGreenLight,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.secondaryMintGreen),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.format_quote_rounded,
+                      color: AppColors.mintGreenDark,
+                      size: 20,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        activity.teacherNotes,
+                        style: AppTextStyles.body(fontSize: 13)
+                            .copyWith(height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-
+            ],
             const SizedBox(height: 22),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Close Details'),
+                child: Text('Close Details', style: AppTextStyles.button()),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  String _activityPlace(ActivityModel activity) {
+    final classroom = parentActivityClassroom(activity);
+    final teacher = parentActivityTeacher(activity);
+    if (classroom.isEmpty && teacher.isEmpty) return '';
+    if (classroom.isEmpty) return teacher;
+    if (teacher.isEmpty) return classroom;
+    return '$classroom • $teacher';
   }
 
   Color _getCategoryColor(String category) {

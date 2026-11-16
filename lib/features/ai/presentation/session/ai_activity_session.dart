@@ -3,7 +3,9 @@ import 'package:flutter/foundation.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/auth_repository.dart';
+import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../domain/ai_account_session.dart';
+import '../../domain/ai_audience_context.dart';
 
 /// In-session activity form. Nothing here is saved to a child profile.
 class AIActivitySession extends ChangeNotifier {
@@ -57,7 +59,7 @@ class AIActivitySession extends ChangeNotifier {
 
   void ensureReady() {
     if (ready) return;
-    final role = AuthRepositoryProvider.instance.currentUser?.role;
+    final role = AIAudienceContext.role;
     ageBand = _ageForRole(role);
     category = 'Creativity';
     duration = '10–15 minutes';
@@ -168,7 +170,8 @@ class AIActivitySession extends ChangeNotifier {
       return '3–4 years';
     }
     if (role == UserRole.parent) {
-      final user = AuthRepositoryProvider.instance.currentUser;
+      if (!AiAccountSession.instance.isDemonstration) return '3–5 years';
+      final user = MockAuthRepository.instance.currentUser;
       final childId = user?.linkedChildren.isNotEmpty == true
           ? user!.linkedChildren.first
           : '';

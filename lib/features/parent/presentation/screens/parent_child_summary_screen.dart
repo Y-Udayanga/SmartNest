@@ -22,6 +22,8 @@ import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_summary_model.dart';
 import '../../../../data/models/ai_insight_model.dart';
+import '../../../ai/domain/parent_ai_context.dart';
+import '../../../ai/presentation/navigation/parent_ai_pages.dart';
 import '../../../../data/models/activity_model.dart';
 import '../../../../data/models/meal_model.dart';
 import 'child_daily_activity_screen.dart';
@@ -311,7 +313,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
 
                     // 10. SmartNest AI Development Insights
                     if (live == null && aiInsight != null)
-                      _buildSmartNestAiInsightsSection(context, aiInsight),
+                      _buildSmartNestAiInsightsSection(context, aiInsight, child),
 
                     const SizedBox(height: 22),
 
@@ -2090,6 +2092,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
   Widget _buildSmartNestAiInsightsSection(
     BuildContext context,
     AiLearningInsightSummary insight,
+    ChildModel child,
   ) {
     return Container(
       decoration: BoxDecoration(
@@ -2266,6 +2269,21 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                       style: AppTextStyles.caption(
                         color: const Color(0xFF6D28D9),
                       ).copyWith(fontSize: 10.5, fontStyle: FontStyle.italic),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const Key('parent-summary-coach'),
+                      onPressed: () => openParentCoach(
+                        context,
+                        ParentAiContext.fromChild(
+                          child,
+                        ),
+                      ),
+                      icon: const Icon(Icons.family_restroom_rounded, size: 18),
+                      label: const Text('Ask the parent coach'),
                     ),
                   ),
                 ],

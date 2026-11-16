@@ -1,20 +1,30 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/admin_text_styles.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../auth/presentation/widgets/smartnest_brand_widget.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../auth/data/models/user_profile_model.dart';
+import '../../../auth/data/models/user_role.dart';
+import '../../../auth/presentation/widgets/logout_confirmation_dialog.dart';
 import '../screens/admin_profile_screen.dart';
 import 'admin_scope.dart';
 
+/// Shared header that preserves the account owned by the admin route scope.
 class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
+  final String? subtitle;
   final bool showBackButton;
+  final VoidCallback? onProfileTap;
+  final VoidCallback? onLogoutTap;
+  final bool confirmLogout;
   final List<Widget>? actions;
 
   const AdminAppBar({
     super.key,
-    required this.title,
+    this.title = 'Admin Portal',
+    this.subtitle,
     this.showBackButton = false,
+    this.onProfileTap,
+    this.onLogoutTap,
+    this.confirmLogout = true,
     this.actions,
   });
 
@@ -23,66 +33,56 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      leading: showBackButton
-          ? IconButton(
-              icon: const Icon(
-                Icons.arrow_back_rounded,
-                color: AppColors.primaryText,
+    final scope = AdminScope.maybeOf(context);
+    Widget header() {
+      final identity = scope?.account.identity;
+      return SmartNestDashboardAppBar(
+        role: UserRole.admin,
+        title: title,
+        subtitle: subtitle,
+        showBranding: !showBackButton,
+        leading: showBackButton
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            : null,
+        user: scope == null
+            ? null
+            : UserProfileModel(
+                id: identity?.uid ?? '',
+                fullName: identity?.fullName ?? 'Account',
+                email: identity?.email ?? '',
+                role: UserRole.admin,
+                avatarEmoji: identity?.avatarEmoji ?? '👤',
               ),
-              onPressed: () => Navigator.of(context).maybePop(),
-            )
-          : null,
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!showBackButton) ...[
-            const SmartNestBrandWidget(
-              compact: true,
-              logoSize: 26,
-              showText: false,
-            ),
-            const SizedBox(width: 8),
-          ],
-          Flexible(
-            child: Text(
-              title,
-              style: AdminTextStyles.screenTitle(fontSize: 18),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        ...?actions,
-        IconButton(
-          key: const Key('admin_profile_button'),
-          icon: const Icon(
-            Icons.person_outline_rounded,
-            color: AppColors.peachDark,
-          ),
-          tooltip: 'Admin Profile',
-          onPressed: () {
-            AdminScope.push(context, const AdminProfileScreen());
-          },
-        ),
-        IconButton(
-          key: const Key('admin_logout_button'),
-          icon: const Icon(
-            Icons.logout_rounded,
-            color: AppColors.textSecondary,
-          ),
-          tooltip: 'Logout',
-          onPressed: () => AdminScope.signOut(context),
-        ),
-      ],
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Container(color: AppColors.cardBorder, height: 1),
-      ),
-    );
+        profileButtonKey: const Key('admin_profile_button'),
+        logoutButtonKey: const Key('admin_logout_button'),
+        onProfileTap:
+            onProfileTap ??
+            (scope == null
+                ? null
+                : () => AdminScope.push(context, const AdminProfileScreen())),
+        onLogoutTap:
+            onLogoutTap ??
+            (scope == null
+                ? null
+                : () async {
+                    if (confirmLogout &&
+                        !await LogoutConfirmationDialog.show(context))
+                      return;
+                    if (context.mounted) await AdminScope.signOut(context);
+                  }),
+        confirmLogout: confirmLogout,
+        actions: actions,
+      );
+    }
+
+    return scope == null
+        ? header()
+        : ListenableBuilder(
+            listenable: scope.account,
+            builder: (_, _) => header(),
+          );
   }
 }

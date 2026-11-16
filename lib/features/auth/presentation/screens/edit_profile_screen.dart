@@ -7,6 +7,7 @@ import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/mock_auth_repository.dart';
+import '../../services/auth_session_controller.dart';
 
 /// Available preset avatars for preschool community members
 const List<String> kPresetAvatars = [
@@ -70,7 +71,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.initState();
     _originalUser =
         widget.initialProfile ??
-        _repo.currentUser ??
+        (widget.authRepository?.currentUser ??
+            AuthSessionController.instance.currentUser) ??
         MockAuthRepository.demoParent;
 
     _nameController = TextEditingController(text: _originalUser.fullName);
@@ -160,15 +162,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
 
     try {
-      final updated = await _repo.updateProfile(
-        fullName: _nameController.text.trim(),
-        phoneNumber: _phoneController.text.trim(),
-        email: _emailController.text.trim(),
-        avatarEmoji: _selectedAvatarEmoji,
-        preferredLanguage: _selectedLanguage,
-        pushNotificationsEnabled: _pushNotifications,
-        activityAlertsEnabled: _activityAlerts,
-      );
+      final updated =
+          await (widget.authRepository == null
+              ? AuthSessionController.instance.updateProfile
+              : _repo.updateProfile)(
+            fullName: _nameController.text.trim(),
+            phoneNumber: _phoneController.text.trim(),
+            email: _emailController.text.trim(),
+            avatarEmoji: _selectedAvatarEmoji,
+            preferredLanguage: _selectedLanguage,
+            pushNotificationsEnabled: _pushNotifications,
+            activityAlertsEnabled: _activityAlerts,
+          );
 
       if (!mounted) return;
 
@@ -602,12 +607,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
           // Email Address (clearly labeled demo editable)
           Text(
-            'Email Address (Demo Account)',
+            'Email Address',
             style: AuthTextStyles.formLabel(fontSize: 13.5),
           ),
           const SizedBox(height: 4),
           Text(
-            'Editing this mock email updates your local demo session credentials.',
+            'Contact your administrator if your sign-in email needs to change.',
             style: AuthTextStyles.description(fontSize: 11.5),
           ),
           const SizedBox(height: 6),
@@ -616,7 +621,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
-              hintText: 'e.g. user@smartnest.demo',
+              hintText: 'e.g. name@example.com',
               prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
               filled: true,
               fillColor: AppColors.backgroundCream,

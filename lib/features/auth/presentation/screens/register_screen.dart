@@ -6,7 +6,6 @@ import '../../data/models/auth_exception.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
-import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../widgets/registration_illustration.dart';
 import 'role_selection_screen.dart';
@@ -131,7 +130,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     // Validate Terms acknowledgement
     if (!_acceptedTerms) {
       setState(() {
-        _termsErrorMessage = 'You must accept the Terms and Privacy Policy to create a demo account.';
+        _termsErrorMessage = 'You must accept the Terms and Privacy Policy to create an account.';
       });
       return;
     }
@@ -158,7 +157,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         schoolOrInvitationCode: _selectedRole == UserRole.teacher
             ? _schoolRefController.text.trim()
             : null,
-        autoSignIn: false,
+        autoSignIn: true,
       );
 
       if (!mounted) return;
@@ -179,7 +178,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _generalErrorMessage = 'An unexpected error occurred during demo registration. Please try again.';
+        _generalErrorMessage = 'An unexpected error occurred during registration. Please try again.';
       });
     }
   }
@@ -243,7 +242,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Your demo account has been created.',
+                    'Your account has been created.',
                     textAlign: TextAlign.center,
                     style: AuthTextStyles.description(
                       fontSize: 14.5,
@@ -278,7 +277,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Demonstration Account: In-memory mock profile created for exploring SmartNest prototype features.',
+                            'Your account is saved securely. Your preschool administrator must verify your role and link your child or classroom before you can access nursery records.',
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 12,
@@ -344,12 +343,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       onPressed: () {
                         Navigator.of(dialogContext).pop();
-                        final repo =
-                            widget.authRepository ??
-                            AuthRepositoryProvider.instance;
-                        if (repo is MockAuthRepository) {
-                          repo.setCurrentUser(user);
-                        }
                         RoleNavigationService.navigateToRoleDashboard(
                           context,
                           user.role,
@@ -357,7 +350,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         );
                       },
                       child: Text(
-                        'Go to Dashboard',
+                        user.isRoleVerified
+                            ? 'Go to Dashboard'
+                            : 'View Verification Status',
                         style: AuthTextStyles.button(
                           color: Colors.white,
                           fontSize: 15,
@@ -382,9 +377,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      onPressed: () {
+                      onPressed: () async {
+                        await (widget.authRepository ??
+                                AuthRepositoryProvider.instance)
+                            .logout();
+                        if (!mounted || !dialogContext.mounted) return;
                         Navigator.of(dialogContext).pop();
-                        Navigator.of(context).pop();
+                        RoleNavigationService.navigateToLogin(context);
                       },
                       child: Text(
                         'Sign In with New Account',
@@ -511,7 +510,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Select the primary profile for this demonstration account:',
+                        'Select your account type:',
                         style: AuthTextStyles.description(fontSize: 13),
                       ),
                       const SizedBox(height: 12),
@@ -732,7 +731,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Optional linked child information placeholder for demonstration.',
+                          'Your administrator will verify and link your child’s student record.',
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 11.5,
@@ -772,7 +771,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'School association is treated as pending demonstration information. A self-entered school name does not establish verified teacher permissions.',
+                                  'School association requires administrator verification. A self-entered school name does not establish verified teacher permissions.',
                                   style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 11.5,

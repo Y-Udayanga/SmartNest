@@ -1,0 +1,8 @@
+{
+  "functions": [{
+    "source": "functions",
+    "codebase": "dashboard",
+    "ignore": ["node_modules", ".git", "test", "*.log"],
+    "predeploy": ["npm --prefix functions run build"]
+  }]
+}

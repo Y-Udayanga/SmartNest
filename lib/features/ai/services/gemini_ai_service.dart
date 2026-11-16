@@ -128,14 +128,19 @@ class GeminiAiService implements AIService {
   AiCallableResponse _requireCompleted(AiCallableResponse response) {
     if (response.generationState != AiGenerationState.completed) {
       throw const AIServiceException(
-        'Live AI generation is unavailable. The assistant runs only through Cloud Functions.',
+        'The assistant is not available right now. Please try again later.',
+        kind: AiFailureKind.unavailable,
       );
     }
     final model = response.modelUsed?.trim();
     final output = response.output?.trim() ?? '';
-    if (model == null ||
-        !AiCallableContract.approvedModels.contains(model) ||
-        output.isEmpty) {
+    if (output.isEmpty) {
+      throw const AIServiceException(
+        'The assistant returned an empty response. Nothing was saved.',
+        kind: AiFailureKind.empty,
+      );
+    }
+    if (model == null || !AiCallableContract.approvedModels.contains(model)) {
       throw const AIServiceException(
         'The assistant could not use an approved model.',
       );

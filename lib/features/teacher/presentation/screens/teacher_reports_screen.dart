@@ -18,12 +18,14 @@ import 'teacher_observations_screen.dart';
 /// lesson completion, child observations, and teacher reflections for a selected month.
 class TeacherReportsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final bool showAppBar;
   final TeacherMonthlyReports? liveReports;
   final VoidCallback? onBack;
 
   const TeacherReportsScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.showAppBar = true,
     this.liveReports,
     this.onBack,
   });
@@ -158,7 +160,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
-      appBar: AppBar(
+      appBar: widget.showAppBar ? AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -207,7 +209,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             ),
           const SizedBox(width: 4),
         ],
-      ),
+      ) : null,
       body: report == null
           ? SafeArea(
               child: Padding(

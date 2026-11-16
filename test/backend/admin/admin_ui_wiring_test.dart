@@ -70,6 +70,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('admin_logout_button')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_logout_button')));
+      await tester.pumpAndSettle();
       expect(account.signOutCalls, 1);
       expect(find.text('Sign out failed. Please retry.'), findsOneWidget);
       repository.failure = const AdminRepositoryException(

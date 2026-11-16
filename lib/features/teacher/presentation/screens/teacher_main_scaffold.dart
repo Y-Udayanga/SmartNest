@@ -1,7 +1,10 @@
+import '../../../../core/widgets/dashboard_footer.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../auth/data/models/user_role.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
@@ -148,7 +151,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
         dailyActivitiesForIdentity: widget.dailyActivityRepository == null ? _dailyActivitiesForIdentity : null,
         workflowTab: _currentIndex,
         onShowStudents: () => _onTabTapped(1),
-        navigationBar: _navigationBar(),
+        navigationBar: DashboardFooter(navigation: _navigationBar()),
         observationsFactory:
             widget.observationsFactory ?? _defaultObservationsFactory,
         lessonPlansFactory:
@@ -162,22 +165,28 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
     }
     if (_firebaseMode) {
       return Scaffold(
-        appBar: AppBar(title: const Text('My Classroom')),
+        appBar: const SmartNestDashboardAppBar(role: UserRole.teacher, title: 'Teacher Portal'),
+        bottomNavigationBar: DashboardFooter(navigation: _navigationBar()),
         body: const Center(child: Text('Unable to connect to Firebase.')),
       );
     }
 
     final List<Widget> screens = [
       TeacherHomeDashboardScreen(onNavigateTab: _onTabTapped),
-      const TeacherStudentListScreen(showAppBarBackButton: false),
-      const TeacherDailyActivitiesScreen(showAppBarBackButton: false),
-      const TeacherLessonPlansScreen(showAppBarBackButton: false),
-      const TeacherReportsScreen(showAppBarBackButton: false),
+      const TeacherStudentListScreen(showAppBarBackButton: false, showAppBar: false),
+      const TeacherDailyActivitiesScreen(showAppBarBackButton: false, showAppBar: false),
+      const TeacherLessonPlansScreen(showAppBarBackButton: false, showAppBar: false),
+      const TeacherReportsScreen(showAppBarBackButton: false, showAppBar: false),
     ];
 
     return Scaffold(
+      appBar: SmartNestDashboardAppBar(
+        role: UserRole.teacher,
+        title: const ['Teacher Portal', 'My Classroom', 'Activities', 'Lesson Planner', 'Monthly Classroom Report'][_currentIndex],
+        subtitle: const ['Teaching Dashboard', 'Student Profiles & Records', 'Classroom Activities & Schedule', 'Lesson Plan Management', 'Reports & Analytics'][_currentIndex],
+      ),
       body: IndexedStack(index: _currentIndex, children: screens),
-      bottomNavigationBar: _navigationBar(),
+      bottomNavigationBar: DashboardFooter(navigation: _navigationBar()),
     );
   }
 

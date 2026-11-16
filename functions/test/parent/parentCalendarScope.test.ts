@@ -112,6 +112,20 @@ describe('parent calendar scope', () => {
       true,
     );
     assert.equal(
+      keepParentCalendarAnnouncement(
+        {
+          publicationStatus: 'published',
+          visibility: null,
+          nurseryId: 'nursery_a',
+          audience: 'nursery',
+          classroomIds: [],
+        },
+        'nursery_a',
+        'class_explorers',
+      ),
+      true,
+    );
+    assert.equal(
       keepParentEventRsvp(
         {
           eventId: 'garden',

@@ -40,6 +40,62 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
   AuthState _state = const AuthState.initial();
   StreamSubscription<User?>? _idTokenSub;
   bool _isDisposed = false;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _profileSub;
+  String? _profileUid;
+
+  void _watchProfile(User? user) {
+    if (_profileUid == user?.uid) return;
+    _profileUid = user?.uid;
+    unawaited(_profileSub?.cancel());
+    _profileSub = null;
+    if (user == null) return;
+    _profileSub = _firestore
+        .collection('users')
+        .doc(user.uid)
+        .snapshots()
+        .skip(1)
+        .listen(
+          (doc) async {
+            if (_isDisposed || _auth.currentUser?.uid != user.uid) return;
+            final data = doc.data();
+            if (data == null) {
+              await logout();
+              return;
+            }
+            try {
+              // A changed authorization mirror prompts a fresh server-issued token;
+              // the profile itself can never grant a role.
+              final claims = _state.customClaims;
+              if (data['role'] != claims?['role'] ||
+                  data['nurseryId'] != claims?['nurseryId']) {
+                await user.getIdTokenResult(true);
+              }
+              if (!_isDisposed && _auth.currentUser?.uid == user.uid) {
+                await _resolveAndEmitUserSession(user);
+              }
+            } catch (_) {
+              if (!_isDisposed && _auth.currentUser?.uid == user.uid) {
+                _updateState(
+                  AuthState.error(
+                    'Unable to synchronize your account. Please sign in again.',
+                    hasCompletedOnboarding: true,
+                  ),
+                );
+              }
+            }
+          },
+          onError: (Object error) {
+            if (!_isDisposed && _auth.currentUser?.uid == user.uid) {
+              _updateState(
+                AuthState.error(
+                  'Unable to synchronize your account. Please sign in again.',
+                  hasCompletedOnboarding: true,
+                ),
+              );
+            }
+          },
+        );
+  }
 
   FirebaseAuthRepository({
     FirebaseAuth? auth,
@@ -59,6 +115,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
   void _listenToAuthChanges() {
     _idTokenSub = _auth.idTokenChanges().listen((user) async {
       if (_isDisposed) return;
+      _watchProfile(user);
       if (user == null) {
         _updateState(
           const AuthState.unauthenticated(hasCompletedOnboarding: true),
@@ -123,7 +180,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
   @override
   Future<AuthState> initialize({
     bool simulateError = false,
-    Duration delay = const Duration(milliseconds: 1400),
+    Duration delay = Duration.zero,
   }) async {
     _updateState(
       const AuthState(
@@ -157,6 +214,8 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
     try {
       // Reload user to verify account has not been disabled or deleted
       await user.reload();
+      // Resolve grants issued while the app was closed, once at startup.
+      await user.getIdTokenResult(true);
       return await _resolveAndEmitUserSession(user);
     } on FirebaseAuthException catch (e) {
       final err = _mapFirebaseAuthException(e);
@@ -180,7 +239,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
   Future<AuthState> _resolveAndEmitUserSession(User user) async {
     if (_isDisposed) return _state;
     try {
-      final idTokenResult = await user.getIdTokenResult(true);
+      final idTokenResult = await user.getIdTokenResult();
       final claims = idTokenResult.claims;
       _safeEmitClaims(claims);
 
@@ -189,6 +248,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
       final verifiedRole = UserRole.tryParse(claimRoleStr);
 
       final profile = await _service.getUserProfile(user.uid);
+      if (_isDisposed || _auth.currentUser?.uid != user.uid) return _state;
       _safeEmitProfile(profile);
 
       // CRITICAL RULE: If role claim is missing, malformed or unverified,
@@ -235,7 +295,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
   Future<UserProfileModel> login(
     String email,
     String password, {
-    Duration delay = const Duration(milliseconds: 800),
+    Duration delay = Duration.zero,
   }) async {
     final trimmedEmail = email.trim().toLowerCase();
     if (trimmedEmail.isEmpty || password.isEmpty) {
@@ -285,7 +345,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
   @override
   Future<UserProfileModel> demoLoginAsRole(
     UserRole role, {
-    Duration delay = const Duration(milliseconds: 600),
+    Duration delay = Duration.zero,
   }) async {
     throw const AuthException(
       'Please sign in with your email address and password.',
@@ -302,7 +362,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
     String? childName,
     String? schoolOrInvitationCode,
     bool autoSignIn = false,
-    Duration delay = const Duration(milliseconds: 800),
+    Duration delay = Duration.zero,
   }) async {
     final trimmedName = fullName.trim();
     final trimmedEmail = email.trim().toLowerCase();
@@ -388,6 +448,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
       await user.reload();
 
       // 2. Force token refresh to get newly issued custom claims
+      await user.getIdTokenResult(true);
       return await _resolveAndEmitUserSession(user);
     } on FirebaseAuthException catch (e) {
       if (e.code == 'user-disabled' || e.code == 'user-not-found') {
@@ -487,7 +548,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
   Future<void> sendPasswordReset(
     String email, {
     bool simulateError = false,
-    Duration delay = const Duration(milliseconds: 600),
+    Duration delay = Duration.zero,
   }) async {
     if (delay > Duration.zero) {
       await Future.delayed(delay);
@@ -571,6 +632,7 @@ class FirebaseAuthRepository extends ChangeNotifier implements AuthRepository {
   void dispose() {
     _isDisposed = true;
     _idTokenSub?.cancel();
+    _profileSub?.cancel();
     _authStateController.close();
     _userProfileController.close();
     _tokenClaimsController.close();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 
@@ -27,17 +28,18 @@ class QuickAccessItem {
 class QuickAccessGrid extends StatelessWidget {
   final List<QuickAccessItem> items;
 
-  const QuickAccessGrid({
-    super.key,
-    required this.items,
-  });
+  const QuickAccessGrid({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 380 ? 4 : 3;
-        final aspectRatio = crossAxisCount == 4 ? 0.84 : 0.95;
+        final crossAxisCount = constraints.maxWidth > 500
+            ? 5
+            : (constraints.maxWidth > 350 ? 4 : 3);
+        final aspectRatio = crossAxisCount == 5
+            ? 0.95
+            : (crossAxisCount == 4 ? 0.82 : 0.92);
 
         return GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
@@ -55,14 +57,11 @@ class QuickAccessGrid extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               onTap: item.onTap,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppColors.cardBorder,
-                    width: 1.1,
-                  ),
+                  border: Border.all(color: AppColors.cardBorder, width: 1.1),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x0A273449),
@@ -79,8 +78,8 @@ class QuickAccessGrid extends StatelessWidget {
                       clipBehavior: Clip.none,
                       children: [
                         Container(
-                          width: 44,
-                          height: 44,
+                          width: 42,
+                          height: 42,
                           decoration: BoxDecoration(
                             color: item.iconBgColor,
                             shape: BoxShape.circle,
@@ -88,7 +87,7 @@ class QuickAccessGrid extends StatelessWidget {
                           child: Icon(
                             item.icon,
                             color: item.iconColor,
-                            size: 21,
+                            size: 20,
                           ),
                         ),
                         if (item.badgeText.isNotEmpty)
@@ -96,11 +95,17 @@ class QuickAccessGrid extends StatelessWidget {
                             top: -4,
                             right: -6,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: item.badgeColor,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.white, width: 1.5),
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.5,
+                                ),
                               ),
                               child: Text(
                                 item.badgeText,
@@ -114,7 +119,7 @@ class QuickAccessGrid extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       item.title,
                       textAlign: TextAlign.center,

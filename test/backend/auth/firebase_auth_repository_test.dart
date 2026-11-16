@@ -172,6 +172,17 @@ class FakeDocumentReference extends Fake
   }
 
   @override
+  Stream<DocumentSnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) async* {
+    yield await get();
+    yield* _store.changes.stream
+        .where((id) => id == _docId)
+        .asyncMap((_) => get());
+  }
+
+  @override
   Future<void> set(Map<String, dynamic> data, [SetOptions? options]) async {
     if (options?.merge == true && _store._data.containsKey(_docId)) {
       _store._data[_docId] = {..._store._data[_docId]!, ...data};
@@ -195,9 +206,11 @@ class FakeCollectionReference extends Fake
 
 class FakeFirebaseFirestore extends Fake implements FirebaseFirestore {
   final Map<String, Map<String, dynamic>> _data = {};
+  final changes = StreamController<String>.broadcast();
 
   void seedUser(String uid, Map<String, dynamic> data) {
     _data[uid] = data;
+    changes.add(uid);
   }
 
   @override
@@ -228,7 +241,41 @@ void main() {
   tearDown(() {
     repository.dispose();
     fakeAuth.dispose();
+    fakeFirestore.changes.close();
   });
+
+  test(
+    'profile edits and classroom assignments update without signing in again',
+    () async {
+      final user = FakeUser(
+        uid: 'live_teacher',
+        claims: {'role': 'teacher', 'nurseryId': 'nursery_01'},
+      );
+      fakeFirestore.seedUser(user.uid, {
+        'fullName': 'First Name',
+        'role': 'teacher',
+        'nurseryId': 'nursery_01',
+      });
+      fakeAuth.emitUser(user);
+      await repository.login(
+        'test@smartnest.com',
+        'ValidPass123!',
+        delay: Duration.zero,
+      );
+      await Future<void>.delayed(Duration.zero);
+      final updated = repository.userProfileStream.firstWhere(
+        (profile) => profile?.fullName == 'Updated Name',
+      );
+      fakeFirestore.seedUser(user.uid, {
+        'fullName': 'Updated Name',
+        'role': 'teacher',
+        'nurseryId': 'nursery_01',
+        'assignedClassroomIds': ['class_01'],
+      });
+      expect((await updated)!.assignedClassroomIds, ['class_01']);
+      expect(repository.currentUser?.fullName, 'Updated Name');
+    },
+  );
 
   group('Signed-out state tests', () {
     test('Initial repository state without user is unauthenticated', () async {

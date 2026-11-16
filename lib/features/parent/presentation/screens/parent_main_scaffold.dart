@@ -1,6 +1,11 @@
+import '../../../../core/widgets/dashboard_footer.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../auth/data/models/user_role.dart';
 
 import '../../data/parent_module_environment.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -39,10 +44,11 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
+    _currentIndex = widget.initialIndex.clamp(0, 4);
     _ownsRepository = widget.repository == null;
     _repository = widget.repository ?? ParentRepositoryFactory.create();
     ParentChildSessionBinding.attach(_repository);
+    _repository.addListener(_onDirectory);
     if (_repository.state.isLoading) {
       unawaited(_repository.loadAuthorizedChildren());
     }
@@ -56,8 +62,19 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
     }
   }
 
+  void _onDirectory() {
+    final dashboard = _dashboard;
+    if (dashboard == null) return;
+    if (!_repository.state.isReady) {
+      dashboard.watch(null);
+      return;
+    }
+    dashboard.watch(_repository.dashboardSubject);
+  }
+
   @override
   void dispose() {
+    _repository.removeListener(_onDirectory);
     ParentChildSessionBinding.detach(_repository);
     if (_ownsDashboard) {
       _dashboard?.dispose();
@@ -75,12 +92,29 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Scaffold(
+    appBar: SmartNestDashboardAppBar(
+      role: UserRole.parent,
+      title: const [
+        'Parent Portal',
+        'Daily Activities',
+        'Events & Calendar',
+        'Child Summary',
+        'My Profile',
+      ][_currentIndex],
+    ),
+    body: _buildContent(context),
+    bottomNavigationBar: DashboardFooter(navigation: _navigationBar()),
+  );
+
+  Widget _buildContent(BuildContext context) {
     return ParentChildScope(
       repository: _repository,
       child: AnimatedBuilder(
         animation: _repository,
         builder: (context, _) {
+          // Profile access remains available even before a child is linked.
+          if (_currentIndex == 4) return const ParentProfileScreen();
           final state = _repository.state;
           if (state.isLoading) {
             return const Scaffold(
@@ -146,65 +180,66 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
 
     return Scaffold(
       body: IndexedStack(index: _currentIndex, children: screens),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0x12273449),
-              blurRadius: 18,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: BottomNavigationBar(
-            currentIndex: _currentIndex,
-            onTap: _onTabTapped,
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.white,
-            selectedItemColor: AppColors.skyBlueDark,
-            unselectedItemColor: AppColors.textMuted,
-            selectedLabelStyle: AppTextStyles.navLabel(
-              color: AppColors.skyBlueDark,
-              fontWeight: FontWeight.w700,
-            ),
-            unselectedLabelStyle: AppTextStyles.navLabel(
-              color: AppColors.textMuted,
-              fontWeight: FontWeight.w500,
-            ),
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                activeIcon: Icon(Icons.home_rounded),
-                label: 'Home',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.palette_outlined),
-                activeIcon: Icon(Icons.palette_rounded),
-                label: 'Activities',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.calendar_month_outlined),
-                activeIcon: Icon(Icons.calendar_month_rounded),
-                label: 'Calendar',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.assessment_outlined),
-                activeIcon: Icon(Icons.assessment_rounded),
-                label: 'Summary',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.person_outline_rounded),
-                activeIcon: Icon(Icons.person_rounded),
-                label: 'Profile',
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
+
+  Widget _navigationBar() => Container(
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0x12273449),
+          blurRadius: 18,
+          offset: const Offset(0, -4),
+        ),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      child: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: _onTabTapped,
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.white,
+        selectedItemColor: AppColors.skyBlueDark,
+        unselectedItemColor: AppColors.textMuted,
+        selectedLabelStyle: AppTextStyles.navLabel(
+          color: AppColors.skyBlueDark,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: AppTextStyles.navLabel(
+          color: AppColors.textMuted,
+          fontWeight: FontWeight.w500,
+        ),
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            activeIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.palette_outlined),
+            activeIcon: Icon(Icons.palette_rounded),
+            label: 'Activities',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.calendar_month_outlined),
+            activeIcon: Icon(Icons.calendar_month_rounded),
+            label: 'Calendar',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.assessment_outlined),
+            activeIcon: Icon(Icons.assessment_rounded),
+            label: 'Summary',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline_rounded),
+            activeIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    ),
+  );
 }
