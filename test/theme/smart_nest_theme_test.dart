@@ -23,7 +23,25 @@ void main() {
     expect(controller.themeMode, ThemeMode.system);
   });
 
-  testWidgets('palette scaffold is cream in light and warm dark in dark', (
+  test('an explicit light choice stays after stored snapshots', () async {
+    final controller = ThemeController.instance;
+    addTearDown(controller.debugReset);
+    controller.debugReset();
+
+    controller.applyFromStorage(AppThemePreference.dark);
+    expect(controller.themeMode, ThemeMode.dark);
+
+    await controller.setPreference(AppThemePreference.light);
+    expect(controller.preference, AppThemePreference.light);
+
+    controller.applyFromStorage(AppThemePreference.system);
+    controller.applyFromStorage(AppThemePreference.light);
+    controller.applyFromStorage(AppThemePreference.dark);
+    expect(controller.preference, AppThemePreference.light);
+    expect(controller.themeMode, ThemeMode.light);
+  });
+
+  testWidgets('palette scaffold is cream in light and navy in dark', (
     tester,
   ) async {
     Future<void> pump(ThemeMode mode) {
@@ -54,9 +72,9 @@ void main() {
     await pump(ThemeMode.dark);
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      const Color(0xFF1C1714),
+      const Color(0xFF0E1620),
     );
-    expect(SmartNestPalette.dark.card, const Color(0xFF2A2420));
-    expect(SmartNestPalette.dark.textPrimary, const Color(0xFFF6EFE6));
+    expect(SmartNestPalette.dark.card, const Color(0xFF1B2836));
+    expect(SmartNestPalette.dark.textPrimary, const Color(0xFFF3F7FB));
   });
 }

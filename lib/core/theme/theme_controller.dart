@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -32,8 +33,11 @@ class ThemeController extends ChangeNotifier {
   StreamSubscription<User?>? _authSub;
   String? _boundUid;
   bool _started = false;
-  int _localEpoch = 0;
-  int _appliedEpoch = 0;
+
+  /// Once the user picks a mode, stored snapshots cannot replace it.
+  /// An optimistic save can echo the new value and then roll back to
+  /// System when the account write is rejected. That rollback is ignored.
+  bool _pinned = false;
 
   AppThemePreference get preference => _preference;
 
@@ -56,23 +60,20 @@ class ThemeController extends ChangeNotifier {
   /// Returns false when a signed-in account could not persist the change.
   /// The selected mode still applies on this device.
   Future<bool> setPreference(AppThemePreference value) async {
-    _localEpoch++;
-    final epoch = _localEpoch;
+    _pinned = true;
     if (_preference != value) {
       _preference = value;
       notifyListeners();
     }
 
-    final persisted = await _persist(value);
-    if (epoch == _localEpoch) {
-      _appliedEpoch = epoch;
-    }
-    return persisted;
+    return _persist(value);
   }
 
   /// Applies a preference that was already loaded from storage.
+  ///
+  /// Ignored after the user has chosen a mode in this session.
   void applyFromStorage(AppThemePreference value) {
-    if (_localEpoch != _appliedEpoch) return;
+    if (_pinned) return;
     if (_preference == value) return;
     _preference = value;
     notifyListeners();
@@ -80,8 +81,8 @@ class ThemeController extends ChangeNotifier {
 
   @visibleForTesting
   void debugSetPreference(AppThemePreference value) {
+    _pinned = false;
     _preference = value;
-    _localEpoch = _appliedEpoch;
     notifyListeners();
   }
 
@@ -95,8 +96,7 @@ class ThemeController extends ChangeNotifier {
     _boundUid = null;
     _started = false;
     _preference = AppThemePreference.system;
-    _localEpoch = 0;
-    _appliedEpoch = 0;
+    _pinned = false;
     AuthSessionController.instance.removeListener(_onSession);
     notifyListeners();
   }
@@ -107,8 +107,8 @@ class ThemeController extends ChangeNotifier {
       _boundUid = null;
       _stopWatch();
       _liveRepo = null;
-      if (_localEpoch == _appliedEpoch &&
-          _preference != AppThemePreference.system) {
+      _pinned = false;
+      if (_preference != AppThemePreference.system) {
         _preference = AppThemePreference.system;
         notifyListeners();
       }
@@ -146,21 +146,29 @@ class ThemeController extends ChangeNotifier {
   }
 
   Future<bool> _persist(AppThemePreference value) async {
-    if (_currentUid() != null) {
+    final uid = _currentUid();
+    if (uid != null) {
+      final updatedAt = DateTime.now().toIso8601String();
+      final doc = FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('settings')
+          .doc('main');
+      // Account rules only accept a small set of display fields, and the
+      // deployed name for this one is `theme`. A full settings document
+      // write is rejected, which is what snapped the choice back.
       try {
-        final repo =
-            _liveRepo ??
-            CommunicationLiveBackend.settings(readClaims: _readClaims);
-        _liveRepo = repo;
-        final existing = await repo.getSettings();
-        if (existing.themePreference != value) {
-          await repo.updateSettings(
-            existing.copyWith(
-              themePreference: value,
-              updatedAt: DateTime.now(),
-            ),
-          );
-        }
+        await doc.set({
+          'theme': value.name,
+          'updatedAt': updatedAt,
+        }, SetOptions(merge: true));
+        return true;
+      } catch (_) {}
+      try {
+        await doc.set({
+          'themePreference': value.name,
+          'updatedAt': updatedAt,
+        }, SetOptions(merge: true));
         return true;
       } catch (_) {
         return false;

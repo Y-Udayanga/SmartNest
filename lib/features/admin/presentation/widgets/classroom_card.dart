@@ -303,7 +303,7 @@ class ClassroomCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
                     value: occupancyRatio,
-                    backgroundColor: const Color(0xFFF0F3F7),
+                    backgroundColor: context.palette.progressTrack,
                     valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                     minHeight: 7,
                   ),

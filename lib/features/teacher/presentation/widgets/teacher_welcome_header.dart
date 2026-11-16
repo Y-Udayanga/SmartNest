@@ -289,7 +289,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                     style: TeacherTextStyles.pageTitle(
                       fontSize: 23,
                       fontWeight: FontWeight.w700,
-                      color: context.palette.textPrimary,
+                      color: SmartNestPalette.light.textPrimary,
                     ),
                   ),
 
@@ -301,7 +301,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                        Icon(
                         Icons.calendar_today_rounded,
                         size: 13,
-                        color: context.palette.textSecondary,
+                        color: SmartNestPalette.light.textSecondary,
                       ),
                       const SizedBox(width: 5),
                       Text(
@@ -309,7 +309,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                         style: TeacherTextStyles.caption(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: context.palette.textSecondary,
+                          color: SmartNestPalette.light.textSecondary,
                         ),
                       ),
                       const SizedBox(width: 10),

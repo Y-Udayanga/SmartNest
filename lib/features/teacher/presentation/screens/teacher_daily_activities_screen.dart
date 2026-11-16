@@ -1059,7 +1059,7 @@ class _TeacherDailyActivitiesScreenState
                     child: LinearProgressIndicator(
                       value: prepRatio,
                       minHeight: 5,
-                      backgroundColor: const Color(0xFFF0EBE5),
+                      backgroundColor: context.palette.progressTrack,
                       valueColor: AlwaysStoppedAnimation<Color>(
                         activity.isChecklistFullyPrepared
                             ? AppColors.mintGreenDark

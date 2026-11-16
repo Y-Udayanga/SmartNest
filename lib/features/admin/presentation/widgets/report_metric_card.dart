@@ -75,7 +75,7 @@ class ReportMetricCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
                 value: progress!.clamp(0.0, 1.0),
-                backgroundColor: const Color(0xFFF0F3F7),
+                backgroundColor: context.palette.progressTrack,
                 valueColor: AlwaysStoppedAnimation<Color>(accentColor),
                 minHeight: 6,
               ),

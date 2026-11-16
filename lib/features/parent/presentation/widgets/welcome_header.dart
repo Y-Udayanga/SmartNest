@@ -221,7 +221,7 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                   Text(
                     'Good Morning, ${widget.guardianName != null && widget.guardianName!.trim().isNotEmpty ? widget.guardianName! : 'Parent'}! ☀️',
                     style: AppTextStyles.screenTitle(
-                      color: context.palette.textPrimary,
+                      color: SmartNestPalette.light.textPrimary,
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                     ),
@@ -234,13 +234,13 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                        Icon(
                         Icons.calendar_today_rounded,
                         size: 13,
-                        color: context.palette.textSecondary,
+                        color: SmartNestPalette.light.textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         formattedDate,
                         style: AppTextStyles.dashboardLabel(
-                          color: context.palette.textSecondary,
+                          color: SmartNestPalette.light.textSecondary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
                         ),

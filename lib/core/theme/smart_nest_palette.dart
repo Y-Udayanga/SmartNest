@@ -25,6 +25,7 @@ class SmartNestPalette extends ThemeExtension<SmartNestPalette> {
     required this.peachTint,
     required this.lavenderTint,
     required this.yellowTint,
+    required this.progressTrack,
   });
 
   final Brightness brightness;
@@ -46,6 +47,7 @@ class SmartNestPalette extends ThemeExtension<SmartNestPalette> {
   final Color peachTint;
   final Color lavenderTint;
   final Color yellowTint;
+  final Color progressTrack;
 
   static const light = SmartNestPalette(
     brightness: Brightness.light,
@@ -67,28 +69,30 @@ class SmartNestPalette extends ThemeExtension<SmartNestPalette> {
     peachTint: Color(0xFFFFF3E6),
     lavenderTint: Color(0xFFF4EDFF),
     yellowTint: Color(0xFFFFF9E6),
+    progressTrack: Color(0xFFF0F3F7),
   );
 
   static const dark = SmartNestPalette(
     brightness: Brightness.dark,
-    background: Color(0xFF1C1714),
-    card: Color(0xFF2A2420),
-    border: Color(0xFF3E352F),
+    background: Color(0xFF0E1620),
+    card: Color(0xFF1B2836),
+    border: Color(0xFF314559),
     shadow: Color(0x66000000),
-    textPrimary: Color(0xFFF6EFE6),
-    textSecondary: Color(0xFFC9BBAE),
-    textMuted: Color(0xFF8E8176),
+    textPrimary: Color(0xFFF3F7FB),
+    textSecondary: Color(0xFFC5D2E0),
+    textMuted: Color(0xFF93A8BD),
     textOnAccent: Color(0xFFFFFFFF),
-    sky: Color(0xFF8EC8FF),
-    mint: Color(0xFF8EE0A8),
-    peach: Color(0xFFFFC48A),
-    lavender: Color(0xFFD4B8FF),
-    yellow: Color(0xFFFFE08A),
-    skyTint: Color(0xFF1A3348),
-    mintTint: Color(0xFF1A3324),
-    peachTint: Color(0xFF3A2A1C),
-    lavenderTint: Color(0xFF2C2440),
-    yellowTint: Color(0xFF3A3118),
+    sky: Color(0xFF7EC4FF),
+    mint: Color(0xFF6FDB9A),
+    peach: Color(0xFFFFB089),
+    lavender: Color(0xFFCDB6FF),
+    yellow: Color(0xFFF6D56A),
+    skyTint: Color(0xFF163044),
+    mintTint: Color(0xFF143228),
+    peachTint: Color(0xFF3A2C24),
+    lavenderTint: Color(0xFF2A2442),
+    yellowTint: Color(0xFF3A3218),
+    progressTrack: Color(0xFF2A3D52),
   );
 
   /// Palette used by text helpers that do not receive a [BuildContext].
@@ -120,6 +124,7 @@ class SmartNestPalette extends ThemeExtension<SmartNestPalette> {
     Color? peachTint,
     Color? lavenderTint,
     Color? yellowTint,
+    Color? progressTrack,
   }) {
     return SmartNestPalette(
       brightness: brightness ?? this.brightness,
@@ -141,6 +146,7 @@ class SmartNestPalette extends ThemeExtension<SmartNestPalette> {
       peachTint: peachTint ?? this.peachTint,
       lavenderTint: lavenderTint ?? this.lavenderTint,
       yellowTint: yellowTint ?? this.yellowTint,
+      progressTrack: progressTrack ?? this.progressTrack,
     );
   }
 

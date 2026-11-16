@@ -138,18 +138,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFF7ED), Colors.white],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: context.palette.border),
-              boxShadow:  [
+              boxShadow: [
                 BoxShadow(
                   color: context.palette.shadow,
                   blurRadius: 18,
-                  offset: Offset(0, 6),
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -201,7 +197,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: context.palette.card,
+                          color: context.palette.background,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: context.palette.border),
                         ),
@@ -614,7 +610,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       0.0,
                       1.0,
                     ),
-                    backgroundColor: const Color(0xFFF0F3F7),
+                    backgroundColor: context.palette.progressTrack,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       repo.overallOccupancyPercentage >= 85
                           ? AppColors.yellowDark
@@ -732,7 +728,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     borderRadius: BorderRadius.circular(6),
                     child: LinearProgressIndicator(
                       value: ratio,
-                      backgroundColor: const Color(0xFFF0F3F7),
+                      backgroundColor: context.palette.progressTrack,
                       valueColor: AlwaysStoppedAnimation<Color>(
                         isFull
                             ? AppColors.error

@@ -11,6 +11,7 @@ import '../../services/auth_session_controller.dart';
 import '../widgets/logout_confirmation_dialog.dart';
 import '../widgets/smartnest_brand_widget.dart';
 import 'edit_profile_screen.dart';
+import '../../../../core/theme/appearance_controls.dart';
 import 'profile_settings_screen.dart';
 import 'role_selection_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -854,8 +855,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
            Divider(height: 14, color: context.palette.border),
 
-          // App Theme
-          _buildInfoRow('App Theme', 'Light (Preschool Pastel Palette)', isBadge: true),
+          const AppearanceSelector(),
            Divider(height: 14, color: context.palette.border),
 
           // Preferred Language
@@ -949,7 +949,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
             subtitle:  Text(
-              'Notifications and activity alerts',
+              'Appearance, notifications, and activity alerts',
               style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
             trailing:  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),

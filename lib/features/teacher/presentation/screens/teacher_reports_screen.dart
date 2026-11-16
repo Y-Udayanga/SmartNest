@@ -860,7 +860,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             child: LinearProgressIndicator(
               value: (stats.attendanceRate / 100).clamp(0.0, 1.0),
               minHeight: 8,
-              backgroundColor: const Color(0xFFF0EBE5),
+              backgroundColor: context.palette.progressTrack,
               valueColor: const AlwaysStoppedAnimation<Color>(
                 AppColors.mintGreenDark,
               ),
@@ -945,7 +945,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                       child: LinearProgressIndicator(
                         value: (rate / 100).clamp(0.0, 1.0),
                         minHeight: 6,
-                        backgroundColor: const Color(0xFFF0EBE5),
+                        backgroundColor: context.palette.progressTrack,
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           AppColors.mintGreenDark,
                         ),
@@ -1289,7 +1289,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             child: LinearProgressIndicator(
               value: (lp.completionRate / 100).clamp(0.0, 1.0),
               minHeight: 6,
-              backgroundColor: const Color(0xFFF0EBE5),
+              backgroundColor: context.palette.progressTrack,
               valueColor: const AlwaysStoppedAnimation<Color>(
                 AppColors.skyBlueDark,
               ),

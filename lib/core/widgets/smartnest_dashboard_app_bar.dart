@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/appearance_controls.dart';
 import '../theme/smart_nest_palette.dart';
 import '../theme/auth_text_styles.dart';
 import '../../features/auth/data/models/user_profile_model.dart';
@@ -244,6 +245,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
             ),
             onPressed: widget.onNotificationTap,
           ),
+        const ThemeModeButton(),
         if (widget.showProfile)
           Tooltip(
             message: 'My Profile',

@@ -1598,7 +1598,7 @@ class _TeacherAttendanceMarkingScreenState
               value: _totalCount > 0
                   ? (_totalCount - _unmarkedCount) / _totalCount
                   : 0,
-              backgroundColor: const Color(0xFFF1F5F9),
+              backgroundColor: context.palette.progressTrack,
               valueColor: const AlwaysStoppedAnimation<Color>(
                 AppColors.mintGreenDark,
               ),

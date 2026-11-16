@@ -83,7 +83,14 @@ class AppTheme {
           ? palette.background
           : palette.textOnAccent,
       surface: palette.card,
+      surfaceTint: Colors.transparent,
+      surfaceContainerLowest: palette.background,
+      surfaceContainerLow: palette.background,
+      surfaceContainer: palette.card,
+      surfaceContainerHigh: palette.card,
+      surfaceContainerHighest: palette.card,
       onSurface: palette.textPrimary,
+      onSurfaceVariant: palette.textSecondary,
       error: AppColors.error,
       outline: palette.border,
     );

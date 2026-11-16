@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/admin_app_bar.dart';
 import '../widgets/admin_scope.dart';
+import '../../../../core/theme/appearance_controls.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminProfileScreen extends StatelessWidget {
@@ -29,6 +30,19 @@ class AdminProfileScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: context.palette.card,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: context.palette.border),
+                ),
+                child: const AppearanceSelector(
+                  buttonKey: Key('admin_theme_preference'),
+                ),
+              ),
+              const SizedBox(height: 16),
               Text(
                 identity.fullName,
                 style: Theme.of(context).textTheme.headlineSmall,

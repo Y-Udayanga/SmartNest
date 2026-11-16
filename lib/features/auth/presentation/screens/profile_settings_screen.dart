@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/appearance_controls.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 import '../../../../core/theme/theme_controller.dart';
-import '../../../settings/data/models/settings_model.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../services/auth_session_controller.dart';
 
@@ -25,18 +25,6 @@ class ProfileSettingsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _selectTheme(BuildContext context, AppThemePreference value) async {
-    final saved = await ThemeController.instance.setPreference(value);
-    if (saved || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Appearance updated on this device. It could not be saved to your account.',
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -47,7 +35,6 @@ class ProfileSettingsScreen extends StatelessWidget {
       ]),
       builder: (context, _) {
         final user = AuthSessionController.instance.currentUser;
-        final themePreference = ThemeController.instance.preference;
         return Scaffold(
           key: const Key('profile_settings_screen'),
           backgroundColor: palette.background,
@@ -68,16 +55,6 @@ class ProfileSettingsScreen extends StatelessWidget {
               : ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
-                    Text(
-                      'Appearance',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: palette.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
@@ -86,26 +63,8 @@ class ProfileSettingsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: palette.border),
                       ),
-                      child: SegmentedButton<AppThemePreference>(
-                        key: const Key('profile_theme_preference'),
-                        segments: const [
-                          ButtonSegment(
-                            value: AppThemePreference.system,
-                            label: Text('System'),
-                          ),
-                          ButtonSegment(
-                            value: AppThemePreference.light,
-                            label: Text('Light'),
-                          ),
-                          ButtonSegment(
-                            value: AppThemePreference.dark,
-                            label: Text('Dark'),
-                          ),
-                        ],
-                        selected: {themePreference},
-                        onSelectionChanged: (value) {
-                          _selectTheme(context, value.first);
-                        },
+                      child: const AppearanceSelector(
+                        buttonKey: Key('profile_theme_preference'),
                       ),
                     ),
                     const SizedBox(height: 20),

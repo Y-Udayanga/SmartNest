@@ -1144,7 +1144,7 @@ class _ParentHomeActivitySuggestionsScreenState
                 return LinearProgressIndicator(
                   value: val,
                   minHeight: 8,
-                  backgroundColor: const Color(0xFFF0F0F0),
+                  backgroundColor: context.palette.progressTrack,
                   valueColor: const AlwaysStoppedAnimation<Color>(
                     AppColors.mintGreenDark,
                   ),
