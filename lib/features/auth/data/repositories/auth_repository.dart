@@ -1,3 +1,5 @@
+import '../../../../core/config/dashboard_data_policy.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/auth_state.dart';
@@ -94,8 +96,8 @@ abstract class AuthRepository implements Listenable {
 }
 
 /// Service provider for accessing the active [AuthRepository] instance.
-/// Defaults to [MockAuthRepository.instance] for testing and offline development,
-/// and switches dynamically when live Firebase authentication is configured.
+/// Requires configured live authentication in the app. Fixtures are available
+/// only when the test policy is explicitly enabled.
 class AuthRepositoryProvider {
   static AuthRepository? _override;
   static bool useFirebase = false;
@@ -103,7 +105,8 @@ class AuthRepositoryProvider {
   /// Returns the active repository instance.
   static AuthRepository get instance {
     if (_override != null) return _override!;
-    return MockAuthRepository.instance;
+    if (DashboardDataPolicy.useFixtures) return MockAuthRepository.instance;
+    throw StateError('Live authentication has not been initialized.');
   }
 
   /// Sets an explicit repository instance (useful for dependency injection in tests).

@@ -1,3 +1,5 @@
+import '../../../../core/config/live_record_policy.dart';
+
 /// Server copies of the parent directory documents this module is allowed to read.
 ///
 /// The Firestore `role` field is intentionally absent. It is a display mirror,
@@ -33,6 +35,7 @@ class ParentStudentRecord {
     required this.guardianUids,
     required this.status,
     required this.profile,
+    this.isSample = false,
   });
 
   final String id;
@@ -41,6 +44,7 @@ class ParentStudentRecord {
   final List<String> guardianUids;
   final String status;
   final Map<String, dynamic> profile;
+  final bool isSample;
 
   /// [documentId] is the Firestore document id. A body field named `id` is ignored.
   factory ParentStudentRecord.fromMap(
@@ -78,6 +82,7 @@ class ParentStudentRecord {
 
     return ParentStudentRecord(
       id: documentId,
+      isSample: !LiveRecordPolicy.includes(data),
       nurseryId: readOptionalString(data['nurseryId']) ?? '',
       classroomId: readOptionalString(data['classroomId']) ?? '',
       guardianUids: readStringList(data['guardianUids']),

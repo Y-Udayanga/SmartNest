@@ -92,7 +92,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
             controller: _search,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              labelText: 'Search demo results',
+              labelText: 'Search results',
               hintText: 'Title, idea, or feature',
               prefixIcon: Icon(Icons.search_rounded),
             ),
@@ -139,7 +139,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
           if (owned.isEmpty && !searching)
             const AIEmptyState(
               title: 'No generated results yet',
-              message: 'Create a demo idea from Home, then come back to organize it here.',
+              message: 'Create a idea from Home, then come back to organize it here.',
               icon: Icons.auto_awesome_outlined,
             )
           else if (visible.isEmpty && searching)
@@ -164,7 +164,8 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
                 const AIEmptyState(
                   compact: true,
                   title: 'No saved results yet',
-                  message: 'Save a demo idea and it stays here until this visit ends.',
+                  message:
+                      'Save a idea and it stays here until this visit ends.',
                   icon: Icons.bookmark_border_rounded,
                 )
               else
@@ -185,7 +186,8 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
                 const AIEmptyState(
                   compact: true,
                   title: 'Nothing in this view',
-                  message: 'Choose another filter or create a new demo idea.',
+                  message:
+                      'Choose another filter or create a new response idea.',
                 )
               else
                 for (final result in listed) _card(result),
@@ -199,7 +201,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Related sample ideas based on this result type.',
+              'Related prompt ideas based on this result type.',
               style: AppTextStyles.caption(),
             ),
             const SizedBox(height: 8),
@@ -251,7 +253,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
         showAISnackBar(
           context,
           next
-              ? 'Saved for this demo session.'
+              ? 'Saved for this response session.'
               : 'Removed from saved ideas. The original request is unchanged.',
         );
       },

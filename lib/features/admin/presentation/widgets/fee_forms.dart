@@ -474,8 +474,10 @@ class _MockPaymentFormState extends State<MockPaymentForm> {
               '${invoice?.studentName ?? ''} • LKR ${invoice?.outstandingAmount.toStringAsFixed(2) ?? '0.00'} outstanding',
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Simulated administrative record only. No money is transferred. Do not enter card numbers or bank credentials.',
+            Text(
+              repo.usesBillingLedger
+                  ? 'Record a payment already received. Saving this record does not transfer money.'
+                  : 'Simulated administrative record only. No money is transferred.',
             ),
             const SizedBox(height: 20),
             if (error != null) FormValidationMessage(message: error!),
@@ -563,7 +565,13 @@ class _MockPaymentFormState extends State<MockPaymentForm> {
                       }
                       Navigator.pop(context, true);
                     },
-              child: Text(saving ? 'Saving…' : 'Save Mock Payment'),
+              child: Text(
+                saving
+                    ? 'Saving…'
+                    : (repo.usesBillingLedger
+                          ? 'Save Payment'
+                          : 'Save Mock Payment'),
+              ),
             ),
           ],
         ),

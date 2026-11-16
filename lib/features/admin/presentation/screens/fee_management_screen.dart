@@ -91,7 +91,11 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
       useSafeArea: true,
       builder: (_) => MockPaymentForm(repository: repo, invoiceId: fee.id),
     );
-    if (saved == true) _feedback(null, 'Mock payment recorded.');
+    if (saved == true)
+      _feedback(
+        null,
+        repo.usesBillingLedger ? 'Payment recorded.' : 'Mock payment recorded.',
+      );
   }
 
   Future<void> _remove(AdminFeeModel fee) async {
@@ -198,7 +202,9 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                     Text(fee.notes, style: AdminTextStyles.body()),
                   const Divider(height: 32),
                   Text(
-                    'Mock transaction history',
+                    repo.usesBillingLedger
+                        ? 'Transaction history'
+                        : 'Mock transaction history',
                     style: AdminTextStyles.sectionHeading(),
                   ),
                   StreamBuilder<List<AdminFeeTransaction>>(
@@ -408,7 +414,9 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Demonstration ledger • All payments are simulated.',
+                          repo.usesBillingLedger
+                              ? 'Nursery billing records • Payments received are recorded in the ledger.'
+                              : 'Demonstration ledger • All payments are simulated.',
                           style: AdminTextStyles.caption(),
                         ),
                       ],
@@ -705,7 +713,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
             ),
             const Divider(height: 24),
             Text(
-              'Simulated insight: ${repo.overdueInvoicesCount} overdue invoices; ${formatLkr(repo.totalOverdueAmount)} needs review.',
+              '${repo.overdueInvoicesCount} overdue invoices; ${formatLkr(repo.totalOverdueAmount)} needs review.',
               style: AdminTextStyles.body(),
             ),
           ],

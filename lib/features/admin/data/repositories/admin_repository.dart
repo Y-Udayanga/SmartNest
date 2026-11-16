@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../../core/config/dashboard_data_policy.dart';
+import '../../../../core/config/live_record_policy.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';

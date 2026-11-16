@@ -1,3 +1,5 @@
+import '../../../../core/config/dashboard_data_policy.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -77,7 +79,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   Future<void> _copy(AIResult result) async {
     await Clipboard.setData(ClipboardData(text: result.shareText));
     if (!mounted) return;
-    showAISnackBar(context, 'Copied the demo text for this session.');
+    showAISnackBar(context, 'Copied the text for this session.');
   }
 
   Future<void> _generateAgain(AIResult result) async {
@@ -95,7 +97,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
     setState(() => _resultId = created.id);
     showAISnackBar(
       context,
-      'A new demo was added. The earlier result is still in this session.',
+      'A new response was added. The earlier result is still in this session.',
     );
   }
 
@@ -116,7 +118,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                   )
                 else
                   const Text(
-                    'This demo request is still in the session. It was not sent to another person.',
+                    'This request is still in the session. It was not sent to another person.',
                   ),
                 const SizedBox(height: 12),
                 Text(
@@ -151,13 +153,13 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
       body: result == null
           ? const AIEmptyState(
               title: 'Result unavailable',
-              message: 'This sample is no longer in the current session.',
+              message: 'This result is no longer in the current session.',
               icon: Icons.search_off_rounded,
             )
           : !result.hasDisplayContent
           ? const AIEmptyState(
               title: 'This result needs another look',
-              message: 'The demo did not include a title or idea. Generate again from the matching tool.',
+              message: 'The response did not include a title or idea. Generate again from the matching tool.',
               icon: Icons.error_outline_rounded,
             )
           : ListView(
@@ -182,13 +184,13 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Reviewed means you looked at this demo. It is not an outside approval.',
+                  'Reviewed means you looked at this response. It is not an outside approval.',
                   style: AppTextStyles.caption(),
                 ),
                 if (result.refinedFromId != null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Updated from ${_repository.find(result.refinedFromId!)?.title ?? 'an earlier demo'}.',
+                    'Updated from ${_repository.find(result.refinedFromId!)?.title ?? 'an earlier response'}.',
                     style: AppTextStyles.caption(),
                   ),
                 ],
@@ -269,7 +271,9 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                 ),
                 if (_controller.isBusy) ...[
                   const SizedBox(height: 16),
-                  const AILoadingIndicator(label: 'Preparing another demo…'),
+                  const AILoadingIndicator(
+                    label: 'Preparing another response…',
+                  ),
                 ],
                 if (_controller.canRetry) ...[
                   const SizedBox(height: 16),
@@ -300,6 +304,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   String? _handoffLabel(AIResult result) {
+    if (!DashboardDataPolicy.useFixtures) return null;
     final role = AuthRepositoryProvider.instance.currentUser?.role;
     switch (result.type) {
       case AIFeatureType.teacherCopilot:
@@ -316,6 +321,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   String? _storyLibraryLabel(AIResult result) {
+    if (!DashboardDataPolicy.useFixtures) return null;
     if (result.type != AIFeatureType.storyGeneration) return null;
     return 'Save to Story Library';
   }

@@ -48,6 +48,55 @@ void main() {
     await _flush();
   }
 
+  test(
+    'sample students never appear in counts or pending registration alerts',
+    () async {
+      await signIn('north');
+      source.seed(
+        'north',
+        students: [
+          AdminDocument('sample-child', {
+            ..._student('north').data,
+            'status': 'pending',
+            'isTestRecord': true,
+          }),
+          _student('north'),
+        ],
+      );
+      await _flush();
+      expect(repository.students.map((student) => student.id), [
+        'student-document',
+      ]);
+      expect(
+        repository.getImportantAlerts().where(
+          (alert) => alert.title.contains('Registration Pending'),
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  test('genuine pending registrations still produce an alert', () async {
+    await signIn('north');
+    source.seed(
+      'north',
+      students: [
+        AdminDocument('real-pending-child', {
+          ..._student('north').data,
+          'status': 'pending',
+        }),
+      ],
+    );
+    await _flush();
+    expect(repository.pendingStudentsCount, 1);
+    expect(
+      repository.getImportantAlerts().where(
+        (alert) => alert.title.contains('Registration Pending'),
+      ),
+      hasLength(1),
+    );
+  });
+
   test('billing maps cents and streams invoice history without local balance edits', () async {
     await signIn('north');
     source.seed('north', students: [_student('north')]);

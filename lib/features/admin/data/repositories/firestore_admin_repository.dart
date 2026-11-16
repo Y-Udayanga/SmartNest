@@ -518,7 +518,9 @@ class FirestoreAdminRepository extends AdminRepository {
                         collection: collection,
                       );
                     }
-                    _snapshots[collection] = docs;
+                    _snapshots[collection] = docs
+                        .where((doc) => LiveRecordPolicy.includes(doc.data))
+                        .toList();
                     _ready.add(collection);
                     if (!isLoading) {
                       _apply();

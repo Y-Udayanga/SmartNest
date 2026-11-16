@@ -66,11 +66,11 @@ extension AIFeatureTypeDetails on AIFeatureType {
   String get studioIntro {
     switch (this) {
       case AIFeatureType.teacherCopilot:
-        return 'Ask for a classroom idea. The demo drafts a plan you can review before you use it.';
+        return 'Ask for a classroom idea. The assistant drafts a plan you can review before you use it.';
       case AIFeatureType.activityGeneration:
-        return 'Describe a play idea. The demo drafts a nursery-safe activity for you to review.';
+        return 'Describe a play idea. The assistant drafts a nursery-safe activity for you to review.';
       case AIFeatureType.storyGeneration:
-        return 'Describe a gentle story. The demo writes a short tale you can read aloud and edit.';
+        return 'Describe a gentle story. The assistant writes a short tale you can read aloud and edit.';
       case AIFeatureType.parentCoaching:
         return 'Ask for a home-learning idea. Guidance stays general and is not medical or psychological treatment.';
     }

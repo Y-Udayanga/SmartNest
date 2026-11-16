@@ -103,6 +103,23 @@ void main() {
     );
   }
 
+  test('sample children are omitted and cannot be opened directly', () async {
+    final directory = pereraDirectory();
+    directory.students[amayaId] = ParentStudentRecord.fromMap(amayaId, {
+      'nurseryId': 'nursery_a',
+      'guardianUids': [parentA],
+      'isTestRecord': true,
+      'profile': {'fullName': 'Sample Child'},
+    });
+    final repository = repositoryFor(directory);
+    final state = await repository.loadAuthorizedChildren();
+    expect(state.children.map((child) => child.id), [kaelId]);
+    expect(
+      await repository.readAuthorizedChild(amayaId),
+      isA<ParentChildReadDenied>(),
+    );
+  });
+
   test('parent sees linked children and not a sibling family', () async {
     final directory = pereraDirectory();
     final repository = repositoryFor(directory);

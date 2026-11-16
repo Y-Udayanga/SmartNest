@@ -1,3 +1,5 @@
+import '../../../../core/config/live_record_policy.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -152,7 +154,10 @@ class FirestoreDevelopmentDocumentStore implements DevelopmentDocumentStore {
     }
 
     final snapshot = await query.get();
-    return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+    return snapshot.docs
+        .where((doc) => LiveRecordPolicy.includes(doc.data()))
+        .map((doc) => {'id': doc.id, ...doc.data()})
+        .toList();
   }
 
   @override
@@ -275,7 +280,7 @@ class ScopedDevelopmentRepository {
   Future<List<ChildModel>> loadChildren() async {
     final identity = await _identityProvider.verifiedIdentity();
     final records = await _documentStore.readAuthorizedStudents(identity);
-    return records.map(_mapStudent).toList();
+    return records.where(LiveRecordPolicy.includes).map(_mapStudent).toList();
   }
 
   Future<List<ChildObservationModel>> loadObservations(String studentId) async {
@@ -284,7 +289,10 @@ class ScopedDevelopmentRepository {
     }
     final identity = await _identityProvider.verifiedIdentity();
     final students = await _documentStore.readAuthorizedStudents(identity);
-    if (!students.any((student) => student['id'] == studentId)) {
+    if (!students.any(
+      (student) =>
+          LiveRecordPolicy.includes(student) && student['id'] == studentId,
+    )) {
       throw StateError(
         'The signed-in user is not authorized for student $studentId.',
       );
@@ -312,7 +320,11 @@ class ScopedDevelopmentRepository {
     }
     final identity = await _identityProvider.verifiedIdentity();
     final students = await _documentStore.readAuthorizedStudents(identity);
-    if (!students.any((student) => student['id'] == query.studentId)) {
+    if (!students.any(
+      (student) =>
+          LiveRecordPolicy.includes(student) &&
+          student['id'] == query.studentId,
+    )) {
       throw StateError(
         'The signed-in user is not authorized for student ${query.studentId}.',
       );

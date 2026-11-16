@@ -1,3 +1,5 @@
+import '../../../core/config/live_record_policy.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -63,36 +65,39 @@ class FirestoreTeacherRosterSource implements TeacherRosterSource {
               !query.metadata.isFromCache && !query.metadata.hasPendingWrites,
         )
         .map(
-          (query) => query.docs.map((doc) {
-            final data = doc.data();
-            if (data['nurseryId'] != nurseryId ||
-                data['classroomId'] != classroomId) {
-              throw FirebaseException(
-                plugin: 'cloud_firestore',
-                code: 'permission-denied',
-              );
-            }
-            final profile = data['profile'] as Map<String, dynamic>? ?? {};
-            return ChildModel(
-              id: doc.id,
-              studentId: doc.id,
-              name: _string(profile['fullName']) ?? doc.id,
-              age: profile['age'] is int ? profile['age'] as int : 0,
-              birthDate: _date(profile['birthDate']),
-              className: _string(profile['classroomName']) ?? classroomId,
-              teacherName: _string(profile['teacherName']) ?? '',
-              nurseryName: _string(profile['nurseryName']) ?? '',
-              avatarEmoji: _string(profile['avatarEmoji']) ?? '🌱',
-              bloodGroup: _string(profile['bloodGroup']) ?? '',
-              allergies: _strings(profile['allergies']) ?? const [],
-              emergencyContact: _string(profile['emergencyContact']) ?? '',
-              parentName: _string(profile['parentName']) ?? '',
-              enrollmentDate: _date(profile['enrollmentDate']),
-              interests: _strings(profile['interests']) ?? const [],
-              favoriteActivities:
-                  _strings(profile['favoriteActivities']) ?? const [],
-            );
-          }).toList(),
+          (query) => query.docs
+              .where((doc) => LiveRecordPolicy.includes(doc.data()))
+              .map((doc) {
+                final data = doc.data();
+                if (data['nurseryId'] != nurseryId ||
+                    data['classroomId'] != classroomId) {
+                  throw FirebaseException(
+                    plugin: 'cloud_firestore',
+                    code: 'permission-denied',
+                  );
+                }
+                final profile = data['profile'] as Map<String, dynamic>? ?? {};
+                return ChildModel(
+                  id: doc.id,
+                  studentId: doc.id,
+                  name: _string(profile['fullName']) ?? doc.id,
+                  age: profile['age'] is int ? profile['age'] as int : 0,
+                  birthDate: _date(profile['birthDate']),
+                  className: _string(profile['classroomName']) ?? classroomId,
+                  teacherName: _string(profile['teacherName']) ?? '',
+                  nurseryName: _string(profile['nurseryName']) ?? '',
+                  avatarEmoji: _string(profile['avatarEmoji']) ?? '🌱',
+                  bloodGroup: _string(profile['bloodGroup']) ?? '',
+                  allergies: _strings(profile['allergies']) ?? const [],
+                  emergencyContact: _string(profile['emergencyContact']) ?? '',
+                  parentName: _string(profile['parentName']) ?? '',
+                  enrollmentDate: _date(profile['enrollmentDate']),
+                  interests: _strings(profile['interests']) ?? const [],
+                  favoriteActivities:
+                      _strings(profile['favoriteActivities']) ?? const [],
+                );
+              })
+              .toList(),
         );
   }
 

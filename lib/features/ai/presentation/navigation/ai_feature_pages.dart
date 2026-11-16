@@ -1,3 +1,6 @@
+import '../../../../core/config/dashboard_data_policy.dart';
+import '../screens/ai_studio_screen.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../auth/data/repositories/auth_repository.dart';
@@ -19,10 +22,7 @@ void openAIFeaturePage(
 }) {
   final role = AuthRepositoryProvider.instance.currentUser?.role;
   if (!AIFeatureAccess.allows(role, type)) {
-    showAISnackBar(
-      context,
-      'That demo tool is not available for this account.',
-    );
+    showAISnackBar(context, 'That tool is not available for this account.');
     return;
   }
 
@@ -38,6 +38,13 @@ void openAIFeaturePage(
           );
         }
 
+        if (!DashboardDataPolicy.useFixtures) {
+          return AIStudioScreen(
+            feature: type,
+            initialPrompt: initialPrompt,
+            onRefine: refine,
+          );
+        }
         switch (type) {
           case AIFeatureType.teacherCopilot:
             return AITeacherCopilotScreen(

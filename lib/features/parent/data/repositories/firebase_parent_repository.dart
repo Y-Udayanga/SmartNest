@@ -163,6 +163,7 @@ class FirebaseParentRepository extends ParentChildRepository {
         case DirectoryMiss<ParentStudentRecord>():
           continue;
         case DirectoryHit<ParentStudentRecord>(value: final student):
+          if (student.isSample) continue;
           final allowed = _policy.authorizesStudent(
             user: user,
             student: student,
@@ -246,7 +247,8 @@ class FirebaseParentRepository extends ParentChildRepository {
             student: student,
             callerUid: uid,
           );
-          if (!allowed) return const ParentChildReadDenied();
+          if (!allowed || student.isSample)
+            return const ParentChildReadDenied();
           return ParentChildReadAllowed(await _hydrate(student, user.fullName));
         case DirectoryDenied<ParentStudentRecord>():
         case DirectoryMiss<ParentStudentRecord>():

@@ -1,3 +1,5 @@
+import '../../../../core/config/dashboard_data_policy.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../auth/data/repositories/auth_repository.dart';
@@ -14,8 +16,8 @@ import '../../domain/ai_feature_access.dart';
 
 /// Session controller for the assistant screens.
 ///
-/// The shared instance calls `generateAi`. [reset] restores [MockAIService]
-/// for the existing demo widget tests. A screen test can pass [AIController.inject].
+/// The shared instance calls `generateAi`. Resetting runtime state preserves
+/// the live gateway. Widget tests can explicitly enable fixtures or inject a service.
 class AIController extends ChangeNotifier {
   AIController._()
     : _service = GeminiAiService(gateway: const CallableAiGenerationGateway()),
@@ -75,7 +77,9 @@ class AIController extends ChangeNotifier {
     _lastRequest = null;
     _latestResult = null;
     _serviceFailed = false;
-    _service = MockAIService.instance;
+    _service = DashboardDataPolicy.useFixtures
+        ? MockAIService.instance
+        : GeminiAiService(gateway: const CallableAiGenerationGateway());
     notifyListeners();
   }
 

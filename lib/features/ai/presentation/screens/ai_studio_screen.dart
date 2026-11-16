@@ -138,7 +138,7 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
             const SizedBox(height: 12),
           ],
           Text(
-            'Options only change the sample wording. They are not a record about a specific child.',
+            'Choose options for a general educational idea. These options do not update child records.',
             style: AppTextStyles.caption(fontSize: 12),
           ),
           const SizedBox(height: 12),
@@ -169,9 +169,7 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
               foregroundColor: Colors.white,
               minimumSize: const Size.fromHeight(48),
             ),
-            child: Text(
-              _controller.isBusy ? 'Generating…' : 'Generate demo idea',
-            ),
+            child: Text(_controller.isBusy ? 'Generating…' : 'Generate idea'),
           ),
           const SizedBox(height: 16),
           if (_controller.isBusy) const AILoadingIndicator(),
@@ -199,8 +197,8 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
               _controller.phase != AIGenerationPhase.error)
             const AIEmptyState(
               compact: true,
-              title: 'No demo yet',
-              message: 'Add an idea and generate a sample. You can review it before using it.',
+              title: 'No result yet',
+              message: 'Add an idea and generate a response. You can review it before using it.',
             ),
         ],
       ),
