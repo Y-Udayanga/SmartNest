@@ -12,6 +12,7 @@ import '../../data/firebase_teacher_monthly_reports.dart';
 import '../../data/teacher_live_mode.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Complete Teacher Monthly Classroom Report Screen.
 /// Provides a comprehensive overview of classroom attendance, learning activities,
@@ -159,9 +160,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         _selectedYear == now.year && _selectedMonth == now.month;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showAppBar ? AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.palette.card,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: widget.showAppBarBackButton,
@@ -174,7 +175,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           style: TeacherTextStyles.cardTitle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: context.palette.textPrimary,
           ),
         ),
         actions: [
@@ -354,8 +355,8 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               Container(
                 width: 52,
                 height: 52,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration:  BoxDecoration(
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
@@ -378,7 +379,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                       style: TeacherTextStyles.pageTitle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -397,9 +398,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.skyBlueLight),
+                  border: Border.all(color: context.palette.skyTint),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
@@ -431,7 +432,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 style: TeacherTextStyles.caption(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.palette.textPrimary,
                 ),
               ),
               const Spacer(),
@@ -439,9 +440,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -456,7 +457,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                       style: TeacherTextStyles.caption(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ],
@@ -493,9 +494,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -533,14 +534,14 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                     style: TeacherTextStyles.cardTitle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: context.palette.textPrimary,
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
+                   Icon(
                     Icons.arrow_drop_down_rounded,
                     size: 18,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ],
               ),
@@ -560,7 +561,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                       fontWeight: FontWeight.w700,
                       color: AppColors.peachDark,
                     ),
-                    backgroundColor: AppColors.peachLight,
+                    backgroundColor: context.palette.peachTint,
                     side: BorderSide.none,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -625,11 +626,11 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                       label: Text(monthNames[index]),
                       selected: isSel,
                       selectedColor: AppColors.peachDark,
-                      backgroundColor: Colors.white,
+                      backgroundColor: context.palette.card,
                       labelStyle: TeacherTextStyles.caption(
                         fontSize: 12,
                         fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                        color: isSel ? Colors.white : AppColors.textPrimary,
+                        color: isSel ? Colors.white : context.palette.textPrimary,
                       ),
                       onSelected: (_) {
                         setState(() {
@@ -672,7 +673,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               value: '${report.observationStats.totalClassStudents}',
               icon: Icons.groups_rounded,
               color: AppColors.peachDark,
-              bgColor: AppColors.peachLight,
+              bgColor: context.palette.peachTint,
             ),
             const SizedBox(width: 10),
             _buildOverviewSummaryCard(
@@ -680,7 +681,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               value: '${report.totalScheduledDays}',
               icon: Icons.calendar_today_rounded,
               color: AppColors.skyBlueDark,
-              bgColor: AppColors.skyBlueLight,
+              bgColor: context.palette.skyTint,
             ),
           ],
         ),
@@ -692,7 +693,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               value: _attendanceRate(report.attendanceStats),
               icon: Icons.how_to_reg_rounded,
               color: AppColors.mintGreenDark,
-              bgColor: AppColors.mintGreenLight,
+              bgColor: context.palette.mintTint,
             ),
             const SizedBox(width: 10),
             _buildOverviewSummaryCard(
@@ -702,7 +703,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                   : '${report.attendanceStats.totalRecords}',
               icon: Icons.palette_rounded,
               color: AppColors.lavenderDark,
-              bgColor: AppColors.lavenderLight,
+              bgColor: context.palette.lavenderTint,
             ),
           ],
         ),
@@ -714,7 +715,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               value: '${report.lessonPlanStats.completedCount}',
               icon: Icons.menu_book_rounded,
               color: AppColors.yellowDark,
-              bgColor: AppColors.yellowLight,
+              bgColor: context.palette.yellowTint,
             ),
             const SizedBox(width: 10),
             _buildOverviewSummaryCard(
@@ -722,7 +723,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               value: '${report.totalObservationsCompleted}',
               icon: Icons.visibility_rounded,
               color: AppColors.peachDark,
-              bgColor: AppColors.peachLight,
+              bgColor: context.palette.peachTint,
             ),
           ],
         ),
@@ -741,9 +742,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.cardBorder),
+          border: Border.all(color: context.palette.border),
           boxShadow: const [
             BoxShadow(
               color: Color(0x06000000),
@@ -769,14 +770,14 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                     style: TeacherTextStyles.statistics(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: context.palette.textPrimary,
                     ),
                   ),
                   Text(
                     title,
                     style: TeacherTextStyles.caption(
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -799,9 +800,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -836,7 +837,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.mintGreenLight,
+                  color: context.palette.mintTint,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -859,7 +860,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             child: LinearProgressIndicator(
               value: (stats.attendanceRate / 100).clamp(0.0, 1.0),
               minHeight: 8,
-              backgroundColor: const Color(0xFFF0EBE5),
+              backgroundColor: context.palette.progressTrack,
               valueColor: const AlwaysStoppedAnimation<Color>(
                 AppColors.mintGreenDark,
               ),
@@ -875,14 +876,14 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 label: 'Present',
                 value: '${stats.presentCount}',
                 color: AppColors.mintGreenDark,
-                bgColor: AppColors.mintGreenLight,
+                bgColor: context.palette.mintTint,
               ),
               const SizedBox(width: 8),
               _buildAttendanceMetricPill(
                 label: 'Late',
                 value: '${stats.lateCount}',
                 color: AppColors.skyBlueDark,
-                bgColor: AppColors.skyBlueLight,
+                bgColor: context.palette.skyTint,
               ),
               const SizedBox(width: 8),
               _buildAttendanceMetricPill(
@@ -895,8 +896,8 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               _buildAttendanceMetricPill(
                 label: 'Unmarked',
                 value: '${stats.unmarkedCount}',
-                color: AppColors.textMuted,
-                bgColor: AppColors.backgroundCream,
+                color: context.palette.textMuted,
+                bgColor: context.palette.background,
               ),
             ],
           ),
@@ -944,7 +945,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                       child: LinearProgressIndicator(
                         value: (rate / 100).clamp(0.0, 1.0),
                         minHeight: 6,
-                        backgroundColor: const Color(0xFFF0EBE5),
+                        backgroundColor: context.palette.progressTrack,
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           AppColors.mintGreenDark,
                         ),
@@ -1018,9 +1019,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -1058,7 +1059,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               _buildMiniMetricBox(
                 'Total',
                 '${act.totalScheduled}',
-                AppColors.textPrimary,
+                context.palette.textPrimary,
               ),
               const SizedBox(width: 8),
               _buildMiniMetricBox(
@@ -1098,7 +1099,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.peachLight,
+                  color: context.palette.peachTint,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: AppColors.accentPeach.withValues(alpha: 0.5),
@@ -1122,7 +1123,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                         vertical: 1,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.palette.card,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -1151,7 +1152,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         decoration: BoxDecoration(
           color: const Color(0xFFF9F7F5),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.cardBorder),
+          border: Border.all(color: context.palette.border),
         ),
         child: Column(
           children: [
@@ -1164,7 +1165,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               label,
               style: TeacherTextStyles.caption(
                 fontSize: 10,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
             ),
           ],
@@ -1182,9 +1183,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -1250,7 +1251,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               _buildMiniMetricBox(
                 'Drafts',
                 '${lp.draftCount}',
-                AppColors.textMuted,
+                context.palette.textMuted,
               ),
               const SizedBox(width: 8),
               _buildMiniMetricBox(
@@ -1269,7 +1270,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 style: TeacherTextStyles.caption(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.palette.textPrimary,
                 ),
               ),
               const Spacer(),
@@ -1277,7 +1278,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 '${lp.completedCount} of ${lp.plannedCount + lp.completedCount} delivered',
                 style: TeacherTextStyles.caption(
                   fontSize: 11,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
             ],
@@ -1288,7 +1289,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             child: LinearProgressIndicator(
               value: (lp.completionRate / 100).clamp(0.0, 1.0),
               minHeight: 6,
-              backgroundColor: const Color(0xFFF0EBE5),
+              backgroundColor: context.palette.progressTrack,
               valueColor: const AlwaysStoppedAnimation<Color>(
                 AppColors.skyBlueDark,
               ),
@@ -1308,9 +1309,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -1384,7 +1385,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               _buildMiniMetricBox(
                 'Private Notes',
                 '${obs.privateTeacherCount}',
-                AppColors.textMuted,
+                context.palette.textMuted,
               ),
             ],
           ),
@@ -1393,7 +1394,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.lavenderLight.withValues(alpha: 0.5),
+              color: context.palette.lavenderTint.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Row(
@@ -1428,9 +1429,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -1467,9 +1468,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.backgroundCream,
+                color: context.palette.background,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: context.palette.border),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1497,7 +1498,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: context.palette.card,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -1537,7 +1538,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: AppColors.lavender.withValues(alpha: 0.7),
@@ -1576,7 +1577,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.lavenderLight.withValues(alpha: 0.5),
+              color: context.palette.lavenderTint.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -1638,7 +1639,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
             'Simulated heuristic insight for teacher reflection. Does not evaluate or rank individual children.',
             style: TeacherTextStyles.caption(
               fontSize: 10.5,
-              color: AppColors.textMuted,
+              color: context.palette.textMuted,
             ),
           ),
         ],
@@ -1655,9 +1656,9 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -1737,7 +1738,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               'Teacher Notes',
               ref.teacherNotes,
               Icons.notes_rounded,
-              AppColors.textSecondary,
+              context.palette.textSecondary,
             ),
           ],
         ],
@@ -1757,7 +1758,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFFFBF9F7),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1771,7 +1772,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 style: TeacherTextStyles.caption(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: context.palette.textPrimary,
                 ),
               ),
             ],
@@ -1960,8 +1961,8 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
       builder: (ctx) {
         return Container(
           height: MediaQuery.of(context).size.height * 0.90,
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
@@ -2041,7 +2042,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                                     'Monthly Classroom Progress & Administrative Summary',
                                     style: TeacherTextStyles.caption(
                                       fontSize: 11,
-                                      color: AppColors.textSecondary,
+                                      color: context.palette.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -2148,7 +2149,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   border: Border(top: BorderSide(color: Colors.grey.shade200)),
                 ),
                 child: SafeArea(
@@ -2202,7 +2203,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
           label,
           style: TeacherTextStyles.caption(
             fontSize: 10.5,
-            color: AppColors.textMuted,
+            color: context.palette.textMuted,
           ),
         ),
         Text(

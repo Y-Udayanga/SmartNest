@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/attachment_model.dart';
 import '../../data/models/message_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Interactive message bubble component adhering to Requirements 5, 10, 13:
 /// - Rounded asymmetric chat bubbles
@@ -48,7 +49,7 @@ class MessageBubble extends StatelessWidget {
                     style: AppTextStyles.caption(
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                   if (message.isSimulatedReply) ...[
@@ -59,7 +60,7 @@ class MessageBubble extends StatelessWidget {
                         vertical: 1,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.peachLight,
+                        color: context.palette.peachTint,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
                           color: AppColors.peachDark.withValues(alpha: 0.3),
@@ -92,7 +93,7 @@ class MessageBubble extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSentByMe
                     ? AppColors.primarySkyBlue.withValues(alpha: 0.92)
-                    : AppColors.cardSurface,
+                    : context.palette.card,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
@@ -106,12 +107,12 @@ class MessageBubble extends StatelessWidget {
                 border: Border.all(
                   color: isSentByMe
                       ? AppColors.skyBlueDark.withValues(alpha: 0.25)
-                      : AppColors.cardBorder,
+                      : context.palette.border,
                   width: 1,
                 ),
-                boxShadow: const [
+                boxShadow:  [
                   BoxShadow(
-                    color: AppColors.cardShadow,
+                    color: context.palette.shadow,
                     blurRadius: 6,
                     offset: Offset(0, 2),
                   ),
@@ -134,7 +135,7 @@ class MessageBubble extends StatelessWidget {
                       message.content,
                       style: AppTextStyles.body(
                         fontSize: 13.5,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -149,8 +150,8 @@ class MessageBubble extends StatelessWidget {
                         style: AppTextStyles.caption(
                           fontSize: 10.5,
                           color: isSentByMe
-                              ? AppColors.textSecondary
-                              : AppColors.textMuted,
+                              ? context.palette.textSecondary
+                              : context.palette.textMuted,
                         ),
                       ),
                       if (isSentByMe) ...[
@@ -165,7 +166,7 @@ class MessageBubble extends StatelessWidget {
                           'Simulated',
                           style: AppTextStyles.caption(
                             fontSize: 9,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ],
@@ -190,7 +191,7 @@ class MessageBubble extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.9),
+          color: context.palette.card.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: attachment.type.color.withValues(alpha: 0.2),
@@ -231,7 +232,7 @@ class MessageBubble extends StatelessWidget {
                         '${attachment.type.label} • ${attachment.fileSizeFormatted}',
                         style: AppTextStyles.caption(
                           fontSize: 10.5,
-                          color: AppColors.textMuted,
+                          color: context.palette.textMuted,
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -317,7 +318,7 @@ class MessageBubble extends StatelessWidget {
                 'Demonstration Description:',
                 style: AppTextStyles.caption(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: context.palette.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -331,7 +332,7 @@ class MessageBubble extends StatelessWidget {
               'ℹ️ This is a bundled classroom demonstration attachment. No external files are downloaded.',
               style: AppTextStyles.caption(
                 fontSize: 11,
-                color: AppColors.textMuted,
+                color: context.palette.textMuted,
               ),
             ),
           ],
@@ -351,8 +352,8 @@ class MessageBubble extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration:  BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -364,7 +365,7 @@ class MessageBubble extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

@@ -29,6 +29,7 @@ import '../widgets/smartnest_ai_mascot.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_result_detail_screen.dart';
 import 'ai_results_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class _CopilotPrompt {
   final String label;
@@ -435,9 +436,9 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

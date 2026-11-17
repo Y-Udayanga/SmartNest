@@ -11,6 +11,7 @@ import '../../data/repositories/development_repository.dart';
 import 'development_observation_history_screen.dart';
 import 'development_progress_charts_screen.dart';
 import '../../../parent/presentation/screens/parent_home_activity_suggestions_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Reusable dynamic screen allowing parents and educators to explore
 /// a child's documented learning experiences across any of the 8 early-learning categories.
@@ -112,23 +113,23 @@ class _DevelopmentCategoryDetailScreenState
     final teacherFeedback = _repo.getTeacherFeedback(child.id, _selectedCategory);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: Text(
           _selectedCategory.displayName,
           style: AppTextStyles.sectionHeading(
             fontSize: 18,
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: context.palette.card,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
           key: const Key('category_detail_back_button'),
-          icon: const Icon(
+          icon:  Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
@@ -143,8 +144,8 @@ class _DevelopmentCategoryDetailScreenState
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: _repo.isEducatorView
-                    ? AppColors.peachLight
-                    : AppColors.skyBlueLight,
+                    ? context.palette.peachTint
+                    : context.palette.skyTint,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: _repo.isEducatorView
@@ -242,7 +243,7 @@ class _DevelopmentCategoryDetailScreenState
   // --- 1. HORIZONTAL CATEGORY TABS ---
   Widget _buildCategoryTabBar() {
     return Container(
-      color: Colors.white,
+      color: context.palette.card,
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: SizedBox(
         height: 42,
@@ -267,7 +268,7 @@ class _DevelopmentCategoryDetailScreenState
                   Text(
                     cat.displayName,
                     style: AppTextStyles.caption(
-                      color: isSelected ? Colors.white : AppColors.primaryText,
+                      color: isSelected ? Colors.white : context.palette.textPrimary,
                       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
@@ -278,7 +279,7 @@ class _DevelopmentCategoryDetailScreenState
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
                 side: BorderSide(
-                  color: isSelected ? cat.accentColor : AppColors.cardBorder,
+                  color: isSelected ? cat.accentColor : context.palette.border,
                 ),
               ),
               onSelected: (selected) {
@@ -298,7 +299,7 @@ class _DevelopmentCategoryDetailScreenState
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: _selectedCategory.accentColor.withValues(alpha: 0.25),
@@ -348,7 +349,7 @@ class _DevelopmentCategoryDetailScreenState
                       style: AppTextStyles.sectionHeading(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -356,9 +357,9 @@ class _DevelopmentCategoryDetailScreenState
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppColors.backgroundCream,
+                        color: context.palette.background,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.cardBorder),
+                        border: Border.all(color: context.palette.border),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -372,7 +373,7 @@ class _DevelopmentCategoryDetailScreenState
                             child: Text(
                               '${child.name} • ${child.age} yrs • ${child.className}',
                               style: AppTextStyles.caption(
-                                color: AppColors.textSecondary,
+                                color: context.palette.textSecondary,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 11,
                               ),
@@ -408,7 +409,7 @@ class _DevelopmentCategoryDetailScreenState
                   child: Text(
                     _selectedCategory.parentFriendlyDescription,
                     style: AppTextStyles.body(
-                      color: AppColors.primaryText,
+                      color: context.palette.textPrimary,
                       fontSize: 13,
                     ),
                   ),
@@ -428,7 +429,7 @@ class _DevelopmentCategoryDetailScreenState
       children: [
         Row(
           children: [
-            const Icon(Icons.date_range_rounded, size: 16, color: AppColors.primaryText),
+             Icon(Icons.date_range_rounded, size: 16, color: context.palette.textPrimary),
             const SizedBox(width: 6),
             Text(
               'Observation Period',
@@ -457,19 +458,19 @@ class _DevelopmentCategoryDetailScreenState
                 label: Text(
                   filter.label,
                   style: AppTextStyles.caption(
-                    color: isSelected ? Colors.white : AppColors.primaryText,
+                    color: isSelected ? Colors.white : context.palette.textPrimary,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     fontSize: 12,
                   ),
                 ),
                 selectedColor: _selectedCategory.accentColor,
-                backgroundColor: Colors.white,
+                backgroundColor: context.palette.card,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
                     color: isSelected
                         ? _selectedCategory.accentColor
-                        : AppColors.cardBorder,
+                        : context.palette.border,
                   ),
                 ),
                 onSelected: (selected) {
@@ -501,9 +502,9 @@ class _DevelopmentCategoryDetailScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06273449),
@@ -552,7 +553,7 @@ class _DevelopmentCategoryDetailScreenState
                   label: 'Observations',
                   value: '$obsCount',
                   badgeColor: AppColors.skyBlueDark,
-                  bgColor: AppColors.skyBlueLight,
+                  bgColor: context.palette.skyTint,
                 ),
               ),
               const SizedBox(width: 10),
@@ -563,7 +564,7 @@ class _DevelopmentCategoryDetailScreenState
                   label: 'Activities',
                   value: '$actCount',
                   badgeColor: AppColors.mintGreenDark,
-                  bgColor: AppColors.mintGreenLight,
+                  bgColor: context.palette.mintTint,
                 ),
               ),
             ],
@@ -578,7 +579,7 @@ class _DevelopmentCategoryDetailScreenState
                   label: 'Latest Observation',
                   value: formattedDate,
                   badgeColor: AppColors.yellowDark,
-                  bgColor: AppColors.yellowLight,
+                  bgColor: context.palette.yellowTint,
                   isDenseText: true,
                 ),
               ),
@@ -603,7 +604,7 @@ class _DevelopmentCategoryDetailScreenState
                           Text(
                             'Latest Indicator',
                             style: AppTextStyles.caption(
-                              color: AppColors.textMuted,
+                              color: context.palette.textMuted,
                               fontSize: 11,
                             ),
                           ),
@@ -658,7 +659,7 @@ class _DevelopmentCategoryDetailScreenState
                 child: Text(
                   label,
                   style: AppTextStyles.caption(
-                    color: AppColors.textMuted,
+                    color: context.palette.textMuted,
                     fontSize: 11,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -673,12 +674,12 @@ class _DevelopmentCategoryDetailScreenState
                 ? AppTextStyles.caption(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                   )
                 : AppTextStyles.cardTitle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                   ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -690,10 +691,10 @@ class _DevelopmentCategoryDetailScreenState
   // --- 5. QUALITATIVE LEARNING INDICATORS GUIDE ---
   Widget _buildQualitativeIndicatorsGuide() {
     return Material(
-      color: Colors.white,
+      color: context.palette.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.cardBorder),
+        side:  BorderSide(color: context.palette.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Theme(
@@ -708,7 +709,7 @@ class _DevelopmentCategoryDetailScreenState
           leading: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColors.mintGreenLight,
+              color: context.palette.mintTint,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -727,13 +728,13 @@ class _DevelopmentCategoryDetailScreenState
           subtitle: Text(
             'How educators describe learning moments',
             style: AppTextStyles.caption(
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
               fontSize: 11,
             ),
           ),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
-            const Divider(height: 1, color: AppColors.cardBorder),
+             Divider(height: 1, color: context.palette.border),
             const SizedBox(height: 12),
             _buildIndicatorGuideRow(
               indicator: LearningObservationIndicator.exploring,
@@ -758,7 +759,7 @@ class _DevelopmentCategoryDetailScreenState
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.backgroundCream,
+                color: context.palette.background,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -770,7 +771,7 @@ class _DevelopmentCategoryDetailScreenState
                     child: Text(
                       'SmartNest observations celebrate each child\'s individual path. Indicators represent observational moments and are not tests, formal stages, or standardized ratings.',
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                         fontSize: 11,
                       ).copyWith(fontStyle: FontStyle.italic),
                     ),
@@ -819,7 +820,7 @@ class _DevelopmentCategoryDetailScreenState
           child: Text(
             meaning,
             style: AppTextStyles.body(
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
               fontSize: 12,
             ),
           ),
@@ -833,9 +834,9 @@ class _DevelopmentCategoryDetailScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06273449),
@@ -853,7 +854,7 @@ class _DevelopmentCategoryDetailScreenState
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.peachLight,
+                  color: context.palette.peachTint,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -878,7 +879,7 @@ class _DevelopmentCategoryDetailScreenState
                     Text(
                       '${feedback.teacherName} • ${DateFormat('MMM d').format(feedback.date)}',
                       style: AppTextStyles.caption(
-                        color: AppColors.textMuted,
+                        color: context.palette.textMuted,
                         fontSize: 11,
                       ),
                     ),
@@ -889,8 +890,8 @@ class _DevelopmentCategoryDetailScreenState
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: _repo.isEducatorView
-                      ? AppColors.peachLight
-                      : AppColors.mintGreenLight,
+                      ? context.palette.peachTint
+                      : context.palette.mintTint,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -911,7 +912,7 @@ class _DevelopmentCategoryDetailScreenState
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.backgroundCream,
+              color: context.palette.background,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -919,7 +920,7 @@ class _DevelopmentCategoryDetailScreenState
                   ? feedback.educatorReflection
                   : feedback.parentVisibleSummary,
               style: AppTextStyles.body(
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
                 fontSize: 13,
               ),
             ),
@@ -945,13 +946,13 @@ class _DevelopmentCategoryDetailScreenState
               style: AppTextStyles.sectionHeading(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
               ),
             ),
             Text(
               _repo.isEducatorView ? 'All Staff Records' : 'Parent Visible',
               style: AppTextStyles.caption(
-                color: AppColors.textMuted,
+                color: context.palette.textMuted,
                 fontSize: 11,
               ),
             ),
@@ -963,9 +964,9 @@ class _DevelopmentCategoryDetailScreenState
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Column(
               children: [
@@ -996,7 +997,7 @@ class _DevelopmentCategoryDetailScreenState
                 Text(
                   'No observations recorded in ${_selectedCategory.displayName} for $childName during ${_selectedDateFilter.label.toLowerCase()}.',
                   style: AppTextStyles.body(
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontSize: 13,
                   ),
                   textAlign: TextAlign.center,
@@ -1031,11 +1032,11 @@ class _DevelopmentCategoryDetailScreenState
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: obs.isParentVisible
-              ? AppColors.cardBorder
+              ? context.palette.border
               : AppColors.peachDark.withValues(alpha: 0.3),
         ),
         boxShadow: const [
@@ -1059,7 +1060,7 @@ class _DevelopmentCategoryDetailScreenState
                   style: AppTextStyles.cardTitle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
@@ -1093,22 +1094,22 @@ class _DevelopmentCategoryDetailScreenState
           // Date & Teacher Metadata
           Row(
             children: [
-              const Icon(Icons.calendar_today_rounded, size: 12, color: AppColors.textMuted),
+               Icon(Icons.calendar_today_rounded, size: 12, color: context.palette.textMuted),
               const SizedBox(width: 4),
               Text(
                 formattedDate,
                 style: AppTextStyles.caption(
-                  color: AppColors.textMuted,
+                  color: context.palette.textMuted,
                   fontSize: 11,
                 ),
               ),
               const SizedBox(width: 10),
-              const Icon(Icons.person_outline_rounded, size: 12, color: AppColors.textMuted),
+               Icon(Icons.person_outline_rounded, size: 12, color: context.palette.textMuted),
               const SizedBox(width: 4),
               Text(
                 'Ms. Elena Rostova',
                 style: AppTextStyles.caption(
-                  color: AppColors.textMuted,
+                  color: context.palette.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -1117,7 +1118,7 @@ class _DevelopmentCategoryDetailScreenState
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppColors.peachLight,
+                    color: context.palette.peachTint,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -1138,7 +1139,7 @@ class _DevelopmentCategoryDetailScreenState
           Text(
             obs.description,
             style: AppTextStyles.body(
-              color: AppColors.primaryText,
+              color: context.palette.textPrimary,
               fontSize: 13,
             ),
           ),
@@ -1149,19 +1150,19 @@ class _DevelopmentCategoryDetailScreenState
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: AppColors.backgroundCream,
+                color: context.palette.background,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.notes_rounded, size: 14, color: AppColors.textSecondary),
+                   Icon(Icons.notes_rounded, size: 14, color: context.palette.textSecondary),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       obs.observationNotes,
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                         fontSize: 12,
                       ),
                     ),
@@ -1209,14 +1210,14 @@ class _DevelopmentCategoryDetailScreenState
       children: [
         Row(
           children: [
-            const Icon(Icons.school_rounded, size: 18, color: AppColors.primaryText),
+             Icon(Icons.school_rounded, size: 18, color: context.palette.textPrimary),
             const SizedBox(width: 6),
             Text(
               'Classroom Activity Examples (${activities.length})',
               style: AppTextStyles.sectionHeading(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
               ),
             ),
           ],
@@ -1225,7 +1226,7 @@ class _DevelopmentCategoryDetailScreenState
         Text(
           'Engaging learning stations and group activities exploring this domain',
           style: AppTextStyles.caption(
-            color: AppColors.textSecondary,
+            color: context.palette.textSecondary,
             fontSize: 12,
           ),
         ),
@@ -1241,9 +1242,9 @@ class _DevelopmentCategoryDetailScreenState
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x04273449),
@@ -1271,13 +1272,13 @@ class _DevelopmentCategoryDetailScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundCream,
+                  color: context.palette.background,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   act.duration,
                   style: AppTextStyles.caption(
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontWeight: FontWeight.w600,
                     fontSize: 11,
                   ),
@@ -1289,7 +1290,7 @@ class _DevelopmentCategoryDetailScreenState
           Text(
             act.description,
             style: AppTextStyles.body(
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
               fontSize: 12,
             ),
           ),
@@ -1331,14 +1332,14 @@ class _DevelopmentCategoryDetailScreenState
       children: [
         Row(
           children: [
-            const Icon(Icons.home_rounded, size: 18, color: AppColors.primaryText),
+             Icon(Icons.home_rounded, size: 18, color: context.palette.textPrimary),
             const SizedBox(width: 6),
             Text(
               'Home Learning Ideas (${suggestions.length})',
               style: AppTextStyles.sectionHeading(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
               ),
             ),
           ],
@@ -1347,7 +1348,7 @@ class _DevelopmentCategoryDetailScreenState
         Text(
           'Playful follow-ups to nurture curiosity and bonding at home',
           style: AppTextStyles.caption(
-            color: AppColors.textSecondary,
+            color: context.palette.textSecondary,
             fontSize: 12,
           ),
         ),
@@ -1379,7 +1380,7 @@ class _DevelopmentCategoryDetailScreenState
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
@@ -1401,7 +1402,7 @@ class _DevelopmentCategoryDetailScreenState
                     Text(
                       'Discover curated weekend ideas & sensory play recipes.',
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                         fontSize: 11,
                       ),
                     ),
@@ -1441,9 +1442,9 @@ class _DevelopmentCategoryDetailScreenState
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x04273449),
@@ -1471,7 +1472,7 @@ class _DevelopmentCategoryDetailScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.mintGreenLight,
+                  color: context.palette.mintTint,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -1490,13 +1491,13 @@ class _DevelopmentCategoryDetailScreenState
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.inventory_2_outlined, size: 14, color: AppColors.textMuted),
+               Icon(Icons.inventory_2_outlined, size: 14, color: context.palette.textMuted),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'Materials: ${sug.materials}',
                   style: AppTextStyles.caption(
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1509,7 +1510,7 @@ class _DevelopmentCategoryDetailScreenState
           Text(
             sug.instructions,
             style: AppTextStyles.body(
-              color: AppColors.primaryText,
+              color: context.palette.textPrimary,
               fontSize: 12,
             ),
           ),
@@ -1523,9 +1524,9 @@ class _DevelopmentCategoryDetailScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -30,11 +30,7 @@ String parentDashboardDayKey(DateTime time) {
 /// Colombo midnight as an absolute instant for `startsAt` queries.
 DateTime parentDashboardStartOfDay(DateTime time) {
   final wall = time.toUtc().add(_colomboOffset);
-  return DateTime.utc(
-    wall.year,
-    wall.month,
-    wall.day,
-  ).subtract(_colomboOffset);
+  return DateTime.utc(wall.year, wall.month, wall.day).subtract(_colomboOffset);
 }
 
 String parentAttendanceDocumentId(String studentId, String dayKey) {
@@ -49,7 +45,12 @@ AttendanceRecord? decodeParentAttendance({
   required String dayKey,
 }) {
   if (data == null || data.isEmpty) return null;
-  if (documentId != parentAttendanceDocumentId(studentId, dayKey)) return null;
+  final classroomId = readOptionalString(data['classroomId']);
+  final canonicalId =
+      '$nurseryId~$classroomId~${dayKey.replaceAll('-', '')}~$studentId';
+  if (documentId != parentAttendanceDocumentId(studentId, dayKey) &&
+      documentId != canonicalId)
+    return null;
   final recordStudent = readOptionalString(data['studentId']);
   final recordNursery = readOptionalString(data['nurseryId']);
   if (recordStudent != studentId.trim()) return null;
@@ -66,7 +67,9 @@ AttendanceRecord? decodeParentAttendance({
     date: parsedDay,
     status: status,
     classroomId: readOptionalString(data['classroomId']),
-    checkInTime: readOptionalString(data['checkInTime']),
+    checkInTime:
+        readOptionalString(data['checkInTime']) ??
+        readOptionalString(data['arrivalTime']),
     checkOutTime: readOptionalString(data['checkOutTime']),
     morningTemperatureCelsius: _temperature(data['morningTemperatureCelsius']),
     checkedInBy: readOptionalString(data['checkedInBy']),

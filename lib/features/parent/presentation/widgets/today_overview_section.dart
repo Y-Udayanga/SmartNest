@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class OverviewCardData {
   final String title;
@@ -114,7 +114,7 @@ class TodayOverviewSection extends StatelessWidget {
                       Text(
                         card.summary,
                         style: AppTextStyles.dataLabel(
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w400,
                         ),

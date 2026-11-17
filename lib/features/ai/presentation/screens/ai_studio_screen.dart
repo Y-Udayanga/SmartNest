@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_generation_phase.dart';
@@ -16,6 +15,7 @@ import '../widgets/ai_prompt_input.dart';
 import '../widgets/ai_result_card.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_result_detail_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIStudioScreen extends StatefulWidget {
   final AIFeatureType feature;
@@ -108,7 +108,7 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
         children: [
           Text(
             feature.studioIntro,
-            style: AppTextStyles.body(color: AppColors.textSecondary),
+            style: AppTextStyles.body(color: context.palette.textSecondary),
           ),
           const SizedBox(height: 14),
           AIPromptInput(

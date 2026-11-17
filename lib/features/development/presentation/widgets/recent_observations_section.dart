@@ -5,6 +5,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../data/models/child_observation_model.dart';
 import '../../data/models/development_models.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Recent parent-visible or educator-appropriate observations list
 /// with formatted dates, qualitative badges, and "View All" CTA.
@@ -110,9 +111,9 @@ class RecentObservationsSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.cardBorder, width: 1.1),
+          border: Border.all(color: context.palette.border, width: 1.1),
           boxShadow: const [
             BoxShadow(
               color: Color(0x08273449),
@@ -165,7 +166,7 @@ class RecentObservationsSection extends StatelessWidget {
                 Text(
                   dateStr,
                   style: AppTextStyles.caption(
-                    color: AppColors.textMuted,
+                    color: context.palette.textMuted,
                     fontSize: 11,
                   ),
                 ),
@@ -185,7 +186,7 @@ class RecentObservationsSection extends StatelessWidget {
             Text(
               obs.description,
               style: AppTextStyles.body(
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontSize: 12.5,
               ),
               maxLines: 2,
@@ -199,17 +200,17 @@ class RecentObservationsSection extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      const Icon(
+                       Icon(
                         Icons.person_outline_rounded,
                         size: 13,
-                        color: AppColors.textMuted,
+                        color: context.palette.textMuted,
                       ),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           'Teacher: Ms. Nethmi',
                           style: AppTextStyles.caption(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontWeight: FontWeight.w500,
                             fontSize: 11,
                           ),

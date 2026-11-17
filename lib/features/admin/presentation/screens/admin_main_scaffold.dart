@@ -3,7 +3,6 @@ import '../../../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/admin_repository.dart';
 import '../../data/repositories/admin_account_repository.dart';
 import '../../data/repositories/admin_reporting_repository.dart';
@@ -19,6 +18,7 @@ import 'classroom_management_screen.dart';
 import 'fee_management_screen.dart';
 import 'staff_management_screen.dart';
 import 'student_management_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminMainScaffold extends StatefulWidget {
   final int initialIndex;
@@ -105,44 +105,51 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
 
     return _scope(
       Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         appBar: AdminAppBar(
-          title: _getTitle(l10n),
+          title: MediaQuery.sizeOf(context).width < 480
+              ? [
+                  l10n?.adminDashboardTitle ?? 'Admin Portal',
+                  l10n?.students ?? 'Students',
+                  l10n?.staff ?? 'Staff',
+                  l10n?.rooms ?? 'Classrooms',
+                  l10n?.reports ?? 'Reports',
+                ][_currentIndex]
+              : _getTitle(l10n),
           actions: [
-            IconButton(
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              tooltip: 'Approve registered account',
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => const ApproveAccountDialog(),
-              ),
-            ),
-            IconButton(
-              icon: const Icon(
-                Icons.event_available_rounded,
-                color: AppColors.skyBlueDark,
-              ),
-              tooltip: 'Nursery Events',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => _scope(const AdminEventsScreen()),
-                ),
-              ),
-            ),
-            IconButton(
-              icon: const Icon(
-                Icons.receipt_long_rounded,
-                color: AppColors.yellowDark,
-              ),
-              tooltip: 'Fee Management',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        _scope(const FeeManagementScreen(showBackButton: true)),
-                  ),
-                );
+            PopupMenuButton<String>(
+              tooltip: 'Admin tools',
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (action) {
+                if (action == 'approve') {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => const ApproveAccountDialog(),
+                  );
+                } else if (action == 'events') {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => _scope(const AdminEventsScreen()),
+                    ),
+                  );
+                } else if (action == 'fees') {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => _scope(
+                        const FeeManagementScreen(showBackButton: true),
+                      ),
+                    ),
+                  );
+                }
               },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'approve',
+                  child: Text('Approve registered account'),
+                ),
+                PopupMenuItem(value: 'events', child: Text('Nursery Events')),
+                PopupMenuItem(value: 'fees', child: Text('Fee Management')),
+              ],
             ),
           ],
         ),

@@ -2,6 +2,7 @@
 import './dashboard_runtime';
 
 export { adminApproveAccount } from './modules/auth/approve_account';
+export { adminListPendingAccounts } from './modules/auth/pending_accounts';
 export { adminStudentEnrollment } from './modules/admin/student-enrollment';
 export { adminStaffEmployment } from './modules/admin/staff-employment';
 export { adminClassroomManagement } from './modules/admin/classroom-management';

@@ -26,6 +26,7 @@ import '../widgets/ai_story_reader.dart';
 import '../widgets/smartnest_ai_mascot.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_results_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIStoryGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
@@ -269,7 +270,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
         Text(
           'These choices shape a sample story. They are not a record about a child.',
           style: AppTextStyles.body(
-            color: AppColors.textSecondary,
+            color: context.palette.textSecondary,
             fontSize: 14,
           ),
         ),
@@ -478,7 +479,7 @@ class _StoryHeader extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Every little imagination deserves a story!',
-          style: AppTextStyles.body(color: AppColors.textSecondary),
+          style: AppTextStyles.body(color: context.palette.textSecondary),
         ),
       ],
     );
@@ -564,7 +565,7 @@ class _StorybookArtState extends State<_StorybookArt>
         height: 64,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(18),
         ),
         child: const Text('📘', style: TextStyle(fontSize: 32)),
@@ -590,7 +591,7 @@ class _CharacterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.skyBlueLight : Colors.white,
+      color: selected ? context.palette.skyTint : Colors.white,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -602,7 +603,7 @@ class _CharacterCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: selected ? AppColors.skyBlueDark : AppColors.cardBorder,
+              color: selected ? AppColors.skyBlueDark : context.palette.border,
               width: selected ? 2 : 1,
             ),
           ),

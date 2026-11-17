@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_result.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIRecommendationCard extends StatelessWidget {
   final AIResult result;
@@ -28,9 +29,9 @@ class AIRecommendationCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,7 +76,7 @@ class AIRecommendationCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.body(
                     fontSize: 13.5,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -111,7 +112,7 @@ class AIRecommendationCard extends StatelessWidget {
                     key: ValueKey(result.isSaved),
                     color: result.isSaved
                         ? AppColors.lavenderDark
-                        : AppColors.textMuted,
+                        : context.palette.textMuted,
                   ),
                 ),
               ),
@@ -128,7 +129,7 @@ class AIRecommendationCard extends StatelessWidget {
                         : Icons.star_border_rounded,
                     color: result.isFavorite
                         ? AppColors.yellowDark
-                        : AppColors.textMuted,
+                        : context.palette.textMuted,
                   ),
                 ),
             ],

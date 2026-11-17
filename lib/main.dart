@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'core/services/firebase_service.dart';
 import 'core/services/dashboard_data_session.dart';
 import 'core/services/locale_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/smart_nest_palette.dart';
+import 'core/theme/smart_nest_system_overlay.dart';
+import 'core/theme/theme_controller.dart';
 import 'features/ai/data/services/firebase_ai_account_binder.dart';
 import 'features/auth/presentation/screens/splash_screen.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
@@ -23,14 +25,9 @@ void main() async {
     DashboardDataSession(AuthRepositoryProvider.instance).start();
   }
   await FirebaseAiAccountBinder.attach();
-
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: Colors.white,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
+  ThemeController.instance.start();
+  SmartNestSystemOverlay.apply(
+    WidgetsBinding.instance.platformDispatcher.platformBrightness,
   );
   runApp(
     SmartNestApp(
@@ -62,16 +59,29 @@ class SmartNestApp extends StatelessWidget {
     return ValueListenableBuilder<Locale>(
       valueListenable: LocaleService.instance.localeNotifier,
       builder: (context, currentLocale, _) {
+        return AnimatedBuilder(
+          animation: ThemeController.instance,
+          builder: (context, _) {
         return MaterialApp(
           title: 'SmartNest Preschool',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: ThemeController.instance.themeMode,
           locale: currentLocale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) {
+            final palette = context.palette;
+            SmartNestPalette.sync(palette);
+            SmartNestSystemOverlay.apply(Theme.of(context).brightness);
+            return child ?? const SizedBox.shrink();
+          },
           home: home ?? const SplashScreen(),
         );
       },
     );
+  },
+);
   }
 }

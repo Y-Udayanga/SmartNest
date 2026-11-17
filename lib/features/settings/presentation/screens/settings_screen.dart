@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/services/locale_service.dart';
+import '../../../../core/theme/theme_controller.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/models/settings_model.dart';
 import '../../data/repositories/firestore_settings_repository.dart';
@@ -60,6 +61,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _textScale = s.textScaleFactor;
       _notificationPrefs.clear();
       _notificationPrefs.addAll(s.notificationPreferences);
+      ThemeController.instance.applyFromStorage(s.themePreference);
     } catch (_) {}
   }
 
@@ -82,6 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _isLoading = false;
         });
         LocaleService.instance.setLocale(s.locale);
+        ThemeController.instance.applyFromStorage(s.themePreference);
       }
     } catch (e) {
       if (mounted) {
@@ -111,6 +114,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       } else {
         MockSettingsRepository.instance.update(updated);
       }
+      ThemeController.instance.applyFromStorage(updated.themePreference);
       if (mounted) {
         final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -148,6 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _notificationPrefs.addAll(def.notificationPreferences);
         });
         await LocaleService.instance.setLocale(def.locale);
+        ThemeController.instance.applyFromStorage(def.themePreference);
       } else {
         MockSettingsRepository.instance.resetToDefaults();
         _loadMockSettings();
@@ -285,8 +290,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ],
           selected: {_themePreference},
-          onSelectionChanged: (val) =>
-              setState(() => _themePreference = val.first),
+          onSelectionChanged: (val) {
+            final next = val.first;
+            setState(() => _themePreference = next);
+            ThemeController.instance.setPreference(next);
+          },
         ),
       ],
     );

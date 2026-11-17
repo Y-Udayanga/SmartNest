@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Categories of mock demonstration attachments for SmartNest communication.
 enum AttachmentType {
@@ -44,11 +45,11 @@ enum AttachmentType {
   Color get backgroundColor {
     switch (this) {
       case AttachmentType.image:
-        return AppColors.skyBlueLight;
+        return SmartNestPalette.active.skyTint;
       case AttachmentType.document:
-        return AppColors.lavenderLight;
+        return SmartNestPalette.active.lavenderTint;
       case AttachmentType.classroomNotice:
-        return AppColors.peachLight;
+        return SmartNestPalette.active.peachTint;
     }
   }
 }

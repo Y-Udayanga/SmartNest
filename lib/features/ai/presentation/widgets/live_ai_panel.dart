@@ -10,6 +10,7 @@ import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_result.dart';
 import '../controllers/ai_controller.dart';
 import '../navigation/ai_feature_pages.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Dashboard generation has no sample-answer or rotating-suggestion path.
 class LiveAiPanel extends StatefulWidget {
@@ -205,7 +206,7 @@ class _LiveAiPanelState extends State<LiveAiPanel> {
               'Generate a response when you need one. Suggestions are created from the current context and are ready for your review.',
               style: AppTextStyles.body(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: SmartNestPalette.active.textSecondary,
               ),
             ),
           if (_result != null) ...[
@@ -322,10 +323,10 @@ class LiveAiResponse extends StatelessWidget {
             ),
             _chip(
               DateFormat('MMM d · h:mm a').format(result.createdAt),
-              AppColors.textSecondary,
+              SmartNestPalette.active.textSecondary,
             ),
             if (result.modelUsed != null)
-              _chip(result.modelUsed!, AppColors.textSecondary),
+              _chip(result.modelUsed!, SmartNestPalette.active.textSecondary),
           ],
         ),
         const SizedBox(height: 12),
@@ -402,7 +403,7 @@ class LiveAiResponse extends StatelessWidget {
   Widget _chip(String label, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: SmartNestPalette.active.card,
       borderRadius: BorderRadius.circular(30),
       border: Border.all(color: color.withValues(alpha: 0.18)),
     ),

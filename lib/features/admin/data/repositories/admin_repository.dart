@@ -372,6 +372,25 @@ abstract class AdminRepository extends ChangeNotifier {
 
     if (categoryFilter != null) {
       switch (categoryFilter) {
+        case 'activeTeachers':
+          result = result
+              .where(
+                (s) =>
+                    s.jobRole.isTeacherRole &&
+                    s.employmentStatus == StaffEmploymentStatus.active,
+              )
+              .toList();
+          break;
+        case 'unassignedTeachers':
+          result = result
+              .where(
+                (s) =>
+                    s.jobRole.isTeacherRole &&
+                    s.employmentStatus == StaffEmploymentStatus.active &&
+                    s.assignedClassroomIds.isEmpty,
+              )
+              .toList();
+          break;
         case 'teachers':
           result = result.where((s) => s.jobRole.isTeacherRole).toList();
           break;
@@ -514,6 +533,9 @@ abstract class AdminRepository extends ChangeNotifier {
           result = result
               .where((c) => c.status != ClassroomStatus.active)
               .toList();
+          break;
+        case 'unassigned':
+          result = result.where((c) => c.leadTeacherId.isEmpty).toList();
           break;
         case 'nearCapacity':
           result = result.where((c) {

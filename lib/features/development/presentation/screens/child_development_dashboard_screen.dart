@@ -18,6 +18,7 @@ import 'development_observation_history_screen.dart';
 import 'development_progress_charts_screen.dart';
 import 'development_growth_passport_screen.dart';
 import 'development_monthly_report_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Child Development Dashboard Screen ("My Learning Journey")
 ///
@@ -150,7 +151,7 @@ class _ChildDevelopmentDashboardScreenState
   Widget build(BuildContext context) {
     if (_repo.hasPermissionError) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         body: Center(
           key: const Key('development_permission_denied'),
           child: Padding(
@@ -165,8 +166,8 @@ class _ChildDevelopmentDashboardScreenState
     }
 
     if (_repo.isLoading) {
-      return const Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+      return  Scaffold(
+        backgroundColor: context.palette.background,
         body: Center(
           key: Key('development_loading_indicator'),
           child: AppLoadingIndicator(message: 'Loading learning journey...'),
@@ -176,7 +177,7 @@ class _ChildDevelopmentDashboardScreenState
 
     if (_repo.errorMessage != null) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         body: Center(
           key: const Key('development_error_state'),
           child: AppErrorState(
@@ -216,26 +217,26 @@ class _ChildDevelopmentDashboardScreenState
     final aiInsight = _repo.getAiInsight(currentChild.id);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showAppBarBackButton
           ? AppBar(
-              backgroundColor: Colors.white,
+              backgroundColor: context.palette.card,
               elevation: 0,
               centerTitle: true,
               leading: IconButton(
-                icon: const Icon(
+                icon:  Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: AppColors.primaryText,
+                  color: context.palette.textPrimary,
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
-              title: const Text(
+              title:  Text(
                 'Child Development',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primaryText,
+                  color: context.palette.textPrimary,
                 ),
               ),
             )

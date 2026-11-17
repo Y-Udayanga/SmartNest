@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AttendancePreviewCard extends StatelessWidget {
   final VoidCallback onOpenAttendance;
@@ -24,10 +25,10 @@ class AttendancePreviewCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: AppColors.cardBorder,
+          color: context.palette.border,
           width: 1.2,
         ),
         boxShadow: const [
@@ -51,7 +52,7 @@ class AttendancePreviewCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.mintGreenLight,
+                      color: context.palette.mintTint,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
@@ -106,7 +107,7 @@ class AttendancePreviewCard extends StatelessWidget {
                 'Attendance Rate',
                 style: TeacherTextStyles.caption(
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               ),
               Text(
@@ -153,7 +154,7 @@ class AttendancePreviewCard extends StatelessWidget {
                 label: 'Present',
                 count: present,
                 color: AppColors.mintGreenDark,
-                bgColor: AppColors.mintGreenLight,
+                bgColor: context.palette.mintTint,
               ),
               const SizedBox(width: 8),
               _buildMiniStatus(

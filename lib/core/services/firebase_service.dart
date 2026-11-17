@@ -24,7 +24,10 @@ class FirebaseService {
         options: DefaultFirebaseOptions.currentPlatform,
       );
       _isInitialized = true;
-      developer.log('Firebase initialized successfully for SmartNest.', name: 'FirebaseService');
+      developer.log(
+        'Firebase initialized successfully for SmartNest.',
+        name: 'FirebaseService',
+      );
       await _activateAppCheck();
     } catch (e, stack) {
       developer.log(
@@ -40,8 +43,8 @@ class FirebaseService {
   /// Activates App Check when Firebase is up.
   ///
   /// `generateAi` rejects calls that do not carry an App Check token.
-  /// Debug builds use the debug provider. Release builds use Play Integrity
-  /// and App Attest. A missing debug token is logged and does not crash startup.
+  /// Debug builds use the debug provider. Android release builds use a
+  /// package-bound reCAPTCHA provider; Apple releases use App Attest. A missing debug token is logged and does not crash startup.
   static Future<void> _activateAppCheck() async {
     const debugToken = String.fromEnvironment('APP_CHECK_DEBUG_TOKEN');
     final token = debugToken.isEmpty ? null : debugToken;
@@ -50,13 +53,17 @@ class FirebaseService {
         providerWeb: ReCaptchaEnterpriseProvider(AppCheckConfig.webSiteKey),
         providerAndroid: kDebugMode
             ? AndroidDebugProvider(debugToken: token)
-            : const AndroidPlayIntegrityProvider(),
+            : const AndroidReCaptchaProvider(AppCheckConfig.androidSiteKey),
         providerApple: kDebugMode
             ? AppleDebugProvider(debugToken: token)
             : const AppleAppAttestWithDeviceCheckFallbackProvider(),
         providerWindows: WindowsDebugProvider(debugToken: token),
       );
-      developer.log('App Check activated for SmartNest.', name: 'FirebaseService');
+      developer.log(
+        'App Check activated for SmartNest.',
+        name: 'FirebaseService',
+      );
+      await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(true);
     } catch (e, stack) {
       developer.log(
         'App Check was not activated. Callable AI stays blocked until a token is available.',
@@ -67,4 +74,3 @@ class FirebaseService {
     }
   }
 }
-

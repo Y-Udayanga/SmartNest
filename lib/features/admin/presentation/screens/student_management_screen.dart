@@ -14,6 +14,7 @@ import '../widgets/search_filter_bar.dart';
 import '../widgets/status_chip.dart';
 import '../widgets/student_management_card.dart';
 import 'fee_management_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class StudentManagementScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -28,6 +29,7 @@ class StudentManagementScreen extends StatefulWidget {
 class _StudentManagementScreenState extends State<StudentManagementScreen> {
   late final repo = AdminScope.repositoryOf(context);
   final TextEditingController _searchController = TextEditingController();
+  final _resultsAnchor = GlobalKey();
   String _selectedFilterId = 'all';
   String _selectedClassroomId = 'all';
   String _sortBy = 'Name (A-Z)';
@@ -43,6 +45,23 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     repo.removeListener(_onRepoChanged);
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _openSummary(String filter) {
+    setState(() {
+      _selectedFilterId = filter;
+      _searchController.clear();
+      _selectedClassroomId = 'all';
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _resultsAnchor.currentContext;
+      if (mounted && target != null)
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.1,
+        );
+    });
   }
 
   void _onRepoChanged() {
@@ -61,7 +80,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final students = repo.getFilteredStudents(
+    var students = repo.getFilteredStudents(
       query: _searchController.text,
       status: _currentStatusFilter,
       classroomId: _selectedClassroomId,
@@ -69,6 +88,16 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       sortBy: _sortBy,
     );
 
+    if (_selectedFilterId == 'thisMonth') {
+      final now = DateTime.now();
+      students = students
+          .where(
+            (student) =>
+                student.enrollmentDate.year == now.year &&
+                student.enrollmentDate.month == now.month,
+          )
+          .toList();
+    }
     final filterOptions = [
       FilterOption(
         id: 'all',
@@ -93,7 +122,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showAppBarBackButton
           ? const AdminAppBar(title: 'Student Management', showBackButton: true)
           : null,
@@ -134,6 +163,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               const SizedBox(height: 12),
 
               // 5. RESULTS COUNT & ACTIVE FILTER PILLS
+              SizedBox(key: _resultsAnchor, height: 1),
               _buildResultsCountHeader(students.length),
 
               const SizedBox(height: 10),
@@ -204,7 +234,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         key: const Key('register_student_fab'),
         heroTag: 'register_student_fab',
         backgroundColor: AppColors.primarySkyBlue,
-        foregroundColor: AppColors.primaryText,
+        foregroundColor: context.palette.textPrimary,
         elevation: 3,
         onPressed: repo.canManageStudents
             ? () => _openStudentForm(context)
@@ -213,7 +243,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         label: Text(
           'Register Student',
           style: AdminTextStyles.button(
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
             fontSize: 14,
           ),
         ),
@@ -229,17 +259,17 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.skyBlueLight.withValues(alpha: 0.9),
-            AppColors.lavenderLight.withValues(alpha: 0.8),
+            context.palette.skyTint.withValues(alpha: 0.9),
+            context.palette.lavenderTint.withValues(alpha: 0.8),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.2)),
-        boxShadow: const [
+        boxShadow:  [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: context.palette.shadow,
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
@@ -288,7 +318,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       "Every child's journey starts here! Track registrations, classroom rosters, and nursery profiles.",
                       style: AdminTextStyles.bodyMedium(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],
@@ -300,12 +330,12 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.accentPeach, width: 2),
-                  boxShadow: const [
+                  boxShadow:  [
                     BoxShadow(
-                      color: AppColors.cardShadow,
+                      color: context.palette.shadow,
                       blurRadius: 6,
                       offset: Offset(0, 2),
                     ),
@@ -350,9 +380,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: context.palette.card.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -367,7 +397,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       '${repo.availableClassroomPlaces} places available',
                       style: AdminTextStyles.caption(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ],
@@ -391,14 +421,16 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       childAspectRatio: 1.25,
       children: [
         DashboardSummaryCard(
+          onTap: () => _openSummary('all'),
           title: 'Total Students',
           value: '${repo.totalStudentsCount}',
           subtitle: 'Active & Registered',
           icon: Icons.groups_rounded,
           iconColor: AppColors.skyBlueDark,
-          accentBackground: AppColors.skyBlueLight,
+          accentBackground: context.palette.skyTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('active'),
           title: 'Active Enrollments',
           value: '${repo.activeStudentsCount}',
           subtitle:
@@ -407,9 +439,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           badgeColor: AppColors.mintGreenDark,
           icon: Icons.check_circle_outline_rounded,
           iconColor: AppColors.mintGreenDark,
-          accentBackground: AppColors.mintGreenLight,
+          accentBackground: context.palette.mintTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('thisMonth'),
           title: 'New This Month',
           value: '${repo.newEnrollmentsThisMonth}',
           subtitle: 'Recent Admissions',
@@ -417,9 +450,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           badgeColor: AppColors.lavenderDark,
           icon: Icons.cake_outlined,
           iconColor: AppColors.lavenderDark,
-          accentBackground: AppColors.lavenderLight,
+          accentBackground: context.palette.lavenderTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('inactive'),
           title: 'Inactive / Archived',
           value: '${repo.inactiveStudentsCount}',
           subtitle: 'Graduated or On Hold',
@@ -427,7 +461,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           badgeColor: AppColors.yellowDark,
           icon: Icons.archive_outlined,
           iconColor: AppColors.yellowDark,
-          accentBackground: AppColors.yellowLight,
+          accentBackground: context.palette.yellowTint,
         ),
       ],
     );
@@ -445,14 +479,14 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               style: AdminTextStyles.badge(
                 color: _selectedClassroomId == 'all'
                     ? Colors.white
-                    : AppColors.textSecondary,
+                    : context.palette.textSecondary,
                 fontSize: 12,
               ),
             ),
             selected: _selectedClassroomId == 'all',
             onSelected: (_) => setState(() => _selectedClassroomId = 'all'),
             selectedColor: AppColors.skyBlueDark,
-            backgroundColor: Colors.white,
+            backgroundColor: context.palette.card,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -466,7 +500,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 label: Text(
                   '${cls.emoji} ${cls.name} ($count/${cls.capacity})',
                   style: AdminTextStyles.badge(
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                    color: isSelected ? Colors.white : context.palette.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -474,7 +508,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 onSelected: (_) =>
                     setState(() => _selectedClassroomId = cls.id),
                 selectedColor: AppColors.skyBlueDark,
-                backgroundColor: Colors.white,
+                backgroundColor: context.palette.card,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -496,7 +530,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             'Showing $count student${count == 1 ? '' : 's'}',
             style: AdminTextStyles.caption(
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -546,13 +580,13 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         height: 46,
         width: 46,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.cardBorder),
+          border: Border.all(color: context.palette.border),
         ),
-        child: const Icon(
+        child:  Icon(
           Icons.sort_rounded,
-          color: AppColors.primaryText,
+          color: context.palette.textPrimary,
           size: 20,
         ),
       ),
@@ -586,8 +620,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       builder: (ctx) {
         return Container(
           height: MediaQuery.of(context).size.height * 0.88,
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
@@ -597,7 +631,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -615,7 +649,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               width: 80,
                               height: 80,
                               decoration: BoxDecoration(
-                                color: AppColors.peachLight,
+                                color: context.palette.peachTint,
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: AppColors.accentPeach.withValues(
@@ -648,7 +682,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.skyBlueLight,
+                                    color: context.palette.skyTint,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
@@ -824,7 +858,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primarySkyBlue,
-                                foregroundColor: AppColors.primaryText,
+                                foregroundColor: context.palette.textPrimary,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -873,9 +907,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.backgroundCream,
+        color: context.palette.background,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -888,7 +922,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 6),
           ...children,
         ],
@@ -907,7 +941,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             child: Text(
               label,
               style: AdminTextStyles.caption(
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -917,7 +951,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               value,
               style: AdminTextStyles.bodyMedium(
                 fontSize: 13.5,
-                color: valueColor ?? AppColors.primaryText,
+                color: valueColor ?? context.palette.textPrimary,
                 fontWeight: valueColor != null
                     ? FontWeight.w600
                     : FontWeight.w400,
@@ -1136,8 +1170,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.92,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -1147,7 +1181,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1175,7 +1209,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.cardBorder),
+                   Divider(height: 1, color: context.palette.border),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.only(
@@ -1226,13 +1260,13 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                       height: 44,
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? AppColors.skyBlueLight
-                                            : AppColors.backgroundCream,
+                                            ? context.palette.skyTint
+                                            : context.palette.background,
                                         shape: BoxShape.circle,
                                         border: Border.all(
                                           color: isSelected
                                               ? AppColors.skyBlueDark
-                                              : AppColors.cardBorder,
+                                              : context.palette.border,
                                           width: isSelected ? 2.5 : 1,
                                         ),
                                       ),
@@ -1303,7 +1337,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                           ),
                                           decoration: BoxDecoration(
                                             border: Border.all(
-                                              color: AppColors.cardBorder,
+                                              color: context.palette.border,
                                             ),
                                             borderRadius: BorderRadius.circular(
                                               12,
@@ -1322,10 +1356,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                                       TextOverflow.ellipsis,
                                                 ),
                                               ),
-                                              const Icon(
+                                               Icon(
                                                 Icons.calendar_month_outlined,
                                                 size: 18,
-                                                color: AppColors.textSecondary,
+                                                color: context.palette.textSecondary,
                                               ),
                                             ],
                                           ),
@@ -1361,8 +1395,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                             borderRadius: BorderRadius.circular(
                                               12,
                                             ),
-                                            borderSide: const BorderSide(
-                                              color: AppColors.cardBorder,
+                                            borderSide:  BorderSide(
+                                              color: context.palette.border,
                                             ),
                                           ),
                                         ),
@@ -1442,8 +1476,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                             borderRadius: BorderRadius.circular(
                                               12,
                                             ),
-                                            borderSide: const BorderSide(
-                                              color: AppColors.cardBorder,
+                                            borderSide:  BorderSide(
+                                              color: context.palette.border,
                                             ),
                                           ),
                                         ),
@@ -1563,8 +1597,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                             borderRadius: BorderRadius.circular(
                                               12,
                                             ),
-                                            borderSide: const BorderSide(
-                                              color: AppColors.cardBorder,
+                                            borderSide:  BorderSide(
+                                              color: context.palette.border,
                                             ),
                                           ),
                                         ),
@@ -1700,8 +1734,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.cardBorder,
+                                  borderSide:  BorderSide(
+                                    color: context.palette.border,
                                   ),
                                 ),
                               ),
@@ -1799,7 +1833,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                           ),
                                           decoration: BoxDecoration(
                                             border: Border.all(
-                                              color: AppColors.cardBorder,
+                                              color: context.palette.border,
                                             ),
                                             borderRadius: BorderRadius.circular(
                                               12,
@@ -1818,10 +1852,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                                       TextOverflow.ellipsis,
                                                 ),
                                               ),
-                                              const Icon(
+                                               Icon(
                                                 Icons.event_outlined,
                                                 size: 18,
-                                                color: AppColors.textSecondary,
+                                                color: context.palette.textSecondary,
                                               ),
                                             ],
                                           ),
@@ -1859,8 +1893,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                             borderRadius: BorderRadius.circular(
                                               12,
                                             ),
-                                            borderSide: const BorderSide(
-                                              color: AppColors.cardBorder,
+                                            borderSide:  BorderSide(
+                                              color: context.palette.border,
                                             ),
                                           ),
                                         ),
@@ -1938,7 +1972,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primarySkyBlue,
-                                  foregroundColor: AppColors.primaryText,
+                                  foregroundColor: context.palette.textPrimary,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -1952,7 +1986,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                             ? 'Save Changes'
                                             : 'Complete Registration'),
                                   style: AdminTextStyles.button(
-                                    color: AppColors.primaryText,
+                                    color: context.palette.textPrimary,
                                     fontSize: 15,
                                   ),
                                 ),

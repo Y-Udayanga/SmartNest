@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../widgets/admin_app_bar.dart';
 import '../widgets/admin_scope.dart';
+import '../../../../core/theme/appearance_controls.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminProfileScreen extends StatelessWidget {
   const AdminProfileScreen({super.key});
@@ -11,7 +12,7 @@ class AdminProfileScreen extends StatelessWidget {
     final account = AdminScope.accountOf(context);
     final repository = AdminScope.repositoryOf(context);
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: const AdminAppBar(title: 'Admin Profile', showBackButton: true),
       body: ListenableBuilder(
         listenable: Listenable.merge([account, repository]),
@@ -29,6 +30,19 @@ class AdminProfileScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: context.palette.card,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: context.palette.border),
+                ),
+                child: const AppearanceSelector(
+                  buttonKey: Key('admin_theme_preference'),
+                ),
+              ),
+              const SizedBox(height: 16),
               Text(
                 identity.fullName,
                 style: Theme.of(context).textTheme.headlineSmall,

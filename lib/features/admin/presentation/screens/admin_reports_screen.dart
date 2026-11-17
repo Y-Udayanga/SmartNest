@@ -15,6 +15,7 @@ import 'staff_management_screen.dart';
 import 'classroom_management_screen.dart';
 import 'fee_management_screen.dart';
 import 'admin_live_reports.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminReportsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -93,7 +94,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
         builder: (_) => AdminScope.capture(
           context,
           Scaffold(
-            backgroundColor: AppColors.backgroundCream,
+            backgroundColor: SmartNestPalette.active.background,
             appBar: const AdminAppBar(
               title: 'Report Preview',
               showBackButton: true,
@@ -107,7 +108,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.backgroundCream,
+    backgroundColor: SmartNestPalette.active.background,
     appBar: widget.showAppBarBackButton
         ? const AdminAppBar(title: 'Nursery Reports', showBackButton: true)
         : null,
@@ -204,7 +205,7 @@ class _ReportBody extends StatelessWidget {
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
-      side: const BorderSide(color: AppColors.cardBorder),
+      side:  BorderSide(color: SmartNestPalette.active.border),
     ),
     child: Padding(
       padding: const EdgeInsets.all(20),
@@ -280,43 +281,43 @@ class _ReportBody extends StatelessWidget {
         'Total Students',
         '${data.students.length}',
         'Current snapshot • includes all statuses',
-        AppColors.skyBlueLight,
+        SmartNestPalette.active.skyTint,
       ),
       (
         'Active Staff',
         '${data.activeStaff.length}',
         'Current snapshot',
-        AppColors.mintGreenLight,
+        SmartNestPalette.active.mintTint,
       ),
       (
         'Active Classrooms',
         '${data.activeClassrooms}',
         'Current snapshot',
-        AppColors.lavenderLight,
+        SmartNestPalette.active.lavenderTint,
       ),
       (
         'Classroom Occupancy',
         '${(data.occupancy * 100).toStringAsFixed(1)}%',
         'Current active students / active room capacity',
-        AppColors.peachLight,
+        SmartNestPalette.active.peachTint,
       ),
       (
         'Total Fees Invoiced',
         money(data.invoiced),
         'Selected billing months • net of voids',
-        AppColors.skyBlueLight,
+        SmartNestPalette.active.skyTint,
       ),
       (
         'Total Fees Collected',
         money(data.collected),
         'Payments dated within selected period',
-        AppColors.mintGreenLight,
+        SmartNestPalette.active.mintTint,
       ),
       (
         'Outstanding Fees',
         money(data.outstanding),
         'Selected billing months • balance today',
-        AppColors.yellowLight,
+        SmartNestPalette.active.yellowTint,
       ),
     ];
     return LayoutBuilder(
@@ -461,7 +462,7 @@ class _ReportBody extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         children: [
           Card(
-            color: AppColors.lavenderLight,
+            color: SmartNestPalette.active.lavenderTint,
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(

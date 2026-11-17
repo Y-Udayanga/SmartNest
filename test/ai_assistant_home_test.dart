@@ -1,3 +1,4 @@
+import 'package:smartnest/features/ai/domain/ai_account_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smartnest/features/ai/data/models/ai_feature_type.dart';
@@ -16,6 +17,7 @@ import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.d
 
 void main() {
   setUp(() async {
+    AiAccountSession.instance.useDemonstration();
     AIResultRepository.instance.resetSession();
     AICopilotSession.instance.reset();
     AIActivitySession.instance.reset();
@@ -121,12 +123,10 @@ void main() {
     await signIn(UserRole.admin);
     await pumpHome(tester);
 
-    expect(
-      find.textContaining('Administrator access stays with nursery records'),
-      findsOneWidget,
-    );
+    expect(find.text('AI Chatbot'), findsOneWidget);
+    expect(find.text('AI Nursery Insights'), findsOneWidget);
     expect(find.text('AI Activity Generator'), findsNothing);
-    expect(find.text('Need Some Inspiration?'), findsNothing);
+    expect(find.text('Need Some Inspiration?'), findsOneWidget);
   });
 
   testWidgets(

@@ -23,6 +23,7 @@ import '../widgets/ai_loading_indicator.dart';
 import '../widgets/ai_response_feedback.dart';
 import '../widgets/ai_result_actions.dart';
 import '../widgets/ai_result_presentation.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIResultDetailScreen extends StatefulWidget {
   final String resultId;
@@ -308,6 +309,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
     if (!DashboardDataPolicy.useFixtures) return null;
     final role = AiAccountSession.instance.role;
     switch (result.type) {
+      case AIFeatureType.assistantChat:
       case AIFeatureType.adminInsights:
         return null;
       case AIFeatureType.teacherCopilot:
@@ -354,7 +356,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.lavenderLight,
+        color: context.palette.lavenderTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(label, style: AppTextStyles.caption()),

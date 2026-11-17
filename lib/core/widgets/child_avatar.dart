@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../theme/smart_nest_palette.dart';
 
 class ChildAvatar extends StatelessWidget {
   final String emoji;
@@ -32,7 +33,7 @@ class ChildAvatar extends StatelessWidget {
                 end: Alignment.bottomRight,
               ),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2.2),
+              border: Border.all(color: context.palette.card, width: 2.2),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x1A273449),

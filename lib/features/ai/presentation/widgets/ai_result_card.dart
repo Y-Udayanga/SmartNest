@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/models/ai_result.dart';
 import 'live_ai_panel.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIResultCard extends StatelessWidget {
   const AIResultCard({
@@ -15,7 +16,7 @@ class AIResultCard extends StatelessWidget {
   final bool expanded;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: context.palette.card,
     borderRadius: BorderRadius.circular(24),
     child: InkWell(
       onTap: onOpen,

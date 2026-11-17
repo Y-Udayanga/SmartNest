@@ -20,6 +20,7 @@ import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/payment_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class ParentFeesPaymentScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -135,8 +136,8 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       builder: (modalCtx) {
         return Container(
           height: MediaQuery.of(context).size.height * 0.88,
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
@@ -147,7 +148,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 width: 44,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -176,9 +177,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       ],
                     ),
                     IconButton(
-                      icon: const Icon(
+                      icon:  Icon(
                         Icons.close_rounded,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                       onPressed: () => Navigator.pop(modalCtx),
                     ),
@@ -198,7 +199,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                     decoration: BoxDecoration(
                       color: const Color(0xFFFAFCFA),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.mintGreenLight),
+                      border: Border.all(color: context.palette.mintTint),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x06273449),
@@ -218,7 +219,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                                 width: 44,
                                 height: 44,
                                 decoration: BoxDecoration(
-                                  color: AppColors.mintGreenLight,
+                                  color: context.palette.mintTint,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: const Center(
@@ -238,7 +239,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                               Text(
                                 'Official Electronic Receipt • Sri Lanka',
                                 style: AppTextStyles.caption(
-                                  color: AppColors.textSecondary,
+                                  color: context.palette.textSecondary,
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -280,7 +281,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         ),
 
                         const SizedBox(height: 18),
-                        const Divider(height: 1, color: AppColors.cardBorder),
+                         Divider(height: 1, color: context.palette.border),
                         const SizedBox(height: 14),
 
                         // Receipt Details Key-Value List
@@ -299,7 +300,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         _buildReceiptRow('Payment Method', txn.paymentMethod),
 
                         const SizedBox(height: 14),
-                        const Divider(height: 1, color: AppColors.cardBorder),
+                         Divider(height: 1, color: context.palette.border),
                         const SizedBox(height: 14),
 
                         // Itemized Breakdown Table
@@ -321,7 +322,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                                     child: Text(
                                       item.title,
                                       style: AppTextStyles.caption(
-                                        color: AppColors.primaryText,
+                                        color: context.palette.textPrimary,
                                       ).copyWith(fontSize: 12.5),
                                     ),
                                   ),
@@ -333,7 +334,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                                         AppTextStyles.caption(
                                           color: item.isDiscount
                                               ? const Color(0xFF2E7D32)
-                                              : AppColors.primaryText,
+                                              : context.palette.textPrimary,
                                         ).copyWith(
                                           fontWeight: FontWeight.w600,
                                           fontSize: 12.5,
@@ -359,7 +360,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           ),
 
                         const SizedBox(height: 10),
-                        const Divider(height: 1, color: AppColors.cardBorder),
+                         Divider(height: 1, color: context.palette.border),
                         const SizedBox(height: 10),
 
                         // Total Row
@@ -386,24 +387,24 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.palette.card,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.cardBorder),
+                            border: Border.all(color: context.palette.border),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
+                               Icon(
                                 Icons.info_outline_rounded,
                                 size: 15,
-                                color: AppColors.textSecondary,
+                                color: context.palette.textSecondary,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   'This document is a computer-generated mock receipt for SmartNest Parent Module demonstration. No real financial transaction was conducted.',
                                   style: AppTextStyles.caption(
-                                    color: AppColors.textSecondary,
+                                    color: context.palette.textSecondary,
                                   ).copyWith(fontSize: 10.5, height: 1.3),
                                 ),
                               ),
@@ -422,9 +423,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   horizontal: 22,
                   vertical: 14,
                 ),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: AppColors.cardBorder)),
+                decoration:  BoxDecoration(
+                  color: context.palette.card,
+                  border: Border(top: BorderSide(color: context.palette.border)),
                 ),
                 child: Row(
                   children: [
@@ -434,7 +435,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               behavior: SnackBarBehavior.floating,
-                              backgroundColor: AppColors.primaryText,
+                              backgroundColor: context.palette.textPrimary,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -469,7 +470,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       child: ElevatedButton(
                         onPressed: () => Navigator.pop(modalCtx),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryText,
+                          backgroundColor: context.palette.textPrimary,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -499,11 +500,11 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
         children: [
           Text(
             label,
-            style: AppTextStyles.caption(color: AppColors.textSecondary),
+            style: AppTextStyles.caption(color: context.palette.textSecondary),
           ),
           Text(
             value,
-            style: AppTextStyles.caption(color: AppColors.primaryText)
+            style: AppTextStyles.caption(color: context.palette.textPrimary)
                 .copyWith(fontWeight: FontWeight.w600),
           ),
         ],
@@ -524,8 +525,8 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
           builder: (context, setModalState) {
             return Container(
               height: MediaQuery.of(context).size.height * 0.85,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: Column(
@@ -536,7 +537,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                     width: 44,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -555,9 +556,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           style: AppTextStyles.cardTitle(fontSize: 18),
                         ),
                         IconButton(
-                          icon: const Icon(
+                          icon:  Icon(
                             Icons.close_rounded,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                           onPressed: () => Navigator.pop(modalCtx),
                         ),
@@ -586,7 +587,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                               ),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: AppColors.mintGreenLight,
+                                color: context.palette.mintTint,
                               ),
                             ),
                             child: Column(
@@ -599,13 +600,13 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                                     Text(
                                       'Amount to Pay',
                                       style: AppTextStyles.caption(
-                                        color: AppColors.textSecondary,
+                                        color: context.palette.textSecondary,
                                       ),
                                     ),
                                     StatusPill(
                                       label: invoice.invoiceNumber,
-                                      backgroundColor: Colors.white,
-                                      textColor: AppColors.primaryText,
+                                      backgroundColor: context.palette.card,
+                                      textColor: context.palette.textPrimary,
                                     ),
                                   ],
                                 ),
@@ -622,7 +623,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                                 Text(
                                   'Invoice: ${invoice.title} • Due ${DateFormat('MMM d, y').format(invoice.dueDate)}',
                                   style: AppTextStyles.caption(
-                                    color: AppColors.primaryText,
+                                    color: context.palette.textPrimary,
                                   ).copyWith(fontSize: 12),
                                 ),
                               ],
@@ -697,7 +698,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF9F2),
+                              color: context.palette.background,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: const Color(0xFFFFCC80),
@@ -736,10 +737,10 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       horizontal: 22,
                       vertical: 14,
                     ),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration:  BoxDecoration(
+                      color: context.palette.card,
                       border: Border(
-                        top: BorderSide(color: AppColors.cardBorder),
+                        top: BorderSide(color: context.palette.border),
                       ),
                     ),
                     child: SizedBox(
@@ -853,7 +854,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
           color: isSelected ? const Color(0xFFF1F8E9) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2E7D32) : AppColors.cardBorder,
+            color: isSelected ? const Color(0xFF2E7D32) : context.palette.border,
             width: isSelected ? 1.8 : 1.0,
           ),
         ),
@@ -876,7 +877,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: AppTextStyles.caption(color: AppColors.textSecondary)
+                    style: AppTextStyles.caption(color: context.palette.textSecondary)
                         .copyWith(fontSize: 11),
                   ),
                 ],
@@ -888,7 +889,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   : Icons.radio_button_unchecked_rounded,
               color: isSelected
                   ? const Color(0xFF2E7D32)
-                  : AppColors.textSecondary,
+                  : context.palette.textSecondary,
               size: 20,
             ),
           ],
@@ -906,8 +907,8 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       builder: (context, _) {
         final snapshot = fees.snapshot;
         if (snapshot.isLoading) {
-          return const Scaffold(
-            backgroundColor: AppColors.backgroundCream,
+          return  Scaffold(
+            backgroundColor: context.palette.background,
             body: AppLoadingIndicator(
               key: Key('parent_fees_loading'),
               message: 'Loading fees',
@@ -916,7 +917,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
         }
         if (snapshot.isPermissionDenied) {
           return Scaffold(
-            backgroundColor: AppColors.backgroundCream,
+            backgroundColor: context.palette.background,
             body: AppErrorState(
               key: const Key('parent_fees_denied'),
               title: 'Fees unavailable',
@@ -926,7 +927,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
         }
         if (snapshot.isFailure) {
           return Scaffold(
-            backgroundColor: AppColors.backgroundCream,
+            backgroundColor: context.palette.background,
             body: AppErrorState(
               key: const Key('parent_fees_failure'),
               title: 'Fees unavailable',
@@ -993,7 +994,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
           }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -1087,7 +1088,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.mintGreenLight, width: 1.2),
+        border: Border.all(color: context.palette.mintTint, width: 1.2),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0A273449),
@@ -1119,14 +1120,14 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.palette.card,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.cardBorder),
+                              border: Border.all(color: context.palette.border),
                             ),
-                            child: const Icon(
+                            child:  Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 16,
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -1186,9 +1187,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: context.palette.card.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.cardBorder),
+                        border: Border.all(color: context.palette.border),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1202,14 +1203,14 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           Text(
                             child.name,
                             style: AppTextStyles.badge(
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ).copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             '• ${child.className} • Grade Nursery',
                             style: AppTextStyles.caption(
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -1263,7 +1264,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       ),
       borderColor: isPending
           ? const Color(0xFFFFCC80)
-          : AppColors.mintGreenLight,
+          : context.palette.mintTint,
       child: Row(
         children: [
           Container(
@@ -1271,7 +1272,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
             decoration: BoxDecoration(
               color: isPending
                   ? const Color(0xFFFFE0B2)
-                  : AppColors.mintGreenLight,
+                  : context.palette.mintTint,
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -1385,7 +1386,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                     : DateFormat('MMM d, y').format(nextDueDate),
                 icon: Icons.event_note_rounded,
                 iconColor: AppColors.skyBlueDark,
-                bgColor: AppColors.skyBlueLight,
+                bgColor: context.palette.skyTint,
                 textColor: AppColors.skyBlueDark,
                 isDate: true,
               ),
@@ -1415,7 +1416,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
             children: [
               Text(
                 title,
-                style: AppTextStyles.caption(color: AppColors.textSecondary)
+                style: AppTextStyles.caption(color: context.palette.textSecondary)
                     .copyWith(fontSize: 11),
               ),
               Container(
@@ -1457,7 +1458,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       padding: const EdgeInsets.all(18),
       borderColor: hasOutstanding
           ? const Color(0xFFFFCC80)
-          : AppColors.mintGreenLight,
+          : context.palette.mintTint,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1477,7 +1478,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                     Text(
                       '${invoice.title} • ${invoice.invoiceNumber}',
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1488,8 +1489,8 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
               StatusPill(
                 label: invoice.statusLabel,
                 backgroundColor: hasOutstanding
-                    ? AppColors.yellowLight
-                    : AppColors.mintGreenLight,
+                    ? context.palette.yellowTint
+                    : context.palette.mintTint,
                 textColor: hasOutstanding
                     ? const Color(0xFFE65100)
                     : const Color(0xFF2E7D32),
@@ -1498,7 +1499,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
           ),
 
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 12),
 
           // Itemized Rows
@@ -1525,7 +1526,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           child: Text(
                             item.title,
                             style: AppTextStyles.caption(
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ).copyWith(fontSize: 12.5),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -1541,7 +1542,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                     style: AppTextStyles.caption(
                       color: item.isDiscount
                           ? const Color(0xFF2E7D32)
-                          : AppColors.primaryText,
+                          : context.palette.textPrimary,
                     ).copyWith(fontWeight: FontWeight.w600, fontSize: 12.5),
                   ),
                 ],
@@ -1550,7 +1551,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
           }),
 
           const SizedBox(height: 12),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 12),
 
           // Total Row
@@ -1605,7 +1606,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
             Text(
               'Payment status: ${invoice.statusLabel}. The nursery records payments. This screen does not take payment.',
               key: const Key('parent_fees_status_only'),
-              style: AppTextStyles.caption(color: AppColors.textSecondary),
+              style: AppTextStyles.caption(color: context.palette.textSecondary),
             ),
           ] else ...[
             Container(
@@ -1613,7 +1614,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
               decoration: BoxDecoration(
                 color: const Color(0xFFE8F5E9),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.mintGreenLight),
+                border: Border.all(color: context.palette.mintTint),
               ),
               child: const Row(
                 children: [
@@ -1649,7 +1650,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
   Widget _buildFinancialOverviewSection(
     List<MonthlyFinancialBarData> monthlyData,
   ) {
-    const double maxVal = 35000.0;
+     double maxVal = 35000.0;
 
     return CustomCard(
       padding: const EdgeInsets.all(18),
@@ -1755,11 +1756,11 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                     // Month Name
                     Text(
                       data.monthLabel,
-                      style: const TextStyle(
+                      style:  TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ],
@@ -1783,7 +1784,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
         const SizedBox(width: 4),
         Text(
           label,
-          style: AppTextStyles.caption(color: AppColors.textSecondary)
+          style: AppTextStyles.caption(color: context.palette.textSecondary)
               .copyWith(fontSize: 11),
         ),
       ],
@@ -1801,9 +1802,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.card,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.cardBorder),
+            border: Border.all(color: context.palette.border),
           ),
           child: Text(
             '$count transactions',
@@ -1829,13 +1830,13 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
               label: Text(filter),
               selected: isSelected,
               onSelected: (_) => _onFilterChanged(filter),
-              backgroundColor: Colors.white,
+              backgroundColor: context.palette.card,
               selectedColor: const Color(0xFF2E7D32),
               labelStyle: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? Colors.white : AppColors.primaryText,
+                color: isSelected ? Colors.white : context.palette.textPrimary,
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               shape: RoundedRectangleBorder(
@@ -1843,7 +1844,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 side: BorderSide(
                   color: isSelected
                       ? const Color(0xFF2E7D32)
-                      : AppColors.cardBorder,
+                      : context.palette.border,
                 ),
               ),
               showCheckmark: false,
@@ -1895,7 +1896,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 const SizedBox(width: 8),
                 Text(
                   txn.reference,
-                  style: AppTextStyles.caption(color: AppColors.textSecondary)
+                  style: AppTextStyles.caption(color: context.palette.textSecondary)
                       .copyWith(fontFamily: 'Poppins', fontSize: 11),
                 ),
                 const Spacer(),
@@ -1956,13 +1957,13 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           ? Icons.phone_android_rounded
                           : Icons.attach_money_rounded,
                       size: 14,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       txn.paymentMethod,
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ).copyWith(fontSize: 11),
                     ),
                   ],
@@ -1999,16 +2000,16 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
-              color: AppColors.mintGreenLight,
+            decoration:  BoxDecoration(
+              color: context.palette.mintTint,
               shape: BoxShape.circle,
             ),
             child: const Icon(

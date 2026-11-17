@@ -10,6 +10,7 @@ import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 typedef LiveAttendanceRegister = ({
   FirebaseTeacherAttendanceRepository repository,
@@ -387,7 +388,7 @@ class _TeacherAttendanceMarkingScreenState
           'Unsaved modifications have been reverted.',
           style: TeacherTextStyles.caption(color: Colors.white),
         ),
-        backgroundColor: AppColors.textSecondary,
+        backgroundColor: context.palette.textSecondary,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -602,18 +603,6 @@ class _TeacherAttendanceMarkingScreenState
       firstDate: DateTime(2025, 1, 1),
       lastDate: _today,
       useRootNavigator: false,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.skyBlueDark,
-              onPrimary: Colors.white,
-              onSurface: AppColors.primaryText,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (picked != null) {
@@ -677,8 +666,8 @@ class _TeacherAttendanceMarkingScreenState
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(modalCtx).size.height * 0.85,
               ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               padding: EdgeInsets.fromLTRB(
@@ -697,7 +686,7 @@ class _TeacherAttendanceMarkingScreenState
                         width: 44,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.cardBorder,
+                          color: context.palette.border,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -711,7 +700,7 @@ class _TeacherAttendanceMarkingScreenState
                           width: 50,
                           height: 50,
                           decoration: BoxDecoration(
-                            color: AppColors.skyBlueLight,
+                            color: context.palette.skyTint,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: AppColors.skyBlueDark.withValues(
@@ -748,7 +737,7 @@ class _TeacherAttendanceMarkingScreenState
                       ],
                     ),
                     const SizedBox(height: 18),
-                    const Divider(height: 1, color: AppColors.cardBorder),
+                     Divider(height: 1, color: context.palette.border),
                     const SizedBox(height: 14),
 
                     // Status Selector
@@ -833,7 +822,7 @@ class _TeacherAttendanceMarkingScreenState
                                   decoration: InputDecoration(
                                     hintText: 'e.g. 8:30 AM',
                                     filled: true,
-                                    fillColor: AppColors.backgroundCream,
+                                    fillColor: context.palette.background,
                                     prefixIcon: const Icon(
                                       Icons.access_time_rounded,
                                       size: 18,
@@ -869,11 +858,11 @@ class _TeacherAttendanceMarkingScreenState
                                     decoration: InputDecoration(
                                       hintText: 'e.g. 1:00 PM',
                                       filled: true,
-                                      fillColor: AppColors.backgroundCream,
-                                      prefixIcon: const Icon(
+                                      fillColor: context.palette.background,
+                                      prefixIcon:  Icon(
                                         Icons.logout_rounded,
                                         size: 18,
-                                        color: AppColors.textMuted,
+                                        color: context.palette.textMuted,
                                       ),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -908,7 +897,7 @@ class _TeacherAttendanceMarkingScreenState
                               decoration: InputDecoration(
                                 hintText: 'e.g. 36.5',
                                 filled: true,
-                                fillColor: AppColors.backgroundCream,
+                                fillColor: context.palette.background,
                                 prefixIcon: const Icon(
                                   Icons.thermostat_rounded,
                                   size: 18,
@@ -935,7 +924,7 @@ class _TeacherAttendanceMarkingScreenState
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          color: AppColors.backgroundCream,
+                          color: context.palette.background,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: DropdownButtonHideUnderline(
@@ -984,7 +973,7 @@ class _TeacherAttendanceMarkingScreenState
                             ? 'e.g. Mom reported mild cough. Resting today.'
                             : 'e.g. Entered nursery cheerfully carrying drawing kit.',
                         filled: true,
-                        fillColor: AppColors.backgroundCream,
+                        fillColor: context.palette.background,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide.none,
@@ -1073,7 +1062,7 @@ class _TeacherAttendanceMarkingScreenState
         break;
       case AttendanceStatus.unmarked:
       default:
-        color = AppColors.textSecondary;
+        color = context.palette.textSecondary;
         break;
     }
 
@@ -1083,11 +1072,11 @@ class _TeacherAttendanceMarkingScreenState
       onSelected: (_) => onSelect(status),
       selectedColor: color.withValues(alpha: 0.15),
       labelStyle: TeacherTextStyles.caption(
-        color: isSelected ? color : AppColors.primaryText,
+        color: isSelected ? color : context.palette.textPrimary,
         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
       ),
       side: BorderSide(
-        color: isSelected ? color : AppColors.cardBorder,
+        color: isSelected ? color : context.palette.border,
         width: isSelected ? 1.5 : 1,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1113,7 +1102,7 @@ class _TeacherAttendanceMarkingScreenState
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         appBar: AppBar(
           leading: widget.onBack == null
               ? null
@@ -1126,7 +1115,7 @@ class _TeacherAttendanceMarkingScreenState
             ),
           ),
           centerTitle: true,
-          backgroundColor: Colors.white,
+          backgroundColor: context.palette.card,
           elevation: 0,
           actions: [
             // Save Button in AppBar
@@ -1141,7 +1130,7 @@ class _TeacherAttendanceMarkingScreenState
                   fontSize: 13,
                   color: _unsavedStudentIds.isNotEmpty
                       ? AppColors.skyBlueDark
-                      : AppColors.textMuted,
+                      : context.palette.textMuted,
                 ),
               ),
             ),
@@ -1153,7 +1142,7 @@ class _TeacherAttendanceMarkingScreenState
                   children: [
                     // 1. Header Banner & Date Selector
                     Container(
-                      color: Colors.white,
+                      color: context.palette.card,
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                       child: Column(
                         children: [
@@ -1164,14 +1153,14 @@ class _TeacherAttendanceMarkingScreenState
                       ),
                     ),
 
-                    const Divider(height: 1, color: AppColors.cardBorder),
+                     Divider(height: 1, color: context.palette.border),
 
                     // 2. Attendance Summary Metrics Strip
                     _buildAttendanceSummaryMetrics(),
 
                     // 3. Search Bar & Filter Chips
                     Container(
-                      color: Colors.white,
+                      color: context.palette.card,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 8,
@@ -1185,17 +1174,17 @@ class _TeacherAttendanceMarkingScreenState
                             style: TeacherTextStyles.bodyText(fontSize: 13.5),
                             decoration: InputDecoration(
                               hintText: 'Search student by name or ID...',
-                              prefixIcon: const Icon(
+                              prefixIcon:  Icon(
                                 Icons.search_rounded,
-                                color: AppColors.textMuted,
+                                color: context.palette.textMuted,
                                 size: 20,
                               ),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
-                                      icon: const Icon(
+                                      icon:  Icon(
                                         Icons.clear_rounded,
                                         size: 16,
-                                        color: AppColors.textMuted,
+                                        color: context.palette.textMuted,
                                       ),
                                       onPressed: () {
                                         _searchController.clear();
@@ -1208,7 +1197,7 @@ class _TeacherAttendanceMarkingScreenState
                                 horizontal: 16,
                               ),
                               filled: true,
-                              fillColor: AppColors.backgroundCream,
+                              fillColor: context.palette.background,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide.none,
@@ -1234,7 +1223,7 @@ class _TeacherAttendanceMarkingScreenState
                       ),
                     ),
 
-                    const Divider(height: 1, color: AppColors.cardBorder),
+                     Divider(height: 1, color: context.palette.border),
 
                     // 4. Student Attendance List
                     Expanded(
@@ -1346,7 +1335,7 @@ class _TeacherAttendanceMarkingScreenState
           colors: [Color(0xFFEBF5FB), Color(0xFFF3E8FF)],
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.8)),
+        border: Border.all(color: context.palette.border.withValues(alpha: 0.8)),
       ),
       child: Row(
         children: [
@@ -1362,7 +1351,7 @@ class _TeacherAttendanceMarkingScreenState
                         vertical: 2.5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.palette.card,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -1381,7 +1370,7 @@ class _TeacherAttendanceMarkingScreenState
                           'Teacher: ${_demo.teacher.name}',
                           style: TeacherTextStyles.caption(
                             fontSize: 11.5,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1405,7 +1394,7 @@ class _TeacherAttendanceMarkingScreenState
                     fontSize: 11.5,
                     color: _isToday
                         ? AppColors.mintGreenDark
-                        : AppColors.textSecondary,
+                        : context.palette.textSecondary,
                     fontWeight: _isToday ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
@@ -1417,7 +1406,7 @@ class _TeacherAttendanceMarkingScreenState
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -1446,18 +1435,18 @@ class _TeacherAttendanceMarkingScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.backgroundCream,
+        color: context.palette.background,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           // Previous Date Button
           IconButton(
-            icon: const Icon(
+            icon:  Icon(
               Icons.chevron_left_rounded,
-              color: AppColors.primaryText,
+              color: context.palette.textPrimary,
             ),
             tooltip: 'Previous Day',
             visualDensity: VisualDensity.compact,
@@ -1494,7 +1483,7 @@ class _TeacherAttendanceMarkingScreenState
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.mintGreenLight,
+                        color: context.palette.mintTint,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -1516,7 +1505,7 @@ class _TeacherAttendanceMarkingScreenState
           IconButton(
             icon: Icon(
               Icons.chevron_right_rounded,
-              color: isAtToday ? AppColors.textMuted : AppColors.primaryText,
+              color: isAtToday ? context.palette.textMuted : context.palette.textPrimary,
             ),
             tooltip: isAtToday ? 'Cannot mark future dates' : 'Next Day',
             visualDensity: VisualDensity.compact,
@@ -1535,9 +1524,9 @@ class _TeacherAttendanceMarkingScreenState
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         children: [
@@ -1593,7 +1582,7 @@ class _TeacherAttendanceMarkingScreenState
                   'Unmarked',
                   '$_unmarkedCount',
                   const Color(0xFFF3F4F6),
-                  AppColors.textSecondary,
+                  context.palette.textSecondary,
                   Icons.help_outline_rounded,
                   () => setState(() => _activeFilter = 'Unmarked'),
                 ),
@@ -1609,7 +1598,7 @@ class _TeacherAttendanceMarkingScreenState
               value: _totalCount > 0
                   ? (_totalCount - _unmarkedCount) / _totalCount
                   : 0,
-              backgroundColor: const Color(0xFFF1F5F9),
+              backgroundColor: context.palette.progressTrack,
               valueColor: const AlwaysStoppedAnimation<Color>(
                 AppColors.mintGreenDark,
               ),
@@ -1707,15 +1696,15 @@ class _TeacherAttendanceMarkingScreenState
         label: Text('$label ($count)'),
         selected: isSelected,
         onSelected: (_) => setState(() => _activeFilter = label),
-        selectedColor: AppColors.skyBlueLight,
-        backgroundColor: AppColors.backgroundCream,
+        selectedColor: context.palette.skyTint,
+        backgroundColor: context.palette.background,
         labelStyle: TeacherTextStyles.caption(
           fontSize: 11.5,
-          color: isSelected ? AppColors.skyBlueDark : AppColors.textSecondary,
+          color: isSelected ? AppColors.skyBlueDark : context.palette.textSecondary,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
         ),
         side: BorderSide(
-          color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+          color: isSelected ? AppColors.skyBlueDark : context.palette.border,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -1731,14 +1720,14 @@ class _TeacherAttendanceMarkingScreenState
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isUnsaved
               ? const Color(0xFFFDE68A)
               : (status == AttendanceStatus.absent
                     ? const Color(0xFFFFCDD2)
-                    : AppColors.cardBorder),
+                    : context.palette.border),
           width: isUnsaved ? 1.5 : 1.1,
         ),
         boxShadow: [
@@ -1760,9 +1749,9 @@ class _TeacherAttendanceMarkingScreenState
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
+                    color: context.palette.background,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Center(
                     child: Text(
@@ -1872,7 +1861,7 @@ class _TeacherAttendanceMarkingScreenState
               ],
             ),
             const SizedBox(height: 10),
-            const Divider(height: 1, color: AppColors.cardBorder),
+             Divider(height: 1, color: context.palette.border),
             const SizedBox(height: 8),
 
             // Accessible Segmented Status Controls (Not relying on color alone: Icon + Label)
@@ -1933,7 +1922,7 @@ class _TeacherAttendanceMarkingScreenState
                     icon: Icons.help_outline_rounded,
                     selectedIcon: Icons.help_rounded,
                     isSelected: status == AttendanceStatus.unmarked,
-                    activeColor: AppColors.textSecondary,
+                    activeColor: context.palette.textSecondary,
                     activeBgColor: const Color(0xFFF1F5F9),
                     onTap: () => _updateStudentStatus(
                       student.id,
@@ -1979,7 +1968,7 @@ class _TeacherAttendanceMarkingScreenState
             Icon(
               isSelected ? selectedIcon : icon,
               size: 15,
-              color: isSelected ? activeColor : AppColors.textSecondary,
+              color: isSelected ? activeColor : context.palette.textSecondary,
             ),
             const SizedBox(height: 2),
             Text(
@@ -1987,7 +1976,7 @@ class _TeacherAttendanceMarkingScreenState
               style: TeacherTextStyles.caption(
                 fontSize: 10,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? activeColor : AppColors.textSecondary,
+                color: isSelected ? activeColor : context.palette.textSecondary,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -2003,8 +1992,8 @@ class _TeacherAttendanceMarkingScreenState
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(top: BorderSide(color: AppColors.cardBorder)),
+        color: context.palette.card,
+        border:  Border(top: BorderSide(color: context.palette.border)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),

@@ -11,6 +11,7 @@ import '../widgets/confirmation_dialog.dart';
 import '../widgets/empty_state_widget.dart';
 import '../widgets/fee_summary_card.dart';
 import '../widgets/fee_forms.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 String formatLkr(num value) => NumberFormat.currency(
   locale: 'en_LK',
@@ -333,31 +334,31 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
       (
         'Total Invoiced',
         formatLkr(repo.totalBilledAmount),
-        AppColors.skyBlueLight,
+        context.palette.skyTint,
       ),
       (
         'Total Collected',
         formatLkr(repo.totalCollectedAmount),
-        AppColors.mintGreenLight,
+        context.palette.mintTint,
       ),
       (
         'Outstanding Balance',
         formatLkr(repo.totalOutstandingAmount),
-        AppColors.yellowLight,
+        context.palette.yellowTint,
       ),
       (
         'Overdue Balance',
         formatLkr(repo.totalOverdueAmount),
-        AppColors.peachLight,
+        context.palette.peachTint,
       ),
       (
         'Pending Invoices',
         '${repo.pendingInvoicesCount}',
-        AppColors.lavenderLight,
+        context.palette.lavenderTint,
       ),
     ];
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showBackButton
           ? const AdminAppBar(title: 'Fee Management', showBackButton: true)
           : null,
@@ -369,7 +370,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 Card(
-                  color: AppColors.skyBlueLight,
+                  color: context.palette.skyTint,
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Column(

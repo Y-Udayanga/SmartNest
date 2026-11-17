@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_result.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIResultPresentation extends StatelessWidget {
   final AIResult result;
@@ -28,6 +28,7 @@ class AIResultPresentation extends StatelessWidget {
 
   List<_Block> _blocks(AIResult result) {
     switch (result.type) {
+      case AIFeatureType.assistantChat:
       case AIFeatureType.adminInsights:
         return _named(result, const [], includeOverview: true);
       case AIFeatureType.teacherCopilot:
@@ -138,6 +139,7 @@ class _IllustratedHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final emoji = switch (result.type) {
+      AIFeatureType.assistantChat => '💬',
       AIFeatureType.adminInsights => '✨',
       AIFeatureType.teacherCopilot => '🍎',
       AIFeatureType.activityGeneration => '🎨',
@@ -197,9 +199,9 @@ class _SectionCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -62,3 +62,24 @@ test('approval writes claims before the active profile and its audit record', as
   assert.equal((f.writes[2] as any).action, 'APPROVE_ACCOUNT');
   assert.equal(f.writes[3], 'committed');
 });
+
+test('teacher approval creates an active staff projection and blocks cross-nursery staff conflicts', async () => {
+  for (const conflict of [false, true]) {
+    const f = fixture({role:'teacher',fullName:'Registered Teacher'});
+    f.request.data.role = 'teacher';
+    const collection = f.db.collection;
+    (f.db as any).collection = (name: string) => name === 'staff' ? {
+      where: () => ({limit: () => ({get: async () => ({empty:!conflict,docs:conflict?[{data:()=>({nurseryId:'other'})}]:[]})})}),
+      doc: () => ({}),
+    } : collection();
+    if (conflict) {
+      await assert.rejects(handleApproveAccount(f.request as any,f.auth as any,f.db as any),{code:'failed-precondition'});
+      assert.equal(f.writes.length,0);
+    } else {
+      await handleApproveAccount(f.request as any,f.auth as any,f.db as any);
+      assert.equal((f.writes[0] as any).jobRole,'nurseryTeacher');
+      assert.equal((f.writes[0] as any).status,'active');
+      assert.equal((f.writes[0] as any).authUid,'registered_parent');
+    }
+  }
+});

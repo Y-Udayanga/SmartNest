@@ -30,6 +30,7 @@ import '../widgets/ai_parent_answer_card.dart';
 import '../widgets/smartnest_ai_mascot.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_results_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIParentCoachScreen extends StatefulWidget {
   final String? initialPrompt;
@@ -778,7 +779,7 @@ class _TopicCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Icon(topic.icon, color: AppColors.primaryText),
+              Icon(topic.icon, color: context.palette.textPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

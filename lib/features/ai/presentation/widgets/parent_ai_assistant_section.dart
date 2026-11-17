@@ -10,6 +10,7 @@ import '../../domain/ai_account_session.dart';
 import '../../domain/parent_ai_context.dart';
 import '../controllers/ai_controller.dart';
 import '../navigation/parent_ai_pages.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Marks a home recommendation so it is not mixed with another AI result.
 const String parentHomeRecommendationSource = 'parent-home-recommendation';
@@ -74,7 +75,7 @@ class _ParentAiAssistantSectionState extends State<ParentAiAssistantSection> {
           const SizedBox(height: 4),
           Text(
             'Sign in with a parent account that belongs to a nursery to use these tools.',
-            style: AppTextStyles.caption(color: AppColors.textMuted),
+            style: AppTextStyles.caption(color: context.palette.textMuted),
           ),
         ],
         const SizedBox(height: 10),
@@ -120,7 +121,7 @@ class _ParentAiAssistantSectionState extends State<ParentAiAssistantSection> {
         subtitle: 'Open the tools available for this parent account.',
         icon: Icons.auto_awesome_rounded,
         accent: AppColors.lavenderDark,
-        tint: AppColors.lavenderLight,
+        tint: context.palette.lavenderTint,
         onTap: () => openParentAssistant(context),
       ),
       _ParentAiEntry(
@@ -156,7 +157,7 @@ class _ParentAiAssistantSectionState extends State<ParentAiAssistantSection> {
         subtitle: 'Open ideas you have already saved.',
         icon: Icons.bookmarks_rounded,
         accent: AppColors.skyBlueDark,
-        tint: AppColors.skyBlueLight,
+        tint: context.palette.skyTint,
         onTap: () => openParentSavedResults(context),
       ),
     ];
@@ -185,7 +186,7 @@ class _ParentAiEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: context.palette.card,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         key: cardKey,
@@ -223,7 +224,7 @@ class _ParentAiEntry extends StatelessWidget {
                       subtitle,
                       style: AppTextStyles.caption(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],

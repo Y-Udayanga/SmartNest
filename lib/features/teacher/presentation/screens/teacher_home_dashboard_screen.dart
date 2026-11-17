@@ -26,6 +26,7 @@ import 'teacher_reports_screen.dart';
 import '../../../ai/domain/ai_account_session.dart';
 import '../../../ai/presentation/controllers/ai_controller.dart';
 import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherHomeDashboardScreen extends StatefulWidget {
   final Function(int index)? onNavigateTab;
@@ -173,11 +174,11 @@ class _TeacherHomeDashboardScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.skyBlueDark,
-          backgroundColor: Colors.white,
+          backgroundColor: context.palette.card,
           onRefresh: () async {
             setState(() {});
           },
@@ -349,7 +350,7 @@ class _TeacherHomeDashboardScreenState
                     'SmartNest Teacher Portal • Safe & Supportive Preschool Environment',
                     style: TeacherTextStyles.caption(
                       fontSize: 11,
-                      color: AppColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                     textAlign: TextAlign.center,
                   ),

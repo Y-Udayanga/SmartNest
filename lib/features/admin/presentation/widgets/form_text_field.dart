@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class FormTextField extends StatelessWidget {
   final String label;
@@ -42,7 +43,7 @@ class FormTextField extends StatelessWidget {
               child: Text(
                 label,
                 style: AdminTextStyles.formLabel(
-                  color: AppColors.primaryText,
+                  color: context.palette.textPrimary,
                   fontSize: 13.5,
                 ),
                 overflow: TextOverflow.ellipsis,
@@ -69,9 +70,9 @@ class FormTextField extends StatelessWidget {
           style: AdminTextStyles.formText(),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AdminTextStyles.caption(color: AppColors.textMuted),
+            hintStyle: AdminTextStyles.caption(color: context.palette.textMuted),
             prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, color: AppColors.textSecondary, size: 20)
+                ? Icon(prefixIcon, color: context.palette.textSecondary, size: 20)
                 : null,
             suffixIcon: suffixIcon,
             filled: true,
@@ -79,11 +80,11 @@ class FormTextField extends StatelessWidget {
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.cardBorder),
+              borderSide:  BorderSide(color: context.palette.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.cardBorder),
+              borderSide:  BorderSide(color: context.palette.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),

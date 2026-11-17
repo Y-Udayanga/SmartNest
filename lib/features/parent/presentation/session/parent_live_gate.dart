@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/dashboard_states.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Shown when live mode has no Firestore controller and demo data is hidden.
 class ParentLiveDisconnected extends StatelessWidget {
@@ -17,7 +17,7 @@ class ParentLiveDisconnected extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: AppEmptyState(
         key: Key(gateKey),
         title: title,

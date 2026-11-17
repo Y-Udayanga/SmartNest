@@ -33,6 +33,7 @@ import 'parent_home_activity_suggestions_screen.dart';
 import 'parent_events_calendar_screen.dart';
 import 'parent_fees_payment_screen.dart';
 import '../../../development/presentation/screens/child_development_dashboard_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Parent Child Summary Screen ("My Child's Journey")
 ///
@@ -148,8 +149,8 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
       builder: (context, _) {
         final snapshot = summary.snapshot;
         if (snapshot.isLoading) {
-          return const Scaffold(
-            backgroundColor: AppColors.backgroundCream,
+          return  Scaffold(
+            backgroundColor: context.palette.background,
             body: AppLoadingIndicator(
               key: Key('parent_summary_loading'),
               message: 'Loading child summary',
@@ -158,7 +159,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
         }
         if (snapshot.isPermissionDenied) {
           return Scaffold(
-            backgroundColor: AppColors.backgroundCream,
+            backgroundColor: context.palette.background,
             body: AppErrorState(
               key: const Key('parent_summary_denied'),
               title: 'Child summary unavailable',
@@ -168,7 +169,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
         }
         if (snapshot.isFailure) {
           return Scaffold(
-            backgroundColor: AppColors.backgroundCream,
+            backgroundColor: context.palette.background,
             body: AppErrorState(
               key: const Key('parent_summary_failure'),
               title: 'Child summary unavailable',
@@ -235,7 +236,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           );
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -353,7 +354,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.cardBorder, width: 1.5),
+        border: Border.all(color: context.palette.border, width: 1.5),
         boxShadow: [
           BoxShadow(
             color: const Color(0x0C273449),
@@ -378,7 +379,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     if (widget.showAppBarBackButton)
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
+                          color: context.palette.card.withValues(alpha: 0.9),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
@@ -392,7 +393,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                             Icons.arrow_back_ios_new_rounded,
                             size: 18,
                           ),
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                           onPressed: () => Navigator.pop(context),
                         ),
                       )
@@ -404,7 +405,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.85),
+                            color: context.palette.card.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
@@ -437,7 +438,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.palette.card,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: AppColors.skyBlueDark.withValues(alpha: 0.3),
@@ -492,7 +493,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                           Text(
                             'Celebrating every milestone & joyful discovery! 🌟🌱',
                             style: AppTextStyles.caption(
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                         ],
@@ -503,7 +504,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: context.palette.card.withValues(alpha: 0.8),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: AppColors.skyBlueDark.withValues(alpha: 0.2),
@@ -525,9 +526,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: context.palette.card.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -541,7 +542,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                       Text(
                         'Report Period: ',
                         style: AppTextStyles.caption(
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                       Text(
@@ -612,7 +613,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.mintGreenLight,
+                            color: context.palette.mintTint,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -628,7 +629,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     Text(
                       '${child.className} • ${child.age} Years Old',
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -657,7 +658,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
             ],
           ),
 
-          const Divider(height: 24, color: AppColors.cardBorder),
+           Divider(height: 24, color: context.palette.border),
 
           // Metadata Grid: Enrollment, Blood Group, Emergency Contact
           Row(
@@ -670,7 +671,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   AppColors.skyBlueDark,
                 ),
               ),
-              Container(width: 1, height: 36, color: AppColors.cardBorder),
+              Container(width: 1, height: 36, color: context.palette.border),
               Expanded(
                 child: _buildMetaItem(
                   'Blood Group',
@@ -679,7 +680,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   AppColors.peachDark,
                 ),
               ),
-              Container(width: 1, height: 36, color: AppColors.cardBorder),
+              Container(width: 1, height: 36, color: context.palette.border),
               Expanded(
                 child: _buildMetaItem(
                   'Nursery',
@@ -696,7 +697,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           // Interests Tags
           Text(
             'Child Interests & Curiosities',
-            style: AppTextStyles.caption(color: AppColors.textSecondary)
+            style: AppTextStyles.caption(color: context.palette.textSecondary)
                 .copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
@@ -712,7 +713,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0F7FF),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.skyBlueLight),
+                  border: Border.all(color: context.palette.skyTint),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -743,7 +744,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           // Favorite Activities Tags
           Text(
             'Favorite Classroom Activities',
-            style: AppTextStyles.caption(color: AppColors.textSecondary)
+            style: AppTextStyles.caption(color: context.palette.textSecondary)
                 .copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
@@ -757,9 +758,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.peachLight.withValues(alpha: 0.6),
+                  color: context.palette.peachTint.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.peachLight),
+                  border: Border.all(color: context.palette.peachTint),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -807,7 +808,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               Expanded(
                 child: Text(
                   label,
-                  style: AppTextStyles.caption(color: AppColors.textSecondary)
+                  style: AppTextStyles.caption(color: context.palette.textSecondary)
                       .copyWith(fontSize: 10.5),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -818,11 +819,11 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           const SizedBox(height: 3),
           Text(
             value,
-            style: const TextStyle(
+            style:  TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.primaryText,
+              color: context.palette.textPrimary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -852,7 +853,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
             ),
             Text(
               'Select Period',
-              style: AppTextStyles.caption(color: AppColors.textSecondary),
+              style: AppTextStyles.caption(color: context.palette.textSecondary),
             ),
           ],
         ),
@@ -875,13 +876,13 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                             : FontWeight.w500,
                         color: isSelected
                             ? Colors.white
-                            : AppColors.primaryText,
+                            : context.palette.textPrimary,
                       ),
                     ),
                   ),
                   selected: isSelected,
                   selectedColor: AppColors.skyBlueDark,
-                  backgroundColor: Colors.white,
+                  backgroundColor: context.palette.card,
                   showCheckmark: false,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   shape: RoundedRectangleBorder(
@@ -889,7 +890,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     side: BorderSide(
                       color: isSelected
                           ? AppColors.skyBlueDark
-                          : AppColors.cardBorder,
+                          : context.palette.border,
                       width: 1.2,
                     ),
                   ),
@@ -929,7 +930,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: AppColors.lavenderLight,
+                color: context.palette.lavenderTint,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -958,7 +959,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   : 'See attendance history',
               icon: Icons.calendar_month_rounded,
               themeColor: AppColors.mintGreenDark,
-              bgColor: AppColors.mintGreenLight,
+              bgColor: context.palette.mintTint,
             ),
             _buildStatCard(
               title: 'Class Activities',
@@ -968,7 +969,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   : 'See the daily activity screen',
               icon: Icons.palette_outlined,
               themeColor: AppColors.skyBlueDark,
-              bgColor: AppColors.skyBlueLight,
+              bgColor: context.palette.skyTint,
             ),
             _buildStatCard(
               title: 'Meals Recorded',
@@ -978,7 +979,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   : 'See the meal screen',
               icon: Icons.restaurant_rounded,
               themeColor: AppColors.peachDark,
-              bgColor: AppColors.peachLight,
+              bgColor: context.palette.peachTint,
             ),
             _buildStatCard(
               title: 'Home Activities',
@@ -986,7 +987,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               subtitle: recorded ? 'Completed Together' : 'See home activities',
               icon: Icons.family_restroom_rounded,
               themeColor: AppColors.lavenderDark,
-              bgColor: AppColors.lavenderLight,
+              bgColor: context.palette.lavenderTint,
             ),
           ],
         ),
@@ -1005,9 +1006,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -1053,18 +1054,18 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               const SizedBox(height: 2),
               Text(
                 title,
-                style: const TextStyle(
+                style:  TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primaryText,
+                  color: context.palette.textPrimary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
                 subtitle,
-                style: AppTextStyles.caption(color: AppColors.textSecondary)
+                style: AppTextStyles.caption(color: context.palette.textSecondary)
                     .copyWith(fontSize: 10.5),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1113,7 +1114,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
         const SizedBox(height: 4),
         Text(
           'Descriptive classroom observations supporting child-centered progress',
-          style: AppTextStyles.caption(color: AppColors.textSecondary),
+          style: AppTextStyles.caption(color: context.palette.textSecondary),
         ),
         const SizedBox(height: 12),
 
@@ -1155,7 +1156,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     Text(
                       m.description,
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ).copyWith(fontSize: 12),
                     ),
                     const SizedBox(height: 8),
@@ -1163,7 +1164,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                       borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: m.progressRatio,
-                        backgroundColor: AppColors.backgroundCream,
+                        backgroundColor: context.palette.background,
                         valueColor: AlwaysStoppedAnimation<Color>(m.themeColor),
                         minHeight: 7,
                       ),
@@ -1182,21 +1183,21 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           decoration: BoxDecoration(
             color: const Color(0xFFF9FAFB),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.cardBorder),
+            border: Border.all(color: context.palette.border),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+               Icon(
                 Icons.info_outline_rounded,
                 size: 16,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Teacher observations reflect early classroom engagement and joyful play milestones. SmartNest does not produce medical, diagnostic, or clinical developmental assessments.',
-                  style: AppTextStyles.caption(color: AppColors.textSecondary)
+                  style: AppTextStyles.caption(color: context.palette.textSecondary)
                       .copyWith(fontSize: 11, fontStyle: FontStyle.italic),
                 ),
               ),
@@ -1248,7 +1249,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                         'View 8 categories, Growth Passport, milestones & highlights',
                         style: AppTextStyles.caption(
                           fontSize: 11,
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -1391,7 +1392,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                               ? (stats.attendanceRate / 100.0).clamp(0.0, 1.0)
                               : 0,
                           strokeWidth: 8,
-                          backgroundColor: AppColors.backgroundCream,
+                          backgroundColor: context.palette.background,
                           valueColor: const AlwaysStoppedAnimation<Color>(
                             AppColors.mintGreenDark,
                           ),
@@ -1437,7 +1438,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                               ? 'Out of ${stats.totalPossibleDays} scheduled nursery days during $_selectedPeriod.'
                               : 'Open attendance history for the recorded days.',
                           style: AppTextStyles.caption(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -1447,7 +1448,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.mintGreenLight,
+                            color: context.palette.mintTint,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
@@ -1473,7 +1474,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   ),
                 ],
               ),
-              const Divider(height: 24, color: AppColors.cardBorder),
+               Divider(height: 24, color: context.palette.border),
               // Action Button
               SizedBox(
                 width: double.infinity,
@@ -1492,7 +1493,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   label: const Text('View Detailed Attendance Calendar'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.skyBlueDark,
-                    side: const BorderSide(color: AppColors.skyBlueLight),
+                    side:  BorderSide(color: context.palette.skyTint),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1582,8 +1583,8 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     Container(
                       width: 44,
                       height: 44,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
+                      decoration:  BoxDecoration(
+                        color: context.palette.card,
                         shape: BoxShape.circle,
                       ),
                       child: Center(
@@ -1616,7 +1617,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                           Text(
                             'Skill practiced: ${dailyHighlight.newSkillPracticed}',
                             style: AppTextStyles.caption(
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                         ],
@@ -1634,7 +1635,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 decoration: BoxDecoration(
                   color: const Color(0xFFFAFAFA),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1649,7 +1650,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                       child: Text(
                         dailyHighlight.teacherObservation,
                         style: AppTextStyles.caption(
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                         ).copyWith(fontSize: 12.5, height: 1.4),
                       ),
                     ),
@@ -1677,7 +1678,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   label: const Text('Explore Daily Activity Timeline'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.skyBlueDark,
-                    side: const BorderSide(color: AppColors.skyBlueLight),
+                    side:  BorderSide(color: context.palette.skyTint),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1760,7 +1761,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: AppColors.peachLight,
+                      color: context.palette.peachTint,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Center(
@@ -1779,7 +1780,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                         Text(
                           'Morning Snack, Hot Lunch & Fruit Tea',
                           style: AppTextStyles.caption(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ],
@@ -1804,12 +1805,12 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 ],
               ),
 
-              const Divider(height: 20, color: AppColors.cardBorder),
+               Divider(height: 20, color: context.palette.border),
 
               // Dietary Considerations
               Text(
                 'Parent Dietary Preferences',
-                style: AppTextStyles.caption(color: AppColors.textSecondary)
+                style: AppTextStyles.caption(color: context.palette.textSecondary)
                     .copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
@@ -1825,14 +1826,14 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     decoration: BoxDecoration(
                       color: const Color(0xFFF9FAFB),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.cardBorder),
+                      border: Border.all(color: context.palette.border),
                     ),
                     child: Text(
                       res,
-                      style: const TextStyle(
+                      style:  TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   );
@@ -1930,7 +1931,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: AppColors.lavenderLight,
+                color: context.palette.lavenderTint,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -1959,7 +1960,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: AppColors.lavenderLight,
+                      color: context.palette.lavenderTint,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: AppColors.lavenderDark.withValues(alpha: 0.3),
@@ -1981,7 +1982,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                         Text(
                           feedback.teacherRole,
                           style: AppTextStyles.caption(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ],
@@ -1995,7 +1996,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 ],
               ),
 
-              const Divider(height: 20, color: AppColors.cardBorder),
+               Divider(height: 20, color: context.palette.border),
 
               // Positive Observation
               _buildFeedbackItem(
@@ -2025,7 +2026,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 content: feedback.parentGuidance,
                 icon: Icons.lightbulb_outline_rounded,
                 iconColor: AppColors.skyBlueDark,
-                bgColor: AppColors.skyBlueLight,
+                bgColor: context.palette.skyTint,
               ),
             ],
           ),
@@ -2046,7 +2047,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
       decoration: BoxDecoration(
         color: const Color(0xFFFAFAFA),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2065,11 +2066,11 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style:  TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
@@ -2078,7 +2079,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           const SizedBox(height: 6),
           Text(
             content,
-            style: AppTextStyles.caption(color: AppColors.primaryText)
+            style: AppTextStyles.caption(color: context.palette.textPrimary)
                 .copyWith(fontSize: 12, height: 1.4),
           ),
         ],
@@ -2122,7 +2123,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: const Color(0xFFDDD6FE)),
                   ),
@@ -2161,7 +2162,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Text(
@@ -2208,7 +2209,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.9),
+                color: context.palette.card.withValues(alpha: 0.9),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFDDD6FE)),
               ),
@@ -2233,7 +2234,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   const SizedBox(height: 4),
                   Text(
                     insight.rationale,
-                    style: AppTextStyles.caption(color: AppColors.primaryText)
+                    style: AppTextStyles.caption(color: context.palette.textPrimary)
                         .copyWith(fontSize: 12, height: 1.4),
                   ),
                   const SizedBox(height: 6),
@@ -2252,7 +2253,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.7),
+                color: context.palette.card.withValues(alpha: 0.7),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -2299,7 +2300,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
+        color: context.palette.card.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -2319,11 +2320,11 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
+              style:  TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -2391,7 +2392,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
         const SizedBox(height: 4),
         Text(
           'Engaging activities tailored to ${child.name.split(' ').first}\'s preschool interests',
-          style: AppTextStyles.caption(color: AppColors.textSecondary),
+          style: AppTextStyles.caption(color: context.palette.textSecondary),
         ),
         const SizedBox(height: 12),
 
@@ -2401,9 +2402,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.card,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: context.palette.border),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.03),
@@ -2419,9 +2420,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: AppColors.backgroundCream,
+                      color: context.palette.background,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.cardBorder),
+                      border: Border.all(color: context.palette.border),
                     ),
                     child: Center(
                       child: Text(
@@ -2439,22 +2440,22 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                           children: [
                             StatusPill(
                               label: activity.category,
-                              backgroundColor: AppColors.skyBlueLight,
+                              backgroundColor: context.palette.skyTint,
                               textColor: AppColors.skyBlueDark,
                             ),
                             const Spacer(),
                             Row(
                               children: [
-                                const Icon(
+                                 Icon(
                                   Icons.timer_outlined,
                                   size: 13,
-                                  color: AppColors.textSecondary,
+                                  color: context.palette.textSecondary,
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
                                   activity.duration,
                                   style: AppTextStyles.caption(
-                                    color: AppColors.textSecondary,
+                                    color: context.palette.textSecondary,
                                   ),
                                 ),
                               ],
@@ -2470,7 +2471,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                         Text(
                           activity.description,
                           style: AppTextStyles.caption(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ).copyWith(fontSize: 12),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -2538,7 +2539,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
         const SizedBox(height: 4),
         Text(
           'Quick shortcuts to detailed preschool records & schedules',
-          style: AppTextStyles.caption(color: AppColors.textSecondary),
+          style: AppTextStyles.caption(color: context.palette.textSecondary),
         ),
         const SizedBox(height: 12),
 
@@ -2556,7 +2557,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               subtitle: 'Timeline & Photos',
               icon: Icons.timeline_rounded,
               color: AppColors.skyBlueDark,
-              bgColor: AppColors.skyBlueLight,
+              bgColor: context.palette.skyTint,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -2572,7 +2573,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               subtitle: 'Calendar & Status',
               icon: Icons.calendar_month_rounded,
               color: AppColors.mintGreenDark,
-              bgColor: AppColors.mintGreenLight,
+              bgColor: context.palette.mintTint,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -2588,7 +2589,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               subtitle: 'Food & Hydration',
               icon: Icons.restaurant_rounded,
               color: AppColors.peachDark,
-              bgColor: AppColors.peachLight,
+              bgColor: context.palette.peachTint,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -2604,7 +2605,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               subtitle: 'Play Suggestions',
               icon: Icons.auto_awesome_rounded,
               color: AppColors.lavenderDark,
-              bgColor: AppColors.lavenderLight,
+              bgColor: context.palette.lavenderTint,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -2651,7 +2652,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               subtitle: 'Categories & Passport',
               icon: Icons.auto_stories_rounded,
               color: AppColors.skyBlueDark,
-              bgColor: AppColors.skyBlueLight,
+              bgColor: context.palette.skyTint,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -2682,9 +2683,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.cardBorder),
+          border: Border.all(color: context.palette.border),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.02),
@@ -2711,18 +2712,18 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style:  TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primaryText,
+                      color: context.palette.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     subtitle,
-                    style: AppTextStyles.caption(color: AppColors.textSecondary)
+                    style: AppTextStyles.caption(color: context.palette.textSecondary)
                         .copyWith(fontSize: 10),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2730,10 +2731,10 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 ],
               ),
             ),
-            const Icon(
+             Icon(
               Icons.chevron_right_rounded,
               size: 16,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
           ],
         ),

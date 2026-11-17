@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/services/locale_service.dart';
+import '../../../../core/theme/appearance_controls.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../core/theme/theme_controller.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../settings/data/models/settings_model.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../services/auth_session_controller.dart';
 
 /// Account settings reached from the profile screen.
-/// Updates notification preferences on the active authentication session.
+/// Updates notification preferences on the active authentication session
+/// and the app-wide appearance preference.
 class ProfileSettingsScreen extends StatelessWidget {
   const ProfileSettingsScreen({super.key});
 
@@ -26,17 +30,21 @@ class ProfileSettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return AnimatedBuilder(
-      animation: AuthSessionController.instance,
+      animation: Listenable.merge([
+        AuthSessionController.instance,
+        ThemeController.instance,
+      ]),
       builder: (context, _) {
         final user = AuthSessionController.instance.currentUser;
         final l10n = AppLocalizations.of(context);
         return Scaffold(
           key: const Key('profile_settings_screen'),
-          backgroundColor: AppColors.backgroundCream,
+          backgroundColor: palette.background,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.primaryText,
+            backgroundColor: palette.card,
+            foregroundColor: palette.textPrimary,
             elevation: 0,
             title: Text(
               l10n?.settingsTitle ?? 'Settings',
@@ -52,10 +60,23 @@ class ProfileSettingsScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   children: [
                     Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: palette.card,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.cardBorder),
+                        border: Border.all(color: palette.border),
+                      ),
+                      child: const AppearanceSelector(
+                        buttonKey: Key('profile_theme_preference'),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: palette.card,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: palette.border),
                       ),
                       child: Material(
                         color: Colors.transparent,
@@ -79,7 +100,7 @@ class ProfileSettingsScreen extends StatelessWidget {
                               pushNotificationsEnabled: value,
                             ),
                           ),
-                          const Divider(height: 1, color: AppColors.cardBorder),
+                          Divider(height: 1, color: palette.border),
                           SwitchListTile(
                             key: const Key('settings_activity_alerts_switch'),
                             activeTrackColor: AppColors.primarySkyBlue,

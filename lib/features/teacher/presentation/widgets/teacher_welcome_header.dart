@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherWelcomeHeader extends StatefulWidget {
   final String teacherName;
@@ -108,10 +109,10 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                           vertical: 5.5,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
+                          color: context.palette.card.withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: AppColors.cardBorder,
+                            color: context.palette.border,
                             width: 1,
                           ),
                           boxShadow: const [
@@ -143,7 +144,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                               style: TeacherTextStyles.sectionHeading(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primaryText,
+                                color: context.palette.textPrimary,
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -153,7 +154,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                                 vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.mintGreenLight,
+                                color: context.palette.mintTint,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -181,10 +182,10 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                                 width: 42,
                                 height: 42,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.95),
+                                  color: context.palette.card.withValues(alpha: 0.95),
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: AppColors.cardBorder,
+                                    color: context.palette.border,
                                     width: 1,
                                   ),
                                   boxShadow: const [
@@ -198,9 +199,9 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                                 child: Stack(
                                   alignment: Alignment.center,
                                   children: [
-                                    const Icon(
+                                     Icon(
                                       Icons.notifications_outlined,
-                                      color: AppColors.primaryText,
+                                      color: context.palette.textPrimary,
                                       size: 22,
                                     ),
                                     if (widget.unreadCount > 0)
@@ -288,7 +289,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                     style: TeacherTextStyles.pageTitle(
                       fontSize: 23,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primaryText,
+                      color: SmartNestPalette.light.textPrimary,
                     ),
                   ),
 
@@ -297,10 +298,10 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                   // Current Date & Weather/Encouragement
                   Row(
                     children: [
-                      const Icon(
+                       Icon(
                         Icons.calendar_today_rounded,
                         size: 13,
-                        color: AppColors.textSecondary,
+                        color: SmartNestPalette.light.textSecondary,
                       ),
                       const SizedBox(width: 5),
                       Text(
@@ -308,15 +309,15 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                         style: TeacherTextStyles.caption(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.textSecondary,
+                          color: SmartNestPalette.light.textSecondary,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Container(
                         width: 4,
                         height: 4,
-                        decoration: const BoxDecoration(
-                          color: AppColors.textMuted,
+                        decoration:  BoxDecoration(
+                          color: context.palette.textMuted,
                           shape: BoxShape.circle,
                         ),
                       ),

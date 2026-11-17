@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Supported user roles for SmartNest.
 /// Strictly defines:
@@ -62,11 +63,11 @@ enum UserRole {
   Color get badgeBackground {
     switch (this) {
       case UserRole.parent:
-        return AppColors.skyBlueLight;
+        return SmartNestPalette.active.skyTint;
       case UserRole.teacher:
-        return AppColors.mintGreenLight;
+        return SmartNestPalette.active.mintTint;
       case UserRole.admin:
-        return AppColors.peachLight;
+        return SmartNestPalette.active.peachTint;
     }
   }
 }

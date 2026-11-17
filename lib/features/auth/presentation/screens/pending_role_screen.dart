@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../services/role_navigation_service.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Screen displayed when an authenticated user has an unverified, missing,
 /// or malformed role claim.
@@ -105,7 +106,7 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
     final user = _repo.currentUser;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -122,7 +123,7 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                       width: 96,
                       height: 96,
                       decoration: BoxDecoration(
-                        color: AppColors.peachLight,
+                        color: context.palette.peachTint,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: AppColors.accentPeach,
@@ -149,10 +150,10 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                   Text(
                     l10n?.pendingApprovalTitle ?? 'Authorization Pending',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.primaryText,
+                      color: context.palette.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -160,9 +161,9 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                     l10n?.pendingApprovalMessage ??
                         'Your account has been registered, but a verified preschool role has not yet been assigned.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -172,12 +173,12 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.cardSurface,
+                      color: context.palette.card,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.cardBorder),
-                      boxShadow: const [
+                      border: Border.all(color: context.palette.border),
+                      boxShadow:  [
                         BoxShadow(
-                          color: AppColors.cardShadow,
+                          color: context.palette.shadow,
                           blurRadius: 12,
                           offset: Offset(0, 4),
                         ),
@@ -194,7 +195,7 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.peachLight,
+                                color: context.palette.peachTint,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Text(
@@ -220,11 +221,11 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                           'Blocked until verified by school administrator',
                         ),
                         const Divider(height: 24),
-                        const Text(
+                         Text(
                           'For child privacy and security, access to classroom feeds, attendance, and student developmental records requires administrator-verified custom claims.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textMuted,
+                            color: context.palette.textMuted,
                             height: 1.4,
                           ),
                         ),
@@ -237,7 +238,7 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.peachLight,
+                        color: context.palette.peachTint,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppColors.accentPeach),
                       ),
@@ -288,9 +289,9 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                   OutlinedButton(
                     onPressed: _handleSignOut,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primaryText,
+                      foregroundColor: context.palette.textPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: AppColors.cardBorder),
+                      side:  BorderSide(color: context.palette.border),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -312,19 +313,19 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style:  TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w500,
-            color: AppColors.textMuted,
+            color: context.palette.textMuted,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(
+          style:  TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
           ),
         ),
       ],

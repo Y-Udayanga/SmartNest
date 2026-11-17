@@ -7,6 +7,7 @@ import '../../data/models/message_model.dart';
 import '../../data/services/conversation_message_feed.dart';
 import 'message_bubble.dart';
 import 'message_composer.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Live transcript for Firestore-backed messages.
 ///
@@ -33,7 +34,7 @@ class LiveMessageTranscript extends StatelessWidget {
                   horizontal: 16,
                   vertical: 8,
                 ),
-                color: Colors.white,
+                color: context.palette.card,
                 child: Text(
                   state.unreadCount == 0
                       ? 'All messages read'

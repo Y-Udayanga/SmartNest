@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherNoteCard extends StatefulWidget {
   final String teacherName;
@@ -62,7 +63,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
                         Text(
                           widget.teacherName,
                           style: AppTextStyles.cardTitle(
-                            color: AppColors.primaryText,
+                            color: context.palette.textPrimary,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -72,7 +73,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.peachLight,
+                            color: context.palette.peachTint,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -101,13 +102,13 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Text(
               widget.note,
-              style: AppTextStyles.body(color: AppColors.primaryText)
+              style: AppTextStyles.body(color: context.palette.textPrimary)
                   .copyWith(height: 1.5),
             ),
           ),
@@ -123,7 +124,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
               Text(
                 'Send appreciation:',
                 style: AppTextStyles.dashboardLabel(
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -150,7 +151,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
-              backgroundColor: AppColors.primaryText,
+              backgroundColor: context.palette.textPrimary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -167,10 +168,10 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.peachLight : Colors.white,
+          color: isSelected ? context.palette.peachTint : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.peachDark : AppColors.cardBorder,
+            color: isSelected ? AppColors.peachDark : context.palette.border,
             width: isSelected ? 1.5 : 1,
           ),
         ),

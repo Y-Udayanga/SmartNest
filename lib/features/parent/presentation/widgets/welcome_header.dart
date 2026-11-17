@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class WelcomeHeader extends StatefulWidget {
   final String childName;
@@ -104,7 +105,7 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
+                          color: context.palette.card.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: AppColors.primarySkyBlue.withValues(
@@ -138,9 +139,9 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                             child: Container(
                               padding: const EdgeInsets.all(9),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: context.palette.card,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.cardBorder),
+                                border: Border.all(color: context.palette.border),
                                 boxShadow: const [
                                   BoxShadow(
                                     color: Color(0x08273449),
@@ -152,10 +153,10 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                               child: Stack(
                                 clipBehavior: Clip.none,
                                 children: [
-                                  const Icon(
+                                   Icon(
                                     Icons.notifications_none_rounded,
                                     size: 22,
-                                    color: AppColors.primaryText,
+                                    color: context.palette.textPrimary,
                                   ),
                                   if (widget.unreadCount > 0)
                                     Positioned(
@@ -220,7 +221,7 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                   Text(
                     'Good Morning, ${widget.guardianName != null && widget.guardianName!.trim().isNotEmpty ? widget.guardianName! : 'Parent'}! ☀️',
                     style: AppTextStyles.screenTitle(
-                      color: AppColors.primaryText,
+                      color: SmartNestPalette.light.textPrimary,
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                     ),
@@ -230,16 +231,16 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(
+                       Icon(
                         Icons.calendar_today_rounded,
                         size: 13,
-                        color: AppColors.textSecondary,
+                        color: SmartNestPalette.light.textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         formattedDate,
                         style: AppTextStyles.dashboardLabel(
-                          color: AppColors.textSecondary,
+                          color: SmartNestPalette.light.textSecondary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
                         ),
