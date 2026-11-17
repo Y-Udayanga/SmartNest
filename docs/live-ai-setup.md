@@ -1,42 +1,41 @@
 # Live dashboard AI
 
-The parent, teacher and administrator dashboard panels call the authenticated
-`generateAi` Firebase callable. Production rejects fixture responses. Pending
-requests show a real loading state; failures remain errors without a generated
-sample answer. Account changes discard late responses.
+The dashboards call the authenticated `generateAi` Firebase callable. Production
+returns provider output, preserves actual errors, and discards late responses
+when accounts change. Responses complete as validated messages; token streaming
+is not enabled.
 
-Successful output appears in colored sections with its response time and provider
-model. Generation completes as a single validated response; this is not token
-streaming. Administrator insights use only the current anonymous repository
-totals included in the prompt, with missing information explicitly identified.
+## Provider and billing
 
-The `ai` Functions codebase contains generation, history, result actions and
-observation/lesson actions. Deploy from the repository root:
+Production uses Vertex AI with the function runtime service account and the
+GCP project's billing account. It does not use the local Gemini Developer API
+key or AI Studio prepaid balance. The runtime requires `roles/aiplatform.user`.
+The local `.env` remains ignored and is never packaged in Flutter.
 
-```powershell
-npm --prefix functions ci
-firebase deploy --project poetic-nova-514015-q5 --only functions:ai
-```
+Models are attempted in this order when requests encounter model quota or
+availability failures: gemini-3.8-flash, gemini-3.6-flash, gemini-3.7-flash,
+gemini-3.5-flash, gemini-3.5-flash-lite, gemini-2.5-flash-lite,
+gemini-3-flash, gemini-3.1-flash-lite. Candidates are checked against Vertex's
+catalogue; `gemini-3-flash` resolves to its published `gemini-3-flash-preview`
+identifier. Unavailable models are skipped. Authentication, permission and
+billing failures stop the chain. App request limits still apply.
 
-`GEMINI_API_KEY` is a server Secret Manager secret. The local `.env` is ignored
-and is not a Flutter asset. A replacement local key must also update the deployed
-secret and bound function revision. Never add the Gemini key to Flutter source.
+## Installation verification
 
-Web App Check uses the public reCAPTCHA Enterprise site key in
-`lib/core/config/app_check_config.dart`. Its configured domains include localhost,
-127.0.0.1 and the project's Firebase Hosting domains. Add other production domains
-to the Enterprise key before using them. Native builds retain their platform
-App Check providers and require the corresponding Firebase registration.
+Callables require Firebase Authentication and App Check. Release Android APKs
+use Android reCAPTCHA Enterprise, with the package registered for distribution
+outside Google Play. Web uses its separate Enterprise site key. Public site keys
+are in `lib/core/config/app_check_config.dart`; they are not provider credentials.
+Debug builds use registered developer debug tokens; no debug token is embedded
+in the release APK. App Check auto-refresh is enabled.
 
 ## Verification on November 16, 2026
 
-- All nine AI functions deployed successfully to `us-central1`.
-- An unauthenticated call to the deployed generation endpoint returned 401.
-- 62 backend AI tests and 50 Flutter backend/AI tests passed.
-- A direct generation request using the configured local key returned HTTP 402:
-  prepaid credits depleted. No real generated response was returned in this test.
-  Fund the associated project at https://ai.studio/projects before checking the
-  authenticated generation flow end to end.
+The deployed callable returned HTTP 200 and real Gemini 3.8 Flash output with a
+sample parent's Firebase sign-in and a temporary valid App Check token. The same
+signed-in request without App Check returned HTTP 401. The temporary verification
+credential was deleted. Physical-device attestation must also be checked after
+installing the rebuilt APK.
 
-Provider billing failures stop immediately without retrying alternative models.
-The application displays an actionable error instead of sample output.
+Backend tests cover ordered quota fallback, catalogue filtering and model IDs.
+Deploy the AI codebase using `firebase deploy --only functions:ai`.

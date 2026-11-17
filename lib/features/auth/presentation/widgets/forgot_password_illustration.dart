@@ -162,7 +162,6 @@ class _ForgotPasswordIllustrationState extends State<ForgotPasswordIllustration>
                                       ? AppColors.mintGreenDark
                                       : AppColors.skyBlueDark,
                                 ),
-                                _buildMiniTag('DEMO', AppColors.peachDark),
                               ],
                             ),
                             const SizedBox(height: 4),

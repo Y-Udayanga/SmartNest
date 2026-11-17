@@ -106,42 +106,49 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
       Scaffold(
         backgroundColor: context.palette.background,
         appBar: AdminAppBar(
-          title: _currentTitle,
+          title: MediaQuery.sizeOf(context).width < 480
+              ? const [
+                  'Admin Portal',
+                  'Students',
+                  'Staff',
+                  'Classrooms',
+                  'Reports',
+                ][_currentIndex]
+              : _currentTitle,
           actions: [
-            IconButton(
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              tooltip: 'Approve registered account',
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => const ApproveAccountDialog(),
-              ),
-            ),
-            IconButton(
-              icon: const Icon(
-                Icons.event_available_rounded,
-                color: AppColors.skyBlueDark,
-              ),
-              tooltip: 'Nursery Events',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => _scope(const AdminEventsScreen()),
-                ),
-              ),
-            ),
-            IconButton(
-              icon: const Icon(
-                Icons.receipt_long_rounded,
-                color: AppColors.yellowDark,
-              ),
-              tooltip: 'Fee Management',
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        _scope(const FeeManagementScreen(showBackButton: true)),
-                  ),
-                );
+            PopupMenuButton<String>(
+              tooltip: 'Admin tools',
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (action) {
+                if (action == 'approve') {
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => const ApproveAccountDialog(),
+                  );
+                } else if (action == 'events') {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => _scope(const AdminEventsScreen()),
+                    ),
+                  );
+                } else if (action == 'fees') {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => _scope(
+                        const FeeManagementScreen(showBackButton: true),
+                      ),
+                    ),
+                  );
+                }
               },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'approve',
+                  child: Text('Approve registered account'),
+                ),
+                PopupMenuItem(value: 'events', child: Text('Nursery Events')),
+                PopupMenuItem(value: 'fees', child: Text('Fee Management')),
+              ],
             ),
           ],
         ),

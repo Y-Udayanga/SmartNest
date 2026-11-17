@@ -1,8 +1,11 @@
+import '../../../ai/presentation/screens/ai_chatbot_screen.dart';
 import '../../../../core/widgets/dashboard_footer.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+
 import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../auth/data/models/user_role.dart';
 
@@ -56,8 +59,10 @@ class TeacherMainScaffold extends StatefulWidget {
 class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   late int _currentIndex;
   FirebaseTeacherRepository? _defaultRosterRepository;
-  FirebaseTeacherAttendanceRepository Function(TeacherIdentity)? _attendanceForIdentity;
-  FirebaseDailyActivityRepository Function(TeacherIdentity)? _dailyActivitiesForIdentity;
+  FirebaseTeacherAttendanceRepository Function(TeacherIdentity)?
+  _attendanceForIdentity;
+  FirebaseDailyActivityRepository Function(TeacherIdentity)?
+  _dailyActivitiesForIdentity;
   TeacherObservationsFactory? _defaultObservationsFactory;
   TeacherLessonPlansFactory? _defaultLessonPlansFactory;
   ClassroomOperationsFactory? _defaultClassroomOperationsFactory;
@@ -92,9 +97,14 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
       _defaultRosterRepository = FirebaseTeacherRepository(
         FirestoreTeacherRosterSource(auth, firestore),
       );
-      _attendanceForIdentity = (identity) => FirebaseTeacherAttendanceRepository(
-        FirestoreTeacherAttendanceStore(auth, firestore, expectedUid: identity.uid),
-      );
+      _attendanceForIdentity = (identity) =>
+          FirebaseTeacherAttendanceRepository(
+            FirestoreTeacherAttendanceStore(
+              auth,
+              firestore,
+              expectedUid: identity.uid,
+            ),
+          );
       const origin = String.fromEnvironment(
         'SMARTNEST_TEACHER_CALLABLE_ORIGIN',
       );
@@ -122,14 +132,15 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
             classroomId,
             classroomName,
           );
-      _dailyActivitiesForIdentity = (identity) => FirebaseDailyActivityRepository(
-        FirestoreDailyActivityGateway(
-          auth,
-          firestore,
-          callable: Uri.parse('$base/mutateTeacherDailyActivity'),
-          expectedUid: identity.uid,
-        ),
-      );
+      _dailyActivitiesForIdentity = (identity) =>
+          FirebaseDailyActivityRepository(
+            FirestoreDailyActivityGateway(
+              auth,
+              firestore,
+              callable: Uri.parse('$base/mutateTeacherDailyActivity'),
+              expectedUid: identity.uid,
+            ),
+          );
     }
   }
 
@@ -148,8 +159,12 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
         repository: rosterRepository,
         attendanceRepository: widget.attendanceRepository,
         dailyActivityRepository: widget.dailyActivityRepository,
-        attendanceForIdentity: widget.attendanceRepository == null ? _attendanceForIdentity : null,
-        dailyActivitiesForIdentity: widget.dailyActivityRepository == null ? _dailyActivitiesForIdentity : null,
+        attendanceForIdentity: widget.attendanceRepository == null
+            ? _attendanceForIdentity
+            : null,
+        dailyActivitiesForIdentity: widget.dailyActivityRepository == null
+            ? _dailyActivitiesForIdentity
+            : null,
         workflowTab: _currentIndex,
         onShowStudents: () => _onTabTapped(1),
         navigationBar: DashboardFooter(navigation: _navigationBar()),
@@ -166,7 +181,11 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
     }
     if (_firebaseMode) {
       return Scaffold(
-        appBar: const SmartNestDashboardAppBar(role: UserRole.teacher, title: 'Teacher Portal'),
+        floatingActionButton: const AIChatbotButton(),
+        appBar: const SmartNestDashboardAppBar(
+          role: UserRole.teacher,
+          title: 'Teacher Portal',
+        ),
         bottomNavigationBar: DashboardFooter(navigation: _navigationBar()),
         body: const Center(child: Text('Unable to connect to Firebase.')),
       );
@@ -174,17 +193,42 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
 
     final List<Widget> screens = [
       TeacherHomeDashboardScreen(onNavigateTab: _onTabTapped),
-      const TeacherStudentListScreen(showAppBarBackButton: false, showAppBar: false),
-      const TeacherDailyActivitiesScreen(showAppBarBackButton: false, showAppBar: false),
-      const TeacherLessonPlansScreen(showAppBarBackButton: false, showAppBar: false),
-      const TeacherReportsScreen(showAppBarBackButton: false, showAppBar: false),
+      const TeacherStudentListScreen(
+        showAppBarBackButton: false,
+        showAppBar: false,
+      ),
+      const TeacherDailyActivitiesScreen(
+        showAppBarBackButton: false,
+        showAppBar: false,
+      ),
+      const TeacherLessonPlansScreen(
+        showAppBarBackButton: false,
+        showAppBar: false,
+      ),
+      const TeacherReportsScreen(
+        showAppBarBackButton: false,
+        showAppBar: false,
+      ),
     ];
 
     return Scaffold(
+      floatingActionButton: const AIChatbotButton(),
       appBar: SmartNestDashboardAppBar(
         role: UserRole.teacher,
-        title: const ['Teacher Portal', 'My Classroom', 'Activities', 'Lesson Planner', 'Monthly Classroom Report'][_currentIndex],
-        subtitle: const ['Teaching Dashboard', 'Student Profiles & Records', 'Classroom Activities & Schedule', 'Lesson Plan Management', 'Reports & Analytics'][_currentIndex],
+        title: const [
+          'Teacher Portal',
+          'My Classroom',
+          'Activities',
+          'Lesson Planner',
+          'Monthly Classroom Report',
+        ][_currentIndex],
+        subtitle: const [
+          'Teaching Dashboard',
+          'Student Profiles & Records',
+          'Classroom Activities & Schedule',
+          'Lesson Plan Management',
+          'Reports & Analytics',
+        ][_currentIndex],
       ),
       body: IndexedStack(index: _currentIndex, children: screens),
       bottomNavigationBar: DashboardFooter(navigation: _navigationBar()),

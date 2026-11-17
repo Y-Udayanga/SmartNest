@@ -55,6 +55,7 @@ class FirestoreParentSummaryGateway implements ParentSummaryGateway {
     final studentId = subject.studentId.trim();
     final query = _firestore
         .collection('growth_passports')
+        .where('visibility', isEqualTo: 'parent')
         .where('nurseryId', isEqualTo: nurseryId)
         .where('studentId', isEqualTo: studentId)
         .where('publicationStatus', isEqualTo: 'published')
@@ -87,6 +88,7 @@ class FirestoreParentSummaryGateway implements ParentSummaryGateway {
     final studentId = subject.studentId.trim();
     final query = _firestore
         .collection('development_reports')
+        .where('visibility', isEqualTo: 'parent')
         .where('nurseryId', isEqualTo: nurseryId)
         .where('studentId', isEqualTo: studentId)
         .where('publicationStatus', isEqualTo: 'published')

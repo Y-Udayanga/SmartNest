@@ -30,6 +30,7 @@ class ClassroomManagementScreen extends StatefulWidget {
 class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
   late final repo = AdminScope.repositoryOf(context);
   final TextEditingController _searchController = TextEditingController();
+  final _resultsAnchor = GlobalKey();
   String _selectedFilterId = 'all';
   String _selectedAgeGroup = 'All Ages';
   String _sortBy = 'Name (A-Z)';
@@ -45,6 +46,23 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
     repo.removeListener(_onRepoChanged);
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _openSummary(String filter) {
+    setState(() {
+      _selectedFilterId = filter;
+      _searchController.clear();
+      _selectedAgeGroup = 'All Ages';
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _resultsAnchor.currentContext;
+      if (mounted && target != null)
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.1,
+        );
+    });
   }
 
   void _onRepoChanged() {
@@ -141,6 +159,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               const SizedBox(height: 12),
 
               // 5. RESULTS COUNT & ACTIVE FILTERS HEADER
+              SizedBox(key: _resultsAnchor, height: 1),
               _buildResultsCountHeader(classrooms.length),
 
               const SizedBox(height: 10),
@@ -406,6 +425,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
       childAspectRatio: 1.25,
       children: [
         DashboardSummaryCard(
+          onTap: () => _openSummary('all'),
           title: 'Total Classrooms',
           value: '${repo.totalClassroomsCount}',
           subtitle: '${repo.totalCapacity} Total Capacity',
@@ -414,6 +434,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           accentBackground: context.palette.skyTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('active'),
           title: 'Active Classrooms',
           value: '${repo.activeClassroomsCount}',
           subtitle: '${repo.totalEnrolledInClassrooms} Students Enrolled',
@@ -424,21 +445,26 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           accentBackground: context.palette.mintTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('availablePlaces'),
           title: 'Total Available Places',
           value: '${repo.totalAvailablePlaces}',
           subtitle: '${repo.totalCapacity} Total Seats',
-          badgeText: repo.totalCapacity == 0 ? 'No seats configured' :
-              '${(100 - repo.overallOccupancyPercentage).clamp(0, 100).toStringAsFixed(0)}% Open',
+          badgeText: repo.totalCapacity == 0
+              ? 'No seats configured'
+              : '${(100 - repo.overallOccupancyPercentage).clamp(0, 100).toStringAsFixed(0)}% Open',
           badgeColor: AppColors.peachDark,
           icon: Icons.event_seat_outlined,
           iconColor: AppColors.peachDark,
           accentBackground: context.palette.peachTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('unassigned'),
           title: 'Unassigned Classrooms',
           value: '${repo.unassignedClassroomsCount}',
           subtitle: 'No Lead Educator Set',
-          badgeText: repo.totalClassroomsCount == 0 ? 'No classrooms' : repo.unassignedClassroomsCount > 0
+          badgeText: repo.totalClassroomsCount == 0
+              ? 'No classrooms'
+              : repo.unassignedClassroomsCount > 0
               ? 'Needs Staff'
               : 'All Staffed',
           badgeColor: repo.unassignedClassroomsCount > 0

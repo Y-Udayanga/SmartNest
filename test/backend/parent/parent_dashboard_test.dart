@@ -400,14 +400,10 @@ void main() {
     ).readAsStringSync();
 
     expect(
-      RegExp(r"collection\('attendance'\)\s*\.\s*doc").hasMatch(source),
+      source.contains(".where('studentId', isEqualTo: studentId)"),
       isTrue,
     );
-    expect(
-      RegExp(r"collection\('attendance'\)\s*\.\s*(get|snapshots|where|limit)")
-          .hasMatch(source),
-      isFalse,
-    );
+    expect(source.contains('.limit(1)'), isTrue);
     expect(source.contains("collection('students')"), isFalse);
     expect(source.contains(".where('nurseryId'"), isTrue);
     expect(source.contains(".where('classId'"), isTrue);

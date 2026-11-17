@@ -11,6 +11,7 @@ enum AIFeatureType {
   storyGeneration,
   parentCoaching,
   adminInsights,
+  assistantChat,
 }
 
 class AIParameterGroup {
@@ -36,6 +37,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return 'AI Story Generator';
       case AIFeatureType.parentCoaching:
         return 'AI Parent Coach';
+      case AIFeatureType.assistantChat:
+        return 'AI Chatbot';
       case AIFeatureType.adminInsights:
         return 'AI Nursery Insights';
     }
@@ -51,6 +54,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return 'Stories';
       case AIFeatureType.parentCoaching:
         return 'Parent coach';
+      case AIFeatureType.assistantChat:
+        return 'Chatbot';
       case AIFeatureType.adminInsights:
         return 'Nursery insights';
     }
@@ -66,6 +71,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return 'Create imaginative stories for little learners.';
       case AIFeatureType.parentCoaching:
         return 'Explore helpful suggestions for learning together at home.';
+      case AIFeatureType.assistantChat:
+        return 'Chat with SmartNest about nursery learning and everyday routines.';
       case AIFeatureType.adminInsights:
         return 'Review nursery operations using current, anonymized dashboard totals.';
     }
@@ -81,6 +88,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return 'Describe a gentle story. The assistant writes a short tale you can read aloud and edit.';
       case AIFeatureType.parentCoaching:
         return 'Ask for a home-learning idea. Guidance stays general and is not medical or psychological treatment.';
+      case AIFeatureType.assistantChat:
+        return 'Ask a question and continue the conversation. Responses come from the live AI service.';
       case AIFeatureType.adminInsights:
         return 'Ask about nursery operations. The assistant uses the figures you provide and identifies missing evidence.';
     }
@@ -96,6 +105,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return Icons.menu_book_rounded;
       case AIFeatureType.parentCoaching:
         return Icons.favorite_rounded;
+      case AIFeatureType.assistantChat:
+        return Icons.chat_bubble_outline_rounded;
       case AIFeatureType.adminInsights:
         return Icons.insights_rounded;
     }
@@ -111,6 +122,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return Icons.auto_awesome_rounded;
       case AIFeatureType.parentCoaching:
         return Icons.family_restroom_rounded;
+      case AIFeatureType.assistantChat:
+        return Icons.auto_awesome_rounded;
       case AIFeatureType.adminInsights:
         return Icons.auto_awesome_rounded;
     }
@@ -125,6 +138,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
       case AIFeatureType.storyGeneration:
         return AppColors.skyBlueDark;
       case AIFeatureType.parentCoaching:
+        return AppColors.lavenderDark;
+      case AIFeatureType.assistantChat:
         return AppColors.lavenderDark;
       case AIFeatureType.adminInsights:
         return AppColors.lavenderDark;
@@ -141,6 +156,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
         return SmartNestPalette.active.skyTint;
       case AIFeatureType.parentCoaching:
         return SmartNestPalette.active.lavenderTint;
+      case AIFeatureType.assistantChat:
+        return SmartNestPalette.active.lavenderTint;
       case AIFeatureType.adminInsights:
         return SmartNestPalette.active.lavenderTint;
     }
@@ -155,6 +172,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
       case AIFeatureType.storyGeneration:
         return AppColors.primarySkyBlue;
       case AIFeatureType.parentCoaching:
+        return AppColors.lavender;
+      case AIFeatureType.assistantChat:
         return AppColors.lavender;
       case AIFeatureType.adminInsights:
         return AppColors.lavender;
@@ -187,6 +206,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
           'Help me shape a gentle bedtime routine',
           'Suggest ten minutes of side-by-side play',
         ];
+      case AIFeatureType.assistantChat:
+        return const ['How can I make nursery story time engaging?'];
       case AIFeatureType.adminInsights:
         return const [
           'Help prioritize nursery administration tasks using the available figures.',
@@ -233,6 +254,8 @@ extension AIFeatureTypeDetails on AIFeatureType {
             choices: ['Circle time', 'Small group'],
           ),
         ];
+      case AIFeatureType.assistantChat:
+        return const [];
       case AIFeatureType.adminInsights:
         return const [];
     }

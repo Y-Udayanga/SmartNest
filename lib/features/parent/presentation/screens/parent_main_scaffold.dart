@@ -1,3 +1,4 @@
+import '../../../ai/presentation/screens/ai_chatbot_screen.dart';
 import '../../../../core/widgets/dashboard_footer.dart';
 
 import 'dart:async';
@@ -94,6 +95,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    floatingActionButton: const AIChatbotButton(),
     appBar: SmartNestDashboardAppBar(
       role: UserRole.parent,
       title: const [

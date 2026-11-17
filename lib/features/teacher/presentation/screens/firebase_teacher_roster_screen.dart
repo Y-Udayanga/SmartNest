@@ -1,4 +1,7 @@
+import '../../../ai/presentation/screens/ai_chatbot_screen.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../auth/data/models/user_role.dart';
 
@@ -82,8 +85,10 @@ class FirebaseTeacherRosterScreen extends StatefulWidget {
   final int? workflowTab;
   final VoidCallback? onShowStudents;
   final Widget? navigationBar;
-  final FirebaseTeacherAttendanceRepository Function(TeacherIdentity)? attendanceForIdentity;
-  final FirebaseDailyActivityRepository Function(TeacherIdentity)? dailyActivitiesForIdentity;
+  final FirebaseTeacherAttendanceRepository Function(TeacherIdentity)?
+  attendanceForIdentity;
+  final FirebaseDailyActivityRepository Function(TeacherIdentity)?
+  dailyActivitiesForIdentity;
 
   @override
   State<FirebaseTeacherRosterScreen> createState() =>
@@ -104,14 +109,15 @@ class _FirebaseTeacherRosterScreenState
     _roster = _watchRoster();
   }
 
-  Stream<TeacherRoster> _watchRoster() => widget.repository.watchRoster().map((roster) {
-    if (roster.status != TeacherRosterStatus.ready) {
-      _selection = null;
-      _homeClassId = null;
-      _query = '';
-    }
-    return roster;
-  });
+  Stream<TeacherRoster> _watchRoster() =>
+      widget.repository.watchRoster().map((roster) {
+        if (roster.status != TeacherRosterStatus.ready) {
+          _selection = null;
+          _homeClassId = null;
+          _query = '';
+        }
+        return roster;
+      });
 
   @override
   void didUpdateWidget(FirebaseTeacherRosterScreen oldWidget) {
@@ -124,15 +130,24 @@ class _FirebaseTeacherRosterScreenState
   }
 
   FirebaseTeacherAttendanceRepository? _attendance(TeacherIdentity? identity) =>
-      identity == null ? widget.attendanceRepository
-          : widget.attendanceForIdentity?.call(identity) ?? widget.attendanceRepository;
+      identity == null
+      ? widget.attendanceRepository
+      : widget.attendanceForIdentity?.call(identity) ??
+            widget.attendanceRepository;
 
   FirebaseDailyActivityRepository? _daily(TeacherIdentity? identity) =>
-      identity == null ? widget.dailyActivityRepository
-          : widget.dailyActivitiesForIdentity?.call(identity) ?? widget.dailyActivityRepository;
+      identity == null
+      ? widget.dailyActivityRepository
+      : widget.dailyActivitiesForIdentity?.call(identity) ??
+            widget.dailyActivityRepository;
 
-  void _openTool(TeacherIdentity? identity, String classId, _ClassroomTool tool) =>
-      setState(() => _selection = (identity: identity, classroomId: classId, tool: tool));
+  void _openTool(
+    TeacherIdentity? identity,
+    String classId,
+    _ClassroomTool tool,
+  ) => setState(
+    () => _selection = (identity: identity, classroomId: classId, tool: tool),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -157,22 +172,31 @@ class _FirebaseTeacherRosterScreenState
             if (tool != null) return tool;
           }
         }
-        if (roster.status == TeacherRosterStatus.ready && widget.workflowTab == 0) {
+        if (roster.status == TeacherRosterStatus.ready &&
+            widget.workflowTab == 0) {
           return Scaffold(
+            floatingActionButton: const AIChatbotButton(),
             backgroundColor: context.palette.background,
-            appBar: const SmartNestDashboardAppBar(role: UserRole.teacher, title: 'Teacher Portal'),
+            appBar: const SmartNestDashboardAppBar(
+              role: UserRole.teacher,
+              title: 'Teacher Portal',
+            ),
             body: SafeArea(child: _buildHome(roster)),
             bottomNavigationBar: widget.navigationBar,
           );
         }
         return Scaffold(
+          floatingActionButton: const AIChatbotButton(),
           backgroundColor: context.palette.background,
           bottomNavigationBar: widget.navigationBar,
           appBar: SmartNestDashboardAppBar(
             role: UserRole.teacher,
             title: switch (widget.workflowTab) {
-                1 => 'My Students', 2 => 'Activities', 3 => 'Lesson Plans',
-                4 => 'Monthly Reports', _ => 'My Classroom',
+              1 => 'My Students',
+              2 => 'Activities',
+              3 => 'Lesson Plans',
+              4 => 'Monthly Reports',
+              _ => 'My Classroom',
             },
           ),
           body: switch (roster.status) {
@@ -201,8 +225,10 @@ class _FirebaseTeacherRosterScreenState
                 ],
               ),
             ),
-            TeacherRosterStatus.ready => widget.workflowTab == null || widget.workflowTab == 1
-                ? _buildRoster(roster) : _buildClassroomMenu(roster),
+            TeacherRosterStatus.ready =>
+              widget.workflowTab == null || widget.workflowTab == 1
+                  ? _buildRoster(roster)
+                  : _buildClassroomMenu(roster),
           },
         );
       },
@@ -337,35 +363,64 @@ class _FirebaseTeacherRosterScreenState
     final classes = [
       for (final entry in roster.classrooms.entries)
         ClassroomModel(
-          id: entry.key, name: entry.value.firstOrNull?.className ?? entry.key,
-          ageGroup: '', roomNumber: '', totalCapacity: 0, leadTeacherId: '',
-          leadTeacherName: '', assistantTeacherName: '',
+          id: entry.key,
+          name: entry.value.firstOrNull?.className ?? entry.key,
+          ageGroup: '',
+          roomNumber: '',
+          totalCapacity: 0,
+          leadTeacherId: '',
+          leadTeacherName: '',
+          assistantTeacherName: '',
         ),
     ];
-    final room = classes.firstWhere((room) => room.id == _homeClassId,
-      orElse: () => classes.first);
+    final room = classes.firstWhere(
+      (room) => room.id == _homeClassId,
+      orElse: () => classes.first,
+    );
     final students = roster.classrooms[room.id]!;
     void open(_ClassroomTool tool) {
       final available = switch (tool) {
-        _ClassroomTool.attendance => widget.attendanceForIdentity != null || widget.attendanceRepository != null,
-        _ClassroomTool.dailyActivities => widget.dailyActivitiesForIdentity != null || widget.dailyActivityRepository != null,
+        _ClassroomTool.attendance =>
+          widget.attendanceForIdentity != null ||
+              widget.attendanceRepository != null,
+        _ClassroomTool.dailyActivities =>
+          widget.dailyActivitiesForIdentity != null ||
+              widget.dailyActivityRepository != null,
         _ClassroomTool.observations => widget.observationsFactory != null,
         _ClassroomTool.lessonPlans => widget.lessonPlansFactory != null,
-        _ClassroomTool.classroomOperations => widget.classroomOperationsFactory != null,
+        _ClassroomTool.classroomOperations =>
+          widget.classroomOperationsFactory != null,
         _ClassroomTool.monthlyReport => widget.monthlyReportsFactory != null,
       };
       if (available) {
         _openTool(identity, room.id, tool);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This classroom tool is unavailable.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('This classroom tool is unavailable.')),
+        );
       }
     }
+
     return FirebaseTeacherHome(
-      key: ValueKey((identity, room.id, students.map((student) => student.id).join('/'))),
-      classroom: room, classrooms: classes, students: students,
+      key: ValueKey((
+        identity,
+        room.id,
+        students.map((student) => student.id).join('/'),
+      )),
+      classroom: room,
+      classrooms: classes,
+      students: students,
       attendance: _attendance(identity),
-      activities: widget.classroomOperationsFactory?.call(identity, room.id, room.name),
-      observations: widget.observationsFactory?.call(identity, room.id, students),
+      activities: widget.classroomOperationsFactory?.call(
+        identity,
+        room.id,
+        room.name,
+      ),
+      observations: widget.observationsFactory?.call(
+        identity,
+        room.id,
+        students,
+      ),
       onClassroomSelected: (id) => setState(() => _homeClassId = id),
       onAttendance: () => open(_ClassroomTool.attendance),
       onStudents: widget.onShowStudents ?? () {},
@@ -381,36 +436,62 @@ class _FirebaseTeacherRosterScreenState
     final actions = switch (widget.workflowTab) {
       2 => [
         if (widget.classroomOperationsFactory != null)
-          (_ClassroomTool.classroomOperations, 'Classroom Plans & Meals', Icons.event_note_outlined),
-        if (widget.dailyActivityRepository != null || widget.dailyActivitiesForIdentity != null)
-          (_ClassroomTool.dailyActivities, 'Daily Activities', Icons.edit_note_rounded),
+          (
+            _ClassroomTool.classroomOperations,
+            'Classroom Plans & Meals',
+            Icons.event_note_outlined,
+          ),
+        if (widget.dailyActivityRepository != null ||
+            widget.dailyActivitiesForIdentity != null)
+          (
+            _ClassroomTool.dailyActivities,
+            'Daily Activities',
+            Icons.edit_note_rounded,
+          ),
       ],
       3 => [
         if (widget.lessonPlansFactory != null)
-          (_ClassroomTool.lessonPlans, 'Lesson Plans', Icons.calendar_month_outlined),
+          (
+            _ClassroomTool.lessonPlans,
+            'Lesson Plans',
+            Icons.calendar_month_outlined,
+          ),
       ],
       4 => [
         if (widget.monthlyReportsFactory != null)
-          (_ClassroomTool.monthlyReport, 'Monthly Report', Icons.analytics_outlined),
+          (
+            _ClassroomTool.monthlyReport,
+            'Monthly Report',
+            Icons.analytics_outlined,
+          ),
       ],
       _ => <(_ClassroomTool, String, IconData)>[],
     };
-    if (actions.isEmpty) return const Center(child: Text('This classroom tool is unavailable.'));
+    if (actions.isEmpty)
+      return const Center(child: Text('This classroom tool is unavailable.'));
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         for (final entry in roster.classrooms.entries)
-          Card(child: Column(
-            children: [
-              ListTile(title: Text(entry.value.firstOrNull?.className ?? entry.key,
-                style: TeacherTextStyles.cardTitle())),
-              for (final (tool, label, icon) in actions)
+          Card(
+            child: Column(
+              children: [
                 ListTile(
-                  leading: Icon(icon), title: Text(label), trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openTool(roster.identity, entry.key, tool),
+                  title: Text(
+                    entry.value.firstOrNull?.className ?? entry.key,
+                    style: TeacherTextStyles.cardTitle(),
+                  ),
                 ),
-            ],
-          )),
+                for (final (tool, label, icon) in actions)
+                  ListTile(
+                    leading: Icon(icon),
+                    title: Text(label),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _openTool(roster.identity, entry.key, tool),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -468,7 +549,8 @@ class _FirebaseTeacherRosterScreenState
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.attendanceRepository != null || widget.attendanceForIdentity != null)
+                if (widget.attendanceRepository != null ||
+                    widget.attendanceForIdentity != null)
                   IconButton(
                     tooltip: 'Mark Attendance',
                     icon: const Icon(Icons.fact_check_outlined),
@@ -480,7 +562,9 @@ class _FirebaseTeacherRosterScreenState
                       );
                     }),
                   ),
-                if (widget.workflowTab == null && (widget.dailyActivityRepository != null || widget.dailyActivitiesForIdentity != null))
+                if (widget.workflowTab == null &&
+                    (widget.dailyActivityRepository != null ||
+                        widget.dailyActivitiesForIdentity != null))
                   IconButton(
                     tooltip: 'Daily Activities',
                     icon: const Icon(Icons.edit_note_rounded),
@@ -504,7 +588,8 @@ class _FirebaseTeacherRosterScreenState
                       );
                     }),
                   ),
-                if (widget.workflowTab == null && widget.lessonPlansFactory != null)
+                if (widget.workflowTab == null &&
+                    widget.lessonPlansFactory != null)
                   IconButton(
                     tooltip: 'Lesson Plans',
                     icon: const Icon(Icons.calendar_month_outlined),
@@ -519,7 +604,8 @@ class _FirebaseTeacherRosterScreenState
               ],
             ),
           ),
-          if (widget.workflowTab == null && widget.classroomOperationsFactory != null)
+          if (widget.workflowTab == null &&
+              widget.classroomOperationsFactory != null)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -534,7 +620,8 @@ class _FirebaseTeacherRosterScreenState
                 }),
               ),
             ),
-          if (widget.workflowTab == null && widget.monthlyReportsFactory != null)
+          if (widget.workflowTab == null &&
+              widget.monthlyReportsFactory != null)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -562,8 +649,15 @@ class _FirebaseTeacherRosterScreenState
               title: Text(student.name, style: TeacherTextStyles.cardTitle()),
               subtitle: Text(student.studentDisplayId),
               children: [
-                if (student.age > 0) ListTile(title: const Text('Age'), subtitle: Text('${student.age}')),
-                ListTile(title: const Text('Classroom'), subtitle: Text(student.className)),
+                if (student.age > 0)
+                  ListTile(
+                    title: const Text('Age'),
+                    subtitle: Text('${student.age}'),
+                  ),
+                ListTile(
+                  title: const Text('Classroom'),
+                  subtitle: Text(student.className),
+                ),
               ],
             ),
         ],

@@ -13,7 +13,7 @@ function source(name: string): string {
   return readFileSync(path.join(moduleDir, name), "utf8");
 }
 
-test("the Gemini credential is a Functions secret, not a client define", () => {
+test("Vertex generation uses runtime ADC and retains App Check enforcement", () => {
   const secret = source("gemini_secret.ts");
   const constants = source("constants.ts");
   const callable = source("generate_callable.ts");
@@ -43,9 +43,11 @@ test("the Gemini credential is a Functions secret, not a client define", () => {
 
   assert.match(secret, /defineSecret\(GEMINI_SECRET_NAME\)/);
   assert.match(constants, /GEMINI_API_KEY/);
-  assert.match(callable, /secrets:\s*\[geminiApiKey\]/);
+  assert.match(callable, /createGoogleVertexGenerator/);
+  assert.equal(callable.includes("geminiApiKey"), false);
+  assert.match(source("vertex_client.ts"), /vertexai: true/);
   assert.match(callable, /enforceAppCheck:\s*true/);
-  assert.match(callable, /geminiApiKey\.value\(\)/);
+  assert.match(source("vertex_client.ts"), /location: 'global'/);
   assert.match(client, /@google\/genai/);
   assert.match(client, /new loaded\.GoogleGenAI\(\{ apiKey: trimmed \}\)/);
   assert.match(secret, /functions\/\.secret\.local/);

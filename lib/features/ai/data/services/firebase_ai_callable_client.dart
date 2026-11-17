@@ -1,5 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 
 import '../contracts/ai_callable_client.dart';
 
@@ -59,10 +61,34 @@ class FirebaseAiCallableClient implements AiCallableClient {
   }
 
   Future<Object?> _callFunction(String name, Map<String, Object?> body) async {
-    final callable = FirebaseFunctions.instance.httpsCallable(
-      name,
-      options: HttpsCallableOptions(timeout: timeout),
-    );
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw const AiCallableTransportException(
+        AiCallableTransportKind.unauthenticated,
+      );
+    }
+    await user.getIdToken();
+    try {
+      var token = await FirebaseAppCheck.instance.getToken();
+      if (token == null || token.split('.').length != 3) {
+        token = await FirebaseAppCheck.instance.getToken(true);
+      }
+      if (token == null || token.split('.').length != 3) {
+        throw StateError('Invalid installation attestation');
+      }
+    } catch (_) {
+      throw const AiCallableTransportException(
+        AiCallableTransportKind.unavailable,
+        message: 'This app installation could not be verified. Reopen the updated app and try again.',
+      );
+    }
+    if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+      throw const AiCallableTransportException(
+        AiCallableTransportKind.unauthenticated,
+      );
+    }
+    final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
+        .httpsCallable(name, options: HttpsCallableOptions(timeout: timeout));
     final result = await callable.call(body);
     return result.data;
   }

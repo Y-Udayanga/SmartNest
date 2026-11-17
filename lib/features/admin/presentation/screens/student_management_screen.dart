@@ -29,6 +29,7 @@ class StudentManagementScreen extends StatefulWidget {
 class _StudentManagementScreenState extends State<StudentManagementScreen> {
   late final repo = AdminScope.repositoryOf(context);
   final TextEditingController _searchController = TextEditingController();
+  final _resultsAnchor = GlobalKey();
   String _selectedFilterId = 'all';
   String _selectedClassroomId = 'all';
   String _sortBy = 'Name (A-Z)';
@@ -44,6 +45,23 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     repo.removeListener(_onRepoChanged);
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _openSummary(String filter) {
+    setState(() {
+      _selectedFilterId = filter;
+      _searchController.clear();
+      _selectedClassroomId = 'all';
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _resultsAnchor.currentContext;
+      if (mounted && target != null)
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.1,
+        );
+    });
   }
 
   void _onRepoChanged() {
@@ -62,7 +80,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final students = repo.getFilteredStudents(
+    var students = repo.getFilteredStudents(
       query: _searchController.text,
       status: _currentStatusFilter,
       classroomId: _selectedClassroomId,
@@ -70,6 +88,16 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       sortBy: _sortBy,
     );
 
+    if (_selectedFilterId == 'thisMonth') {
+      final now = DateTime.now();
+      students = students
+          .where(
+            (student) =>
+                student.enrollmentDate.year == now.year &&
+                student.enrollmentDate.month == now.month,
+          )
+          .toList();
+    }
     final filterOptions = [
       FilterOption(
         id: 'all',
@@ -135,6 +163,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               const SizedBox(height: 12),
 
               // 5. RESULTS COUNT & ACTIVE FILTER PILLS
+              SizedBox(key: _resultsAnchor, height: 1),
               _buildResultsCountHeader(students.length),
 
               const SizedBox(height: 10),
@@ -392,6 +421,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       childAspectRatio: 1.25,
       children: [
         DashboardSummaryCard(
+          onTap: () => _openSummary('all'),
           title: 'Total Students',
           value: '${repo.totalStudentsCount}',
           subtitle: 'Active & Registered',
@@ -400,6 +430,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           accentBackground: context.palette.skyTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('active'),
           title: 'Active Enrollments',
           value: '${repo.activeStudentsCount}',
           subtitle:
@@ -411,6 +442,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           accentBackground: context.palette.mintTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('thisMonth'),
           title: 'New This Month',
           value: '${repo.newEnrollmentsThisMonth}',
           subtitle: 'Recent Admissions',
@@ -421,6 +453,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           accentBackground: context.palette.lavenderTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('inactive'),
           title: 'Inactive / Archived',
           value: '${repo.inactiveStudentsCount}',
           subtitle: 'Graduated or On Hold',

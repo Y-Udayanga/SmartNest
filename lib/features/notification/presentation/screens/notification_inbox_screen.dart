@@ -1,3 +1,4 @@
+import 'dart:async';
 // SPDX-License-Identifier: MIT
 
 import 'package:flutter/material.dart';
@@ -28,6 +29,8 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
   bool _isLoading = false;
   String? _errorMessage;
   List<NotificationModel> _liveNotifications = [];
+  StreamSubscription<List<NotificationModel>>? _subscription;
+  int _generation = 0;
   bool _unreadOnly = false;
 
   @override
@@ -46,27 +49,55 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
 
   Future<void> _loadLiveNotifications() async {
     if (_liveRepository == null) return;
+    final generation = ++_generation;
+    await _subscription?.cancel();
+    if (!mounted || generation != _generation) return;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
+    _subscription = _liveRepository
+        .watchNotifications(unreadOnly: _unreadOnly ? true : null)
+        .listen(
+          (list) {
+            if (!mounted || generation != _generation) return;
+            final ordered = [...list]
+              ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+            setState(() {
+              _liveNotifications = ordered;
+              _isLoading = false;
+            });
+          },
+          onError: (Object error) {
+            if (!mounted || generation != _generation) return;
+            setState(() {
+              _errorMessage =
+                  'Notifications could not be loaded. Please refresh.';
+              _isLoading = false;
+            });
+          },
+        );
+  }
 
+  @override
+  void dispose() {
+    _generation++;
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _applyAction(Future<dynamic> Function() action) async {
     try {
-      final list = await _liveRepository.getNotifications(
-        unreadOnly: _unreadOnly ? true : null,
-      );
+      await action();
+    } catch (_) {
       if (mounted) {
-        setState(() {
-          _liveNotifications = list;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = e.toString();
-          _isLoading = false;
-        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'The notification could not be updated. Please retry.',
+            ),
+          ),
+        );
       }
     }
   }
@@ -83,7 +114,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
               icon: const Icon(Icons.done_all),
               tooltip: 'Mark all as read',
               onPressed: () async {
-                await _liveRepository.markAllAsRead();
+                await _applyAction(() => _liveRepository.markAllAsRead());
                 _loadLiveNotifications();
               },
             ),
@@ -120,7 +151,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'In-App Inbox Only: Notifications are stored in Firestore. Device push requires backend FCM integration.',
+              'Your inbox updates live. Unread notifications appear on the bell in your dashboard.',
               style: TextStyle(
                 fontSize: 11,
                 color: Colors.deepPurple.shade900,
@@ -225,6 +256,11 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
                       : Icons.notifications_active,
                   color: item.isRead ? Colors.grey : Colors.blue,
                 ),
+                onTap: item.isRead
+                    ? null
+                    : () => _applyAction(
+                        () => _liveRepository.markAsRead(item.id),
+                      ),
                 title: Text(
                   item.title,
                   style: TextStyle(
@@ -239,7 +275,9 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
                         icon: const Icon(Icons.check, size: 20),
                         tooltip: 'Mark as read',
                         onPressed: () async {
-                          await _liveRepository.markAsRead(item.id);
+                          await _applyAction(
+                            () => _liveRepository.markAsRead(item.id),
+                          );
                           _loadLiveNotifications();
                         },
                       )

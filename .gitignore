@@ -62,3 +62,6 @@ functions/dist/
 
 functions/ai/node_modules/
 functions/ai/dist/
+
+functions/notifications/node_modules/
+functions/notifications/dist/

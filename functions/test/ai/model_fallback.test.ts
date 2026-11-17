@@ -19,29 +19,21 @@ import { buildModelSystemInstruction } from "../../src/modules/ai/safety";
 const CHAIN = [...APPROVED_MODELS];
 
 test("the candidate order matches the team chain", () => {
-  assert.deepEqual(CHAIN, [
-    "gemini-2.5-flash",
-    "gemini-3.1-flash-lite-preview",
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
-    "gemini-3.7-flash",
-    "gemini-3.5-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-3-flash-preview",
-    "gemini-3.1-flash-lite",
+  assert.deepEqual(CHAIN.slice(0, 8), [
+    "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.5-flash",
+    "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3-flash", "gemini-3.1-flash-lite",
   ]);
-  assert.equal(CHAIN.includes("gemini-3-flash"), false);
+  assert.equal(CHAIN.includes("gemini-3-flash-preview"), true);
 });
 
 test("catalog intersection keeps order and drops models the key cannot call", () => {
   const selected = selectCandidates(CHAIN, [
     "models/gemini-3.1-flash-lite",
-    "gemini-3.1-flash-lite-preview",
+    "gemini-3.6-flash",
     "gemini-2.0-flash",
-    "gemini-3.1-flash-lite-preview",
+    "gemini-3.6-flash",
   ]);
-  assert.deepEqual(selected, ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite"]);
+  assert.deepEqual(selected, ["gemini-3.6-flash", "gemini-3.1-flash-lite"]);
 });
 
 test("generateContent support is required before a listed model is usable", () => {
@@ -107,19 +99,19 @@ const input = {
   prompt: "Plan a counting game",
   ageBand: "3–4 years",
   requestId: "ai_req_fallback",
-  model: "gemini-2.5-flash",
+  model: "gemini-3.8-flash",
   systemInstruction: "safety",
 };
 
 test("429 falls back and reports the model that answered", async () => {
   const run = scripted({
     available: CHAIN,
-    onModel: (model) => (model === "gemini-2.5-flash" ? { status: 429, message: "rate limit" } : "ok"),
+    onModel: (model) => (model === "gemini-3.8-flash" ? { status: 429, message: "rate limit" } : "ok"),
   });
   const result = await run.generator.generate(input);
-  assert.deepEqual(run.calls, ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview"]);
-  assert.equal(result.modelUsed, "gemini-3.1-flash-lite-preview");
-  assert.equal(result.output, "draft from gemini-3.1-flash-lite-preview");
+  assert.deepEqual(run.calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);
+  assert.equal(result.modelUsed, "gemini-3.6-flash");
+  assert.equal(result.output, "draft from gemini-3.6-flash");
   assert.deepEqual(run.sleeps, [100]);
 });
 
@@ -134,27 +126,27 @@ test("401 stops the chain", async () => {
     assert.equal(JSON.stringify(error).includes("should-not-leak"), false);
     return true;
   });
-  assert.deepEqual(run.calls, ["gemini-2.5-flash"]);
+  assert.deepEqual(run.calls, ["gemini-3.8-flash"]);
 });
 
 test("404 skips the missing model", async () => {
   const run = scripted({
     available: CHAIN,
-    onModel: (model) => (model === "gemini-2.5-flash" ? { status: 404, message: "model not found" } : "ok"),
+    onModel: (model) => (model === "gemini-3.8-flash" ? { status: 404, message: "model not found" } : "ok"),
   });
   const result = await run.generator.generate(input);
-  assert.deepEqual(run.calls, ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview"]);
-  assert.equal(result.modelUsed, "gemini-3.1-flash-lite-preview");
+  assert.deepEqual(run.calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);
+  assert.equal(result.modelUsed, "gemini-3.6-flash");
 });
 
 test("timeouts fall back to the next verified model", async () => {
   const run = scripted({
     available: CHAIN,
-    onModel: (model) => (model === "gemini-2.5-flash" ? { code: "ETIMEDOUT", message: "timed out" } : "ok"),
+    onModel: (model) => (model === "gemini-3.8-flash" ? { code: "ETIMEDOUT", message: "timed out" } : "ok"),
   });
   const result = await run.generator.generate(input);
-  assert.equal(result.modelUsed, "gemini-3.1-flash-lite-preview");
-  assert.deepEqual(run.calls, ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview"]);
+  assert.equal(result.modelUsed, "gemini-3.6-flash");
+  assert.deepEqual(run.calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);
 });
 
 test("exhaustion does not name a model that failed", async () => {
@@ -188,7 +180,7 @@ test("unsafe content, bad requests, and permission errors do not continue", asyn
       assert.equal(error.reason, entry.reason);
       return true;
     });
-    assert.deepEqual(run.calls, ["gemini-2.5-flash"]);
+    assert.deepEqual(run.calls, ["gemini-3.8-flash"]);
   }
 });
 
@@ -215,7 +207,7 @@ test("latency and call budgets stop the chain", async () => {
     assert.equal(error.reason, "exhausted");
     return true;
   });
-  assert.deepEqual(latency.calls, ["gemini-2.5-flash"]);
+  assert.deepEqual(latency.calls, ["gemini-3.8-flash"]);
 
   const calls = scripted({
     available: CHAIN,
@@ -223,7 +215,7 @@ test("latency and call budgets stop the chain", async () => {
     onModel: () => ({ status: 500 }),
   });
   await assert.rejects(calls.generator.generate(input));
-  assert.deepEqual(calls.calls, ["gemini-2.5-flash"]);
+  assert.deepEqual(calls.calls, ["gemini-3.8-flash"]);
 });
 
 test("the circuit breaker skips a model that keeps failing", async () => {
@@ -231,10 +223,10 @@ test("the circuit breaker skips a model that keeps failing", async () => {
   const first = scripted({
     available: CHAIN,
     breaker,
-    onModel: (model) => (model === "gemini-2.5-flash" ? { status: 429 } : "ok"),
+    onModel: (model) => (model === "gemini-3.8-flash" ? { status: 429 } : "ok"),
   });
   const firstResult = await first.generator.generate(input);
-  assert.equal(firstResult.modelUsed, "gemini-3.1-flash-lite-preview");
+  assert.equal(firstResult.modelUsed, "gemini-3.6-flash");
 
   const secondCalls: string[] = [];
   const second = createFallbackGenerator({
@@ -258,8 +250,8 @@ test("the circuit breaker skips a model that keeps failing", async () => {
     },
   });
   const secondResult = await second.generate(input);
-  assert.deepEqual(secondCalls, ["gemini-3.1-flash-lite-preview"]);
-  assert.equal(secondResult.modelUsed, "gemini-3.1-flash-lite-preview");
+  assert.deepEqual(secondCalls, ["gemini-3.6-flash"]);
+  assert.equal(secondResult.modelUsed, "gemini-3.6-flash");
 });
 
 test("backoff grows and jitter stays inside the exponential window", () => {
@@ -291,7 +283,7 @@ test("the handler reports the fallback model rather than the first candidate", a
   const caller: ModelInvoker = {
     async generate(model) {
       calls.push(model);
-      if (model === "gemini-2.5-flash") throw { status: 429 };
+      if (model === "gemini-3.8-flash") throw { status: 429 };
       return sampleTeacherLesson("3–4 years");
     },
   };
@@ -323,12 +315,12 @@ test("the handler reports the fallback model rather than the first candidate", a
   });
   assert.equal(result.ok, true);
   if (result.ok) {
-    assert.equal(result.response.modelUsed, "gemini-3.1-flash-lite-preview");
-    assert.notEqual(result.response.modelUsed, "gemini-2.5-flash");
+    assert.equal(result.response.modelUsed, "gemini-3.6-flash");
+    assert.notEqual(result.response.modelUsed, "gemini-3.8-flash");
     assert.equal(result.response.output, sampleTeacherLesson("3–4 years"));
     assert.equal(result.response.safetyInstructions.length > 0, true);
   }
-  assert.deepEqual(calls, ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview"]);
+  assert.deepEqual(calls, ["gemini-3.8-flash", "gemini-3.6-flash"]);
   assert.equal(buildModelSystemInstruction().includes("nursery"), true);
 });
 

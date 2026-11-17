@@ -29,26 +29,35 @@ class FirestoreParentDashboardGateway implements ParentDashboardGateway {
   }) {
     final studentId = subject.studentId.trim();
     final nurseryId = subject.nurseryId.trim();
-    final ref = _firestore
+    final day = DateTime.parse(dayKey);
+    // Querying a scoped empty register is authorized; reading a missing document
+    // cannot prove ownership under resource-based Firestore rules.
+    final query = _firestore
         .collection('attendance')
-        .doc(parentAttendanceDocumentId(studentId, dayKey));
-    return ref.snapshots().transform(
+        .where('nurseryId', isEqualTo: nurseryId)
+        .where('studentId', isEqualTo: studentId)
+        .where(
+          'date',
+          isEqualTo: Timestamp.fromDate(
+            DateTime.utc(day.year, day.month, day.day),
+          ),
+        )
+        .limit(1);
+    return query.snapshots().transform(
       StreamTransformer.fromHandlers(
         handleData: (snapshot, sink) {
-          if (!snapshot.exists) {
-            sink.add(const DirectoryHit<AttendanceRecord?>(null));
-            return;
-          }
-          final data = snapshot.data();
+          final document = snapshot.docs.firstOrNull;
           sink.add(
             DirectoryHit(
-              decodeParentAttendance(
-                documentId: snapshot.id,
-                data: data == null ? null : _plainMap(data),
-                studentId: studentId,
-                nurseryId: nurseryId,
-                dayKey: dayKey,
-              ),
+              document == null
+                  ? null
+                  : decodeParentAttendance(
+                      documentId: document.id,
+                      data: _plainMap(document.data()),
+                      studentId: studentId,
+                      nurseryId: nurseryId,
+                      dayKey: dayKey,
+                    ),
             ),
           );
         },
@@ -108,6 +117,7 @@ class FirestoreParentDashboardGateway implements ParentDashboardGateway {
         _query(
           _firestore
               .collection('announcements')
+              .where('visibility', isEqualTo: 'parent')
               .where('nurseryId', isEqualTo: nurseryId)
               .where('publicationStatus', isEqualTo: 'published')
               .where('audience', isEqualTo: 'classroom')
@@ -178,6 +188,7 @@ class FirestoreParentDashboardGateway implements ParentDashboardGateway {
     return _query(
       _firestore
           .collection('announcements')
+          .where('visibility', isEqualTo: 'parent')
           .where('nurseryId', isEqualTo: nurseryId)
           .where('publicationStatus', isEqualTo: 'published')
           .where('audience', isEqualTo: audience)
