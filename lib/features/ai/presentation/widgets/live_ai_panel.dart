@@ -105,19 +105,25 @@ class _LiveAiPanelState extends State<LiveAiPanel> {
   @override
   Widget build(BuildContext context) {
     final color = widget.type.accent;
+    final isDark = context.palette.isDark;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [widget.type.tint, Colors.white],
-        ),
+        color: isDark ? context.palette.card : null,
+        gradient: isDark
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [widget.type.tint, Colors.white],
+              ),
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
+        border: Border.all(
+          color: isDark ? context.palette.border : color.withValues(alpha: 0.2),
+        ),
         boxShadow: [
           BoxShadow(
-            color: color.withValues(alpha: 0.07),
+            color: color.withValues(alpha: isDark ? 0.02 : 0.07),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -147,14 +153,17 @@ class _LiveAiPanelState extends State<LiveAiPanel> {
                   children: [
                     Text(
                       widget.title,
-                      style: AppTextStyles.cardTitle(fontSize: 17),
+                      style: AppTextStyles.cardTitle(
+                        fontSize: 17,
+                        color: context.palette.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       'Fresh responses from your AI assistant',
                       style: AppTextStyles.caption(
                         fontSize: 11.5,
-                        color: color,
+                        color: isDark ? context.palette.textSecondary : color,
                       ),
                     ),
                   ],
@@ -287,8 +296,33 @@ class LiveAiResponse extends StatelessWidget {
   final AIResult result;
   final bool compact;
 
+  static String stripAiMarks(String text) {
+    return text
+        // Remove leading markdown header marks like "# ", "## ", "### ", "#### "
+        .replaceAll(RegExp(r'^#+\s*', multiLine: true), '')
+        // Remove inline standalone markdown header markers e.g. "### " or "## "
+        .replaceAll(RegExp(r'(^|\s)#{1,6}\s+'), ' ')
+        // Clean bold/italic asterisks markdown markers e.g. **Heading** -> Heading
+        .replaceAll(RegExp(r'\*\*([^*]+)\*\*'), r'$1')
+        .replaceAll(RegExp(r'\*([^*]+)\*'), r'$1')
+        // Remove gemini 3.8 / gemini mentions if present in response
+        .replaceAll(RegExp(r'gemini[\s-]*3\.8[\s-]*flash', caseSensitive: false), 'SmartNest AI')
+        .replaceAll(RegExp(r'gemini[\s-]*3\.8', caseSensitive: false), 'SmartNest AI')
+        .trim();
+  }
+
   List<AIResultSection> _sections() {
-    if (result.sections.isNotEmpty) return result.sections;
+    if (result.sections.isNotEmpty) {
+      return result.sections
+          .map(
+            (s) => AIResultSection(
+              heading: stripAiMarks(s.heading),
+              body: stripAiMarks(s.body),
+              bullets: s.bullets.map(stripAiMarks).toList(),
+            ),
+          )
+          .toList();
+    }
     final chunks = result.content.split(
       RegExp(r'(?=^#{1,3}\s)', multiLine: true),
     );
@@ -297,13 +331,17 @@ class LiveAiResponse extends StatelessWidget {
       final heading = lines.first.startsWith('#')
           ? lines.removeAt(0).replaceFirst(RegExp(r'^#+\s*'), '').trim()
           : 'Response';
-      return AIResultSection(heading: heading, body: lines.join('\n').trim());
+      return AIResultSection(
+        heading: stripAiMarks(heading),
+        body: stripAiMarks(lines.join('\n').trim()),
+      );
     }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
     final sections = _sections();
+    final isDark = context.palette.isDark;
     const colors = [
       Color(0xFFEAF2FE),
       Color(0xFFE9F6EF),
@@ -318,21 +356,24 @@ class LiveAiResponse extends StatelessWidget {
           runSpacing: 6,
           children: [
             _chip(
+              context,
               result.isSafetyRedirect ? 'Guidance notice' : 'AI response',
               result.type.accent,
             ),
             _chip(
+              context,
               DateFormat('MMM d · h:mm a').format(result.createdAt),
-              SmartNestPalette.active.textSecondary,
+              context.palette.textSecondary,
             ),
-            if (result.modelUsed != null)
-              _chip(result.modelUsed!, SmartNestPalette.active.textSecondary),
           ],
         ),
         const SizedBox(height: 12),
         SelectableText(
-          result.title,
-          style: AppTextStyles.cardTitle(fontSize: compact ? 16 : 19),
+          stripAiMarks(result.title),
+          style: AppTextStyles.cardTitle(
+            fontSize: compact ? 16 : 19,
+            color: context.palette.textPrimary,
+          ),
         ),
         const SizedBox(height: 12),
         if (result.sections.isNotEmpty &&
@@ -342,8 +383,12 @@ class LiveAiResponse extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: SelectableText(
-              result.content,
-              style: AppTextStyles.body(fontSize: 13.5, height: 1.5),
+              stripAiMarks(result.content),
+              style: AppTextStyles.body(
+                fontSize: 13.5,
+                height: 1.5,
+                color: context.palette.textPrimary,
+              ),
             ),
           ),
         for (var i = 0; i < sections.length && (!compact || i < 2); i++)
@@ -352,21 +397,33 @@ class LiveAiResponse extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: colors[i % colors.length],
+              color: isDark ? context.palette.card : colors[i % colors.length],
               borderRadius: BorderRadius.circular(17),
+              border: Border.all(
+                color: isDark
+                    ? context.palette.border
+                    : colors[i % colors.length].withValues(alpha: 0.8),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   sections[i].heading,
-                  style: AppTextStyles.cardTitle(fontSize: 13.5),
+                  style: AppTextStyles.cardTitle(
+                    fontSize: 13.5,
+                    color: context.palette.textPrimary,
+                  ),
                 ),
                 if (sections[i].body.trim().isNotEmpty) ...[
                   const SizedBox(height: 7),
                   SelectableText(
                     sections[i].body,
-                    style: AppTextStyles.body(fontSize: 13, height: 1.5),
+                    style: AppTextStyles.body(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: context.palette.textPrimary,
+                    ),
                   ),
                 ],
                 for (final bullet in sections[i].bullets)
@@ -387,6 +444,7 @@ class LiveAiResponse extends StatelessWidget {
                             style: AppTextStyles.body(
                               fontSize: 13,
                               height: 1.5,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -400,16 +458,24 @@ class LiveAiResponse extends StatelessWidget {
     );
   }
 
-  Widget _chip(String label, Color color) => Container(
+  Widget _chip(BuildContext context, String label, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(
-      color: SmartNestPalette.active.card,
+      color: context.palette.card,
       borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: color.withValues(alpha: 0.18)),
+      border: Border.all(
+        color: context.palette.isDark
+            ? context.palette.border
+            : color.withValues(alpha: 0.18),
+      ),
     ),
     child: Text(
       label,
-      style: AppTextStyles.caption(fontSize: 10, color: color),
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        color: context.palette.isDark ? context.palette.textPrimary : color,
+      ),
     ),
   );
 }

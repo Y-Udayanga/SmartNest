@@ -2,6 +2,7 @@ import 'dashboard_notification_button.dart';
 
 import 'package:flutter/material.dart';
 
+import '../localization/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/appearance_controls.dart';
@@ -200,7 +201,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  resolvedTitle,
+                  resolvedTitle.tr(context),
                   style: AuthTextStyles.sectionTitle(
                     fontSize: isCompactScreen ? 15 : 16.5,
                   ),
@@ -209,7 +210,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
                 ),
                 if (resolvedSubtitle.isNotEmpty && !isCompactScreen)
                   Text(
-                    resolvedSubtitle,
+                    resolvedSubtitle.tr(context),
                     style: AppTextStyles.caption(fontSize: 11),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,

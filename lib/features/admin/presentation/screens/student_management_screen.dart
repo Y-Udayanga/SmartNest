@@ -233,8 +233,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('register_student_fab'),
         heroTag: 'register_student_fab',
-        backgroundColor: AppColors.primarySkyBlue,
-        foregroundColor: context.palette.textPrimary,
+        backgroundColor: context.palette.isDark ? AppColors.skyBlueDark : AppColors.primarySkyBlue,
+        foregroundColor: context.palette.isDark ? Colors.white : AppColors.primaryText,
         elevation: 3,
         onPressed: repo.canManageStudents
             ? () => _openStudentForm(context)
@@ -243,7 +243,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         label: Text(
           'Register Student',
           style: AdminTextStyles.button(
-            color: context.palette.textPrimary,
+            color: context.palette.isDark ? Colors.white : AppColors.primaryText,
             fontSize: 14,
           ),
         ),

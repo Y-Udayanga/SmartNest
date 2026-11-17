@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -48,7 +49,10 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
 
   @override
   Widget build(BuildContext context) {
-    final formattedDate = DateFormat('EEEE, MMMM d').format(DateTime.now());
+    final now = DateTime.now();
+    final dayName = DateFormat('EEEE').format(now).tr(context);
+    final monthName = DateFormat('MMMM').format(now).tr(context);
+    final formattedDate = '$dayName, $monthName ${now.day}';
 
     return Container(
       decoration: BoxDecoration(
@@ -227,7 +231,7 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
 
                   // Greeting & Date
                   Text(
-                    'Good Morning, ${widget.guardianName != null && widget.guardianName!.trim().isNotEmpty ? widget.guardianName! : 'Parent'}! ☀️',
+                    'Good Morning, ${widget.guardianName != null && widget.guardianName!.trim().isNotEmpty ? widget.guardianName! : 'Parent'}! ☀️'.tr(context),
                     style: AppTextStyles.screenTitle(
                       color: context.palette.textPrimary,
                       fontSize: 24,

@@ -109,7 +109,7 @@ class RecommendationAiAttribution {
 
   factory RecommendationAiAttribution.fromMap(Map<String, dynamic> map) {
     return RecommendationAiAttribution(
-      modelUsed: map['modelUsed']?.toString() ?? 'gemini-3.8-flash',
+      modelUsed: map['modelUsed']?.toString() ?? 'smartnest-ai',
       aiResultId: map['aiResultId']?.toString(),
       reviewedBy: map['reviewedBy']?.toString() ?? 'educator',
       reviewedAt:

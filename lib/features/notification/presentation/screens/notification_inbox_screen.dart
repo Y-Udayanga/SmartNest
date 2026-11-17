@@ -11,6 +11,8 @@ import '../../data/repositories/mock_notification_repository.dart';
 import '../../../auth/data/models/user_profile_model.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
 import '../../../communication/data/repositories/firestore_notification_repository.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Notification Inbox Screen presenting recipient-scoped in-app notifications.
 class NotificationInboxScreen extends StatefulWidget {
@@ -137,15 +139,16 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
   }
 
   Widget _buildFcmDisclaimer() {
+    final isDark = context.palette.isDark;
     return Container(
       width: double.infinity,
-      color: Colors.deepPurple.shade50,
+      color: isDark ? context.palette.card : Colors.deepPurple.shade50,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Row(
         children: [
           Icon(
             Icons.notifications_active_outlined,
-            color: Colors.deepPurple.shade700,
+            color: isDark ? AppColors.lavender : Colors.deepPurple.shade700,
             size: 18,
           ),
           const SizedBox(width: 8),
@@ -154,7 +157,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
               'Your inbox updates live. Unread notifications appear on the bell in your dashboard.',
               style: TextStyle(
                 fontSize: 11,
-                color: Colors.deepPurple.shade900,
+                color: isDark ? context.palette.textSecondary : Colors.deepPurple.shade900,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -170,8 +173,16 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
       child: Row(
         children: [
           ChoiceChip(
-            label: const Text('All'),
+            label: Text(
+              'All',
+              style: TextStyle(
+                color: !_unreadOnly ? Colors.white : context.palette.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             selected: !_unreadOnly,
+            selectedColor: AppColors.skyBlueDark,
+            backgroundColor: context.palette.card,
             onSelected: (val) {
               if (val) {
                 setState(() => _unreadOnly = false);
@@ -181,8 +192,16 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
           ),
           const SizedBox(width: 8),
           ChoiceChip(
-            label: const Text('Unread'),
+            label: Text(
+              'Unread',
+              style: TextStyle(
+                color: _unreadOnly ? Colors.white : context.palette.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             selected: _unreadOnly,
+            selectedColor: AppColors.skyBlueDark,
+            backgroundColor: context.palette.card,
             onSelected: (val) {
               if (val) {
                 setState(() => _unreadOnly = true);
@@ -247,14 +266,26 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
               await _liveRepository.dismiss(item.id);
             },
             child: Card(
-              color: item.isRead ? Colors.white : Colors.blue.shade50,
-              elevation: 0.5,
+              color: context.palette.isDark
+                  ? (item.isRead ? context.palette.card : context.palette.skyTint)
+                  : (item.isRead ? Colors.white : Colors.blue.shade50),
+              elevation: context.palette.isDark ? 0 : 0.5,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: context.palette.isDark
+                      ? (item.isRead ? context.palette.border : AppColors.skyBlueDark.withValues(alpha: 0.5))
+                      : (item.isRead ? Colors.transparent : Colors.blue.shade100),
+                ),
+              ),
               child: ListTile(
                 leading: Icon(
                   item.isRead
                       ? Icons.notifications_none
                       : Icons.notifications_active,
-                  color: item.isRead ? Colors.grey : Colors.blue,
+                  color: item.isRead
+                      ? (context.palette.isDark ? context.palette.textSecondary : Colors.grey)
+                      : (context.palette.isDark ? AppColors.skyBlueDark : Colors.blue),
                 ),
                 onTap: item.isRead
                     ? null
@@ -264,12 +295,18 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
                 title: Text(
                   item.title,
                   style: TextStyle(
+                    color: context.palette.textPrimary,
                     fontWeight: item.isRead
                         ? FontWeight.normal
                         : FontWeight.bold,
                   ),
                 ),
-                subtitle: Text(item.body),
+                subtitle: Text(
+                  item.body,
+                  style: TextStyle(
+                    color: context.palette.textSecondary,
+                  ),
+                ),
                 trailing: !item.isRead
                     ? IconButton(
                         icon: const Icon(Icons.check, size: 20),
@@ -293,8 +330,11 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
     final items = _unreadOnly ? repo.getUnread() : repo.getAll();
 
     if (items.isEmpty) {
-      return const Center(
-        child: Text('No notifications. You are all caught up!'),
+      return Center(
+        child: Text(
+          'No notifications. You are all caught up!',
+          style: TextStyle(color: context.palette.textSecondary),
+        ),
       );
     }
 
@@ -305,22 +345,40 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
       itemBuilder: (context, index) {
         final item = items[index];
         return Card(
-          color: item.isRead ? Colors.white : Colors.blue.shade50,
-          elevation: 0.5,
+          color: context.palette.isDark
+              ? (item.isRead ? context.palette.card : context.palette.skyTint)
+              : (item.isRead ? Colors.white : Colors.blue.shade50),
+          elevation: context.palette.isDark ? 0 : 0.5,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: context.palette.isDark
+                  ? (item.isRead ? context.palette.border : AppColors.skyBlueDark.withValues(alpha: 0.5))
+                  : (item.isRead ? Colors.transparent : Colors.blue.shade100),
+            ),
+          ),
           child: ListTile(
             leading: Icon(
               item.isRead
                   ? Icons.notifications_none
                   : Icons.notifications_active,
-              color: item.isRead ? Colors.grey : Colors.blue,
+              color: item.isRead
+                  ? (context.palette.isDark ? context.palette.textSecondary : Colors.grey)
+                  : (context.palette.isDark ? AppColors.skyBlueDark : Colors.blue),
             ),
             title: Text(
               item.title,
               style: TextStyle(
+                color: context.palette.textPrimary,
                 fontWeight: item.isRead ? FontWeight.normal : FontWeight.bold,
               ),
             ),
-            subtitle: Text(item.body),
+            subtitle: Text(
+              item.body,
+              style: TextStyle(
+                color: context.palette.textSecondary,
+              ),
+            ),
             trailing: !item.isRead
                 ? IconButton(
                     icon: const Icon(Icons.check, size: 20),

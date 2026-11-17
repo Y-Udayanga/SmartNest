@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
 class FilterOption {
@@ -116,14 +117,14 @@ class SearchFilterBar extends StatelessWidget {
                     selected: isSelected,
                     onSelected: (_) => onFilterSelected?.call(opt.id),
                     backgroundColor: context.palette.card,
-                    selectedColor: context.palette.textPrimary,
+                    selectedColor: AppColors.skyBlueDark,
                     checkmarkColor: Colors.white,
                     showCheckmark: false,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(
-                        color: isSelected ? context.palette.textPrimary : context.palette.border,
+                        color: isSelected ? AppColors.skyBlueDark : context.palette.border,
                       ),
                     ),
                   ),

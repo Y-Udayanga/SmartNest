@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
@@ -125,7 +126,7 @@ class TodaySnapshotCard extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  'Switch',
+                                  'Switch'.tr(context),
                                   style: AppTextStyles.dashboardLabel(
                                     color: AppColors.skyBlueDark,
                                     fontSize: 11,
@@ -145,13 +146,13 @@ class TodaySnapshotCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${child.age} yrs • ${child.className} • Teacher: ${child.teacherName}',
+                      ('${child.age} yrs • ${child.className} • Teacher: ${child.teacherName}').tr(context),
                       style: AppTextStyles.caption(color: context.palette.textSecondary)
                           .copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      child.nurseryName,
+                      child.nurseryName.tr(context),
                       style: AppTextStyles.caption(
                         color: context.palette.textMuted,
                       ).copyWith(fontSize: 12),
@@ -208,7 +209,7 @@ class TodaySnapshotCard extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              bannerTitle,
+                              bannerTitle.tr(context),
                               key: const Key('parent_attendance_banner_title'),
                               style: AppTextStyles.dashboardLabel(
                                 color: AppColors.mintGreenDark,
@@ -227,7 +228,7 @@ class TodaySnapshotCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              bannerTemperature,
+                              bannerTemperature.tr(context),
                               style: AppTextStyles.dataLabel(
                                 color: SmartNestPalette.active.textSecondary,
                                 fontSize: 11.5,
@@ -238,7 +239,7 @@ class TodaySnapshotCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          bannerDetail,
+                          bannerDetail.tr(context),
                           key: const Key('parent_attendance_banner_detail'),
                           style: AppTextStyles.caption(
                             color: SmartNestPalette.active.textSecondary,
@@ -356,7 +357,7 @@ class TodaySnapshotCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label,
+                  label.tr(),
                   style: AppTextStyles.caption(
                     color: SmartNestPalette.active.textSecondary,
                     fontSize: 11,
@@ -366,7 +367,7 @@ class TodaySnapshotCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  value,
+                  value.tr(),
                   style: AppTextStyles.dataLabel(
                     color: SmartNestPalette.active.textPrimary,
                     fontWeight: FontWeight.w700,

@@ -234,15 +234,15 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add_classroom_fab'),
         heroTag: 'create_classroom_fab',
-        backgroundColor: AppColors.primarySkyBlue,
-        foregroundColor: context.palette.textPrimary,
+        backgroundColor: context.palette.isDark ? AppColors.skyBlueDark : AppColors.primarySkyBlue,
+        foregroundColor: context.palette.isDark ? Colors.white : AppColors.primaryText,
         elevation: 3,
         onPressed: () => _openClassroomForm(context),
         icon: const Icon(Icons.add_home_work_rounded),
         label: Text(
           'Add Classroom',
           style: AdminTextStyles.button(
-            color: context.palette.textPrimary,
+            color: context.palette.isDark ? Colors.white : AppColors.primaryText,
             fontSize: 14,
           ),
         ),

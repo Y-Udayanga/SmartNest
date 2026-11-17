@@ -5,6 +5,7 @@ import '../../data/models/admin_event_model.dart';
 import '../../data/models/admin_models.dart';
 import '../../data/repositories/admin_events_repository.dart';
 import '../widgets/admin_scope.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminEventsScreen extends StatefulWidget {
@@ -176,9 +177,17 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
     floatingActionButton: AnimatedBuilder(
       animation: changes,
       builder: (_, _) => FloatingActionButton.extended(
+        backgroundColor: context.palette.isDark ? AppColors.skyBlueDark : AppColors.primarySkyBlue,
+        foregroundColor: context.palette.isDark ? Colors.white : AppColors.primaryText,
         onPressed: repository.canManage ? () => _form() : null,
         icon: const Icon(Icons.event_available),
-        label: const Text('Create event'),
+        label: Text(
+          'Create event',
+          style: TextStyle(
+            color: context.palette.isDark ? Colors.white : AppColors.primaryText,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     ),
   );

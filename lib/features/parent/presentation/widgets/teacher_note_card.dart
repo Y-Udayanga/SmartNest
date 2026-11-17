@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
@@ -81,7 +82,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            'Class Teacher',
+                            'Class Teacher'.tr(context),
                             style: AppTextStyles.badge(
                               color: AppColors.peachDark,
                             ),
@@ -111,7 +112,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
               border: Border.all(color: context.palette.border),
             ),
             child: Text(
-              widget.note,
+              widget.note.tr(context),
               style: AppTextStyles.body(color: context.palette.textPrimary)
                   .copyWith(height: 1.5),
             ),
@@ -126,16 +127,16 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
             runSpacing: 6,
             children: [
               Text(
-                'Send appreciation:',
+                'Send appreciation:'.tr(context),
                 style: AppTextStyles.dashboardLabel(
                   color: context.palette.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              _buildReactionButton('❤️', 'Loved it'),
-              _buildReactionButton('👏', 'Thank you'),
-              _buildReactionButton('🌸', 'Warm wishes'),
+              _buildReactionButton('❤️', 'Loved it'.tr(context)),
+              _buildReactionButton('👏', 'Thank you'.tr(context)),
+              _buildReactionButton('🌸', 'Warm wishes'.tr(context)),
             ],
           ),
         ],

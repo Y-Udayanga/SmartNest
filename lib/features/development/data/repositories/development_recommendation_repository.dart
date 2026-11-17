@@ -264,7 +264,7 @@ class DevelopmentRecommendationRepository {
           supportingCategories: [cat],
           parentExplanation: parentExplanation,
           attribution: RecommendationAiAttribution(
-            modelUsed: ai['modelUsed']?.toString() ?? 'gemini-3.8-flash',
+            modelUsed: ai['modelUsed']?.toString() ?? 'smartnest-ai',
             aiResultId: ai['id']?.toString(),
             reviewedBy: ai['reviewedBy']?.toString() ?? 'educator',
             reviewedAt: _parseDateTime(ai['reviewedAt']) ?? DateTime.now(),
@@ -380,7 +380,7 @@ class DevelopmentRecommendationRepository {
     final updatedAttribution = RecommendationAiAttribution(
       modelUsed:
           existing?['attribution']?['modelUsed']?.toString() ??
-          'gemini-3.8-flash',
+          'smartnest-ai',
       aiResultId: existing?['attribution']?['aiResultId']?.toString(),
       reviewedBy: identity.uid,
       reviewedAt: now,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../../../data/mock/mock_parent_data.dart';
@@ -784,7 +785,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Preferences',
+                      'Preferences'.tr(context),
                       style: TextStyle(
                         fontFamily: 'Outfit',
                         fontSize: 15,
@@ -803,16 +804,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             contentPadding: EdgeInsets.zero,
             activeTrackColor: AppColors.primarySkyBlue,
             activeThumbColor: AppColors.skyBlueDark,
-            title: const Text(
-              'Push Notifications',
-              style: TextStyle(
+            title: Text(
+              'Push Notifications'.tr(context),
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            subtitle:  Text(
-              'Instant alerts on check-in, messages, and nursery updates',
+            subtitle: Text(
+              'Instant alerts on check-in, messages, and nursery updates'.tr(context),
               style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
             value: user.pushNotificationsEnabled,
@@ -832,16 +833,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             contentPadding: EdgeInsets.zero,
             activeTrackColor: AppColors.primarySkyBlue,
             activeThumbColor: AppColors.skyBlueDark,
-            title: const Text(
-              'Daily Activity Alerts',
-              style: TextStyle(
+            title: Text(
+              'Daily Activity Alerts'.tr(context),
+              style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            subtitle:  Text(
-              'Receive learning activity notifications',
+            subtitle: Text(
+              'Receive learning activity notifications'.tr(context),
               style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
             value: user.activityAlertsEnabled,
@@ -859,7 +860,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
            Divider(height: 14, color: context.palette.border),
 
           // Preferred Language
-          _buildInfoRow('Language', user.preferredLanguage),
+          _buildInfoRow('Language'.tr(context), user.preferredLanguage.tr(context)),
         ],
       ),
     ),
@@ -895,7 +896,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Account Actions',
+                      'Account Actions'.tr(context),
                       style: TextStyle(
                         fontFamily: 'Outfit',
                         fontSize: 15,
@@ -920,15 +921,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
               child: const Icon(Icons.edit_outlined, size: 18, color: AppColors.skyBlueDark),
             ),
-            title: const Text(
-              'Edit Profile',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
+            title: Text(
+              'Edit Profile'.tr(context),
+              style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
-            subtitle:  Text(
-              'Update your display name, phone, and avatar',
+            subtitle: Text(
+              'Update your display name, phone, and avatar'.tr(context),
               style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
-            trailing:  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
+            trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
             onTap: () => _openEditProfile(user),
           ),
            Divider(height: 1, color: context.palette.border),
@@ -944,15 +945,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
               child: const Icon(Icons.settings_outlined, size: 18, color: AppColors.skyBlueDark),
             ),
-            title: const Text(
-              'Settings',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
+            title: Text(
+              'Settings'.tr(context),
+              style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
-            subtitle:  Text(
-              'Appearance, notifications, and activity alerts',
+            subtitle: Text(
+              'Appearance, notifications, and activity alerts'.tr(context),
               style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
-            trailing:  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
+            trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
             onTap: _openSettings,
           ),
            Divider(height: 1, color: context.palette.border),
@@ -969,15 +970,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
               child: Icon(user.role.icon, size: 18, color: user.role.badgeColor),
             ),
-            title: const Text(
-              'View Role Information',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
+            title: Text(
+              'View Role Information'.tr(context),
+              style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
-            subtitle:  Text(
-              'Review permissions and role capabilities',
+            subtitle: Text(
+              'Review permissions and role capabilities'.tr(context),
               style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
-            trailing:  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
+            trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -1002,15 +1003,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
               child: const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.skyBlueDark),
             ),
-            title: const Text(
-              'About SmartNest',
-              style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
+            title: Text(
+              'About SmartNest'.tr(context),
+              style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
-            subtitle:  Text(
-              'Version 1.0.0 • SmartNest',
+            subtitle: Text(
+              'Version 1.0.0 • SmartNest'.tr(context),
               style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: context.palette.textSecondary),
             ),
-            trailing:  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
+            trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: context.palette.textMuted),
             onTap: () => _showAboutDialog(context),
           ),
           const SizedBox(height: 16),
@@ -1030,9 +1031,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               ),
               onPressed: AuthSessionController.instance.isLogoutInProgress ? null : _handleLogout,
               icon: const Icon(Icons.logout_rounded, size: 18),
-              label: const Text(
-                'Log Out',
-                style: TextStyle(
+              label: Text(
+                'Log Out'.tr(context),
+                style: const TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_result.dart';
-import '../../../../core/theme/smart_nest_palette.dart';
+import 'live_ai_panel.dart';
 
 class AIResultPresentation extends StatelessWidget {
   final AIResult result;
@@ -79,6 +81,23 @@ class AIResultPresentation extends StatelessWidget {
     }
   }
 
+  static (String, List<String>) _extractBullets(String text) {
+    final lines = text.split('\n');
+    final bodyLines = <String>[];
+    final bulletLines = <String>[];
+    for (final line in lines) {
+      final trimmed = line.trim();
+      if (trimmed.startsWith('* ') || trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
+        bulletLines.add(trimmed.substring(2).trim());
+      } else if (trimmed.startsWith(RegExp(r'^\d+\.\s+'))) {
+        bulletLines.add(trimmed.replaceFirst(RegExp(r'^\d+\.\s+'), '').trim());
+      } else {
+        bodyLines.add(line);
+      }
+    }
+    return (bodyLines.join('\n').trim(), bulletLines);
+  }
+
   List<_Block> _named(
     AIResult result,
     List<_Wanted> wanted, {
@@ -86,22 +105,57 @@ class AIResultPresentation extends StatelessWidget {
   }) {
     final used = <AIResultSection>{};
     final blocks = <_Block>[];
-    if (includeOverview && result.content.trim().isNotEmpty) {
-      blocks.add(_Block('Overview', result.content, const []));
+    final rawContent = result.content.trim();
+
+    if (result.sections.isEmpty && rawContent.isNotEmpty) {
+      // Result has no pre-parsed sections, split markdown headers into blocks
+      if (rawContent.contains(RegExp(r'(^|\n)#{1,6}\s+'))) {
+        final chunks = rawContent.split(RegExp(r'\n(?=#{1,6}\s)'));
+        for (final chunk in chunks) {
+          final trimmed = chunk.trim();
+          if (trimmed.isEmpty) continue;
+          final lines = trimmed.split('\n');
+          final firstLine = lines.first.trim();
+          if (firstLine.startsWith('#')) {
+            final heading = firstLine.replaceFirst(RegExp(r'^#+\s*'), '').trim();
+            final rest = lines.skip(1).join('\n').trim();
+            final (bodyText, bulletList) = _extractBullets(rest);
+            blocks.add(_Block(LiveAiResponse.stripAiMarks(heading), bodyText, bulletList));
+          } else {
+            final (bodyText, bulletList) = _extractBullets(trimmed);
+            blocks.add(_Block('Overview', bodyText, bulletList));
+          }
+        }
+      } else {
+        final (bodyText, bulletList) = _extractBullets(rawContent);
+        blocks.add(_Block('Overview', bodyText, bulletList));
+      }
+      return blocks;
     }
+
+    if (includeOverview && rawContent.isNotEmpty && !rawContent.contains(RegExp(r'(^|\n)#{1,6}\s+'))) {
+      final (bodyText, bulletList) = _extractBullets(rawContent);
+      blocks.add(_Block('Overview', bodyText, bulletList));
+    }
+
     for (final item in wanted) {
       final section = _find(result, item.headings);
       if (section == null) continue;
       used.add(section);
-      blocks.add(_Block(item.label, section.body, section.bullets));
+      final (bodyText, bulletList) = _extractBullets(section.body);
+      final combinedBullets = [...section.bullets, ...bulletList];
+      blocks.add(_Block(item.label, bodyText, combinedBullets));
     }
     for (final section in result.sections) {
       if (used.contains(section)) continue;
       if (section.body.isEmpty && section.bullets.isEmpty) continue;
-      blocks.add(_Block(section.heading, section.body, section.bullets));
+      final (bodyText, bulletList) = _extractBullets(section.body);
+      final combinedBullets = [...section.bullets, ...bulletList];
+      blocks.add(_Block(section.heading, bodyText, combinedBullets));
     }
-    if (blocks.isEmpty && result.content.trim().isNotEmpty) {
-      blocks.add(_Block('Overview', result.content, const []));
+    if (blocks.isEmpty && rawContent.isNotEmpty) {
+      final (bodyText, bulletList) = _extractBullets(rawContent);
+      blocks.add(_Block('Overview', bodyText, bulletList));
     }
     return blocks;
   }
@@ -150,8 +204,13 @@ class _IllustratedHeader extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: result.type.tint,
+        color: context.palette.isDark ? context.palette.card : result.type.tint,
         borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: context.palette.isDark
+              ? context.palette.border
+              : result.type.accent.withValues(alpha: 0.2),
+        ),
       ),
       child: Row(
         children: [
@@ -160,8 +219,13 @@ class _IllustratedHeader extends StatelessWidget {
             height: 64,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: result.type.pastel,
+              color: context.palette.isDark
+                  ? context.palette.card
+                  : result.type.pastel,
               shape: BoxShape.circle,
+              border: context.palette.isDark
+                  ? Border.all(color: context.palette.border)
+                  : null,
             ),
             child: Text(emoji, style: const TextStyle(fontSize: 30)),
           ),
@@ -172,12 +236,19 @@ class _IllustratedHeader extends StatelessWidget {
               children: [
                 Text(
                   result.type.title,
-                  style: AppTextStyles.caption(color: result.type.accent),
+                  style: AppTextStyles.caption(
+                    color: context.palette.isDark
+                        ? AppColors.skyBlueLight
+                        : result.type.accent,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  result.title,
-                  style: AppTextStyles.cardTitle(fontSize: 18),
+                  LiveAiResponse.stripAiMarks(result.title),
+                  style: AppTextStyles.cardTitle(
+                    fontSize: 18,
+                    color: context.palette.textPrimary,
+                  ),
                 ),
               ],
             ),
@@ -195,9 +266,16 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cleanTitle = LiveAiResponse.stripAiMarks(block.title);
+    final cleanBody = LiveAiResponse.stripAiMarks(block.body);
+    final bullets = block.bullets
+        .map(LiveAiResponse.stripAiMarks)
+        .where((b) => b.isNotEmpty)
+        .toList();
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
@@ -206,22 +284,57 @@ class _SectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(block.title, style: AppTextStyles.cardTitle(fontSize: 15)),
-          if (block.body.isNotEmpty) ...[
-            const SizedBox(height: 6),
+          if (cleanTitle.isNotEmpty)
             Text(
-              block.body,
-              style: AppTextStyles.body(fontSize: 14.5, height: 1.4),
-            ),
-          ],
-          for (final bullet in block.bullets)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '• $bullet',
-                style: AppTextStyles.body(fontSize: 14.5),
+              cleanTitle,
+              style: AppTextStyles.cardTitle(
+                fontSize: 15.5,
+                color: context.palette.textPrimary,
               ),
             ),
+          if (cleanBody.isNotEmpty) ...[
+            if (cleanTitle.isNotEmpty) const SizedBox(height: 8),
+            SelectableText(
+              cleanBody,
+              style: AppTextStyles.body(
+                fontSize: 14,
+                height: 1.5,
+                color: context.palette.textPrimary,
+              ),
+            ),
+          ],
+          if (bullets.isNotEmpty) ...[
+            if (cleanBody.isNotEmpty || cleanTitle.isNotEmpty)
+              const SizedBox(height: 10),
+            for (final bullet in bullets)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.only(top: 6, right: 10),
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: AppColors.skyBlueDark,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    Expanded(
+                      child: SelectableText(
+                        bullet,
+                        style: AppTextStyles.body(
+                          fontSize: 14,
+                          height: 1.45,
+                          color: context.palette.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ],
       ),
     );

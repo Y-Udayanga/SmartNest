@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/repositories/admin_student_callable.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class PendingAccountsPanel extends StatefulWidget {
   const PendingAccountsPanel({super.key, this.call = callAdminRead});
@@ -115,7 +116,12 @@ class _PendingAccountsPanelState extends State<PendingAccountsPanel> {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: Colors.white,
+    color: context.palette.card,
+    elevation: context.palette.isDark ? 0 : 1,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: BorderSide(color: context.palette.border),
+    ),
     child: Padding(
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -131,9 +137,10 @@ class _PendingAccountsPanelState extends State<PendingAccountsPanel> {
               Expanded(
                 child: Text(
                   'Pending account approvals (${_accounts.length})',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
@@ -144,9 +151,9 @@ class _PendingAccountsPanelState extends State<PendingAccountsPanel> {
               ),
             ],
           ),
-          const Text(
+          Text(
             'New parent and teacher registrations. Updates every 30 seconds.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            style: TextStyle(color: context.palette.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 12),
           if (_loading)
@@ -154,7 +161,10 @@ class _PendingAccountsPanelState extends State<PendingAccountsPanel> {
           else if (_error != null)
             Text(_error!, style: const TextStyle(color: AppColors.error))
           else if (_accounts.isEmpty)
-            const Text('No accounts are waiting for approval.')
+            Text(
+              'No accounts are waiting for approval.',
+              style: TextStyle(color: context.palette.textSecondary),
+            )
           else
             ..._accounts.map(
               (row) => Padding(
@@ -164,11 +174,14 @@ class _PendingAccountsPanelState extends State<PendingAccountsPanel> {
                   children: [
                     Text(
                       row['fullName'] as String,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: context.palette.textPrimary,
+                      ),
                     ),
                     Text(
                       '${row['email']} · ${row['role']}',
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(color: context.palette.textSecondary),
                     ),
                     const SizedBox(height: 6),
                     FilledButton.icon(

@@ -198,15 +198,15 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add_staff_fab'),
         heroTag: 'add_staff_fab',
-        backgroundColor: AppColors.primarySkyBlue,
-        foregroundColor: context.palette.textPrimary,
+        backgroundColor: context.palette.isDark ? AppColors.skyBlueDark : AppColors.primarySkyBlue,
+        foregroundColor: context.palette.isDark ? Colors.white : AppColors.primaryText,
         elevation: 3,
         onPressed: () => _openStaffForm(context),
         icon: const Icon(Icons.person_add_alt_rounded),
         label: Text(
           'Add Staff',
           style: AdminTextStyles.button(
-            color: context.palette.textPrimary,
+            color: context.palette.isDark ? Colors.white : AppColors.primaryText,
             fontSize: 14,
           ),
         ),

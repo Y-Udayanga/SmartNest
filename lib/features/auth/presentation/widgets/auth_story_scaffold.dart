@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/appearance_controls.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -186,6 +187,13 @@ class _AuthStoryScaffoldState extends State<AuthStoryScaffold>
                     ),
                   ),
                 ),
+              ),
+              const Spacer(),
+              Material(
+                color: context.palette.card.withValues(alpha: 0.94),
+                shape: const CircleBorder(),
+                elevation: 1,
+                child: const ThemeModeButton(),
               ),
             ],
           ),

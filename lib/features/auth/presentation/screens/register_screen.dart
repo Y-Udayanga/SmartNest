@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/theme/appearance_controls.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../data/models/auth_exception.dart';
@@ -450,18 +452,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const AuthPageBadge(text: 'SmartNest Family', registration: true),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              AuthPageBadge(text: 'SmartNest Family'.tr(context), registration: true),
+              const ThemeModeButton(),
+            ],
+          ),
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Join SmartNest',
+              'Join SmartNest'.tr(context),
               style: AuthTextStyles.screenHeading(fontSize: 30),
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            "Let's begin a wonderful learning journey together!",
+            "Let's begin a wonderful learning journey together!".tr(context),
             style: AuthTextStyles.description(
               fontSize: 14,
               color: context.palette.textSecondary,
@@ -484,13 +492,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
           // 2. Section: Role Selection
           _buildSectionCard(
-            title: 'Requested User Role *',
+            title: 'Requested User Role *'.tr(context),
             icon: Icons.badge_outlined,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Select your account type:',
+                  'Select your account type:'.tr(context),
                   style: AuthTextStyles.description(fontSize: 13),
                 ),
                 const SizedBox(height: 12),
@@ -499,8 +507,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Expanded(
                       child: _buildRoleCard(
                         role: UserRole.parent,
-                        title: 'Parent',
-                        subtitle: 'Family & Child',
+                        title: 'Parent'.tr(context),
+                        subtitle: 'Family & Child'.tr(context),
                         accentColor: AppColors.skyBlueDark,
                         lightColor: context.palette.skyTint,
                         isSelected: _selectedRole == UserRole.parent,
@@ -515,8 +523,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Expanded(
                       child: _buildRoleCard(
                         role: UserRole.teacher,
-                        title: 'Teacher',
-                        subtitle: 'Educator & Class',
+                        title: 'Teacher'.tr(context),
+                        subtitle: 'Educator & Class'.tr(context),
                         accentColor: AppColors.mintGreenDark,
                         lightColor: context.palette.mintTint,
                         isSelected: _selectedRole == UserRole.teacher,
@@ -838,7 +846,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
           // 6. Section: Terms and Privacy Acknowledgement
           _buildSectionCard(
-            title: 'Terms & Privacy',
+            title: 'Terms & Privacy'.tr(context),
             icon: Icons.gavel_rounded,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -882,7 +890,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'I have read and agree to SmartNest\'s Terms of Service and Privacy Policy *',
+                            'I have read and agree to SmartNest\'s Terms of Service and Privacy Policy *'.tr(context),
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 13,
@@ -943,7 +951,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'Create Account',
+                              'Create Account'.tr(context),
                               style: AuthTextStyles.button(
                                 color: Colors.white,
                                 fontSize: 16,
@@ -966,7 +974,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Already have an account?',
+                  'Already have an account?'.tr(context),
                   style: AuthTextStyles.description(fontSize: 13.5),
                 ),
                 const SizedBox(width: 4),
@@ -979,7 +987,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Text(
-                    'Sign In',
+                    'Sign In'.tr(context),
                     style: AuthTextStyles.formLabel(
                       color: AppColors.skyBlueDark,
                       fontSize: 13.5,
@@ -999,22 +1007,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildPasswordChecklist() {
     final complete = _satisfiedCount == 4;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final palette = context.palette;
     return AnimatedContainer(
       duration: reduceMotion
           ? Duration.zero
           : const Duration(milliseconds: 250),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: complete
-              ? const [Color(0xFFE6F5EA), Color(0xFFF4FBEE)]
-              : const [Color(0xFFEEF5FD), Color(0xFFF0F7F1)],
-        ),
+        gradient: palette.isDark
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [palette.card, palette.background],
+              )
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: complete
+                    ? const [Color(0xFFE6F5EA), Color(0xFFF4FBEE)]
+                    : const [Color(0xFFEEF5FD), Color(0xFFF0F7F1)],
+              ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: complete ? const Color(0xFFADD6BE) : const Color(0xFFD9E7E9),
+          color: palette.isDark
+              ? palette.border
+              : (complete ? const Color(0xFFADD6BE) : const Color(0xFFD9E7E9)),
         ),
       ),
       child: Column(
@@ -1025,7 +1042,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: context.palette.card,
+                  color: palette.isDark ? palette.mintTint : palette.card,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -1033,26 +1050,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ? Icons.verified_user_rounded
                       : Icons.shield_outlined,
                   size: 19,
-                  color: const Color(0xFF258574),
+                  color: palette.isDark ? palette.mint : const Color(0xFF258574),
                 ),
               ),
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  'Password Requirements',
-                  style: AuthTextStyles.formLabel(fontSize: 12.5),
+                  'Password Requirements'.tr(context),
+                  style: AuthTextStyles.formLabel(
+                    fontSize: 12.5,
+                    color: palette.textPrimary,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            '$_satisfiedCount / 4 satisfied',
+            '$_satisfiedCount / 4 satisfied'.tr(context),
             style: AuthTextStyles.formLabel(
               fontSize: 11,
               color: complete
-                  ? const Color(0xFF258574)
-                  : context.palette.textSecondary,
+                  ? (palette.isDark ? palette.mint : const Color(0xFF258574))
+                  : palette.textSecondary,
             ),
           ),
           const SizedBox(height: 8),
@@ -1069,8 +1089,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     height: 6,
                     decoration: BoxDecoration(
                       color: index < _satisfiedCount
-                          ? const Color(0xFF50A58B)
-                          : Colors.white,
+                          ? (palette.isDark ? palette.mint : const Color(0xFF50A58B))
+                          : (palette.isDark ? palette.border : Colors.white),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -1108,52 +1128,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required String keyName,
     required String label,
     required bool isSatisfied,
-  }) => AnimatedContainer(
-    key: Key(keyName),
-    duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 250),
-    margin: const EdgeInsets.only(top: 4),
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-    decoration: BoxDecoration(
-      color: isSatisfied
-          ? Colors.white.withValues(alpha: 0.8)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Row(
-      children: [
-        AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 200),
-          child: Icon(
-            isSatisfied ? Icons.check_circle_rounded : Icons.circle_outlined,
-            key: ValueKey(isSatisfied),
-            size: 17,
-            color: isSatisfied
-                ? const Color(0xFF258574)
-                : const Color(0xFF8B9AA6),
+  }) {
+    final palette = context.palette;
+    return AnimatedContainer(
+      key: Key(keyName),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      decoration: BoxDecoration(
+        color: isSatisfied
+            ? (palette.isDark
+                ? palette.mintTint
+                : Colors.white.withValues(alpha: 0.8))
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            child: Icon(
+              isSatisfied ? Icons.check_circle_rounded : Icons.circle_outlined,
+              key: ValueKey(isSatisfied),
+              size: 17,
+              color: isSatisfied
+                  ? (palette.isDark ? palette.mint : const Color(0xFF258574))
+                  : palette.textMuted,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            label,
-            style:
-                AuthTextStyles.description(
-                  fontSize: 11.5,
-                  color: isSatisfied
-                      ? const Color(0xFF21735E)
-                      : context.palette.textSecondary,
-                ).copyWith(
-                  fontWeight: isSatisfied ? FontWeight.w600 : FontWeight.w400,
-                ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label.tr(context),
+              style: AuthTextStyles.description(
+                fontSize: 11.5,
+                color: isSatisfied
+                    ? (palette.isDark ? palette.textPrimary : const Color(0xFF21735E))
+                    : palette.textSecondary,
+              ).copyWith(
+                fontWeight: isSatisfied ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   // --- Role Card Widget ---
   Widget _buildRoleCard({
@@ -1253,16 +1277,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required IconData icon,
     required Widget child,
   }) {
+    final palette = context.palette;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FCFA),
+        color: palette.isDark ? palette.card : const Color(0xFFF9FCFA),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE0EAE4)),
+        border: Border.all(
+          color: palette.isDark ? palette.border : const Color(0xFFE0EAE4),
+        ),
         boxShadow: [
           BoxShadow(
-            color: context.palette.shadow.withValues(alpha: 0.04),
+            color: palette.shadow.withValues(alpha: 0.04),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -1278,13 +1305,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE7F2EC),
+                    color: palette.isDark
+                        ? palette.mintTint
+                        : const Color(0xFFE7F2EC),
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: Icon(icon, size: 18, color: const Color(0xFF258574)),
+                  child: Icon(
+                    icon,
+                    size: 18,
+                    color: palette.isDark
+                        ? palette.mint
+                        : const Color(0xFF258574),
+                  ),
                 ),
                 const SizedBox(width: 8),
-                Text(title, style: AuthTextStyles.formLabel(fontSize: 15)),
+                Text(
+                  title.tr(context),
+                  style: AuthTextStyles.formLabel(
+                    fontSize: 15,
+                    color: palette.textPrimary,
+                  ),
+                ),
               ],
             ),
           ),

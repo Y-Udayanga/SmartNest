@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/auth_exception.dart';
 import '../../services/auth_session_controller.dart';
@@ -23,14 +24,14 @@ class LogoutConfirmationDialog extends StatelessWidget {
     return AlertDialog(
       key: const Key('logout_confirmation_dialog'),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.logout_rounded, color: AppColors.error, size: 22),
-          SizedBox(width: 8),
+          const Icon(Icons.logout_rounded, color: AppColors.error, size: 22),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Log Out of SmartNest?',
-              style: TextStyle(
+              'Log Out of SmartNest?'.tr(context),
+              style: const TextStyle(
                 fontFamily: 'Outfit',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -39,8 +40,8 @@ class LogoutConfirmationDialog extends StatelessWidget {
           ),
         ],
       ),
-      content:  Text(
-        'Are you sure you want to log out of SmartNest?',
+      content: Text(
+        'Are you sure you want to log out of SmartNest?'.tr(context),
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 13.5,
@@ -52,7 +53,7 @@ class LogoutConfirmationDialog extends StatelessWidget {
         TextButton(
           key: const Key('cancel_logout_button'),
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text('Cancel'.tr(context)),
         ),
         ElevatedButton(
           key: const Key('confirm_logout_button'),
@@ -64,7 +65,7 @@ class LogoutConfirmationDialog extends StatelessWidget {
             ),
           ),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Logout'),
+          child: Text('Logout'.tr(context)),
         ),
       ],
     );

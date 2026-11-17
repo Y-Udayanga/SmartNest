@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/theme/appearance_controls.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
-import '../../../../l10n/app_localizations.dart';
 import '../../data/models/auth_exception.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
@@ -96,34 +97,41 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     return AuthStoryScaffold(
       enableContinuousAnimation: widget.enableContinuousAnimation,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => OnboardingScreen(
-                    enableContinuousAnimation: widget.enableContinuousAnimation,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const ThemeModeButton(),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => OnboardingScreen(
+                          enableContinuousAnimation: widget.enableContinuousAnimation,
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.auto_awesome_outlined, size: 16),
+                    label: Text(
+                      'Revisit Onboarding Tour'.tr(context),
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
                   ),
                 ),
               ),
-              icon: const Icon(Icons.auto_awesome_outlined, size: 16),
-              label: Text(
-                l10n?.revisitTour ?? 'Revisit Onboarding Tour',
-                style: const TextStyle(fontSize: 11.5),
-              ),
-            ),
+            ],
           ),
-          AuthPageBadge(text: l10n?.smartnestPortal ?? 'SmartNest Portal'),
+          AuthPageBadge(text: 'SmartNest Portal'.tr(context)),
           const SizedBox(height: 16),
           // Title & Subtitle
           Text(
-            l10n?.welcomeBack ?? 'Welcome Back!',
+            'Welcome Back!'.tr(context),
             textAlign: TextAlign.left,
             style: AuthTextStyles.screenHeading(
               fontSize: 30,
@@ -132,8 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            l10n?.loginContinueSubtitle ??
-                'Sign in to continue your SmartNest journey.',
+            'Sign in to continue your SmartNest journey.'.tr(context),
             textAlign: TextAlign.left,
             style: AuthTextStyles.description(
               fontSize: 14.5,
@@ -192,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               // Email Field
               Text(
-                l10n?.emailLabel ?? 'Email Address',
+                'Email Address'.tr(context),
                 style: AuthTextStyles.formLabel(fontSize: 13.5),
               ),
               const SizedBox(height: 6),
@@ -203,7 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 autocorrect: false,
                 style: TextStyle(color: context.palette.textPrimary),
                 decoration: InputDecoration(
-                  hintText: l10n?.enterEmailError ?? 'Enter your email address',
+                  hintText: 'Enter your email address'.tr(context),
                   hintStyle: TextStyle(color: context.palette.textSecondary),
                   prefixIcon: Icon(
                     Icons.mail_outline_rounded,
@@ -252,14 +259,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 validator: (value) {
                   final trimmed = value?.trim() ?? '';
                   if (trimmed.isEmpty) {
-                    return l10n?.enterEmailError ?? 'Please enter your email address';
+                    return 'Please enter your email address'.tr(context);
                   }
                   // Basic email format validation
                   final emailRegex = RegExp(
                     r'^[\w\.\-]+@[\w\-]+\.[a-zA-Z]{2,}$',
                   );
                   if (!emailRegex.hasMatch(trimmed)) {
-                    return l10n?.invalidEmail ?? 'Please enter a valid email address';
+                    return 'Please enter a valid email address'.tr(context);
                   }
                   return null;
                 },
@@ -274,7 +281,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      l10n?.passwordLabel ?? 'Password',
+                      'Password'.tr(context),
                       style: AuthTextStyles.formLabel(fontSize: 13.5),
                     ),
                     const SizedBox(width: 24),
@@ -292,7 +299,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: Text(
-                        l10n?.forgotPassword ?? 'Forgot Password?',
+                        'Forgot Password?'.tr(context),
                         style: AuthTextStyles.formLabel(
                           color: AppColors.skyBlueDark,
                           fontSize: 12.5,
@@ -310,7 +317,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 onFieldSubmitted: (_) => _handleSignIn(),
                 style: TextStyle(color: context.palette.textPrimary),
                 decoration: InputDecoration(
-                  hintText: l10n?.passwordHint ?? 'Enter your password',
+                  hintText: 'Enter your password'.tr(context),
                   hintStyle: TextStyle(color: context.palette.textSecondary),
                   prefixIcon: Icon(
                     Icons.lock_outline_rounded,
@@ -326,8 +333,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       size: 20,
                     ),
                     tooltip: _isPasswordObscured
-                        ? (l10n?.showPassword ?? 'Show password')
-                        : (l10n?.hidePassword ?? 'Hide password'),
+                        ? ('Show password'.tr(context))
+                        : ('Hide password'.tr(context)),
                     onPressed: () {
                       setState(() {
                         _isPasswordObscured = !_isPasswordObscured;
@@ -375,7 +382,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your password';
+                    return 'Please enter your password'.tr(context);
                   }
                   return null;
                 },
@@ -416,7 +423,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          l10n?.signInButton ?? 'Sign In',
+                          'Sign In'.tr(context),
                           style: AuthTextStyles.button(
                             color: Colors.white,
                             fontSize: 16,
@@ -438,7 +445,7 @@ class _LoginScreenState extends State<LoginScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                l10n?.dontHaveAccount ?? 'Don\'t have an account?',
+                'Don\'t have an account?'.tr(context),
                 style: AuthTextStyles.description(fontSize: 13.5),
               ),
               const SizedBox(width: 4),
@@ -460,7 +467,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  l10n?.createAccount ?? 'Create Account',
+                  'Create Account'.tr(context),
                   style: AuthTextStyles.formLabel(
                     color: AppColors.skyBlueDark,
                     fontSize: 13.5,
@@ -476,8 +483,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Text(
-            l10n?.agreeTerms ??
-                'By signing in, you agree to SmartNest\'s Terms of Service and Privacy Policy.',
+            'By signing in, you agree to SmartNest\'s Terms of Service and Privacy Policy.'.tr(context),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -500,8 +506,8 @@ class _LoginScreenState extends State<LoginScreen> {
         Expanded(
           child: _buildRoleCard(
             role: UserRole.parent,
-            title: 'Parent',
-            subtitle: 'Family & Child',
+            title: 'Parent'.tr(context),
+            subtitle: 'Family & Child'.tr(context),
             accentColor: AppColors.skyBlueDark,
             lightColor: palette.skyTint,
             isSelected: _selectedRole == UserRole.parent,
@@ -516,8 +522,8 @@ class _LoginScreenState extends State<LoginScreen> {
         Expanded(
           child: _buildRoleCard(
             role: UserRole.teacher,
-            title: 'Teacher',
-            subtitle: 'Educator & Class',
+            title: 'Teacher'.tr(context),
+            subtitle: 'Educator & Class'.tr(context),
             accentColor: AppColors.mintGreenDark,
             lightColor: palette.mintTint,
             isSelected: _selectedRole == UserRole.teacher,
