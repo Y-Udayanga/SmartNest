@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../services/role_navigation_service.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -101,6 +102,7 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final user = _repo.currentUser;
 
     return Scaffold(
@@ -145,8 +147,8 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                   const SizedBox(height: 24),
 
                   // Title & Subtitle
-                   Text(
-                    'Authorization Pending',
+                  Text(
+                    l10n?.pendingApprovalTitle ?? 'Authorization Pending',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 24,
@@ -155,8 +157,9 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                   Text(
-                    'Your account has been registered, but a verified preschool role has not yet been assigned.',
+                  Text(
+                    l10n?.pendingApprovalMessage ??
+                        'Your account has been registered, but a verified preschool role has not yet been assigned.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
@@ -272,9 +275,9 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text(
-                            'Check Authorization Status',
-                            style: TextStyle(
+                        : Text(
+                            l10n?.checkApprovalStatus ?? 'Check Authorization Status',
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
@@ -293,7 +296,7 @@ class _PendingRoleScreenState extends State<PendingRoleScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text('Sign Out'),
+                    child: Text(l10n?.signOut ?? 'Sign Out'),
                   ),
                 ],
               ),

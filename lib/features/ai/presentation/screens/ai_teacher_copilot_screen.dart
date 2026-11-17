@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/services/locale_service.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/classroom_model.dart';
@@ -181,9 +182,10 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
     if (prompt == null) _composer.clear();
     setState(() => _validation = null);
     _scrollToEnd();
+    final directive = LocaleService.instance.aiLanguagePromptDirective;
     final result = await _controller.submit(
       type: AIFeatureType.teacherCopilot,
-      prompt: text,
+      prompt: directive.isNotEmpty ? '$text$directive' : text,
       parameters: _session.parameters(refinement: refinement),
     );
     if (!mounted || result == null) {

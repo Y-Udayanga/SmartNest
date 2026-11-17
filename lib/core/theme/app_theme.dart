@@ -5,6 +5,12 @@ import 'app_colors.dart';
 import 'smart_nest_palette.dart';
 
 class AppTheme {
+  static const List<String> fontFallbacks = [
+    'Noto Sans Sinhala',
+    'Noto Sans Tamil',
+    'sans-serif',
+  ];
+
   static final ThemeData lightTheme = _build(SmartNestPalette.light);
 
   static final ThemeData darkTheme = _build(SmartNestPalette.dark);
@@ -68,7 +74,7 @@ class AppTheme {
         fontWeight: FontWeight.w500,
         color: secondaryText,
       ),
-    );
+    ).apply(fontFamilyFallback: fontFallbacks);
 
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.primarySkyBlue,
@@ -97,6 +103,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamilyFallback: fontFallbacks,
       brightness: palette.brightness,
       scaffoldBackgroundColor: palette.background,
       colorScheme: colorScheme,

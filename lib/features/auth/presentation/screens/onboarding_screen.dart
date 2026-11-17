@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/onboarding_illustrations.dart';
 import '../widgets/onboarding_page_indicator.dart';
@@ -170,6 +171,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final activePage = _pages[_currentPage];
     final isLastPage = _currentPage == _pages.length - 1;
     final prefersReducedMotion = MediaQuery.of(context).disableAnimations;
@@ -220,7 +222,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             size: 20,
                           ),
                           color: SmartNestPalette.active.textPrimary,
-                          tooltip: 'Previous',
+                          tooltip: l10n?.back ?? 'Previous',
                           onPressed: _previousPage,
                         )
                       else
@@ -242,7 +244,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             ),
                           ),
                           child: Text(
-                            'Skip',
+                            l10n?.skip ?? 'Skip',
                             style: AuthTextStyles.formLabel(
                               color: SmartNestPalette.active.textSecondary,
                               fontSize: 14.5,
@@ -306,7 +308,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Get Started',
+                                  l10n?.getStarted ?? 'Get Started',
                                   style: AuthTextStyles.button(
                                     color: Colors.white,
                                     fontSize: 16,
@@ -342,7 +344,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                 ),
                                 onPressed: _previousPage,
                                 child: Text(
-                                  'Back',
+                                  l10n?.back ?? 'Back',
                                   style: AuthTextStyles.formLabel(
                                     color: SmartNestPalette.active.textPrimary,
                                   ),
@@ -366,7 +368,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'Next',
+                                        l10n?.next ?? 'Next',
                                         style: AuthTextStyles.button(
                                           color: Colors.white,
                                           fontSize: 15.5,

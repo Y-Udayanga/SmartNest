@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/services/firebase_service.dart';
 import 'core/services/dashboard_data_session.dart';
+import 'core/services/locale_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/smart_nest_palette.dart';
 import 'core/theme/smart_nest_system_overlay.dart';
@@ -10,9 +11,11 @@ import 'features/ai/data/services/firebase_ai_account_binder.dart';
 import 'features/auth/presentation/screens/splash_screen.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/data/repositories/firebase_auth_repository.dart';
+import 'l10n/app_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LocaleService.instance.init();
 
   // Initialize Firebase backend
   await FirebaseService.initialize();
@@ -53,15 +56,21 @@ class SmartNestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: ThemeController.instance,
-      builder: (context, _) {
+    return ValueListenableBuilder<Locale>(
+      valueListenable: LocaleService.instance.localeNotifier,
+      builder: (context, currentLocale, _) {
+        return AnimatedBuilder(
+          animation: ThemeController.instance,
+          builder: (context, _) {
         return MaterialApp(
           title: 'SmartNest Preschool',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: ThemeController.instance.themeMode,
+          locale: currentLocale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) {
             final palette = context.palette;
             SmartNestPalette.sync(palette);
@@ -72,5 +81,7 @@ class SmartNestApp extends StatelessWidget {
         );
       },
     );
+  },
+);
   }
 }

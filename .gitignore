@@ -65,3 +65,6 @@ functions/ai/dist/
 
 functions/notifications/node_modules/
 functions/notifications/dist/
+
+# Local configuration and runtime state
+smartnest_locale.json

@@ -1,8 +1,8 @@
 import '../../../../core/widgets/dashboard_footer.dart';
+import '../../../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/admin_repository.dart';
 import '../../data/repositories/admin_account_repository.dart';
 import '../../data/repositories/admin_reporting_repository.dart';
@@ -72,25 +72,26 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
     });
   }
 
-  String get _currentTitle {
+  String _getTitle(AppLocalizations? l10n) {
     switch (_currentIndex) {
       case 0:
-        return 'Nursery Administration';
+        return l10n?.adminDashboardTitle ?? 'Nursery Administration';
       case 1:
-        return 'Student Management';
+        return l10n?.studentManagement ?? 'Student Management';
       case 2:
-        return 'Staff Management';
+        return l10n?.staffManagement ?? 'Staff Management';
       case 3:
-        return 'Classroom Management';
+        return l10n?.classroomManagement ?? 'Classroom Management';
       case 4:
-        return 'Nursery Reports';
+        return l10n?.adminReports ?? 'Nursery Reports';
       default:
-        return 'Admin Portal';
+        return l10n?.navAdmin ?? 'Admin Portal';
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final List<Widget> screens = [
       AdminDashboardScreen(onNavigateTab: _onTabTapped),
       const StudentManagementScreen(showAppBarBackButton: false),
@@ -107,14 +108,14 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
         backgroundColor: context.palette.background,
         appBar: AdminAppBar(
           title: MediaQuery.sizeOf(context).width < 480
-              ? const [
-                  'Admin Portal',
-                  'Students',
-                  'Staff',
-                  'Classrooms',
-                  'Reports',
+              ? [
+                  l10n?.adminDashboardTitle ?? 'Admin Portal',
+                  l10n?.students ?? 'Students',
+                  l10n?.staff ?? 'Staff',
+                  l10n?.rooms ?? 'Classrooms',
+                  l10n?.reports ?? 'Reports',
                 ][_currentIndex]
-              : _currentTitle,
+              : _getTitle(l10n),
           actions: [
             PopupMenuButton<String>(
               tooltip: 'Admin tools',

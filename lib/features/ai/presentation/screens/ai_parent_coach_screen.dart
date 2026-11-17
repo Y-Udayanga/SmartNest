@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/services/locale_service.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/models/ai_insight_model.dart';
@@ -267,9 +268,10 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
       interest: _session.interest,
       refinement: refinement,
     );
+    final directive = LocaleService.instance.aiLanguagePromptDirective;
     final result = await _controller.submit(
       type: AIFeatureType.parentCoaching,
-      prompt: request.prompt,
+      prompt: directive.isNotEmpty ? '${request.prompt}$directive' : request.prompt,
       parameters: request.parameters,
     );
     if (!mounted) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../data/models/auth_exception.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
@@ -94,49 +95,52 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AuthStoryScaffold(
-    enableContinuousAnimation: widget.enableContinuousAnimation,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => OnboardingScreen(
-                  enableContinuousAnimation: widget.enableContinuousAnimation,
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AuthStoryScaffold(
+      enableContinuousAnimation: widget.enableContinuousAnimation,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => OnboardingScreen(
+                    enableContinuousAnimation: widget.enableContinuousAnimation,
+                  ),
                 ),
               ),
+              icon: const Icon(Icons.auto_awesome_outlined, size: 16),
+              label: Text(
+                l10n?.revisitTour ?? 'Revisit Onboarding Tour',
+                style: const TextStyle(fontSize: 11.5),
+              ),
             ),
-            icon: const Icon(Icons.auto_awesome_outlined, size: 16),
-            label: const Text(
-              'Revisit Onboarding Tour',
-              style: TextStyle(fontSize: 11.5),
+          ),
+          AuthPageBadge(text: l10n?.smartnestPortal ?? 'SmartNest Portal'),
+          const SizedBox(height: 16),
+          // Title & Subtitle
+          Text(
+            l10n?.welcomeBack ?? 'Welcome Back!',
+            textAlign: TextAlign.left,
+            style: AuthTextStyles.screenHeading(
+              fontSize: 30,
+              color: context.palette.textPrimary,
             ),
           ),
-        ),
-        const AuthPageBadge(text: 'SmartNest Portal'),
-        const SizedBox(height: 16),
-        // Title & Subtitle
-        Text(
-          'Welcome Back!',
-          textAlign: TextAlign.left,
-          style: AuthTextStyles.screenHeading(
-            fontSize: 30,
-            color: context.palette.textPrimary,
+          const SizedBox(height: 6),
+          Text(
+            l10n?.loginContinueSubtitle ??
+                'Sign in to continue your SmartNest journey.',
+            textAlign: TextAlign.left,
+            style: AuthTextStyles.description(
+              fontSize: 14.5,
+              color: context.palette.textSecondary,
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Sign in to continue your SmartNest journey.',
-          textAlign: TextAlign.left,
-          style: AuthTextStyles.description(
-            fontSize: 14.5,
-            color: context.palette.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 20),
+          const SizedBox(height: 20),
 
         _buildAccountTypeSelector(),
         const SizedBox(height: 20),
@@ -188,7 +192,7 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               // Email Field
               Text(
-                'Email Address',
+                l10n?.emailLabel ?? 'Email Address',
                 style: AuthTextStyles.formLabel(fontSize: 13.5),
               ),
               const SizedBox(height: 6),
@@ -198,7 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 textInputAction: TextInputAction.next,
                 autocorrect: false,
                 decoration: InputDecoration(
-                  hintText: 'Enter your email address',
+                  hintText: l10n?.enterEmailError ?? 'Enter your email address',
                   prefixIcon:  Icon(
                     Icons.mail_outline_rounded,
                     color: context.palette.textSecondary,
@@ -236,14 +240,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 validator: (value) {
                   final trimmed = value?.trim() ?? '';
                   if (trimmed.isEmpty) {
-                    return 'Please enter your email address';
+                    return l10n?.enterEmailError ?? 'Please enter your email address';
                   }
                   // Basic email format validation
                   final emailRegex = RegExp(
                     r'^[\w\.\-]+@[\w\-]+\.[a-zA-Z]{2,}$',
                   );
                   if (!emailRegex.hasMatch(trimmed)) {
-                    return 'Please enter a valid email address';
+                    return l10n?.invalidEmail ?? 'Please enter a valid email address';
                   }
                   return null;
                 },
@@ -258,7 +262,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Password',
+                      l10n?.passwordLabel ?? 'Password',
                       style: AuthTextStyles.formLabel(fontSize: 13.5),
                     ),
                     const SizedBox(width: 24),
@@ -276,7 +280,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: Text(
-                        'Forgot Password?',
+                        l10n?.forgotPassword ?? 'Forgot Password?',
                         style: AuthTextStyles.formLabel(
                           color: AppColors.skyBlueDark,
                           fontSize: 12.5,
@@ -293,7 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _handleSignIn(),
                 decoration: InputDecoration(
-                  hintText: 'Enter your password',
+                  hintText: l10n?.passwordHint ?? 'Enter your password',
                   prefixIcon:  Icon(
                     Icons.lock_outline_rounded,
                     color: context.palette.textSecondary,
@@ -308,8 +312,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       size: 20,
                     ),
                     tooltip: _isPasswordObscured
-                        ? 'Show password'
-                        : 'Hide password',
+                        ? (l10n?.showPassword ?? 'Show password')
+                        : (l10n?.hidePassword ?? 'Hide password'),
                     onPressed: () {
                       setState(() {
                         _isPasswordObscured = !_isPasswordObscured;
@@ -388,7 +392,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Sign In',
+                          l10n?.signInButton ?? 'Sign In',
                           style: AuthTextStyles.button(
                             color: Colors.white,
                             fontSize: 16,
@@ -410,7 +414,7 @@ class _LoginScreenState extends State<LoginScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Don\'t have an account?',
+                l10n?.dontHaveAccount ?? 'Don\'t have an account?',
                 style: AuthTextStyles.description(fontSize: 13.5),
               ),
               const SizedBox(width: 4),
@@ -432,7 +436,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  'Create Account',
+                  l10n?.createAccount ?? 'Create Account',
                   style: AuthTextStyles.formLabel(
                     color: AppColors.skyBlueDark,
                     fontSize: 13.5,
@@ -448,7 +452,8 @@ class _LoginScreenState extends State<LoginScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Text(
-            'By signing in, you agree to SmartNest\'s Terms of Service and Privacy Policy.',
+            l10n?.agreeTerms ??
+                'By signing in, you agree to SmartNest\'s Terms of Service and Privacy Policy.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -461,6 +466,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ],
     ),
   );
+}
 
   /// Public account choices preserve the authenticated role authority.
   Widget _buildAccountTypeSelector() {
