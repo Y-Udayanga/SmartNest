@@ -1,4 +1,5 @@
 import '../../../../core/widgets/dashboard_footer.dart';
+import '../../../../l10n/app_localizations.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -179,18 +180,29 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
       const TeacherReportsScreen(showAppBarBackButton: false, showAppBar: false),
     ];
 
+    final l10n = AppLocalizations.of(context);
+    final titles = [
+      l10n?.teacherDashboardTitle ?? 'Teacher Portal',
+      l10n?.classroomOverview ?? 'My Classroom',
+      l10n?.navActivities ?? 'Activities',
+      l10n?.lessonPlansTitle ?? 'Lesson Planner',
+      l10n?.monthlySummary ?? 'Monthly Classroom Report',
+    ];
+
     return Scaffold(
       appBar: SmartNestDashboardAppBar(
         role: UserRole.teacher,
-        title: const ['Teacher Portal', 'My Classroom', 'Activities', 'Lesson Planner', 'Monthly Classroom Report'][_currentIndex],
+        title: titles[_currentIndex],
         subtitle: const ['Teaching Dashboard', 'Student Profiles & Records', 'Classroom Activities & Schedule', 'Lesson Plan Management', 'Reports & Analytics'][_currentIndex],
       ),
       body: IndexedStack(index: _currentIndex, children: screens),
-      bottomNavigationBar: DashboardFooter(navigation: _navigationBar()),
+      bottomNavigationBar: DashboardFooter(navigation: _navigationBar(l10n)),
     );
   }
 
-  Widget _navigationBar() => Container(
+  Widget _navigationBar([AppLocalizations? l10n]) {
+    l10n ??= AppLocalizations.of(context);
+    return Container(
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
@@ -221,34 +233,35 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
               fontWeight: FontWeight.w500,
               fontSize: 11.5,
             ),
-            items: const [
+            items: [
               BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                activeIcon: Icon(Icons.home_rounded),
-                label: 'Home',
+                icon: const Icon(Icons.home_outlined),
+                activeIcon: const Icon(Icons.home_rounded),
+                label: l10n?.navHome ?? 'Home',
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.groups_outlined),
-                activeIcon: Icon(Icons.groups_rounded),
-                label: 'Students',
+                icon: const Icon(Icons.groups_outlined),
+                activeIcon: const Icon(Icons.groups_rounded),
+                label: l10n?.students ?? 'Students',
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.palette_outlined),
-                activeIcon: Icon(Icons.palette_rounded),
-                label: 'Activities',
+                icon: const Icon(Icons.palette_outlined),
+                activeIcon: const Icon(Icons.palette_rounded),
+                label: l10n?.navActivities ?? 'Activities',
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.menu_book_outlined),
-                activeIcon: Icon(Icons.menu_book_rounded),
-                label: 'Plans',
+                icon: const Icon(Icons.menu_book_outlined),
+                activeIcon: const Icon(Icons.menu_book_rounded),
+                label: l10n?.lessonPlansTitle ?? 'Plans',
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.analytics_outlined),
-                activeIcon: Icon(Icons.analytics_rounded),
-                label: 'Reports',
+                icon: const Icon(Icons.analytics_outlined),
+                activeIcon: const Icon(Icons.analytics_rounded),
+                label: l10n?.reports ?? 'Reports',
               ),
             ],
           ),
         ),
       );
+  }
 }

@@ -1,4 +1,5 @@
 import '../../../../core/widgets/dashboard_footer.dart';
+import '../../../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 
@@ -71,25 +72,26 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
     });
   }
 
-  String get _currentTitle {
+  String _getTitle(AppLocalizations? l10n) {
     switch (_currentIndex) {
       case 0:
-        return 'Nursery Administration';
+        return l10n?.adminDashboardTitle ?? 'Nursery Administration';
       case 1:
-        return 'Student Management';
+        return l10n?.studentManagement ?? 'Student Management';
       case 2:
-        return 'Staff Management';
+        return l10n?.staffManagement ?? 'Staff Management';
       case 3:
-        return 'Classroom Management';
+        return l10n?.classroomManagement ?? 'Classroom Management';
       case 4:
-        return 'Nursery Reports';
+        return l10n?.adminReports ?? 'Nursery Reports';
       default:
-        return 'Admin Portal';
+        return l10n?.navAdmin ?? 'Admin Portal';
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final List<Widget> screens = [
       AdminDashboardScreen(onNavigateTab: _onTabTapped),
       const StudentManagementScreen(showAppBarBackButton: false),
@@ -105,7 +107,7 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
       Scaffold(
         backgroundColor: AppColors.backgroundCream,
         appBar: AdminAppBar(
-          title: _currentTitle,
+          title: _getTitle(l10n),
           actions: [
             IconButton(
               icon: const Icon(Icons.person_add_alt_1_rounded),

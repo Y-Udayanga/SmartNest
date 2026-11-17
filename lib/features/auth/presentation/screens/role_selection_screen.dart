@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../services/role_navigation_service.dart';
@@ -167,6 +168,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.backgroundCream,
       body: Container(
@@ -210,7 +212,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                     const SizedBox(height: 14),
 
                     // Screen Header (Title & Subtitle)
-                    _buildHeaderSection(),
+                    _buildHeaderSection(l10n),
                     const SizedBox(height: 12),
 
                     // Context Mode Badge Banner
@@ -230,8 +232,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                     _buildRoleCard(
                       role: UserRole.parent,
                       keyName: 'role_card_parent',
-                      title: "I'm a Parent",
-                      description: "Stay connected with your child's daily nursery experiences.",
+                      title: l10n?.imAParent ?? "I'm a Parent",
+                      description: l10n?.parentCardDesc ??
+                          "Stay connected with your child's daily nursery experiences.",
                       icon: Icons.family_restroom_rounded,
                       accentColor: AppColors.skyBlueDark,
                       lightColor: AppColors.skyBlueLight,
@@ -260,8 +263,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                     _buildRoleCard(
                       role: UserRole.teacher,
                       keyName: 'role_card_teacher',
-                      title: "I'm a Teacher",
-                      description: "Manage your classroom and celebrate every child's learning journey.",
+                      title: l10n?.imATeacher ?? "I'm a Teacher",
+                      description: l10n?.teacherCardDesc ??
+                          "Manage your classroom and celebrate every child's learning journey.",
                       icon: Icons.school_rounded,
                       accentColor: AppColors.mintGreenDark,
                       lightColor: AppColors.mintGreenLight,
@@ -371,17 +375,18 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     );
   }
 
-  Widget _buildHeaderSection() {
+  Widget _buildHeaderSection(AppLocalizations? l10n) {
     return Column(
       children: [
         Text(
-          'How Will You Use SmartNest?',
+          l10n?.roleSelectionPrompt ?? 'How Will You Use SmartNest?',
           textAlign: TextAlign.center,
           style: AuthTextStyles.screenHeading(fontSize: 23),
         ),
         const SizedBox(height: 6),
         Text(
-          'Choose your place in our learning community.',
+          l10n?.roleSelectionSubtitlePrompt ??
+              'Choose your place in our learning community.',
           textAlign: TextAlign.center,
           style: AuthTextStyles.description(fontSize: 14),
         ),

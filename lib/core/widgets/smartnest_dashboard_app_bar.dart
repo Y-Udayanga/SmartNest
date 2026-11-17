@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/auth_text_styles.dart';
+import '../../l10n/app_localizations.dart';
 import '../../features/auth/data/models/user_profile_model.dart';
 import '../../features/auth/data/models/user_role.dart';
 import '../../features/auth/data/repositories/mock_auth_repository.dart';
@@ -147,6 +148,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final user = _resolveUser();
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompactScreen = screenWidth < 360;
@@ -246,7 +248,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
           ),
         if (widget.showProfile)
           Tooltip(
-            message: 'My Profile',
+            message: l10n?.navProfile ?? 'My Profile',
             child: InkWell(
               key: widget.profileButtonKey ?? const Key('dashboard_profile_button'),
               borderRadius: BorderRadius.circular(20),
@@ -282,7 +284,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
         if (widget.showLogout)
           IconButton(
             key: widget.logoutButtonKey ?? const Key('dashboard_logout_button'),
-            tooltip: 'Logout',
+            tooltip: l10n?.signOut ?? 'Logout',
             padding: const EdgeInsets.symmetric(horizontal: 6),
             constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
             icon: const Icon(

@@ -136,8 +136,11 @@ class AIController extends ChangeNotifier {
     notifyListeners();
 
     final trimmed = prompt.trim();
-    final meaningful = trimmed.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
-    if (meaningful.length < 3) {
+    final meaningful = trimmed.replaceAll(RegExp(r'[\s\p{P}\p{S}]+', unicode: true), '');
+    final fallbackMeaningful = meaningful.isEmpty
+        ? trimmed.replaceAll(RegExp(r'\s+'), '')
+        : meaningful;
+    if (fallbackMeaningful.length < 3) {
       _failValidation(
         'Add a few words so the assistant knows what to suggest.',
       );

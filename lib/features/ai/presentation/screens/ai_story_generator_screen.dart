@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/services/locale_service.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/lesson_plan_model.dart';
@@ -124,8 +125,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
       return;
     }
     if (_session.character == 'Custom Character' &&
-        _customName.text.trim().replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length <
-            2) {
+        _customName.text.trim().length < 2) {
       setState(() => _validation = 'Add a name for the custom character.');
       return;
     }
@@ -133,9 +133,10 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
     _session.setIdea(_idea.text);
     _session.setCustomCharacter(_customName.text);
     setState(() => _validation = null);
+    final directive = LocaleService.instance.aiLanguagePromptDirective;
     final result = await _controller.submit(
       type: AIFeatureType.storyGeneration,
-      prompt: made.prompt,
+      prompt: directive.isNotEmpty ? '${made.prompt}$directive' : made.prompt,
       parameters: made.parameters,
     );
     if (!mounted || result == null) return;

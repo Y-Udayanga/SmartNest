@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/section_header.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../data/parent_module_environment.dart';
 import '../session/parent_live_gate.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
@@ -147,6 +148,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         title: 'Dashboard is not connected',
       );
     }
+    final l10n = AppLocalizations.of(context);
     final currentChild = ParentChildSelection.childOf(context);
     final activities = live != null
         ? live.activities
@@ -160,11 +162,11 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
     // 4 Overview Cards for Section C
     final todayOverviewCards = [
       OverviewCardData(
-        title: 'Attendance',
+        title: l10n?.attendanceTitle ?? 'Attendance',
         summary: live == null
             ? 'Present • In at 8:15 AM (36.6°C)'
             : live.attendanceSummary,
-        actionLabel: 'Log',
+        actionLabel: l10n?.log ?? 'Log',
         icon: Icons.how_to_reg_rounded,
         iconColor: AppColors.mintGreenDark,
         iconBgColor: AppColors.mintGreenLight,
@@ -181,11 +183,11 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       OverviewCardData(
-        title: "Today's Meals",
+        title: l10n?.mealsTitle ?? "Today's Meals",
         summary: live == null
             ? 'Lunch 100% finished • 710ml water'
             : 'Published meals open from the menu',
-        actionLabel: 'Menu',
+        actionLabel: l10n?.menu ?? 'Menu',
         icon: Icons.restaurant_rounded,
         iconColor: AppColors.yellowDark,
         iconBgColor: AppColors.yellowLight,
@@ -202,11 +204,11 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       OverviewCardData(
-        title: 'Activities',
+        title: l10n?.activitiesTitle ?? 'Activities',
         summary: live == null
             ? '5 sessions • Next: Afternoon Rest'
             : live.activitySummary,
-        actionLabel: 'Timeline',
+        actionLabel: l10n?.timeline ?? 'Timeline',
         icon: Icons.palette_rounded,
         iconColor: AppColors.skyBlueDark,
         iconBgColor: AppColors.skyBlueLight,
@@ -226,11 +228,11 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       OverviewCardData(
-        title: 'Preschool Events',
+        title: l10n?.eventsTitle ?? 'Preschool Events',
         summary: live == null
             ? 'Spring Garden Day • In 2 days'
             : live.eventSummary,
-        actionLabel: 'Calendar',
+        actionLabel: l10n?.calendar ?? 'Calendar',
         icon: Icons.event_note_rounded,
         iconColor: AppColors.lavenderDark,
         iconBgColor: AppColors.lavenderLight,
@@ -252,11 +254,11 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
       ),
     ];
 
-    // 7 Quick Action Items for Section E
+    // Quick Action Items for Section E
     final quickAccessItems = [
       QuickAccessItem(
-        title: 'Teacher Chat',
-        badgeText: 'Messages',
+        title: l10n?.teacherChat ?? 'Teacher Chat',
+        badgeText: l10n?.messages ?? 'Messages',
         badgeColor: AppColors.skyBlueDark,
         badgeTextColor: Colors.white,
         icon: Icons.forum_outlined,
@@ -273,7 +275,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       QuickAccessItem(
-        title: 'Daily Activities',
+        title: l10n?.activitiesTitle ?? 'Daily Activities',
         badgeText: '${activities.length}',
         badgeColor: AppColors.skyBlueDark,
         badgeTextColor: Colors.white,
@@ -295,7 +297,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       QuickAccessItem(
-        title: 'Attendance',
+        title: l10n?.attendanceTitle ?? 'Attendance',
         badgeText: live == null
             ? '${demo!.attendanceRatePercentage.toStringAsFixed(0)}%'
             : 'Record',
@@ -316,7 +318,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       QuickAccessItem(
-        title: 'Meals & Diet',
+        title: l10n?.mealsAndDiet ?? 'Meals & Diet',
         badgeText: live == null ? '4 Meals' : 'Menu',
         badgeColor: AppColors.yellowDark,
         badgeTextColor: Colors.white,
@@ -335,7 +337,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       QuickAccessItem(
-        title: 'Home Play',
+        title: l10n?.homePlay ?? 'Home Play',
         badgeText: live == null ? 'AI 3' : 'Live',
         badgeColor: AppColors.lavenderDark,
         badgeTextColor: Colors.white,
@@ -354,7 +356,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       QuickAccessItem(
-        title: 'Events & Trips',
+        title: l10n?.eventsTitle ?? 'Events & Trips',
         badgeText: '${events.length}',
         badgeColor: AppColors.lavenderDark,
         badgeTextColor: Colors.white,
@@ -377,7 +379,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       QuickAccessItem(
-        title: 'Fees & Invoices',
+        title: l10n?.feesTitle ?? 'Fees & Invoices',
         badgeText: live == null ? '1 Due' : 'Fees',
         badgeColor: AppColors.peachDark,
         badgeTextColor: Colors.white,
@@ -395,7 +397,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         },
       ),
       QuickAccessItem(
-        title: 'Child Summary',
+        title: l10n?.childOverview ?? 'Child Summary',
         badgeText: 'Report',
         badgeColor: AppColors.skyBlueDark,
         badgeTextColor: Colors.white,
@@ -488,7 +490,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
                 // C. Today's Overview (Attendance, Meals, Activities, Events)
                 SectionHeader(
-                  title: 'Today’s Overview',
+                  title: l10n?.todayStatus ?? 'Today’s Overview',
                   subtitle:
                       'Real-time summary of ${currentChild.name}’s preschool day',
                   icon: Icons.dashboard_customize_rounded,
@@ -501,7 +503,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
                 // E. Quick Actions Grid (7 direct parent actions)
                 SectionHeader(
-                  title: 'Quick Actions',
+                  title: l10n?.quickActions ?? 'Quick Actions',
                   subtitle: 'Shortcuts to all parent modules and records',
                   icon: Icons.grid_view_rounded,
                 ),
@@ -521,7 +523,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
                 // F. Teacher Updates
                 SectionHeader(
-                  title: 'Teacher Update',
+                  title: l10n?.teacherNotes ?? 'Teacher Update',
                   subtitle:
                       'Daily communication from ${currentChild.className}',
                   icon: Icons.chat_bubble_outline_rounded,
@@ -543,13 +545,13 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
                 // D. Today's Activity Preview Timeline
                 SectionHeader(
-                  title: 'Today’s Activity Timeline',
+                  title: l10n?.activitiesTitle ?? 'Today’s Activity Timeline',
                   subtitle: live != null
                       ? (activities.isEmpty
                             ? 'No published activities today'
                             : '${activities.length} published sessions today')
                       : '${activities.length} planned preschool sessions today',
-                  actionText: 'View All Activities',
+                  actionText: l10n?.viewAll ?? 'View All Activities',
                   icon: Icons.timeline_rounded,
                   onActionTap: () {
                     if (widget.onNavigateTab != null) {

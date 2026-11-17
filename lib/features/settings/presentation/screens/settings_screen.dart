@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/services/locale_service.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../data/models/settings_model.dart';
 import '../../data/repositories/firestore_settings_repository.dart';
 import '../../data/repositories/mock_settings_repository.dart';
@@ -39,6 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    _locale = LocaleService.instance.currentAppLocale;
     _currentUser = MockAuthRepository.instance.currentUser;
     if (widget.liveRepository != null) {
       _loadLiveSettings();
@@ -53,6 +56,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final s = MockSettingsRepository.instance.current;
       _themePreference = s.themePreference;
       _locale = s.locale;
+      LocaleService.instance.setLocale(_locale);
       _textScale = s.textScaleFactor;
       _notificationPrefs.clear();
       _notificationPrefs.addAll(s.notificationPreferences);
@@ -77,6 +81,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _notificationPrefs.addAll(s.notificationPreferences);
           _isLoading = false;
         });
+        LocaleService.instance.setLocale(s.locale);
       }
     } catch (e) {
       if (mounted) {
@@ -100,14 +105,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     try {
+      await LocaleService.instance.setLocale(_locale);
       if (widget.liveRepository != null) {
         await widget.liveRepository!.updateSettings(updated);
       } else {
         MockSettingsRepository.instance.update(updated);
       }
       if (mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Settings saved successfully')),
+          SnackBar(
+            content: Text(
+              l10n?.settingsSaved ?? 'Settings saved successfully',
+            ),
+          ),
         );
       }
     } catch (e) {
@@ -136,13 +147,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _notificationPrefs.clear();
           _notificationPrefs.addAll(def.notificationPreferences);
         });
+        await LocaleService.instance.setLocale(def.locale);
       } else {
         MockSettingsRepository.instance.resetToDefaults();
         _loadMockSettings();
       }
       if (mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Settings reset to defaults')),
+          SnackBar(
+            content: Text(
+              l10n?.settingsReset ?? 'Settings reset to defaults',
+            ),
+          ),
         );
       }
     } finally {
@@ -152,14 +169,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('App Settings'),
+        title: Text(l10n?.settingsTitle ?? 'App Settings'),
         leading: const BackButton(),
         actions: [
           IconButton(
             icon: const Icon(Icons.restore),
-            tooltip: 'Reset Defaults',
+            tooltip: l10n?.resetDefaults ?? 'Reset Defaults',
             onPressed: _isSaving ? null : _resetDefaults,
           ),
         ],
@@ -178,7 +196,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _loadLiveSettings,
-                    child: const Text('Retry'),
+                    child: Text(l10n?.retry ?? 'Retry'),
                   ),
                 ],
               ),
@@ -188,9 +206,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 _buildSecurityNotice(),
                 const SizedBox(height: 16),
-                _buildThemeSection(),
+                _buildThemeSection(l10n),
                 const Divider(height: 32),
-                _buildLanguageSection(),
+                _buildLanguageSection(l10n),
                 const Divider(height: 32),
                 _buildNotificationToggles(),
                 const Divider(height: 32),
@@ -207,7 +225,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             strokeWidth: 2,
                           ),
                         )
-                      : const Text('Save Settings'),
+                      : Text(l10n?.saveSettings ?? 'Save Settings'),
                 ),
               ],
             ),
@@ -242,26 +260,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildThemeSection() {
+  Widget _buildThemeSection(AppLocalizations? l10n) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Theme Preference',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        Text(
+          l10n?.themePreference ?? 'Theme Preference',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         const SizedBox(height: 8),
         SegmentedButton<AppThemePreference>(
-          segments: const [
+          segments: [
             ButtonSegment(
               value: AppThemePreference.system,
-              label: Text('System'),
+              label: Text(l10n?.themeSystem ?? 'System'),
             ),
             ButtonSegment(
               value: AppThemePreference.light,
-              label: Text('Light'),
+              label: Text(l10n?.themeLight ?? 'Light'),
             ),
-            ButtonSegment(value: AppThemePreference.dark, label: Text('Dark')),
+            ButtonSegment(
+              value: AppThemePreference.dark,
+              label: Text(l10n?.themeDark ?? 'Dark'),
+            ),
           ],
           selected: {_themePreference},
           onSelectionChanged: (val) =>
@@ -271,34 +292,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildLanguageSection() {
+  Widget _buildLanguageSection(AppLocalizations? l10n) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Language / Locale',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        Text(
+          l10n?.languagePreference ?? 'Language / Locale',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<AppLocale>(
-          initialValue: _locale,
+          key: const Key('settings_language_dropdown'),
+          value: _locale,
           decoration: const InputDecoration(border: OutlineInputBorder()),
-          items: const [
+          items: [
             DropdownMenuItem(
               value: AppLocale.english,
-              child: Text('English (en)'),
+              child: Text(l10n?.english ?? 'English (en)'),
             ),
             DropdownMenuItem(
               value: AppLocale.sinhala,
-              child: Text('Sinhala / සිංහල (si)'),
+              child: Text(l10n?.sinhala ?? 'Sinhala / සිංහල (si)'),
             ),
             DropdownMenuItem(
               value: AppLocale.tamil,
-              child: Text('Tamil / தமிழ் (ta)'),
+              child: Text(l10n?.tamil ?? 'Tamil / தமிழ் (ta)'),
             ),
           ],
           onChanged: (val) {
-            if (val != null) setState(() => _locale = val);
+            if (val != null) {
+              setState(() => _locale = val);
+              LocaleService.instance.setLocale(val);
+            }
           },
         ),
       ],

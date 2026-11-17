@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../data/models/auth_exception.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../widgets/forgot_password_illustration.dart';
@@ -139,6 +140,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   // 1. Initial State: Email Entry Form View
   // ===========================================================================
   Widget _buildEntryFormView({required Key key}) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       key: key,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -147,7 +149,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            'Forgot Password?',
+            l10n?.forgotPassword ?? 'Forgot Password?',
             textAlign: TextAlign.center,
             style: AuthTextStyles.screenHeading(fontSize: 28),
           ),
@@ -202,7 +204,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Email Address',
+                  l10n?.emailLabel ?? 'Email Address',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
@@ -218,7 +220,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   autocorrect: false,
                   style: AuthTextStyles.inputText(fontSize: 14.5),
                   decoration: InputDecoration(
-                    hintText: 'Enter your email address',
+                    hintText: l10n?.emailHint ?? 'Enter your email address',
                     hintStyle: AuthTextStyles.inputHint(fontSize: 14),
                     prefixIcon: const Icon(
                       Icons.mail_outline_rounded,
@@ -326,7 +328,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'Send Reset Instructions',
+                                    l10n?.sendResetLink ?? 'Send Reset Instructions',
                                     style: AuthTextStyles.button(
                                       color: Colors.white,
                                       fontSize: 15.5,
@@ -383,6 +385,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   // 2. Secondary State: Confirmation View
   // ===========================================================================
   Widget _buildConfirmationView({required Key key}) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       key: key,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -563,7 +566,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Return to Login',
+                    l10n?.backToLogin ?? 'Return to Login',
                     style: AuthTextStyles.button(
                       color: Colors.white,
                       fontSize: 15.5,

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/services/locale_service.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../settings/data/models/settings_model.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../services/auth_session_controller.dart';
 
@@ -27,6 +30,7 @@ class ProfileSettingsScreen extends StatelessWidget {
       animation: AuthSessionController.instance,
       builder: (context, _) {
         final user = AuthSessionController.instance.currentUser;
+        final l10n = AppLocalizations.of(context);
         return Scaffold(
           key: const Key('profile_settings_screen'),
           backgroundColor: AppColors.backgroundCream,
@@ -34,16 +38,16 @@ class ProfileSettingsScreen extends StatelessWidget {
             backgroundColor: Colors.white,
             foregroundColor: AppColors.primaryText,
             elevation: 0,
-            title: const Text(
-              'Settings',
-              style: TextStyle(
+            title: Text(
+              l10n?.settingsTitle ?? 'Settings',
+              style: const TextStyle(
                 fontFamily: 'Outfit',
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
           body: user == null
-              ? const Center(child: Text('Sign in to manage settings.'))
+              ? Center(child: Text(l10n?.signInButton ?? 'Sign in to manage settings.'))
               : ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
@@ -61,9 +65,9 @@ class ProfileSettingsScreen extends StatelessWidget {
                             key: const Key('settings_push_notifications_switch'),
                             activeTrackColor: AppColors.primarySkyBlue,
                             activeThumbColor: AppColors.skyBlueDark,
-                            title: const Text(
-                              'Push Notifications',
-                              style: TextStyle(
+                            title: Text(
+                              l10n?.teacherMessagesNotif ?? 'Push Notifications',
+                              style: const TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -80,9 +84,9 @@ class ProfileSettingsScreen extends StatelessWidget {
                             key: const Key('settings_activity_alerts_switch'),
                             activeTrackColor: AppColors.primarySkyBlue,
                             activeThumbColor: AppColors.skyBlueDark,
-                            title: const Text(
-                              'Daily Activity Alerts',
-                              style: TextStyle(
+                            title: Text(
+                              l10n?.classroomActivitiesNotif ?? 'Daily Activity Alerts',
+                              style: const TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -96,6 +100,53 @@ class ProfileSettingsScreen extends StatelessWidget {
                           ),
                         ],
                       ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n?.languagePreference ?? 'Language / Locale',
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          DropdownButtonFormField<AppLocale>(
+                            key: const Key('profile_settings_language_dropdown'),
+                            value: LocaleService.instance.currentAppLocale,
+                            decoration: const InputDecoration(border: OutlineInputBorder()),
+                            items: [
+                              DropdownMenuItem(
+                                value: AppLocale.english,
+                                child: Text(l10n?.english ?? 'English (en)'),
+                              ),
+                              DropdownMenuItem(
+                                value: AppLocale.sinhala,
+                                child: Text(l10n?.sinhala ?? 'Sinhala / සිංහල (si)'),
+                              ),
+                              DropdownMenuItem(
+                                value: AppLocale.tamil,
+                                child: Text(l10n?.tamil ?? 'Tamil / தமிழ் (ta)'),
+                              ),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                LocaleService.instance.setLocale(val);
+                              }
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ],

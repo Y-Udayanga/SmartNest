@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 
 import '../../data/parent_module_environment.dart';
@@ -92,20 +93,24 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: SmartNestDashboardAppBar(
-      role: UserRole.parent,
-      title: const [
-        'Parent Portal',
-        'Daily Activities',
-        'Events & Calendar',
-        'Child Summary',
-        'My Profile',
-      ][_currentIndex],
-    ),
-    body: _buildContent(context),
-    bottomNavigationBar: DashboardFooter(navigation: _navigationBar()),
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final titles = [
+      l10n?.parentDashboardTitle ?? 'Parent Portal',
+      l10n?.activitiesTitle ?? 'Daily Activities',
+      l10n?.eventsTitle ?? 'Events & Calendar',
+      l10n?.childOverview ?? 'Child Summary',
+      l10n?.profileTitle ?? 'My Profile',
+    ];
+    return Scaffold(
+      appBar: SmartNestDashboardAppBar(
+        role: UserRole.parent,
+        title: titles[_currentIndex],
+      ),
+      body: _buildContent(context),
+      bottomNavigationBar: DashboardFooter(navigation: _navigationBar(l10n)),
+    );
+  }
 
   Widget _buildContent(BuildContext context) {
     return ParentChildScope(
@@ -183,7 +188,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
     );
   }
 
-  Widget _navigationBar() => Container(
+  Widget _navigationBar(AppLocalizations? l10n) => Container(
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
@@ -212,31 +217,31 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
           color: AppColors.textMuted,
           fontWeight: FontWeight.w500,
         ),
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            activeIcon: const Icon(Icons.home_rounded),
+            label: l10n?.navHome ?? 'Home',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.palette_outlined),
-            activeIcon: Icon(Icons.palette_rounded),
-            label: 'Activities',
+            icon: const Icon(Icons.palette_outlined),
+            activeIcon: const Icon(Icons.palette_rounded),
+            label: l10n?.navActivities ?? 'Activities',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_month_outlined),
-            activeIcon: Icon(Icons.calendar_month_rounded),
-            label: 'Calendar',
+            icon: const Icon(Icons.calendar_month_outlined),
+            activeIcon: const Icon(Icons.calendar_month_rounded),
+            label: l10n?.calendar ?? 'Calendar',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.assessment_outlined),
-            activeIcon: Icon(Icons.assessment_rounded),
-            label: 'Summary',
+            icon: const Icon(Icons.assessment_outlined),
+            activeIcon: const Icon(Icons.assessment_rounded),
+            label: l10n?.childOverview ?? 'Summary',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            activeIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
+            icon: const Icon(Icons.person_outline_rounded),
+            activeIcon: const Icon(Icons.person_rounded),
+            label: l10n?.navProfile ?? 'Profile',
           ),
         ],
       ),

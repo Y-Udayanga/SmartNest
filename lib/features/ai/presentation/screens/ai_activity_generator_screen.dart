@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/services/locale_service.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/lesson_plan_model.dart';
@@ -120,9 +121,10 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
     final made = _request(refinement: refinement);
     _session.setPreferences(_preferences.text);
     setState(() => _validation = null);
+    final directive = LocaleService.instance.aiLanguagePromptDirective;
     final result = await _controller.submit(
       type: AIFeatureType.activityGeneration,
-      prompt: made.prompt,
+      prompt: directive.isNotEmpty ? '${made.prompt}$directive' : made.prompt,
       parameters: made.parameters,
     );
     if (!mounted || result == null) return;
