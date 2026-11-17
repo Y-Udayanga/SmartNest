@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Subtle typing animation for explicitly simulated responses (Requirement 13).
 class TypingIndicator extends StatefulWidget {
@@ -45,12 +46,12 @@ class _TypingIndicatorState extends State<TypingIndicator>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.cardSurface,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.cardBorder),
-              boxShadow: const [
+              border: Border.all(color: context.palette.border),
+              boxShadow:  [
                 BoxShadow(
-                  color: AppColors.cardShadow,
+                  color: context.palette.shadow,
                   blurRadius: 6,
                   offset: Offset(0, 2),
                 ),
@@ -68,7 +69,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
                 Text(
                   widget.label,
                   style: AppTextStyles.caption(
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontSize: 11.5,
                   ),
                 ),

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+
+import '../theme/smart_nest_palette.dart';
 
 class CustomCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color backgroundColor;
+  final Color? backgroundColor;
   final Color? borderColor;
   final double borderRadius;
   final VoidCallback? onTap;
@@ -15,7 +16,7 @@ class CustomCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(18),
-    this.backgroundColor = AppColors.cardSurface,
+    this.backgroundColor,
     this.borderColor,
     this.borderRadius = 22,
     this.onTap,
@@ -25,21 +26,22 @@ class CustomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       decoration: BoxDecoration(
-        color: gradient == null ? backgroundColor : null,
+        color: gradient == null ? (backgroundColor ?? palette.card) : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: borderColor ?? AppColors.cardBorder,
+          color: borderColor ?? palette.border,
           width: 1.2,
         ),
         boxShadow: customShadow ??
             [
-              const BoxShadow(
-                color: Color(0x0C273449),
+              BoxShadow(
+                color: palette.shadow,
                 blurRadius: 16,
-                offset: Offset(0, 4),
+                offset: const Offset(0, 4),
               ),
             ],
       ),

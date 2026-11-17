@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../data/models/conversation_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Conversation card item for the Message Inbox (Requirement 1 & 13):
 /// - Friendly contact avatar
@@ -59,16 +60,16 @@ class ConversationCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: hasUnread
-              ? AppColors.skyBlueLight.withValues(alpha: 0.35)
-              : AppColors.cardSurface,
+              ? context.palette.skyTint.withValues(alpha: 0.35)
+              : context.palette.card,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: hasUnread ? AppColors.primarySkyBlue : AppColors.cardBorder,
+            color: hasUnread ? AppColors.primarySkyBlue : context.palette.border,
             width: hasUnread ? 1.4 : 1.0,
           ),
-          boxShadow: const [
+          boxShadow:  [
             BoxShadow(
-              color: AppColors.cardShadow,
+              color: context.palette.shadow,
               blurRadius: 6,
               offset: Offset(0, 2),
             ),
@@ -157,7 +158,7 @@ class ConversationCard extends StatelessWidget {
                           fontSize: 11,
                           color: hasUnread
                               ? AppColors.skyBlueDark
-                              : AppColors.textMuted,
+                              : context.palette.textMuted,
                           fontWeight: hasUnread
                               ? FontWeight.w700
                               : FontWeight.w500,
@@ -177,7 +178,7 @@ class ConversationCard extends StatelessWidget {
                           vertical: 1.5,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.mintGreenLight,
+                          color: context.palette.mintTint,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
                             color: AppColors.mintGreenDark.withValues(
@@ -205,7 +206,7 @@ class ConversationCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.caption(
                             fontSize: 11,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ),
@@ -225,8 +226,8 @@ class ConversationCard extends StatelessWidget {
                           style: AppTextStyles.body(
                             fontSize: 12.5,
                             color: hasUnread
-                                ? AppColors.primaryText
-                                : AppColors.textSecondary,
+                                ? context.palette.textPrimary
+                                : context.palette.textSecondary,
                             fontWeight: hasUnread
                                 ? FontWeight.w600
                                 : FontWeight.normal,
@@ -281,8 +282,8 @@ class ConversationCard extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration:  BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),

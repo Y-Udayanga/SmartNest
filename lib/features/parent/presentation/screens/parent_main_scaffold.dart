@@ -24,6 +24,7 @@ import 'child_daily_activity_screen.dart';
 import 'parent_events_calendar_screen.dart';
 import 'parent_child_summary_screen.dart';
 import 'parent_profile_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class ParentMainScaffold extends StatefulWidget {
   final int initialIndex;
@@ -119,8 +120,8 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
           if (_currentIndex == 4) return const ParentProfileScreen();
           final state = _repository.state;
           if (state.isLoading) {
-            return const Scaffold(
-              backgroundColor: AppColors.backgroundCream,
+            return  Scaffold(
+              backgroundColor: context.palette.background,
               body: AppLoadingIndicator(
                 key: Key('parent_children_loading'),
                 message: 'Loading linked children',
@@ -129,7 +130,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
           }
           if (state.isPermissionDenied) {
             return Scaffold(
-              backgroundColor: AppColors.backgroundCream,
+              backgroundColor: context.palette.background,
               body: AppErrorState(
                 key: const Key('parent_children_denied'),
                 title: 'Access denied',
@@ -140,7 +141,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
           }
           if (state.isEmpty) {
             return Scaffold(
-              backgroundColor: AppColors.backgroundCream,
+              backgroundColor: context.palette.background,
               body: AppEmptyState(
                 key: const Key('parent_children_empty'),
                 title: 'No linked children',
@@ -153,7 +154,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
           }
           if (state.isFailure) {
             return Scaffold(
-              backgroundColor: AppColors.backgroundCream,
+              backgroundColor: context.palette.background,
               body: AppErrorState(
                 key: const Key('parent_children_failure'),
                 title: 'Could not load children',
@@ -187,7 +188,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
 
   Widget _navigationBar() => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: context.palette.card,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       boxShadow: [
         BoxShadow(
@@ -203,15 +204,15 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
         currentIndex: _currentIndex,
         onTap: _onTabTapped,
         type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
+        backgroundColor: context.palette.card,
         selectedItemColor: AppColors.skyBlueDark,
-        unselectedItemColor: AppColors.textMuted,
+        unselectedItemColor: context.palette.textMuted,
         selectedLabelStyle: AppTextStyles.navLabel(
           color: AppColors.skyBlueDark,
           fontWeight: FontWeight.w700,
         ),
         unselectedLabelStyle: AppTextStyles.navLabel(
-          color: AppColors.textMuted,
+          color: context.palette.textMuted,
           fontWeight: FontWeight.w500,
         ),
         items: const [

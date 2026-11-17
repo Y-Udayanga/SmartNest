@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/smart_nest_palette.dart';
 
 class AppEmptyState extends StatelessWidget {
   final String title;
@@ -29,7 +30,7 @@ class AppEmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: AppColors.primarySkyBlue.withValues(alpha: 0.4),
@@ -42,7 +43,7 @@ class AppEmptyState extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               message,
-              style: AppTextStyles.caption(color: AppColors.textSecondary),
+              style: AppTextStyles.caption(color: context.palette.textSecondary),
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -86,7 +87,7 @@ class AppLoadingIndicator extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 message!,
-                style: AppTextStyles.caption(color: AppColors.textSecondary),
+                style: AppTextStyles.caption(color: context.palette.textSecondary),
               ),
             ],
           ],
@@ -119,7 +120,7 @@ class AppErrorState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: AppColors.peachLight,
+                color: context.palette.peachTint,
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.error_outline_rounded, size: 38, color: AppColors.peachDark),
@@ -129,7 +130,7 @@ class AppErrorState extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               message,
-              style: AppTextStyles.caption(color: AppColors.textSecondary),
+              style: AppTextStyles.caption(color: context.palette.textSecondary),
               textAlign: TextAlign.center,
             ),
             if (onRetry != null) ...[

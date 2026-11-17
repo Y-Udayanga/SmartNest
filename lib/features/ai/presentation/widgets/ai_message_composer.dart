@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIMessageComposer extends StatelessWidget {
   final TextEditingController controller;
@@ -47,14 +48,14 @@ class AIMessageComposer extends StatelessWidget {
                   hintText: hintText,
                   labelText: labelText,
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.palette.card,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(color: AppColors.cardBorder),
+                    borderSide:  BorderSide(color: context.palette.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(color: AppColors.cardBorder),
+                    borderSide:  BorderSide(color: context.palette.border),
                   ),
                 ),
               ),
@@ -98,7 +99,7 @@ class AiChatComposerDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.backgroundCream,
+      color: context.palette.background,
       elevation: 8,
       shadowColor: const Color(0x146B48B8),
       child: SafeArea(

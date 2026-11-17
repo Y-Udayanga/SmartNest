@@ -6,6 +6,7 @@ import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
 import '../../../../data/models/classroom_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherObservationsScreen extends StatefulWidget {
   final ChildModel? initialStudent;
@@ -152,19 +153,6 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
       initialDate: _selectedDate,
       firstDate: DateTime(2025),
       lastDate: DateTime.now().add(const Duration(days: 1)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.skyBlueDark,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: AppColors.primaryText,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
     if (picked != null) {
       setState(() {
@@ -299,8 +287,8 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -313,7 +301,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.cardBorder,
+                    color: context.palette.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -335,10 +323,10 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isAttached ? AppColors.skyBlueLight.withValues(alpha: 0.5) : AppColors.backgroundCream,
+                    color: isAttached ? context.palette.skyTint.withValues(alpha: 0.5) : context.palette.background,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: isAttached ? AppColors.skyBlueDark : AppColors.cardBorder,
+                      color: isAttached ? AppColors.skyBlueDark : context.palette.border,
                     ),
                   ),
                   child: Row(
@@ -347,9 +335,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.palette.card,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.cardBorder),
+                          border: Border.all(color: context.palette.border),
                         ),
                         child: Center(
                           child: Text(photo.emoji, style: const TextStyle(fontSize: 22)),
@@ -417,7 +405,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 child: Text(
                   'Note: Photos are stored locally for classroom preview. Cloud upload is disabled.',
                   textAlign: TextAlign.center,
-                  style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textMuted),
+                  style: TeacherTextStyles.caption(fontSize: 11, color: context.palette.textMuted),
                 ),
               ),
             ],
@@ -585,8 +573,8 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: EdgeInsets.fromLTRB(
@@ -605,7 +593,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -623,9 +611,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: AppColors.backgroundCream,
+                              color: context.palette.background,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.cardBorder),
+                              border: Border.all(color: context.palette.border),
                             ),
                             child: Center(
                               child: Text(obs.studentAvatar, style: const TextStyle(fontSize: 24)),
@@ -656,7 +644,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: obs.isParentVisible ? AppColors.mintGreenLight : const Color(0xFFF1F5F9),
+                        color: obs.isParentVisible ? context.palette.mintTint : const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: obs.isParentVisible ? AppColors.secondaryMintGreen : const Color(0xFFCBD5E1),
@@ -668,7 +656,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                           Icon(
                             obs.isParentVisible ? Icons.visibility_rounded : Icons.lock_outline_rounded,
                             size: 13,
-                            color: obs.isParentVisible ? AppColors.mintGreenDark : AppColors.textSecondary,
+                            color: obs.isParentVisible ? AppColors.mintGreenDark : context.palette.textSecondary,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -676,7 +664,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                             style: TeacherTextStyles.caption(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: obs.isParentVisible ? AppColors.mintGreenDark : AppColors.textSecondary,
+                              color: obs.isParentVisible ? AppColors.mintGreenDark : context.palette.textSecondary,
                             ),
                           ),
                         ],
@@ -686,7 +674,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 ),
 
                 const SizedBox(height: 16),
-                const Divider(height: 1, color: AppColors.cardBorder),
+                 Divider(height: 1, color: context.palette.border),
                 const SizedBox(height: 16),
 
                 // Title
@@ -724,7 +712,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                       return Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.lavenderLight,
+                          color: context.palette.lavenderTint,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: AppColors.lavenderDark.withValues(alpha: 0.3)),
                         ),
@@ -745,7 +733,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColors.skyBlueLight.withValues(alpha: 0.4),
+                      color: context.palette.skyTint.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.3)),
                     ),
@@ -777,9 +765,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
+                    color: context.palette.background,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Text(
                     obs.observationNotes,
@@ -798,9 +786,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                       return Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.backgroundCream,
+                          color: context.palette.background,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.cardBorder),
+                          border: Border.all(color: context.palette.border),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -897,7 +885,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                           style: TeacherTextStyles.button(fontSize: 13),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: obs.isParentVisible ? AppColors.textSecondary : AppColors.mintGreenDark,
+                          backgroundColor: obs.isParentVisible ? context.palette.textSecondary : AppColors.mintGreenDark,
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -919,7 +907,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: Text(
           'Child Observations',
@@ -932,14 +920,14 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.cardBorder.withValues(alpha: 0.3),
+              color: context.palette.border.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(12),
             ),
             child: TabBar(
               controller: _tabController,
               indicatorSize: TabBarIndicatorSize.tab,
               indicator: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.card,
                 borderRadius: BorderRadius.circular(10),
                 boxShadow: const [
                   BoxShadow(
@@ -950,7 +938,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 ],
               ),
               labelColor: AppColors.skyBlueDark,
-              unselectedLabelColor: AppColors.textSecondary,
+              unselectedLabelColor: context.palette.textSecondary,
               labelStyle: TeacherTextStyles.caption(fontWeight: FontWeight.w700, fontSize: 13),
               tabs: [
                 Tab(
@@ -1017,7 +1005,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: AppColors.skyBlueLight,
+                  color: context.palette.skyTint,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.skyBlueDark),
                 ),
@@ -1078,14 +1066,14 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 hintText: 'e.g., Creative Expression & Leaf Painting',
                 prefixIcon: const Icon(Icons.title_rounded, color: AppColors.skyBlueDark, size: 20),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: context.palette.card,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                  borderSide:  BorderSide(color: context.palette.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                  borderSide:  BorderSide(color: context.palette.border),
                 ),
               ),
             ),
@@ -1111,14 +1099,14 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               decoration: InputDecoration(
                 hintText: 'Brief summary of milestone or learning engagement...',
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: context.palette.card,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                  borderSide:  BorderSide(color: context.palette.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                  borderSide:  BorderSide(color: context.palette.border),
                 ),
               ),
             ),
@@ -1167,9 +1155,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -1184,7 +1172,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: AppColors.yellowLight,
+              color: context.palette.yellowTint,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.yellowDark.withValues(alpha: 0.3)),
             ),
@@ -1210,7 +1198,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppColors.skyBlueLight,
+                        color: context.palette.skyTint,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -1236,11 +1224,11 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.auto_stories_rounded, size: 13, color: AppColors.textMuted),
+                     Icon(Icons.auto_stories_rounded, size: 13, color: context.palette.textMuted),
                     const SizedBox(width: 4),
                     Text(
                       '${_selectedStudent.name} • ${_selectedStudent.className}',
-                      style: TeacherTextStyles.caption(fontSize: 11.5, color: AppColors.textSecondary),
+                      style: TeacherTextStyles.caption(fontSize: 11.5, color: context.palette.textSecondary),
                     ),
                   ],
                 ),
@@ -1260,9 +1248,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1274,9 +1262,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundCream,
+                  color: context.palette.background,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Text(
                   '${currentStudents.length} Students in Class',
@@ -1296,9 +1284,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
+                    color: context.palette.background,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<ClassroomModel>(
@@ -1334,9 +1322,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
+                    color: context.palette.background,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<ChildModel>(
@@ -1376,9 +1364,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.backgroundCream,
+              color: context.palette.background,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Row(
               children: [
@@ -1386,9 +1374,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Center(
                     child: Text(_selectedStudent.avatarEmoji, style: const TextStyle(fontSize: 22)),
@@ -1414,7 +1402,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.mintGreenLight,
+                    color: context.palette.mintTint,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -1439,9 +1427,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1507,7 +1495,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               avatar: Icon(
                 _getCategoryIcon(category),
                 size: 14,
-                color: isSelected ? AppColors.skyBlueDark : AppColors.textSecondary,
+                color: isSelected ? AppColors.skyBlueDark : context.palette.textSecondary,
               ),
               onSelected: (val) {
                 setState(() {
@@ -1527,16 +1515,16 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   }
                 });
               },
-              backgroundColor: Colors.white,
-              selectedColor: AppColors.skyBlueLight,
+              backgroundColor: context.palette.card,
+              selectedColor: context.palette.skyTint,
               checkmarkColor: AppColors.skyBlueDark,
               labelStyle: TeacherTextStyles.caption(
                 fontSize: 12,
-                color: isSelected ? AppColors.skyBlueDark : AppColors.primaryText,
+                color: isSelected ? AppColors.skyBlueDark : context.palette.textPrimary,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
               side: BorderSide(
-                color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                color: isSelected ? AppColors.skyBlueDark : context.palette.border,
               ),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             );
@@ -1551,9 +1539,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1565,9 +1553,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundCream,
+                  color: context.palette.background,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Text(
                   'Qualitative Choice',
@@ -1595,10 +1583,10 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: isSelected ? indicator.backgroundColor : AppColors.backgroundCream,
+                    color: isSelected ? indicator.backgroundColor : context.palette.background,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isSelected ? indicator.color : AppColors.cardBorder,
+                      color: isSelected ? indicator.color : context.palette.border,
                       width: isSelected ? 1.5 : 1.0,
                     ),
                   ),
@@ -1612,7 +1600,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                         style: TeacherTextStyles.caption(
                           fontSize: 12.5,
                           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: isSelected ? indicator.color : AppColors.primaryText,
+                          color: isSelected ? indicator.color : context.palette.textPrimary,
                         ),
                       ),
                     ],
@@ -1656,7 +1644,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           // Non-medical Disclaimer
           Text(
             'Note: Qualitative indicators document classroom participation and experiences. They do not constitute medical assessments or standardized percentages.',
-            style: TeacherTextStyles.caption(fontSize: 10.5, color: AppColors.textMuted),
+            style: TeacherTextStyles.caption(fontSize: 10.5, color: context.palette.textMuted),
           ),
         ],
       ),
@@ -1682,7 +1670,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: AppColors.mintGreenLight.withValues(alpha: 0.4),
+            color: context.palette.mintTint.withValues(alpha: 0.4),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppColors.mintGreenDark.withValues(alpha: 0.2)),
           ),
@@ -1712,14 +1700,14 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           decoration: InputDecoration(
             hintText: 'Describe specific actions, child quotes, peer interactions, or milestone moments...',
             filled: true,
-            fillColor: Colors.white,
+            fillColor: context.palette.card,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.cardBorder),
+              borderSide:  BorderSide(color: context.palette.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.cardBorder),
+              borderSide:  BorderSide(color: context.palette.border),
             ),
           ),
         ),
@@ -1759,7 +1747,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.lavenderLight,
+                  color: context.palette.lavenderTint,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -1776,7 +1764,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           const SizedBox(height: 6),
           Text(
             'Generate constructive phrasing improvements, related home-learning ideas, and observed classroom interests. Teachers review and edit all suggestions.',
-            style: TeacherTextStyles.caption(fontSize: 11.5, color: AppColors.textSecondary),
+            style: TeacherTextStyles.caption(fontSize: 11.5, color: context.palette.textSecondary),
           ),
           const SizedBox(height: 12),
 
@@ -1802,7 +1790,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.card,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.lavender.withValues(alpha: 0.5)),
               ),
@@ -1850,7 +1838,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.card,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.lavender.withValues(alpha: 0.5)),
               ),
@@ -1897,7 +1885,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.lavender.withValues(alpha: 0.5)),
                 ),
@@ -1920,7 +1908,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: AppColors.skyBlueLight,
+                            color: context.palette.skyTint,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -1949,14 +1937,14 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               decoration: InputDecoration(
                 hintText: 'Home learning ideas or teacher next-step suggestions...',
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: context.palette.card,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                  borderSide:  BorderSide(color: context.palette.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                  borderSide:  BorderSide(color: context.palette.border),
                 ),
               ),
             ),
@@ -1973,9 +1961,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1987,7 +1975,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundCream,
+                  color: context.palette.background,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -2006,9 +1994,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: AppColors.backgroundCream,
+              color: context.palette.background,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String?>(
@@ -2055,9 +2043,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2090,18 +2078,18 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
             Container(
               padding: const EdgeInsets.symmetric(vertical: 20),
               decoration: BoxDecoration(
-                color: AppColors.backgroundCream,
+                color: context.palette.background,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.cardBorder, style: BorderStyle.solid),
+                border: Border.all(color: context.palette.border, style: BorderStyle.solid),
               ),
               child: Center(
                 child: Column(
                   children: [
-                    const Icon(Icons.palette_outlined, size: 30, color: AppColors.textMuted),
+                     Icon(Icons.palette_outlined, size: 30, color: context.palette.textMuted),
                     const SizedBox(height: 6),
                     Text(
                       'No artwork or photos attached yet.',
-                      style: TeacherTextStyles.caption(fontSize: 12, color: AppColors.textSecondary),
+                      style: TeacherTextStyles.caption(fontSize: 12, color: context.palette.textSecondary),
                     ),
                     const SizedBox(height: 6),
                     OutlinedButton.icon(
@@ -2128,7 +2116,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   width: (MediaQuery.of(context).size.width - 64) / 2,
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
+                    color: context.palette.background,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: photo.accentColor.withValues(alpha: 0.4)),
                   ),
@@ -2190,9 +2178,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2204,7 +2192,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: _isParentVisible ? AppColors.mintGreenLight : const Color(0xFFF1F5F9),
+                  color: _isParentVisible ? context.palette.mintTint : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -2212,7 +2200,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   style: TeacherTextStyles.caption(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: _isParentVisible ? AppColors.mintGreenDark : AppColors.textSecondary,
+                    color: _isParentVisible ? AppColors.mintGreenDark : context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -2232,10 +2220,10 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: !_isParentVisible ? const Color(0xFFF1F5F9) : AppColors.backgroundCream,
+                color: !_isParentVisible ? const Color(0xFFF1F5F9) : context.palette.background,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: !_isParentVisible ? AppColors.textSecondary : AppColors.cardBorder,
+                  color: !_isParentVisible ? context.palette.textSecondary : context.palette.border,
                   width: !_isParentVisible ? 1.5 : 1.0,
                 ),
               ),
@@ -2244,7 +2232,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   Icon(
                     !_isParentVisible ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                     size: 20,
-                    color: !_isParentVisible ? AppColors.textSecondary : AppColors.textMuted,
+                    color: !_isParentVisible ? context.palette.textSecondary : context.palette.textMuted,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -2258,7 +2246,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                         const SizedBox(height: 2),
                         Text(
                           'Internal nursery observation for teacher tracking and curriculum planning. Never shared with parents.',
-                          style: TeacherTextStyles.caption(fontSize: 11.5, color: AppColors.textSecondary),
+                          style: TeacherTextStyles.caption(fontSize: 11.5, color: context.palette.textSecondary),
                         ),
                       ],
                     ),
@@ -2277,10 +2265,10 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _isParentVisible ? AppColors.mintGreenLight.withValues(alpha: 0.5) : AppColors.backgroundCream,
+                color: _isParentVisible ? context.palette.mintTint.withValues(alpha: 0.5) : context.palette.background,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: _isParentVisible ? AppColors.mintGreenDark : AppColors.cardBorder,
+                  color: _isParentVisible ? AppColors.mintGreenDark : context.palette.border,
                   width: _isParentVisible ? 1.5 : 1.0,
                 ),
               ),
@@ -2289,7 +2277,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   Icon(
                     _isParentVisible ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                     size: 20,
-                    color: _isParentVisible ? AppColors.mintGreenDark : AppColors.textMuted,
+                    color: _isParentVisible ? AppColors.mintGreenDark : context.palette.textMuted,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -2300,13 +2288,13 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                           'Parent-Visible Observation',
                           style: TeacherTextStyles.cardTitle(
                             fontSize: 13.5,
-                            color: _isParentVisible ? AppColors.mintGreenDark : AppColors.primaryText,
+                            color: _isParentVisible ? AppColors.mintGreenDark : context.palette.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'Publish to child portfolio and timeline visible on the Parent Child Summary.',
-                          style: TeacherTextStyles.caption(fontSize: 11.5, color: AppColors.textSecondary),
+                          style: TeacherTextStyles.caption(fontSize: 11.5, color: context.palette.textSecondary),
                         ),
                       ],
                     ),
@@ -2330,10 +2318,10 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           child: OutlinedButton.icon(
             onPressed: () => _saveObservation(isDraft: true),
             icon: const Icon(Icons.bookmark_border_rounded, size: 16),
-            label: Text('Save Draft', style: TeacherTextStyles.button(color: AppColors.textSecondary, fontSize: 13.5)),
+            label: Text('Save Draft', style: TeacherTextStyles.button(color: context.palette.textSecondary, fontSize: 13.5)),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
-              side: const BorderSide(color: AppColors.cardBorder),
+              foregroundColor: context.palette.textSecondary,
+              side:  BorderSide(color: context.palette.border),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
@@ -2415,7 +2403,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           // Header Filter Controls
           Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            color: Colors.white,
+            color: context.palette.card,
             child: Column(
               children: [
                 // Search Input
@@ -2435,15 +2423,15 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                           )
                         : null,
                     filled: true,
-                    fillColor: AppColors.backgroundCream,
+                    fillColor: context.palette.background,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                      borderSide:  BorderSide(color: context.palette.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                      borderSide:  BorderSide(color: context.palette.border),
                     ),
                   ),
                 ),
@@ -2463,10 +2451,10 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: _historySelectedChildOnly ? AppColors.skyBlueLight : AppColors.backgroundCream,
+                          color: _historySelectedChildOnly ? context.palette.skyTint : context.palette.background,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: _historySelectedChildOnly ? AppColors.skyBlueDark : AppColors.cardBorder,
+                            color: _historySelectedChildOnly ? AppColors.skyBlueDark : context.palette.border,
                           ),
                         ),
                         child: Row(
@@ -2474,7 +2462,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                             Icon(
                               _historySelectedChildOnly ? Icons.person_rounded : Icons.groups_rounded,
                               size: 15,
-                              color: _historySelectedChildOnly ? AppColors.skyBlueDark : AppColors.textSecondary,
+                              color: _historySelectedChildOnly ? AppColors.skyBlueDark : context.palette.textSecondary,
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -2484,7 +2472,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                               style: TeacherTextStyles.caption(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: _historySelectedChildOnly ? AppColors.skyBlueDark : AppColors.textSecondary,
+                                color: _historySelectedChildOnly ? AppColors.skyBlueDark : context.palette.textSecondary,
                               ),
                             ),
                           ],
@@ -2499,9 +2487,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           decoration: BoxDecoration(
-                            color: AppColors.backgroundCream,
+                            color: context.palette.background,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppColors.cardBorder),
+                            border: Border.all(color: context.palette.border),
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
@@ -2527,9 +2515,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           decoration: BoxDecoration(
-                            color: AppColors.backgroundCream,
+                            color: context.palette.background,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: AppColors.cardBorder),
+                            border: Border.all(color: context.palette.border),
                           ),
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
@@ -2554,7 +2542,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
             ),
           ),
 
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
 
           // Observation Cards List
           Expanded(
@@ -2565,7 +2553,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.history_toggle_off_rounded, size: 48, color: AppColors.textMuted),
+                           Icon(Icons.history_toggle_off_rounded, size: 48, color: context.palette.textMuted),
                           const SizedBox(height: 12),
                           Text('No observations found', style: TeacherTextStyles.sectionHeading(fontSize: 16)),
                           const SizedBox(height: 4),
@@ -2612,9 +2600,9 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06000000),
@@ -2637,7 +2625,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: AppColors.backgroundCream,
+                      color: context.palette.background,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(
@@ -2657,7 +2645,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                 decoration: BoxDecoration(
-                  color: obs.isParentVisible ? AppColors.mintGreenLight : const Color(0xFFF1F5F9),
+                  color: obs.isParentVisible ? context.palette.mintTint : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: obs.isParentVisible ? AppColors.secondaryMintGreen : const Color(0xFFCBD5E1),
@@ -2668,7 +2656,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   style: TeacherTextStyles.caption(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: obs.isParentVisible ? AppColors.mintGreenDark : AppColors.textSecondary,
+                    color: obs.isParentVisible ? AppColors.mintGreenDark : context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -2715,7 +2703,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                 decoration: BoxDecoration(
-                  color: AppColors.lavenderLight,
+                  color: context.palette.lavenderTint,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -2731,7 +2719,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                   decoration: BoxDecoration(
-                    color: AppColors.skyBlueLight,
+                    color: context.palette.skyTint,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
@@ -2786,7 +2774,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                     icon: Icon(
                       obs.isParentVisible ? Icons.lock_outline_rounded : Icons.visibility_rounded,
                       size: 18,
-                      color: obs.isParentVisible ? AppColors.textSecondary : AppColors.mintGreenDark,
+                      color: obs.isParentVisible ? context.palette.textSecondary : AppColors.mintGreenDark,
                     ),
                     tooltip: obs.isParentVisible ? 'Make Private' : 'Make Parent-Visible',
                     onPressed: () {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Friendly robot face used across the AI screens.
 class SmartNestAIMascot extends StatefulWidget {
@@ -133,8 +134,8 @@ class _SmartNestAIMascotState extends State<SmartNestAIMascot>
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        color: AppColors.primaryText,
+      decoration:  BoxDecoration(
+        color: context.palette.textPrimary,
         shape: BoxShape.circle,
       ),
     );

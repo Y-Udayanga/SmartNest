@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../auth/data/models/user_role.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/classroom_model.dart';
@@ -23,6 +22,7 @@ import 'teacher_lesson_plans_screen.dart';
 import 'firebase_classroom_operations_screen.dart';
 import 'teacher_reports_screen.dart';
 import 'firebase_teacher_home.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 enum _ClassroomTool {
   attendance,
@@ -176,7 +176,7 @@ class _FirebaseTeacherRosterScreenState
             widget.workflowTab == 0) {
           return Scaffold(
             floatingActionButton: const AIChatbotButton(),
-            backgroundColor: AppColors.backgroundCream,
+            backgroundColor: context.palette.background,
             appBar: const SmartNestDashboardAppBar(
               role: UserRole.teacher,
               title: 'Teacher Portal',
@@ -187,7 +187,7 @@ class _FirebaseTeacherRosterScreenState
         }
         return Scaffold(
           floatingActionButton: const AIChatbotButton(),
-          backgroundColor: AppColors.backgroundCream,
+          backgroundColor: context.palette.background,
           bottomNavigationBar: widget.navigationBar,
           appBar: SmartNestDashboardAppBar(
             role: UserRole.teacher,

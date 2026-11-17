@@ -34,6 +34,7 @@ import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
 import '../../../ai/presentation/widgets/parent_ai_assistant_section.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class ParentHomeDashboardScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -104,8 +105,8 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
   Widget _buildLive(BuildContext context, ParentDashboardSnapshot snapshot) {
     if (snapshot.isLoading) {
-      return const Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+      return  Scaffold(
+        backgroundColor: context.palette.background,
         body: AppLoadingIndicator(
           key: Key('parent_dashboard_loading'),
           message: 'Loading today’s records',
@@ -114,7 +115,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
     }
     if (snapshot.isPermissionDenied) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         body: AppErrorState(
           key: const Key('parent_dashboard_denied'),
           title: 'Dashboard unavailable',
@@ -124,7 +125,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
     }
     if (snapshot.isFailure) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         body: AppErrorState(
           key: const Key('parent_dashboard_failure'),
           title: 'Dashboard unavailable',
@@ -167,7 +168,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         actionLabel: 'Log',
         icon: Icons.how_to_reg_rounded,
         iconColor: AppColors.mintGreenDark,
-        iconBgColor: AppColors.mintGreenLight,
+        iconBgColor: context.palette.mintTint,
         cardBorderColor: AppColors.secondaryMintGreen,
         onAction: () {
           Navigator.push(
@@ -188,7 +189,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         actionLabel: 'Menu',
         icon: Icons.restaurant_rounded,
         iconColor: AppColors.yellowDark,
-        iconBgColor: AppColors.yellowLight,
+        iconBgColor: context.palette.yellowTint,
         cardBorderColor: AppColors.softYellow,
         onAction: () {
           Navigator.push(
@@ -209,7 +210,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         actionLabel: 'Timeline',
         icon: Icons.palette_rounded,
         iconColor: AppColors.skyBlueDark,
-        iconBgColor: AppColors.skyBlueLight,
+        iconBgColor: context.palette.skyTint,
         cardBorderColor: AppColors.primarySkyBlue,
         onAction: () {
           if (widget.onNavigateTab != null) {
@@ -233,7 +234,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         actionLabel: 'Calendar',
         icon: Icons.event_note_rounded,
         iconColor: AppColors.lavenderDark,
-        iconBgColor: AppColors.lavenderLight,
+        iconBgColor: context.palette.lavenderTint,
         cardBorderColor: AppColors.lavender,
         onAction: () {
           if (widget.onNavigateTab != null) {
@@ -261,7 +262,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         badgeTextColor: Colors.white,
         icon: Icons.forum_outlined,
         iconColor: AppColors.skyBlueDark,
-        iconBgColor: AppColors.skyBlueLight,
+        iconBgColor: context.palette.skyTint,
         onTap: () {
           Navigator.push(
             context,
@@ -279,7 +280,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         badgeTextColor: Colors.white,
         icon: Icons.palette_outlined,
         iconColor: AppColors.skyBlueDark,
-        iconBgColor: AppColors.skyBlueLight,
+        iconBgColor: context.palette.skyTint,
         onTap: () {
           if (widget.onNavigateTab != null) {
             widget.onNavigateTab!(1);
@@ -303,7 +304,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         badgeTextColor: Colors.white,
         icon: Icons.how_to_reg_outlined,
         iconColor: AppColors.mintGreenDark,
-        iconBgColor: AppColors.mintGreenLight,
+        iconBgColor: context.palette.mintTint,
         onTap: () {
           Navigator.push(
             context,
@@ -322,7 +323,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         badgeTextColor: Colors.white,
         icon: Icons.restaurant_menu_outlined,
         iconColor: AppColors.yellowDark,
-        iconBgColor: AppColors.yellowLight,
+        iconBgColor: context.palette.yellowTint,
         onTap: () {
           Navigator.push(
             context,
@@ -341,7 +342,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         badgeTextColor: Colors.white,
         icon: Icons.auto_awesome_outlined,
         iconColor: AppColors.lavenderDark,
-        iconBgColor: AppColors.lavenderLight,
+        iconBgColor: context.palette.lavenderTint,
         onTap: () {
           Navigator.push(
             context,
@@ -360,7 +361,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         badgeTextColor: Colors.white,
         icon: Icons.event_note_outlined,
         iconColor: AppColors.lavenderDark,
-        iconBgColor: AppColors.lavenderLight,
+        iconBgColor: context.palette.lavenderTint,
         onTap: () {
           if (widget.onNavigateTab != null) {
             widget.onNavigateTab!(2);
@@ -383,7 +384,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         badgeTextColor: Colors.white,
         icon: Icons.receipt_long_outlined,
         iconColor: AppColors.peachDark,
-        iconBgColor: AppColors.peachLight,
+        iconBgColor: context.palette.peachTint,
         onTap: () {
           Navigator.push(
             context,
@@ -401,7 +402,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         badgeTextColor: Colors.white,
         icon: Icons.assessment_outlined,
         iconColor: AppColors.skyBlueDark,
-        iconBgColor: AppColors.skyBlueLight,
+        iconBgColor: context.palette.skyTint,
         onTap: () {
           if (widget.onNavigateTab != null) {
             widget.onNavigateTab!(3);
@@ -423,13 +424,13 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
         badgeTextColor: Colors.white,
         icon: Icons.auto_awesome_outlined,
         iconColor: AppColors.lavenderDark,
-        iconBgColor: AppColors.lavenderLight,
+        iconBgColor: context.palette.lavenderTint,
         onTap: () => openAIHome(context),
       ),
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.skyBlueDark,

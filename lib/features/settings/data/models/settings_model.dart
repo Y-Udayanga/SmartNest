@@ -124,7 +124,7 @@ class SettingsModel extends Equatable {
     final rawUserId = (map['userId'] ?? targetUserId ?? '') as String;
     final locale = AppLocale.fromString(map['locale'] as String?);
     final theme = AppThemePreference.fromString(
-      map['themePreference'] as String?,
+      (map['theme'] ?? map['themePreference']) as String?,
     );
     final reducedMotion = (map['reducedMotion'] as bool?) ?? false;
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class FormValidationMessage extends StatelessWidget {
   final String message;
@@ -16,7 +17,7 @@ class FormValidationMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isError ? const Color(0xFFFFECEB) : AppColors.mintGreenLight;
+    final bg = isError ? const Color(0xFFFFECEB) : context.palette.mintTint;
     final fg = isError ? AppColors.error : AppColors.mintGreenDark;
     final icon = isError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded;
 

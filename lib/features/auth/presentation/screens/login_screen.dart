@@ -10,6 +10,7 @@ import '../widgets/auth_story_scaffold.dart';
 import 'forgot_password_screen.dart';
 import 'onboarding_screen.dart';
 import 'register_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Email/password sign-in with public Parent and Teacher account choices.
 class LoginScreen extends StatefulWidget {
@@ -123,7 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
           textAlign: TextAlign.left,
           style: AuthTextStyles.screenHeading(
             fontSize: 30,
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
           ),
         ),
         const SizedBox(height: 6),
@@ -132,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
           textAlign: TextAlign.left,
           style: AuthTextStyles.description(
             fontSize: 14.5,
-            color: AppColors.textSecondary,
+            color: context.palette.textSecondary,
           ),
         ),
         const SizedBox(height: 20),
@@ -198,9 +199,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 autocorrect: false,
                 decoration: InputDecoration(
                   hintText: 'Enter your email address',
-                  prefixIcon: const Icon(
+                  prefixIcon:  Icon(
                     Icons.mail_outline_rounded,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     size: 20,
                   ),
                   filled: true,
@@ -293,9 +294,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 onFieldSubmitted: (_) => _handleSignIn(),
                 decoration: InputDecoration(
                   hintText: 'Enter your password',
-                  prefixIcon: const Icon(
+                  prefixIcon:  Icon(
                     Icons.lock_outline_rounded,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     size: 20,
                   ),
                   suffixIcon: IconButton(
@@ -303,7 +304,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       _isPasswordObscured
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                       size: 20,
                     ),
                     tooltip: _isPasswordObscured
@@ -452,7 +453,7 @@ class _LoginScreenState extends State<LoginScreen> {
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 11.5,
-              color: AppColors.textSecondary.withValues(alpha: 0.8),
+              color: context.palette.textSecondary.withValues(alpha: 0.8),
               height: 1.35,
             ),
           ),
@@ -493,7 +494,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   fontWeight: FontWeight.w600,
                   color: _selectedRole == role
                       ? AppColors.skyBlueDark
-                      : AppColors.textSecondary,
+                      : context.palette.textSecondary,
                 ),
                 selected: _selectedRole == role,
                 onSelected: _isLoading

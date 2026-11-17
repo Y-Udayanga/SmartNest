@@ -22,6 +22,7 @@ import '../session/parent_child_selection.dart';
 import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class ChildAttendanceHistoryScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -157,8 +158,8 @@ class _ChildAttendanceHistoryScreenState
 
   Widget _buildLive(BuildContext context, ParentHistorySnapshot snapshot) {
     if (snapshot.isLoading) {
-      return const Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+      return  Scaffold(
+        backgroundColor: context.palette.background,
         body: AppLoadingIndicator(
           key: Key('parent_attendance_loading'),
           message: 'Loading attendance',
@@ -167,7 +168,7 @@ class _ChildAttendanceHistoryScreenState
     }
     if (snapshot.isPermissionDenied) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         body: AppErrorState(
           key: const Key('parent_attendance_denied'),
           title: 'Attendance unavailable',
@@ -177,7 +178,7 @@ class _ChildAttendanceHistoryScreenState
     }
     if (snapshot.isFailure) {
       return Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: context.palette.background,
         body: AppErrorState(
           key: const Key('parent_attendance_failure'),
           title: 'Attendance unavailable',
@@ -222,7 +223,7 @@ class _ChildAttendanceHistoryScreenState
         : parentAttendanceTotals(monthRecords).unmarked;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -362,14 +363,14 @@ class _ChildAttendanceHistoryScreenState
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.palette.card,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.cardBorder),
+                              border: Border.all(color: context.palette.border),
                             ),
-                            child: const Icon(
+                            child:  Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 16,
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -429,10 +430,10 @@ class _ChildAttendanceHistoryScreenState
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: context.palette.card.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: AppColors.cardBorder.withValues(alpha: 0.8),
+                          color: context.palette.border.withValues(alpha: 0.8),
                         ),
                       ),
                       child: Row(
@@ -447,14 +448,14 @@ class _ChildAttendanceHistoryScreenState
                           Text(
                             child.name,
                             style: AppTextStyles.badge(
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ).copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             '• ${child.className}',
                             style: AppTextStyles.caption(
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -490,7 +491,7 @@ class _ChildAttendanceHistoryScreenState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -599,7 +600,7 @@ class _ChildAttendanceHistoryScreenState
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                   border: Border.all(color: borderColor.withValues(alpha: 0.8)),
                 ),
@@ -634,7 +635,7 @@ class _ChildAttendanceHistoryScreenState
           const SizedBox(height: 2),
           Text(
             title,
-            style: AppTextStyles.caption(color: AppColors.primaryText)
+            style: AppTextStyles.caption(color: context.palette.textPrimary)
                 .copyWith(fontWeight: FontWeight.w600, fontSize: 12),
           ),
         ],
@@ -674,9 +675,9 @@ class _ChildAttendanceHistoryScreenState
             children: [
               // Previous month
               IconButton(
-                icon: const Icon(
+                icon:  Icon(
                   Icons.chevron_left_rounded,
-                  color: AppColors.primaryText,
+                  color: context.palette.textPrimary,
                   size: 26,
                 ),
                 onPressed: () {
@@ -703,9 +704,9 @@ class _ChildAttendanceHistoryScreenState
               ),
               // Next month
               IconButton(
-                icon: const Icon(
+                icon:  Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.primaryText,
+                  color: context.palette.textPrimary,
                   size: 26,
                 ),
                 onPressed: () {
@@ -752,7 +753,7 @@ class _ChildAttendanceHistoryScreenState
           ),
 
           const SizedBox(height: 16),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 14),
 
           // Calendar Legend (Both Icons and Colors)
@@ -845,8 +846,8 @@ class _ChildAttendanceHistoryScreenState
     // Determine cell styling
     Color bgColor = Colors.transparent;
     Color textColor = isWeekend
-        ? AppColors.textSecondary
-        : AppColors.primaryText;
+        ? context.palette.textSecondary
+        : context.palette.textPrimary;
     Color indicatorColor = Colors.transparent;
     IconData? indicatorIcon;
 
@@ -955,7 +956,7 @@ class _ChildAttendanceHistoryScreenState
       spacing: 12,
       runSpacing: 8,
       alignment: WrapAlignment.center,
-      children: const [
+      children:  [
         _LegendItem(
           label: 'Present',
           color: Color(0xFF2E7D32),
@@ -976,7 +977,7 @@ class _ChildAttendanceHistoryScreenState
         ),
         _LegendItem(
           label: 'No School / Weekend',
-          color: AppColors.textSecondary,
+          color: context.palette.textSecondary,
           bgColor: Color(0xFFEEEEEE),
           icon: Icons.weekend_rounded,
         ),
@@ -996,7 +997,7 @@ class _ChildAttendanceHistoryScreenState
 
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      borderColor: record?.statusBorderColor ?? AppColors.cardBorder,
+      borderColor: record?.statusBorderColor ?? context.palette.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1021,7 +1022,7 @@ class _ChildAttendanceHistoryScreenState
                       size: 18,
                       color: record != null
                           ? record.statusColor
-                          : AppColors.textSecondary,
+                          : context.palette.textSecondary,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1051,13 +1052,13 @@ class _ChildAttendanceHistoryScreenState
                     : const Color(0xFFF0F0F0),
                 textColor: record != null
                     ? record.statusColor
-                    : AppColors.textSecondary,
+                    : context.palette.textSecondary,
               ),
             ],
           ),
 
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 14),
 
           if (record != null) ...[
@@ -1123,8 +1124,8 @@ class _ChildAttendanceHistoryScreenState
                 title: 'Teacher Remarks',
                 content: record.remarks!,
                 icon: Icons.comment_rounded,
-                bgColor: AppColors.mintGreenLight.withValues(alpha: 0.5),
-                textColor: AppColors.primaryText,
+                bgColor: context.palette.mintTint.withValues(alpha: 0.5),
+                textColor: context.palette.textPrimary,
               ),
             ],
 
@@ -1149,8 +1150,8 @@ class _ChildAttendanceHistoryScreenState
                 title: 'Teacher Communication Note',
                 content: record.teacherNote!,
                 icon: Icons.mark_chat_unread_rounded,
-                bgColor: AppColors.skyBlueLight.withValues(alpha: 0.6),
-                textColor: AppColors.primaryText,
+                bgColor: context.palette.skyTint.withValues(alpha: 0.6),
+                textColor: context.palette.textPrimary,
               ),
             ],
           ] else ...[
@@ -1160,14 +1161,14 @@ class _ChildAttendanceHistoryScreenState
               decoration: BoxDecoration(
                 color: const Color(0xFFFAFAFA),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: context.palette.border),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: const BoxDecoration(
-                      color: AppColors.yellowLight,
+                    decoration:  BoxDecoration(
+                      color: context.palette.yellowTint,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -1217,9 +1218,9 @@ class _ChildAttendanceHistoryScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1313,8 +1314,8 @@ class _ChildAttendanceHistoryScreenState
                 children: [
                   Container(
                     padding: const EdgeInsets.all(7),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration:  BoxDecoration(
+                      color: context.palette.card,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -1338,9 +1339,9 @@ class _ChildAttendanceHistoryScreenState
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Text(
                     stats.comparisonToPreviousMonth,
@@ -1373,7 +1374,7 @@ class _ChildAttendanceHistoryScreenState
                         return CircularProgressIndicator(
                           value: progressVal,
                           strokeWidth: 8,
-                          backgroundColor: Colors.white,
+                          backgroundColor: context.palette.card,
                           valueColor: const AlwaysStoppedAnimation<Color>(
                             AppColors.mintGreenDark,
                           ),
@@ -1413,7 +1414,7 @@ class _ChildAttendanceHistoryScreenState
                     const SizedBox(height: 4),
                     Text(
                       stats.encouragementMessage,
-                      style: AppTextStyles.caption(color: AppColors.primaryText)
+                      style: AppTextStyles.caption(color: context.palette.textPrimary)
                           .copyWith(height: 1.35, fontSize: 12),
                     ),
                   ],
@@ -1426,7 +1427,7 @@ class _ChildAttendanceHistoryScreenState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.8),
+              color: context.palette.card.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -1440,7 +1441,7 @@ class _ChildAttendanceHistoryScreenState
                 Expanded(
                   child: Text(
                     'Numerical statistics reflect confirmed preschool check-in scans.',
-                    style: AppTextStyles.caption(color: AppColors.textSecondary)
+                    style: AppTextStyles.caption(color: context.palette.textSecondary)
                         .copyWith(fontSize: 11),
                   ),
                 ),
@@ -1517,7 +1518,7 @@ class _ChildAttendanceHistoryScreenState
                           padding: const EdgeInsets.all(14),
                           borderColor: isSelected
                               ? AppColors.skyBlueDark
-                              : AppColors.cardBorder,
+                              : context.palette.border,
                           child: Row(
                             children: [
                               // Status icon circle
@@ -1554,7 +1555,7 @@ class _ChildAttendanceHistoryScreenState
                                               vertical: 2,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: AppColors.skyBlueLight,
+                                              color: context.palette.skyTint,
                                               borderRadius:
                                                   BorderRadius.circular(8),
                                             ),
@@ -1590,7 +1591,7 @@ class _ChildAttendanceHistoryScreenState
                                       Text(
                                         record.remarks!,
                                         style: AppTextStyles.caption(
-                                          color: AppColors.textSecondary,
+                                          color: context.palette.textSecondary,
                                         ).copyWith(fontSize: 11),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -1631,7 +1632,7 @@ class _ChildAttendanceHistoryScreenState
           color: isSelected ? AppColors.skyBlueDark : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+            color: isSelected ? AppColors.skyBlueDark : context.palette.border,
           ),
           boxShadow: isSelected
               ? [
@@ -1649,7 +1650,7 @@ class _ChildAttendanceHistoryScreenState
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            color: isSelected ? Colors.white : AppColors.primaryText,
+            color: isSelected ? Colors.white : context.palette.textPrimary,
           ),
         ),
       ),
@@ -1661,16 +1662,16 @@ class _ChildAttendanceHistoryScreenState
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
-              color: AppColors.mintGreenLight,
+            decoration:  BoxDecoration(
+              color: context.palette.mintTint,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -1716,7 +1717,7 @@ class _CalendarDayNameHeader extends StatelessWidget {
             fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: isWeekend ? AppColors.textSecondary : AppColors.primaryText,
+            color: isWeekend ? context.palette.textSecondary : context.palette.textPrimary,
           ),
         ),
       ),

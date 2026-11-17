@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class EmptyStateWidget extends StatelessWidget {
   final String title;
@@ -31,7 +32,7 @@ class EmptyStateWidget extends StatelessWidget {
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: AppColors.primarySkyBlue.withValues(alpha: 0.5),
@@ -51,7 +52,7 @@ class EmptyStateWidget extends StatelessWidget {
               description,
               textAlign: TextAlign.center,
               style: AdminTextStyles.caption(
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontSize: 13.5,
               ),
             ),
@@ -60,7 +61,7 @@ class EmptyStateWidget extends StatelessWidget {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primarySkyBlue,
-                  foregroundColor: AppColors.primaryText,
+                  foregroundColor: context.palette.textPrimary,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -72,7 +73,7 @@ class EmptyStateWidget extends StatelessWidget {
                 label: Text(
                   actionLabel!,
                   style: AdminTextStyles.button(
-                    color: AppColors.primaryText,
+                    color: context.palette.textPrimary,
                     fontSize: 13.5,
                   ),
                 ),
@@ -109,7 +110,7 @@ class LoadingStateWidget extends StatelessWidget {
             Text(
               message,
               style: AdminTextStyles.caption(
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontSize: 14,
               ),
             ),

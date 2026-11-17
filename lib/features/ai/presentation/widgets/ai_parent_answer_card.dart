@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../data/models/ai_result.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIParentAnswerCard extends StatelessWidget {
   final AIResult result;
@@ -41,7 +42,7 @@ class AIParentAnswerCard extends StatelessWidget {
     final note = _section('Please note');
 
     return Card(
-      color: AppColors.backgroundCream,
+      color: context.palette.background,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
@@ -56,7 +57,7 @@ class AIParentAnswerCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               result.attribution,
-              style: AppTextStyles.caption(color: AppColors.textMuted),
+              style: AppTextStyles.caption(color: context.palette.textMuted),
             ),
             if (suggestions != null && suggestions.bullets.isNotEmpty) ...[
               const SizedBox(height: 14),
@@ -202,7 +203,7 @@ class _ActivityTile extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(

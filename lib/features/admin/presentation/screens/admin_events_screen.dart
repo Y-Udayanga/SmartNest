@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../data/models/admin_event_model.dart';
 import '../../data/models/admin_models.dart';
 import '../../data/repositories/admin_events_repository.dart';
 import '../widgets/admin_scope.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminEventsScreen extends StatefulWidget {
   const AdminEventsScreen({super.key, this.repository});
@@ -77,7 +77,7 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.backgroundCream,
+    backgroundColor: context.palette.background,
     appBar: AppBar(title: const Text('Nursery Events')),
     body: AnimatedBuilder(
       animation: changes,

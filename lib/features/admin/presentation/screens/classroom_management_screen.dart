@@ -12,6 +12,7 @@ import '../widgets/empty_state_widget.dart';
 import '../widgets/form_text_field.dart';
 import '../widgets/form_validation_message.dart';
 import '../widgets/search_filter_bar.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class ClassroomManagementScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -114,7 +115,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showAppBarBackButton
           ? const AdminAppBar(
               title: 'Classroom Management',
@@ -234,14 +235,14 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
         key: const Key('add_classroom_fab'),
         heroTag: 'create_classroom_fab',
         backgroundColor: AppColors.primarySkyBlue,
-        foregroundColor: AppColors.primaryText,
+        foregroundColor: context.palette.textPrimary,
         elevation: 3,
         onPressed: () => _openClassroomForm(context),
         icon: const Icon(Icons.add_home_work_rounded),
         label: Text(
           'Add Classroom',
           style: AdminTextStyles.button(
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
             fontSize: 14,
           ),
         ),
@@ -257,17 +258,17 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.skyBlueLight.withValues(alpha: 0.9),
-            AppColors.mintGreenLight.withValues(alpha: 0.8),
+            context.palette.skyTint.withValues(alpha: 0.9),
+            context.palette.mintTint.withValues(alpha: 0.8),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.2)),
-        boxShadow: const [
+        boxShadow:  [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: context.palette.shadow,
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
@@ -316,7 +317,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       "A happy place for every little learner! Organize learning environments, balance student-teacher ratios, and track room capacities.",
                       style: AdminTextStyles.bodyMedium(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],
@@ -328,12 +329,12 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.primarySkyBlue, width: 2),
-                  boxShadow: const [
+                  boxShadow:  [
                     BoxShadow(
-                      color: AppColors.cardShadow,
+                      color: context.palette.shadow,
                       blurRadius: 6,
                       offset: Offset(0, 2),
                     ),
@@ -379,9 +380,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.85),
+                  color: context.palette.card.withValues(alpha: 0.85),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -397,7 +398,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                         'Occupancy: ${repo.overallOccupancyPercentage.toStringAsFixed(0)}% (${repo.totalEnrolledInClassrooms}/${repo.totalCapacity})',
                         style: AdminTextStyles.caption(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                           fontSize: 11.5,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -430,7 +431,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           subtitle: '${repo.totalCapacity} Total Capacity',
           icon: Icons.meeting_room_outlined,
           iconColor: AppColors.skyBlueDark,
-          accentBackground: AppColors.skyBlueLight,
+          accentBackground: context.palette.skyTint,
         ),
         DashboardSummaryCard(
           onTap: () => _openSummary('active'),
@@ -441,7 +442,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           badgeColor: AppColors.mintGreenDark,
           icon: Icons.check_circle_outline_rounded,
           iconColor: AppColors.mintGreenDark,
-          accentBackground: AppColors.mintGreenLight,
+          accentBackground: context.palette.mintTint,
         ),
         DashboardSummaryCard(
           onTap: () => _openSummary('availablePlaces'),
@@ -454,7 +455,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           badgeColor: AppColors.peachDark,
           icon: Icons.event_seat_outlined,
           iconColor: AppColors.peachDark,
-          accentBackground: AppColors.peachLight,
+          accentBackground: context.palette.peachTint,
         ),
         DashboardSummaryCard(
           onTap: () => _openSummary('unassigned'),
@@ -471,7 +472,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               : AppColors.mintGreenDark,
           icon: Icons.person_off_outlined,
           iconColor: AppColors.yellowDark,
-          accentBackground: AppColors.yellowLight,
+          accentBackground: context.palette.yellowTint,
         ),
       ],
     );
@@ -480,9 +481,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
   // --- 3. SORT MENU ---
   Widget _buildSortMenu() {
     return PopupMenuButton<String>(
-      icon: const Icon(
+      icon:  Icon(
         Icons.sort_rounded,
-        color: AppColors.primaryText,
+        color: context.palette.textPrimary,
         size: 20,
       ),
       tooltip: 'Sort Classrooms',
@@ -507,7 +508,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
           Text(
             value,
             style: TextStyle(
-              color: isSelected ? AppColors.skyBlueDark : AppColors.primaryText,
+              color: isSelected ? AppColors.skyBlueDark : context.palette.textPrimary,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               fontSize: 13,
             ),
@@ -544,19 +545,19 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   color: isSelected
                       ? AppColors.skyBlueDark
-                      : AppColors.textSecondary,
+                      : context.palette.textSecondary,
                 ),
               ),
               selected: isSelected,
               showCheckmark: false,
-              selectedColor: AppColors.skyBlueLight,
-              backgroundColor: Colors.white,
+              selectedColor: context.palette.skyTint,
+              backgroundColor: context.palette.card,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(
                   color: isSelected
                       ? AppColors.skyBlueDark
-                      : AppColors.cardBorder,
+                      : context.palette.border,
                   width: isSelected ? 1.5 : 1.0,
                 ),
               ),
@@ -585,7 +586,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
             'Showing $count classroom${count == 1 ? '' : 's'}',
             style: AdminTextStyles.caption(
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -655,8 +656,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.75,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -666,7 +667,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -681,7 +682,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: AppColors.lavenderLight,
+                            color: context.palette.lavenderTint,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           alignment: Alignment.center,
@@ -715,7 +716,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.cardBorder),
+                   Divider(height: 1, color: context.palette.border),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
@@ -724,9 +725,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.backgroundCream,
+                        color: context.palette.background,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.cardBorder),
+                        border: Border.all(color: context.palette.border),
                       ),
                       child: Row(
                         children: [
@@ -741,7 +742,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                               'Current Lead: ${classroom.leadTeacherName.isNotEmpty ? classroom.leadTeacherName : "Unassigned"}',
                               style: AdminTextStyles.caption(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.primaryText,
+                                color: context.palette.textPrimary,
                               ),
                             ),
                           ),
@@ -771,10 +772,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                       : Icons.radio_button_off,
                                   color: selectedStaffId == null
                                       ? AppColors.skyBlueDark
-                                      : AppColors.textSecondary,
+                                      : context.palette.textSecondary,
                                 ),
                                 const SizedBox(width: 12),
-                                const Expanded(
+                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -790,7 +791,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                         'Room will be flagged as unassigned until staffed',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: AppColors.textSecondary,
+                                          color: context.palette.textSecondary,
                                         ),
                                       ),
                                     ],
@@ -800,7 +801,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                             ),
                           ),
                         ),
-                        const Divider(height: 12, color: AppColors.cardBorder),
+                         Divider(height: 12, color: context.palette.border),
                         ...activeTeachers.map((stf) {
                           final isCurrentlyAssignedHere =
                               classroom.leadTeacherId == stf.id;
@@ -817,7 +818,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? AppColors.skyBlueLight.withValues(
+                                    ? context.palette.skyTint.withValues(
                                         alpha: 0.5,
                                       )
                                     : Colors.transparent,
@@ -836,7 +837,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                         : Icons.radio_button_off,
                                     color: isSelected
                                         ? AppColors.skyBlueDark
-                                        : AppColors.textSecondary,
+                                        : context.palette.textSecondary,
                                   ),
                                   const SizedBox(width: 10),
                                   Container(
@@ -844,8 +845,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                     height: 38,
                                     decoration: BoxDecoration(
                                       color: isCurrentlyAssignedHere
-                                          ? AppColors.mintGreenLight
-                                          : AppColors.lavenderLight,
+                                          ? context.palette.mintTint
+                                          : context.palette.lavenderTint,
                                       shape: BoxShape.circle,
                                     ),
                                     alignment: Alignment.center,
@@ -887,10 +888,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   ),
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration:  BoxDecoration(
+                      color: context.palette.card,
                       border: Border(
-                        top: BorderSide(color: AppColors.cardBorder),
+                        top: BorderSide(color: context.palette.border),
                       ),
                     ),
                     child: SizedBox(
@@ -899,7 +900,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primarySkyBlue,
-                          foregroundColor: AppColors.primaryText,
+                          foregroundColor: context.palette.textPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -941,7 +942,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                         child: Text(
                           'Save Assignment',
                           style: AdminTextStyles.button(
-                            color: AppColors.primaryText,
+                            color: context.palette.textPrimary,
                             fontSize: 14,
                           ),
                         ),
@@ -988,8 +989,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.88,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -999,7 +1000,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1014,7 +1015,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppColors.mintGreenLight,
+                            color: context.palette.mintTint,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           alignment: Alignment.center,
@@ -1060,7 +1061,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: availableSpots > 0
-                          ? AppColors.mintGreenLight
+                          ? context.palette.mintTint
                           : const Color(0xFFFFECEC),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
@@ -1163,7 +1164,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.cardBorder),
+                   Divider(height: 1, color: context.palette.border),
                   Expanded(
                     child: enrolledStudents.isEmpty
                         ? EmptyStateWidget(
@@ -1182,9 +1183,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                         : ListView.separated(
                             padding: const EdgeInsets.all(16),
                             itemCount: enrolledStudents.length,
-                            separatorBuilder: (_, _) => const Divider(
+                            separatorBuilder: (_, _) =>  Divider(
                               height: 12,
-                              color: AppColors.cardBorder,
+                              color: context.palette.border,
                             ),
                             itemBuilder: (c, idx) {
                               final s = enrolledStudents[idx];
@@ -1193,8 +1194,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                 leading: Container(
                                   width: 44,
                                   height: 44,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.peachLight,
+                                  decoration:  BoxDecoration(
+                                    color: context.palette.peachTint,
                                     shape: BoxShape.circle,
                                   ),
                                   alignment: Alignment.center,
@@ -1214,10 +1215,10 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                   style: AdminTextStyles.caption(fontSize: 12),
                                 ),
                                 trailing: PopupMenuButton<String>(
-                                  icon: const Icon(
+                                  icon:  Icon(
                                     Icons.more_vert,
                                     size: 20,
-                                    color: AppColors.textSecondary,
+                                    color: context.palette.textSecondary,
                                   ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
@@ -1340,7 +1341,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               children: [
                 Text(
                   'Transfer "${student.fullName}" from "${currentRoom.name}" to another room:',
-                  style: AdminTextStyles.body(color: AppColors.textSecondary),
+                  style: AdminTextStyles.body(color: context.palette.textSecondary),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -1398,7 +1399,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primarySkyBlue,
-                  foregroundColor: AppColors.primaryText,
+                  foregroundColor: context.palette.textPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -1491,7 +1492,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               children: [
                 Text(
                   'Select a child to assign into "${targetRoom.name}" (${repo.getAvailableSpotsInClassroom(targetRoom.id)} spots remaining):',
-                  style: AdminTextStyles.body(color: AppColors.textSecondary),
+                  style: AdminTextStyles.body(color: context.palette.textSecondary),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -1540,7 +1541,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primarySkyBlue,
-                  foregroundColor: AppColors.primaryText,
+                  foregroundColor: context.palette.textPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -1707,8 +1708,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
+                        borderSide:  BorderSide(
+                          color: context.palette.border,
                         ),
                       ),
                     ),
@@ -1816,8 +1817,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.9,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -1827,7 +1828,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1850,7 +1851,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.cardBorder),
+                   Divider(height: 1, color: context.palette.border),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.only(
@@ -1893,7 +1894,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                         padding: const EdgeInsets.all(10),
                                         decoration: BoxDecoration(
                                           color: isSelected
-                                              ? AppColors.mintGreenLight
+                                              ? context.palette.mintTint
                                               : const Color(0xFFF7F8FA),
                                           borderRadius: BorderRadius.circular(
                                             12,
@@ -1901,7 +1902,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                           border: Border.all(
                                             color: isSelected
                                                 ? AppColors.mintGreenDark
-                                                : AppColors.cardBorder,
+                                                : context.palette.border,
                                             width: isSelected ? 2 : 1,
                                           ),
                                         ),
@@ -2001,8 +2002,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.cardBorder,
+                                  borderSide:  BorderSide(
+                                    color: context.palette.border,
                                   ),
                                 ),
                               ),
@@ -2110,8 +2111,8 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.cardBorder,
+                                  borderSide:  BorderSide(
+                                    color: context.palette.border,
                                   ),
                                 ),
                               ),
@@ -2153,7 +2154,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primarySkyBlue,
-                                  foregroundColor: AppColors.primaryText,
+                                  foregroundColor: context.palette.textPrimary,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -2167,7 +2168,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                             ? 'Save Changes'
                                             : 'Create Classroom'),
                                   style: AdminTextStyles.button(
-                                    color: AppColors.primaryText,
+                                    color: context.palette.textPrimary,
                                     fontSize: 15,
                                   ),
                                 ),
@@ -2216,7 +2217,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
             live
                 ? 'Transfer the $enrolled active student(s) before archiving "${classroom.name}".'
                 : 'Cannot delete "${classroom.name}" because it currently has $enrolled student(s) enrolled. Please reassign or transfer the students before deleting this classroom.',
-            style: AdminTextStyles.body(color: AppColors.textSecondary),
+            style: AdminTextStyles.body(color: context.palette.textSecondary),
           ),
           actions: [
             TextButton(
@@ -2228,7 +2229,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.skyBlueLight,
+                backgroundColor: context.palette.skyTint,
                 foregroundColor: AppColors.skyBlueDark,
                 elevation: 0,
               ),

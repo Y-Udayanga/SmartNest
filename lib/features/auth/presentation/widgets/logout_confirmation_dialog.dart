@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../data/models/auth_exception.dart';
 import '../../services/auth_session_controller.dart';
 import '../../services/role_navigation_service.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Shared logout confirmation used by profile screens and dashboard headers.
 class LogoutConfirmationDialog extends StatelessWidget {
@@ -38,12 +39,12 @@ class LogoutConfirmationDialog extends StatelessWidget {
           ),
         ],
       ),
-      content: const Text(
+      content:  Text(
         'Are you sure you want to log out of SmartNest?',
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 13.5,
-          color: AppColors.textSecondary,
+          color: context.palette.textSecondary,
           height: 1.35,
         ),
       ),

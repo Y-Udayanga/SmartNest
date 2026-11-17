@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
 import 'admin_app_bar.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminScreenScaffold extends StatelessWidget {
   final String title;
@@ -23,7 +23,7 @@ class AdminScreenScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: AdminAppBar(
         title: title,
         showBackButton: showBackButton,

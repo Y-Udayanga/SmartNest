@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class DashboardSummaryCards extends StatelessWidget {
   final int totalStudents;
@@ -46,7 +47,7 @@ class DashboardSummaryCards extends StatelessWidget {
               subtitle: 'Enrolled in class',
               icon: Icons.groups_rounded,
               accentColor: AppColors.skyBlueDark,
-              pastelBg: AppColors.skyBlueLight,
+              pastelBg: context.palette.skyTint,
               borderColor: AppColors.primarySkyBlue.withValues(alpha: 0.5),
               onTap: onStudentsTap,
             ),
@@ -59,7 +60,7 @@ class DashboardSummaryCards extends StatelessWidget {
               subtitle: presentCount == null ? 'Register unavailable' : '$presentCount of $totalStudents present',
               icon: Icons.how_to_reg_rounded,
               accentColor: AppColors.mintGreenDark,
-              pastelBg: AppColors.mintGreenLight,
+              pastelBg: context.palette.mintTint,
               borderColor: AppColors.secondaryMintGreen,
               onTap: onAttendanceTap,
             ),
@@ -72,7 +73,7 @@ class DashboardSummaryCards extends StatelessWidget {
               subtitle: 'Classroom sessions',
               icon: Icons.palette_rounded,
               accentColor: AppColors.peachDark,
-              pastelBg: AppColors.peachLight,
+              pastelBg: context.palette.peachTint,
               borderColor: AppColors.accentPeach.withValues(alpha: 0.6),
               onTap: onActivitiesTap,
             ),
@@ -85,7 +86,7 @@ class DashboardSummaryCards extends StatelessWidget {
               subtitle: observationSubtitle,
               icon: Icons.visibility_rounded,
               accentColor: AppColors.lavenderDark,
-              pastelBg: AppColors.lavenderLight,
+              pastelBg: context.palette.lavenderTint,
               borderColor: AppColors.lavender.withValues(alpha: 0.6),
               onTap: onObservationsTap,
             ),
@@ -134,7 +135,7 @@ class _SummaryCardState extends State<_SummaryCard> {
       child: Container(
         width: widget.width,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: widget.borderColor,
@@ -191,7 +192,7 @@ class _SummaryCardState extends State<_SummaryCard> {
                     style: TeacherTextStyles.statistics(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primaryText,
+                      color: context.palette.textPrimary,
                     ),
                   ),
 
@@ -203,7 +204,7 @@ class _SummaryCardState extends State<_SummaryCard> {
                     style: TeacherTextStyles.cardTitle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primaryText,
+                      color: context.palette.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -216,7 +217,7 @@ class _SummaryCardState extends State<_SummaryCard> {
                     widget.subtitle,
                     style: TeacherTextStyles.caption(
                       fontSize: 11.5,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

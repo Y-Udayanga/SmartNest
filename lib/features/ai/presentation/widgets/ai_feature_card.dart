@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_feature_type.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIFeatureCard extends StatefulWidget {
   final AIFeatureType feature;
@@ -46,7 +47,7 @@ class _AIFeatureCardState extends State<AIFeatureCard> {
         scale: _pressed && !reduce ? 0.98 : 1,
         duration: reduce ? Duration.zero : const Duration(milliseconds: 120),
         child: Material(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(22),
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
@@ -98,7 +99,7 @@ class _AIFeatureCardState extends State<AIFeatureCard> {
                           feature.description,
                           style: AppTextStyles.body(
                             fontSize: 13.5,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                             height: 1.35,
                           ),
                         ),

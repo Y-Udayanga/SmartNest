@@ -3,6 +3,7 @@ import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/admin_models.dart';
 import 'status_chip.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class StaffManagementCard extends StatelessWidget {
   final AdminStaffModel staff;
@@ -40,12 +41,12 @@ class StaffManagementCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: const [
+        border: Border.all(color: context.palette.border),
+        boxShadow:  [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: context.palette.shadow,
             blurRadius: 12,
             offset: Offset(0, 4),
           ),
@@ -68,7 +69,7 @@ class StaffManagementCard extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.lavenderLight,
+                        color: context.palette.lavenderTint,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: AppColors.lavender.withValues(alpha: 0.5),
@@ -90,7 +91,7 @@ class StaffManagementCard extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppColors.skyBlueLight,
+                                  color: context.palette.skyTint,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -124,7 +125,7 @@ class StaffManagementCard extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                 decoration: BoxDecoration(
-                                  color: AppColors.mintGreenLight,
+                                  color: context.palette.mintTint,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -145,7 +146,7 @@ class StaffManagementCard extends StatelessWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert, color: AppColors.textSecondary, size: 20),
+                      icon:  Icon(Icons.more_vert, color: context.palette.textSecondary, size: 20),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -167,11 +168,11 @@ class StaffManagementCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                         PopupMenuItem(
                           value: 'edit',
                           child: Row(
                             children: [
-                              Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryText),
+                              Icon(Icons.edit_outlined, size: 18, color: context.palette.textPrimary),
                               SizedBox(width: 8),
                               Text('Edit Details'),
                             ],
@@ -220,7 +221,7 @@ class StaffManagementCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.cardBorder),
+                 Divider(height: 1, color: context.palette.border),
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -228,7 +229,7 @@ class StaffManagementCard extends StatelessWidget {
                     Expanded(
                       child: Row(
                         children: [
-                          const Icon(Icons.school_outlined, size: 15, color: AppColors.textSecondary),
+                           Icon(Icons.school_outlined, size: 15, color: context.palette.textSecondary),
                           const SizedBox(width: 5),
                           Expanded(
                             child: Text(
@@ -238,8 +239,8 @@ class StaffManagementCard extends StatelessWidget {
                               style: AdminTextStyles.bodyMedium(
                                 fontSize: 12.5,
                                 color: staff.assignedClassroomNames.isNotEmpty
-                                    ? AppColors.primaryText
-                                    : AppColors.textMuted,
+                                    ? context.palette.textPrimary
+                                    : context.palette.textMuted,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -251,7 +252,7 @@ class StaffManagementCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Row(
                       children: [
-                        const Icon(Icons.call_outlined, size: 13, color: AppColors.textSecondary),
+                         Icon(Icons.call_outlined, size: 13, color: context.palette.textSecondary),
                         const SizedBox(width: 4),
                         Text(
                           staff.phone,
@@ -265,14 +266,14 @@ class StaffManagementCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.email_outlined, size: 13, color: AppColors.textMuted),
+                       Icon(Icons.email_outlined, size: 13, color: context.palette.textMuted),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
                           staff.email,
                           style: AdminTextStyles.caption(
                             fontSize: 11.5,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

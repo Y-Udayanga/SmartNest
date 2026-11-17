@@ -9,6 +9,7 @@ import '../widgets/record_activity_dialog.dart';
 import 'teacher_attendance_marking_screen.dart';
 import 'teacher_observations_screen.dart';
 import 'teacher_student_detail_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Classroom and Student List Screen for nursery teachers.
 /// Allows browsing assigned classes, searching student records by name/ID/class,
@@ -105,8 +106,8 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
       isScrollControlled: true,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -119,7 +120,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.cardBorder,
+                    color: context.palette.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -131,7 +132,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: AppColors.skyBlueLight,
+                      color: context.palette.skyTint,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Center(
@@ -157,14 +158,14 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                 ],
               ),
               const SizedBox(height: 18),
-              const Divider(height: 1, color: AppColors.cardBorder),
+               Divider(height: 1, color: context.palette.border),
               const SizedBox(height: 12),
               Text(
                 'STUDENT QUICK ACTIONS',
                 style: TeacherTextStyles.caption(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ).copyWith(letterSpacing: 0.8),
               ),
               const SizedBox(height: 8),
@@ -176,14 +177,14 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.skyBlueLight,
+                    color: context.palette.skyTint,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(Icons.person_outline_rounded, color: AppColors.skyBlueDark, size: 20),
                 ),
                 title: Text('View Full Profile', style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w600)),
                 subtitle: Text('Contact info, medical alerts & holistic summary', style: TeacherTextStyles.caption(fontSize: 11)),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                trailing:  Icon(Icons.chevron_right_rounded, color: context.palette.textMuted),
                 onTap: () {
                   Navigator.pop(ctx);
                   _navigateToDetail(student);
@@ -197,14 +198,14 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.lavenderLight,
+                    color: context.palette.lavenderTint,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(Icons.rate_review_outlined, color: AppColors.lavenderDark, size: 20),
                 ),
                 title: Text('Add Observation', style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w600)),
                 subtitle: Text('Record milestone & developmental observation', style: TeacherTextStyles.caption(fontSize: 11)),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                trailing:  Icon(Icons.chevron_right_rounded, color: context.palette.textMuted),
                 onTap: () {
                   Navigator.pop(ctx);
                   Navigator.push(
@@ -230,7 +231,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                 ),
                 title: Text('Record Activity Participation', style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w600)),
                 subtitle: Text('Log lesson engagement and student mood', style: TeacherTextStyles.caption(fontSize: 11)),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                trailing:  Icon(Icons.chevron_right_rounded, color: context.palette.textMuted),
                 onTap: () {
                   Navigator.pop(ctx);
                   showDialog(
@@ -254,7 +255,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                 ),
                 title: Text('View & Mark Attendance', style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w600)),
                 subtitle: Text('Inspect check-in time and temperature records', style: TeacherTextStyles.caption(fontSize: 11)),
-                trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                trailing:  Icon(Icons.chevron_right_rounded, color: context.palette.textMuted),
                 onTap: () {
                   Navigator.pop(ctx);
                   Navigator.push(
@@ -280,8 +281,8 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -294,7 +295,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.cardBorder,
+                    color: context.palette.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -307,7 +308,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
               const SizedBox(height: 4),
               Text(
                 'Only classrooms assigned to Ms. Nethmi Perera are shown.',
-                style: TeacherTextStyles.caption(color: AppColors.textSecondary),
+                style: TeacherTextStyles.caption(color: context.palette.textSecondary),
               ),
               const SizedBox(height: 16),
               ...assignedClasses.map((cls) {
@@ -315,10 +316,10 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.skyBlueLight.withValues(alpha: 0.5) : Colors.white,
+                    color: isSelected ? context.palette.skyTint.withValues(alpha: 0.5) : Colors.white,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                      color: isSelected ? AppColors.skyBlueDark : context.palette.border,
                       width: isSelected ? 1.5 : 1,
                     ),
                   ),
@@ -328,7 +329,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: isSelected ? AppColors.skyBlueDark : AppColors.backgroundCream,
+                        color: isSelected ? AppColors.skyBlueDark : context.palette.background,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Center(
@@ -346,7 +347,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                       style: TeacherTextStyles.cardTitle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: isSelected ? AppColors.skyBlueDark : AppColors.primaryText,
+                        color: isSelected ? AppColors.skyBlueDark : context.palette.textPrimary,
                       ),
                     ),
                     subtitle: Text(
@@ -355,7 +356,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                     ),
                     trailing: isSelected
                         ? const Icon(Icons.check_circle_rounded, color: AppColors.skyBlueDark)
-                        : const Icon(Icons.radio_button_off_rounded, color: AppColors.textMuted),
+                        :  Icon(Icons.radio_button_off_rounded, color: context.palette.textMuted),
                     onTap: () {
                       repo.selectClassroom(cls.id);
                       Navigator.pop(ctx);
@@ -377,7 +378,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
     final assignedClasses = repo.assignedClassrooms;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showAppBar
           ? AppBar(
               title: Text(
@@ -386,7 +387,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
               ),
               centerTitle: true,
               automaticallyImplyLeading: widget.showAppBarBackButton,
-              backgroundColor: Colors.white,
+              backgroundColor: context.palette.card,
               elevation: 0,
               actions: [
                 IconButton(
@@ -466,7 +467,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
           ],
         ),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.6)),
+        border: Border.all(color: context.palette.border.withValues(alpha: 0.6)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -484,7 +485,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.2)),
                   ),
@@ -512,7 +513,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                 const SizedBox(height: 4),
                 Text(
                   '${currentClass.ageGroup} • ${currentClass.roomNumber}',
-                  style: TeacherTextStyles.bodyText(fontSize: 13, color: AppColors.textSecondary),
+                  style: TeacherTextStyles.bodyText(fontSize: 13, color: context.palette.textSecondary),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -520,7 +521,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppColors.mintGreenLight,
+                        color: context.palette.mintTint,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -543,7 +544,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
             width: 82,
             height: 82,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.9),
+              color: context.palette.card.withValues(alpha: 0.9),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -568,7 +569,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.yellowLight,
+                      color: context.palette.yellowTint,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Text('🧸 🎨', style: TextStyle(fontSize: 10)),
@@ -591,9 +592,9 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -612,7 +613,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                         style: TeacherTextStyles.caption(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -655,10 +656,10 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppColors.skyBlueDark : AppColors.backgroundCream,
+                          color: isSelected ? AppColors.skyBlueDark : context.palette.background,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                            color: isSelected ? AppColors.skyBlueDark : context.palette.border,
                           ),
                           boxShadow: isSelected
                               ? [
@@ -679,7 +680,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                               style: TeacherTextStyles.caption(
                                 fontSize: 13,
                                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                color: isSelected ? Colors.white : AppColors.primaryText,
+                                color: isSelected ? Colors.white : context.palette.textPrimary,
                               ),
                             ),
                             if (isSelected) ...[
@@ -716,7 +717,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                   style: TeacherTextStyles.caption(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ).copyWith(letterSpacing: 0.8),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -835,7 +836,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
               style: TeacherTextStyles.sectionHeading(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
               ),
             ),
             const SizedBox(height: 2),
@@ -844,7 +845,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
               style: TeacherTextStyles.caption(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -863,9 +864,9 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -877,11 +878,11 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
             style: TeacherTextStyles.bodyText(fontSize: 14),
             decoration: InputDecoration(
               hintText: 'Search by child name, ID, or class...',
-              hintStyle: TeacherTextStyles.caption(fontSize: 13.5, color: AppColors.textMuted),
-              prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 22),
+              hintStyle: TeacherTextStyles.caption(fontSize: 13.5, color: context.palette.textMuted),
+              prefixIcon:  Icon(Icons.search_rounded, color: context.palette.textMuted, size: 22),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
+                      icon:  Icon(Icons.clear_rounded, size: 18, color: context.palette.textMuted),
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _searchQuery = '');
@@ -890,7 +891,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                   : null,
               contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
               filled: true,
-              fillColor: AppColors.backgroundCream,
+              fillColor: context.palette.background,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide.none,
@@ -911,14 +912,14 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                     label: Text(f),
                     selected: isSelected,
                     onSelected: (_) => setState(() => _activeFilter = f),
-                    selectedColor: AppColors.skyBlueLight,
-                    backgroundColor: AppColors.backgroundCream,
+                    selectedColor: context.palette.skyTint,
+                    backgroundColor: context.palette.background,
                     labelStyle: TeacherTextStyles.caption(
-                      color: isSelected ? AppColors.skyBlueDark : AppColors.textSecondary,
+                      color: isSelected ? AppColors.skyBlueDark : context.palette.textSecondary,
                       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     ),
                     side: BorderSide(
-                      color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                      color: isSelected ? AppColors.skyBlueDark : context.palette.border,
                       width: isSelected ? 1.4 : 1,
                     ),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -940,9 +941,9 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder, width: 1.1),
+        border: Border.all(color: context.palette.border, width: 1.1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -968,7 +969,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                       width: 54,
                       height: 54,
                       decoration: BoxDecoration(
-                        color: AppColors.skyBlueLight,
+                        color: context.palette.skyTint,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.2)),
                       ),
@@ -1000,16 +1001,16 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppColors.backgroundCream,
+                                  color: context.palette.background,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: AppColors.cardBorder),
+                                  border: Border.all(color: context.palette.border),
                                 ),
                                 child: Text(
                                   student.studentDisplayId,
                                   style: TeacherTextStyles.caption(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.textSecondary,
+                                    color: context.palette.textSecondary,
                                   ),
                                 ),
                               ),
@@ -1020,7 +1021,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                             'Age: ${student.age} years • Class: ${student.className}',
                             style: TeacherTextStyles.caption(
                               fontSize: 12.5,
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1050,7 +1051,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.cardBorder),
+                 Divider(height: 1, color: context.palette.border),
                 const SizedBox(height: 10),
 
                 // Bottom Row: Current Attendance Indicator + View Details & Actions
@@ -1067,7 +1068,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
 
                     // Secondary Quick-Actions Menu Button
                     IconButton(
-                      icon: const Icon(Icons.more_horiz_rounded, color: AppColors.textSecondary),
+                      icon:  Icon(Icons.more_horiz_rounded, color: context.palette.textSecondary),
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
@@ -1112,14 +1113,14 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.help_outline_rounded, size: 12, color: AppColors.textSecondary),
+             Icon(Icons.help_outline_rounded, size: 12, color: context.palette.textSecondary),
             const SizedBox(width: 4),
             Text(
               'Not Marked',
               style: TeacherTextStyles.caption(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
             ),
           ],
@@ -1158,7 +1159,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
     } else {
       bg = const Color(0xFFF3F4F6);
       border = const Color(0xFFE5E7EB);
-      text = AppColors.textSecondary;
+      text = context.palette.textSecondary;
       icon = Icons.help_outline_rounded;
       label = 'Not Marked';
     }
@@ -1223,7 +1224,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                   : 'No students found with "$_activeFilter" status in this classroom.',
               style: TeacherTextStyles.bodyText(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),

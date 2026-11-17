@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Summary overview cards for observed learning experiences,
 /// activities recorded, milestones, and categories explored.
@@ -58,7 +59,7 @@ class LearningOverviewCards extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: AppColors.mintGreenLight,
+                color: SmartNestPalette.active.mintTint,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: AppColors.secondaryMintGreen,
@@ -105,7 +106,7 @@ class LearningOverviewCards extends StatelessWidget {
                   subtitle: 'This Month',
                   value: '${stats.observationsThisMonth}',
                   icon: Icons.remove_red_eye_rounded,
-                  iconBgColor: AppColors.skyBlueLight,
+                  iconBgColor: SmartNestPalette.active.skyTint,
                   iconColor: AppColors.skyBlueDark,
                   borderColor: AppColors.primarySkyBlue.withValues(alpha: 0.5),
                   onTap: onObservationsTap,
@@ -117,7 +118,7 @@ class LearningOverviewCards extends StatelessWidget {
                   subtitle: 'Recorded',
                   value: '${stats.learningActivitiesRecorded}',
                   icon: Icons.palette_rounded,
-                  iconBgColor: AppColors.peachLight,
+                  iconBgColor: SmartNestPalette.active.peachTint,
                   iconColor: AppColors.peachDark,
                   borderColor: AppColors.accentPeach.withValues(alpha: 0.5),
                   onTap: onActivitiesTap,
@@ -129,7 +130,7 @@ class LearningOverviewCards extends StatelessWidget {
                   subtitle: 'Demonstrated',
                   value: '${stats.recentMilestones}',
                   icon: Icons.emoji_events_rounded,
-                  iconBgColor: AppColors.mintGreenLight,
+                  iconBgColor: SmartNestPalette.active.mintTint,
                   iconColor: AppColors.mintGreenDark,
                   borderColor: AppColors.secondaryMintGreen.withValues(alpha: 0.6),
                   onTap: onMilestonesTap,
@@ -141,7 +142,7 @@ class LearningOverviewCards extends StatelessWidget {
                   subtitle: 'Explored',
                   value: '${stats.categoriesExplored} / 8',
                   icon: Icons.category_rounded,
-                  iconBgColor: AppColors.lavenderLight,
+                  iconBgColor: SmartNestPalette.active.lavenderTint,
                   iconColor: AppColors.lavenderDark,
                   borderColor: AppColors.lavender.withValues(alpha: 0.6),
                   onTap: onCategoriesTap,
@@ -174,7 +175,7 @@ class LearningOverviewCards extends StatelessWidget {
         width: width,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: SmartNestPalette.active.card,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: borderColor, width: 1.2),
           boxShadow: const [
@@ -203,7 +204,7 @@ class LearningOverviewCards extends StatelessWidget {
                   Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 11,
-                    color: AppColors.textMuted.withValues(alpha: 0.7),
+                    color: SmartNestPalette.active.textMuted.withValues(alpha: 0.7),
                   ),
               ],
             ),
@@ -213,7 +214,7 @@ class LearningOverviewCards extends StatelessWidget {
               style: AppTextStyles.screenTitle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primaryText,
+                color: SmartNestPalette.active.textPrimary,
               ),
             ),
             const SizedBox(height: 2),
@@ -229,7 +230,7 @@ class LearningOverviewCards extends StatelessWidget {
             Text(
               subtitle,
               style: AppTextStyles.caption(
-                color: AppColors.textMuted,
+                color: SmartNestPalette.active.textMuted,
                 fontSize: 11,
               ),
               maxLines: 1,

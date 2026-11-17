@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../data/models/user_role.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../screens/pending_role_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Client-side Role Guard for conditional rendering and navigation protection.
 ///
@@ -56,7 +57,7 @@ class RoleGuard extends StatelessWidget {
 
   Widget _buildUnauthorizedView(String message) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: SmartNestPalette.active.background,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -69,23 +70,23 @@ class RoleGuard extends StatelessWidget {
                 color: AppColors.error,
               ),
               const SizedBox(height: 16),
-              const Text(
+               Text(
                 'Access Denied',
                 style: TextStyle(
                   fontFamily: 'Outfit',
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primaryText,
+                  color: SmartNestPalette.active.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style:  TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 14,
-                  color: AppColors.textSecondary,
+                  color: SmartNestPalette.active.textSecondary,
                 ),
               ),
             ],

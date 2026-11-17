@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
 import '../../data/firebase_teacher_observations.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class FirebaseTeacherObservationsScreen extends StatefulWidget {
   const FirebaseTeacherObservationsScreen({
@@ -101,7 +101,7 @@ class _FirebaseTeacherObservationsScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.backgroundCream,
+    backgroundColor: context.palette.background,
     appBar: AppBar(
       leading: BackButton(onPressed: widget.onBack),
       title: Text(
