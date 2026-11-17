@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../widgets/teacher_welcome_header.dart';
@@ -173,6 +174,7 @@ class _TeacherHomeDashboardScreenState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: context.palette.background,
       body: SafeArea(
@@ -226,8 +228,8 @@ class _TeacherHomeDashboardScreenState
 
                 // 3. Dashboard Summary Cards (Total Students, Attendance, Planned Activities, Pending Observations)
                 SectionHeader(
-                  title: 'Classroom Highlights',
-                  actionText: 'Details',
+                  title: l10n?.classroomOverview ?? 'Classroom Highlights',
+                  actionText: l10n?.details ?? 'Details',
                   onActionTap: _openReports,
                 ),
                 const SizedBox(height: 10),
@@ -247,8 +249,8 @@ class _TeacherHomeDashboardScreenState
 
                 // 4. Quick Actions Grid
                 SectionHeader(
-                  title: 'Quick Actions',
-                  actionText: 'All Features',
+                  title: l10n?.quickActions ?? 'Quick Actions',
+                  actionText: l10n?.viewAll ?? 'All Features',
                   onActionTap: () {},
                 ),
                 const SizedBox(height: 10),
@@ -267,7 +269,7 @@ class _TeacherHomeDashboardScreenState
 
                 // 6. Attendance Preview (Progress indicator, unmarked vs absent)
                 SectionHeader(
-                  title: 'Attendance Overview',
+                  title: l10n?.attendanceTitle ?? 'Attendance Overview',
                   actionText: 'Open Register',
                   onActionTap: _openAttendanceMarking,
                 ),
@@ -305,7 +307,7 @@ class _TeacherHomeDashboardScreenState
 
                 // 5. Today's Class Schedule
                 SectionHeader(
-                  title: 'Today\'s Schedule',
+                  title: l10n?.dailySchedule ?? 'Today\'s Schedule',
                   actionText: 'Manage',
                   onActionTap: _openActivities,
                 ),
@@ -332,7 +334,7 @@ class _TeacherHomeDashboardScreenState
                 // 7. Pending Teacher Tasks
                 SectionHeader(
                   title: 'Teacher Tasks for Today',
-                  actionText: '${repo.pendingTasksCount} Pending',
+                  actionText: '${repo.pendingTasksCount} ${l10n?.statusPending ?? 'Pending'}',
                   onActionTap: () {},
                 ),
                 const SizedBox(height: 10),

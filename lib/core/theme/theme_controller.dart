@@ -27,7 +27,7 @@ class ThemeController extends ChangeNotifier {
 
   static final ThemeController instance = ThemeController._();
 
-  AppThemePreference _preference = AppThemePreference.system;
+  AppThemePreference _preference = AppThemePreference.light;
   FirestoreSettingsRepository? _liveRepo;
   StreamSubscription<SettingsModel>? _settingsSub;
   StreamSubscription<User?>? _authSub;
@@ -95,7 +95,7 @@ class ThemeController extends ChangeNotifier {
     _liveRepo = null;
     _boundUid = null;
     _started = false;
-    _preference = AppThemePreference.system;
+    _preference = AppThemePreference.light;
     _pinned = false;
     AuthSessionController.instance.removeListener(_onSession);
     notifyListeners();
@@ -109,7 +109,7 @@ class ThemeController extends ChangeNotifier {
       _liveRepo = null;
       _pinned = false;
       if (_preference != AppThemePreference.system) {
-        _preference = AppThemePreference.system;
+        _preference = AppThemePreference.light;
         notifyListeners();
       }
       return;

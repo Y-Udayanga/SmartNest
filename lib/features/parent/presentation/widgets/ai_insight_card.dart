@@ -32,12 +32,16 @@ class _AiInsightCardState extends State<AiInsightCard> {
   Widget build(BuildContext context) {
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [Color(0xFFFBF6FF), Color(0xFFF2F8FF), Color(0xFFFFF9F2)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderColor: AppColors.lavenderDark.withValues(alpha: 0.25),
+      gradient: context.palette.isDark
+          ? null
+          : const LinearGradient(
+              colors: [Color(0xFFFBF6FF), Color(0xFFF2F8FF), Color(0xFFFFF9F2)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+      borderColor: context.palette.isDark
+          ? context.palette.border
+          : AppColors.lavenderDark.withValues(alpha: 0.25),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

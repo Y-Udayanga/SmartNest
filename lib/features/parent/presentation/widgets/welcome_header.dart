@@ -52,14 +52,22 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE3F2FD), Color(0xFFF1F8E9), Color(0xFFFFF9F2)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: context.palette.isDark
+            ? LinearGradient(
+                colors: [context.palette.card, context.palette.background],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : const LinearGradient(
+                colors: [Color(0xFFE3F2FD), Color(0xFFF1F8E9), Color(0xFFFFF9F2)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: AppColors.primarySkyBlue.withValues(alpha: 0.35),
+          color: context.palette.isDark
+              ? context.palette.border
+              : AppColors.primarySkyBlue.withValues(alpha: 0.35),
           width: 1.2,
         ),
         boxShadow: const [
@@ -221,7 +229,7 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                   Text(
                     'Good Morning, ${widget.guardianName != null && widget.guardianName!.trim().isNotEmpty ? widget.guardianName! : 'Parent'}! ☀️',
                     style: AppTextStyles.screenTitle(
-                      color: SmartNestPalette.light.textPrimary,
+                      color: context.palette.textPrimary,
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                     ),
@@ -234,13 +242,13 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                        Icon(
                         Icons.calendar_today_rounded,
                         size: 13,
-                        color: SmartNestPalette.light.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         formattedDate,
                         style: AppTextStyles.dashboardLabel(
-                          color: SmartNestPalette.light.textSecondary,
+                          color: context.palette.textSecondary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
                         ),

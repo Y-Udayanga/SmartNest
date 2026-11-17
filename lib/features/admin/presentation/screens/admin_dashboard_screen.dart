@@ -15,6 +15,7 @@ import '../widgets/admin_section_header.dart';
 import '../widgets/dashboard_summary_card.dart';
 import 'fee_management_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   final ValueChanged<int>? onNavigateTab;
@@ -120,6 +121,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final user =
         account.identity ??
         const AdminIdentity(
@@ -333,7 +335,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           size: 17,
                         ),
                         label: Text(
-                          'View Profile',
+                          l10n?.navProfile ?? 'View Profile',
                           style: AdminTextStyles.button(
                             color: AppColors.peachDark,
                             fontSize: 13,
@@ -355,7 +357,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         onPressed: () => AdminScope.signOut(context),
                         icon: const Icon(Icons.logout_rounded, size: 17),
                         label: Text(
-                          'Return to Login',
+                          l10n?.signOut ?? 'Return to Login',
                           style: AdminTextStyles.bodyMedium(
                             color: context.palette.textSecondary,
                             fontSize: 13,
@@ -373,7 +375,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           // 2. NURSERY OVERVIEW CARDS (6 animated summary cards)
           AdminSectionHeader(
-            title: 'Nursery Overview',
+            title: l10n?.adminOverview ?? 'Nursery Overview',
             subtitle:
                 'Real-time indicators across classrooms, staff, and finances',
           ),
@@ -388,7 +390,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             childAspectRatio: 1.15,
             children: [
               DashboardSummaryCard(
-                title: 'Total Students',
+                title: l10n?.students ?? 'Total Students',
                 value: '${repo.totalStudentsCount}',
                 subtitle:
                     '${repo.activeStudentsCount} Active • ${repo.newEnrollmentsThisMonth} New',
@@ -400,7 +402,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 onTap: () => widget.onNavigateTab?.call(1),
               ),
               DashboardSummaryCard(
-                title: 'Active Teachers & Staff',
+                title: l10n?.staff ?? 'Active Teachers & Staff',
                 value: '${repo.activeStaffCount}',
                 subtitle: repo.activeStaffCount == 0
                     ? 'No staff recorded'
@@ -413,7 +415,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 onTap: () => widget.onNavigateTab?.call(2),
               ),
               DashboardSummaryCard(
-                title: 'Active Classrooms',
+                title: l10n?.rooms ?? 'Active Classrooms',
                 value: '${repo.activeClassroomsCount}',
                 subtitle: '${repo.totalClassroomsCount} Total Rooms',
                 badgeText: 'Rooms',
@@ -424,7 +426,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 onTap: () => widget.onNavigateTab?.call(3),
               ),
               DashboardSummaryCard(
-                title: 'Pending Fees',
+                title: l10n?.feesTitle ?? 'Pending Fees',
                 value:
                     'Rs. ${(repo.totalOutstandingAmount / 1000).toStringAsFixed(0)}k',
                 subtitle: '${repo.overdueInvoicesCount} Overdue Invoices',
@@ -558,7 +560,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           // 5. QUICK MANAGEMENT ACTIONS GRID
           AdminSectionHeader(
-            title: 'Quick Management Actions',
+            title: l10n?.quickActions ?? 'Quick Management Actions',
             subtitle: 'Immediate access to core administrative functions',
           ),
           const SizedBox(height: 8),
@@ -832,7 +834,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           // 9. RECENT ADMINISTRATIVE ACTIVITY FEED
           AdminSectionHeader(
-            title: 'Recent Administrative Activity',
+            title: l10n?.recentActivities ?? 'Recent Administrative Activity',
             subtitle: 'Session operations and live audit logging',
           ),
           const SizedBox(height: 8),

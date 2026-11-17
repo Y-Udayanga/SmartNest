@@ -28,12 +28,16 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
   Widget build(BuildContext context) {
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [Color(0xFFFFF9EE), Color(0xFFFFF5EB), Colors.white],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderColor: AppColors.accentPeach.withValues(alpha: 0.5),
+      gradient: context.palette.isDark
+          ? null
+          : const LinearGradient(
+              colors: [Color(0xFFFFF9EE), Color(0xFFFFF5EB), Colors.white],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+      borderColor: context.palette.isDark
+          ? context.palette.border
+          : AppColors.accentPeach.withValues(alpha: 0.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -88,7 +92,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
                     const SizedBox(height: 2),
                     Text(
                       '${widget.className} • Today, 01:45 PM',
-                      style: AppTextStyles.caption(),
+                      style: AppTextStyles.caption(color: context.palette.textSecondary),
                     ),
                   ],
                 ),
@@ -168,7 +172,9 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? context.palette.peachTint : Colors.white,
+          color: isSelected
+              ? context.palette.peachTint
+              : (context.palette.isDark ? context.palette.card : Colors.white),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected ? AppColors.peachDark : context.palette.border,

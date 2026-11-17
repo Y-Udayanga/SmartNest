@@ -9,6 +9,7 @@ import '../../services/gemini_ai_service.dart';
 import '../controllers/ai_controller.dart';
 import '../widgets/live_ai_panel.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIChatbotButton extends StatelessWidget {
   const AIChatbotButton({super.key});
@@ -132,138 +133,175 @@ class _AIChatbotScreenState extends State<AIChatbotScreen> {
     }
   });
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColors.backgroundCream,
-    appBar: AppBar(
-      title: const Text('SmartNest AI Chatbot'),
-      actions: [
-        IconButton(
-          tooltip: 'Clear conversation',
-          onPressed: _pending
-              ? null
-              : () => setState(() {
-                  _messages.clear();
-                  _error = null;
-                }),
-          icon: const Icon(Icons.delete_outline_rounded),
-        ),
-      ],
-    ),
-    body: SafeArea(
-      child: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              controller: _scroll,
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (_messages.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 42),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.auto_awesome_rounded,
-                          color: AppColors.lavenderDark,
-                          size: 44,
-                        ),
-                        SizedBox(height: 14),
-                        Text(
-                          'What would you like help with?',
-                          style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        SizedBox(height: 10),
-                        Text(
-                          'Ask about nursery learning, classroom ideas or everyday routines. Keep names and private records out of your messages.',
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                for (final message in _messages)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: message.question != null
-                        ? Align(
-                            alignment: Alignment.centerRight,
-                            child: Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: AppColors.lavenderLight,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: SelectableText(message.question!),
-                            ),
-                          )
-                        : Card(
-                            color: Colors.white,
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: LiveAiResponse(result: message.answer!),
-                            ),
-                          ),
-                  ),
-                if (_pending)
-                  const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: Column(
-                      children: [
-                        LinearProgressIndicator(color: AppColors.lavenderDark),
-                        SizedBox(height: 8),
-                        Text('Waiting for the AI response…'),
-                      ],
-                    ),
-                  ),
-                if (_error != null)
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.peachLight,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(_error!, key: const Key('chatbot-error')),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('chatbot-input'),
-                    controller: _input,
-                    enabled: !_pending,
-                    maxLength: 400,
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: 'Ask SmartNest…',
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  key: const Key('chatbot-send'),
-                  tooltip: 'Send message',
-                  onPressed: _pending ? null : _send,
-                  icon: const Icon(Icons.send_rounded),
-                ),
-              ],
-            ),
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Scaffold(
+      backgroundColor: palette.background,
+      appBar: AppBar(
+        title: const Text('SmartNest AI Chatbot'),
+        actions: [
+          IconButton(
+            tooltip: 'Clear conversation',
+            onPressed: _pending
+                ? null
+                : () => setState(() {
+                    _messages.clear();
+                    _error = null;
+                  }),
+            icon: const Icon(Icons.delete_outline_rounded),
           ),
         ],
       ),
-    ),
-  );
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (_messages.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 42),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome_rounded,
+                            color: AppColors.lavenderDark,
+                            size: 44,
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'What would you like help with?',
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              color: palette.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Ask about nursery learning, classroom ideas or everyday routines. Keep names and private records out of your messages.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: palette.textSecondary,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  for (final message in _messages)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: message.question != null
+                          ? Align(
+                              alignment: Alignment.centerRight,
+                              child: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: palette.isDark
+                                      ? palette.skyTint.withValues(alpha: 0.18)
+                                      : AppColors.lavenderLight,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: palette.isDark
+                                      ? Border.all(color: palette.border)
+                                      : null,
+                                ),
+                                child: SelectableText(
+                                  message.question!,
+                                  style: TextStyle(color: palette.textPrimary),
+                                ),
+                              ),
+                            )
+                          : Card(
+                              color: palette.card,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(color: palette.border),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: LiveAiResponse(result: message.answer!),
+                              ),
+                            ),
+                    ),
+                  if (_pending)
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        children: [
+                          const LinearProgressIndicator(color: AppColors.lavenderDark),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Waiting for the AI response…',
+                            style: TextStyle(color: palette.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_error != null)
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.peachLight,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(_error!, key: const Key('chatbot-error')),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('chatbot-input'),
+                      controller: _input,
+                      enabled: !_pending,
+                      maxLength: 400,
+                      minLines: 1,
+                      maxLines: 4,
+                      style: TextStyle(color: palette.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: 'Ask SmartNest…',
+                        hintStyle: TextStyle(color: palette.textSecondary),
+                        filled: true,
+                        fillColor: palette.card,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: BorderSide(color: palette.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: BorderSide(color: palette.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: const BorderSide(
+                            color: AppColors.skyBlueDark,
+                            width: 1.6,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    key: const Key('chatbot-send'),
+                    tooltip: 'Send message',
+                    onPressed: _pending ? null : _send,
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

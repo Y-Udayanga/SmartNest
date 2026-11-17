@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../features/settings/data/models/settings_model.dart';
+import '../../l10n/app_localizations.dart';
+import '../services/locale_service.dart';
 import 'app_colors.dart';
 import 'smart_nest_palette.dart';
 import 'theme_controller.dart';
+
+sealed class _HeaderSettingAction {}
+
+class _ThemeAction extends _HeaderSettingAction {
+  final AppThemePreference preference;
+  _ThemeAction(this.preference);
+}
+
+class _LocaleAction extends _HeaderSettingAction {
+  final AppLocale locale;
+  _LocaleAction(this.locale);
+}
 
 Future<void> selectThemePreference(
   BuildContext context,
@@ -20,8 +34,9 @@ Future<void> selectThemePreference(
   );
 }
 
-/// Sun or moon control for dashboard headers.
-/// Opens System, Light, and Dark.
+/// Unified header control combining Appearance (Theme) and Language.
+///
+/// Clicking opens System/Light/Dark choices and English/Sinhala/Tamil language options.
 class ThemeModeButton extends StatelessWidget {
   const ThemeModeButton({super.key});
 
@@ -29,13 +44,19 @@ class ThemeModeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     return ListenableBuilder(
-      listenable: ThemeController.instance,
+      listenable: Listenable.merge([
+        ThemeController.instance,
+        LocaleService.instance.localeNotifier,
+      ]),
       builder: (context, _) {
         final preference = ThemeController.instance.preference;
+        final currentLocale = LocaleService.instance.currentAppLocale;
         final dark = Theme.of(context).brightness == Brightness.dark;
-        return PopupMenuButton<AppThemePreference>(
+        final l10n = AppLocalizations.of(context);
+
+        return PopupMenuButton<_HeaderSettingAction>(
           key: const Key('theme_mode_button'),
-          tooltip: 'Appearance',
+          tooltip: '${l10n?.themePreference ?? 'Appearance'} & ${l10n?.language ?? 'Language'}',
           position: PopupMenuPosition.under,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
@@ -44,20 +65,104 @@ class ThemeModeButton extends StatelessWidget {
             color: palette.textPrimary,
             size: 22,
           ),
-          onSelected: (value) => selectThemePreference(context, value),
+          onSelected: (action) {
+            if (action is _ThemeAction) {
+              selectThemePreference(context, action.preference);
+            } else if (action is _LocaleAction) {
+              LocaleService.instance.setLocale(action.locale);
+            }
+          },
           itemBuilder: (context) {
             return [
+              // --- Theme Section ---
+              PopupMenuItem<_HeaderSettingAction>(
+                enabled: false,
+                height: 32,
+                child: Text(
+                  l10n?.themePreference ?? 'Appearance',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ),
               for (final choice in AppThemePreference.values)
-                PopupMenuItem(
-                  value: choice,
+                PopupMenuItem<_HeaderSettingAction>(
+                  value: _ThemeAction(choice),
+                  height: 40,
                   child: Row(
                     children: [
-                      Icon(_iconFor(choice), size: 18),
-                      const SizedBox(width: 12),
-                      Text(_labelFor(choice)),
+                      Icon(_iconFor(choice), size: 18, color: palette.textPrimary),
+                      const SizedBox(width: 10),
+                      Text(
+                        _localizedThemeLabel(choice, l10n),
+                        style: TextStyle(
+                          color: palette.textPrimary,
+                          fontSize: 13.5,
+                          fontWeight: choice == preference
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
                       if (choice == preference) ...[
                         const Spacer(),
-                        const Icon(Icons.check_rounded, size: 18),
+                        const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: AppColors.skyBlueDark,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+              const PopupMenuDivider(),
+
+              // --- Language Section ---
+              PopupMenuItem<_HeaderSettingAction>(
+                enabled: false,
+                height: 32,
+                child: Text(
+                  l10n?.language ?? 'Language',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ),
+              for (final locale in AppLocale.values)
+                PopupMenuItem<_HeaderSettingAction>(
+                  value: _LocaleAction(locale),
+                  height: 40,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.language_rounded,
+                        size: 18,
+                        color: palette.textPrimary,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        _languageDisplayLabel(locale),
+                        style: TextStyle(
+                          color: palette.textPrimary,
+                          fontSize: 13.5,
+                          fontWeight: locale == currentLocale
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                      if (locale == currentLocale) ...[
+                        const Spacer(),
+                        const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: AppColors.skyBlueDark,
+                        ),
                       ],
                     ],
                   ),
@@ -156,10 +261,21 @@ IconData _iconFor(AppThemePreference preference) {
   };
 }
 
-String _labelFor(AppThemePreference preference) {
+String _localizedThemeLabel(
+  AppThemePreference preference,
+  AppLocalizations? l10n,
+) {
   return switch (preference) {
-    AppThemePreference.system => 'System',
-    AppThemePreference.light => 'Light',
-    AppThemePreference.dark => 'Dark',
+    AppThemePreference.system => l10n?.themeSystem ?? 'System',
+    AppThemePreference.light => l10n?.themeLight ?? 'Light',
+    AppThemePreference.dark => l10n?.themeDark ?? 'Dark',
+  };
+}
+
+String _languageDisplayLabel(AppLocale locale) {
+  return switch (locale) {
+    AppLocale.english => 'English',
+    AppLocale.sinhala => 'සිංහල (Sinhala)',
+    AppLocale.tamil => 'தமிழ் (Tamil)',
   };
 }

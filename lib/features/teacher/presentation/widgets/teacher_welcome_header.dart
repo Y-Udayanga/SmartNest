@@ -52,18 +52,26 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFFE8F4FD), // Soft sky blue
-            Color(0xFFEFF9F1), // Gentle mint
-            Color(0xFFFFF9F2), // Warm cream
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: context.palette.isDark
+            ? LinearGradient(
+                colors: [context.palette.card, context.palette.background],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : const LinearGradient(
+                colors: [
+                  Color(0xFFE8F4FD), // Soft sky blue
+                  Color(0xFFEFF9F1), // Gentle mint
+                  Color(0xFFFFF9F2), // Warm cream
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: AppColors.primarySkyBlue.withValues(alpha: 0.4),
+          color: context.palette.isDark
+              ? context.palette.border
+              : AppColors.primarySkyBlue.withValues(alpha: 0.4),
           width: 1.2,
         ),
         boxShadow: const [
@@ -289,7 +297,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                     style: TeacherTextStyles.pageTitle(
                       fontSize: 23,
                       fontWeight: FontWeight.w700,
-                      color: SmartNestPalette.light.textPrimary,
+                      color: context.palette.textPrimary,
                     ),
                   ),
 
@@ -301,7 +309,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                        Icon(
                         Icons.calendar_today_rounded,
                         size: 13,
-                        color: SmartNestPalette.light.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                       const SizedBox(width: 5),
                       Text(
@@ -309,7 +317,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                         style: TeacherTextStyles.caption(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: SmartNestPalette.light.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                       const SizedBox(width: 10),

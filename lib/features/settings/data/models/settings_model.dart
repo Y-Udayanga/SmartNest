@@ -8,10 +8,10 @@ enum AppThemePreference {
   dark;
 
   static AppThemePreference fromString(String? raw) {
-    if (raw == null) return AppThemePreference.system;
+    if (raw == null) return AppThemePreference.light;
     return AppThemePreference.values.firstWhere(
       (t) => t.name.toLowerCase() == raw.toLowerCase(),
-      orElse: () => AppThemePreference.system,
+      orElse: () => AppThemePreference.light,
     );
   }
 }
@@ -66,7 +66,7 @@ class SettingsModel extends Equatable {
   const SettingsModel({
     required this.userId,
     this.locale = AppLocale.english,
-    this.themePreference = AppThemePreference.system,
+    this.themePreference = AppThemePreference.light,
     Map<NotificationPreferenceKey, bool>? notificationPreferences,
     this.reducedMotion = false,
     this.textScaleFactor = 1.0,

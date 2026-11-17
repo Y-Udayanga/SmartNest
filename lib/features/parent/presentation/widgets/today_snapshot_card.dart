@@ -55,12 +55,16 @@ class TodaySnapshotCard extends StatelessWidget {
 
     return CustomCard(
       padding: const EdgeInsets.all(20),
-      gradient: const LinearGradient(
-        colors: [Color(0xFFE9F4FF), Color(0xFFF3FFF7), Color(0xFFFFF9F2)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderColor: AppColors.primarySkyBlue.withValues(alpha: 0.4),
+      gradient: context.palette.isDark
+          ? null
+          : const LinearGradient(
+              colors: [Color(0xFFE9F4FF), Color(0xFFF3FFF7), Color(0xFFFFF9F2)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+      borderColor: context.palette.isDark
+          ? context.palette.border
+          : AppColors.primarySkyBlue.withValues(alpha: 0.4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -93,7 +97,7 @@ class TodaySnapshotCard extends StatelessWidget {
                           child: Text(
                             child.name,
                             style: AppTextStyles.cardTitle(
-                              color: SmartNestPalette.active.textPrimary,
+                              color: context.palette.textPrimary,
                             ).copyWith(fontSize: 19),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -113,9 +117,9 @@ class TodaySnapshotCard extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: SmartNestPalette.active.card,
+                              color: context.palette.card,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: SmartNestPalette.active.border),
+                              border: Border.all(color: context.palette.border),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -142,14 +146,14 @@ class TodaySnapshotCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       '${child.age} yrs • ${child.className} • Teacher: ${child.teacherName}',
-                      style: AppTextStyles.caption(color: SmartNestPalette.active.textPrimary)
+                      style: AppTextStyles.caption(color: context.palette.textSecondary)
                           .copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 1),
                     Text(
                       child.nurseryName,
                       style: AppTextStyles.caption(
-                        color: SmartNestPalette.active.textSecondary,
+                        color: context.palette.textMuted,
                       ).copyWith(fontSize: 12),
                     ),
                   ],

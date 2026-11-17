@@ -84,7 +84,10 @@ class _AuthStoryScaffoldState extends State<AuthStoryScaffold>
       decoration: BoxDecoration(
         color: context.palette.card.withValues(alpha: 0.97),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: Colors.white, width: 1.5),
+        border: Border.all(
+          color: context.palette.isDark ? context.palette.border : Colors.white,
+          width: 1.5,
+        ),
         boxShadow: [
           BoxShadow(
             color: _accent.withValues(alpha: 0.10),
@@ -287,7 +290,9 @@ class _AuthStoryScaffoldState extends State<AuthStoryScaffold>
                   : 'Made for little wonders',
               style: AuthTextStyles.formLabel(
                 fontSize: wide ? 12 : 10.5,
-                color: const Color(0xFF3E6159),
+                color: context.palette.isDark
+                    ? context.palette.textSecondary
+                    : const Color(0xFF3E6159),
               ),
             ),
           ],
@@ -302,17 +307,21 @@ class _AuthStoryScaffoldState extends State<AuthStoryScaffold>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: widget.registration
-        ? const Color(0xFFECF5EC)
-        : const Color(0xFFF1F6FC),
+    backgroundColor: context.palette.isDark
+        ? context.palette.background
+        : (widget.registration
+            ? const Color(0xFFECF5EC)
+            : const Color(0xFFF1F6FC)),
     body: DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: widget.registration
-              ? const [Color(0xFFF8F6EA), Color(0xFFE7F2EC)]
-              : const [Color(0xFFEEF6FC), Color(0xFFFFF6EB)],
+          colors: context.palette.isDark
+              ? [context.palette.background, context.palette.card]
+              : (widget.registration
+                  ? const [Color(0xFFF8F6EA), Color(0xFFE7F2EC)]
+                  : const [Color(0xFFEEF6FC), Color(0xFFFFF6EB)]),
         ),
       ),
       child: SafeArea(
@@ -387,8 +396,13 @@ class AuthPageBadge extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: registration ? const Color(0xFFEAF5EF) : const Color(0xFFEAF3FD),
+        color: context.palette.isDark
+            ? context.palette.card
+            : (registration ? const Color(0xFFEAF5EF) : const Color(0xFFEAF3FD)),
         borderRadius: BorderRadius.circular(30),
+        border: context.palette.isDark
+            ? Border.all(color: context.palette.border)
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

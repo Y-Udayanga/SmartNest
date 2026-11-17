@@ -1173,7 +1173,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? lightColor : Colors.white,
+          color: isSelected
+              ? (context.palette.isDark
+                  ? accentColor.withValues(alpha: 0.2)
+                  : lightColor)
+              : (context.palette.isDark ? context.palette.card : Colors.white),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected ? accentColor : context.palette.border,
@@ -1337,11 +1341,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFFDDE8E2)),
+              borderSide: BorderSide(
+                color: context.palette.isDark
+                    ? context.palette.border
+                    : const Color(0xFFDDE8E2),
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFFDDE8E2)),
+              borderSide: BorderSide(
+                color: context.palette.isDark
+                    ? context.palette.border
+                    : const Color(0xFFDDE8E2),
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),

@@ -49,6 +49,8 @@ class SmartNestPalette extends ThemeExtension<SmartNestPalette> {
   final Color yellowTint;
   final Color progressTrack;
 
+  bool get isDark => brightness == Brightness.dark;
+
   static const light = SmartNestPalette(
     brightness: Brightness.light,
     background: Color(0xFFFFF9F2),

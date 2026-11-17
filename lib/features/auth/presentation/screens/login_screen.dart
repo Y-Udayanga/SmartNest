@@ -201,26 +201,38 @@ class _LoginScreenState extends State<LoginScreen> {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autocorrect: false,
+                style: TextStyle(color: context.palette.textPrimary),
                 decoration: InputDecoration(
                   hintText: l10n?.enterEmailError ?? 'Enter your email address',
-                  prefixIcon:  Icon(
+                  hintStyle: TextStyle(color: context.palette.textSecondary),
+                  prefixIcon: Icon(
                     Icons.mail_outline_rounded,
                     color: context.palette.textSecondary,
                     size: 20,
                   ),
                   filled: true,
-                  fillColor: const Color(0xFFF5F8FC),
+                  fillColor: context.palette.isDark
+                      ? context.palette.card
+                      : const Color(0xFFF5F8FC),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 14,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFDDE7F2)),
+                    borderSide: BorderSide(
+                      color: context.palette.isDark
+                          ? context.palette.border
+                          : const Color(0xFFDDE7F2),
+                    ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFDDE7F2)),
+                    borderSide: BorderSide(
+                      color: context.palette.isDark
+                          ? context.palette.border
+                          : const Color(0xFFDDE7F2),
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -296,9 +308,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 obscureText: _isPasswordObscured,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _handleSignIn(),
+                style: TextStyle(color: context.palette.textPrimary),
                 decoration: InputDecoration(
                   hintText: l10n?.passwordHint ?? 'Enter your password',
-                  prefixIcon:  Icon(
+                  hintStyle: TextStyle(color: context.palette.textSecondary),
+                  prefixIcon: Icon(
                     Icons.lock_outline_rounded,
                     color: context.palette.textSecondary,
                     size: 20,
@@ -321,18 +335,28 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                   ),
                   filled: true,
-                  fillColor: const Color(0xFFF5F8FC),
+                  fillColor: context.palette.isDark
+                      ? context.palette.card
+                      : const Color(0xFFF5F8FC),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 14,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFDDE7F2)),
+                    borderSide: BorderSide(
+                      color: context.palette.isDark
+                          ? context.palette.border
+                          : const Color(0xFFDDE7F2),
+                    ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Color(0xFFDDE7F2)),
+                    borderSide: BorderSide(
+                      color: context.palette.isDark
+                          ? context.palette.border
+                          : const Color(0xFFDDE7F2),
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -470,48 +494,131 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Public account choices preserve the authenticated role authority.
   Widget _buildAccountTypeSelector() {
+    final palette = context.palette;
     return Row(
       children: [
-        for (final role in [UserRole.parent, UserRole.teacher])
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: ChoiceChip(
-                key: Key('login_role_${role.id}'),
-                label: Text(role == UserRole.parent ? 'Parent' : 'Teacher'),
-                avatar: Icon(
+        Expanded(
+          child: _buildRoleCard(
+            role: UserRole.parent,
+            title: 'Parent',
+            subtitle: 'Family & Child',
+            accentColor: AppColors.skyBlueDark,
+            lightColor: palette.skyTint,
+            isSelected: _selectedRole == UserRole.parent,
+            onTap: _isLoading
+                ? () {}
+                : () {
+                    setState(() => _selectedRole = UserRole.parent);
+                  },
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildRoleCard(
+            role: UserRole.teacher,
+            title: 'Teacher',
+            subtitle: 'Educator & Class',
+            accentColor: AppColors.mintGreenDark,
+            lightColor: palette.mintTint,
+            isSelected: _selectedRole == UserRole.teacher,
+            onTap: _isLoading
+                ? () {}
+                : () {
+                    setState(() => _selectedRole = UserRole.teacher);
+                  },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRoleCard({
+    required UserRole role,
+    required String title,
+    required String subtitle,
+    required Color accentColor,
+    required Color lightColor,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final palette = context.palette;
+    return InkWell(
+      key: Key('login_role_${role.id}'),
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (palette.isDark ? accentColor.withValues(alpha: 0.2) : lightColor)
+              : (palette.isDark ? palette.card : Colors.white),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected ? accentColor : palette.border,
+            width: isSelected ? 2.0 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? accentColor.withValues(alpha: 0.12)
+                  : palette.shadow.withValues(alpha: 0.04),
+              blurRadius: isSelected ? 10 : 6,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(
                   role == UserRole.parent
                       ? Icons.family_restroom_rounded
                       : Icons.school_rounded,
+                  size: 24,
+                  color: accentColor,
                 ),
-                showCheckmark: false,
-                selectedColor: const Color(0xFFDFEEFC),
-                backgroundColor: const Color(0xFFF7FAFE),
-                side: BorderSide(
-                  color: _selectedRole == role
-                      ? AppColors.skyBlueDark
-                      : const Color(0xFFDDE7F2),
+                Icon(
+                  isSelected
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  size: 18,
+                  color: isSelected ? accentColor : palette.textMuted,
                 ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                labelStyle: TextStyle(
+              ],
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: _selectedRole == role
-                      ? AppColors.skyBlueDark
-                      : context.palette.textSecondary,
+                  color: isSelected ? accentColor : palette.textPrimary,
                 ),
-                selected: _selectedRole == role,
-                onSelected: _isLoading
-                    ? null
-                    : (_) {
-                        setState(() => _selectedRole = role);
-                      },
               ),
             ),
-          ),
-      ],
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                subtitle,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  color: palette.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
