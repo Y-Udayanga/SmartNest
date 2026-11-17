@@ -3,6 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 class AppTheme {
+  static const List<String> fontFallbacks = [
+    'Noto Sans Sinhala',
+    'Noto Sans Tamil',
+    'sans-serif',
+  ];
+
   static ThemeData get lightTheme {
     final textTheme = GoogleFonts.nunitoTextTheme().copyWith(
       displayLarge: GoogleFonts.nunito(
@@ -60,10 +66,11 @@ class AppTheme {
         fontWeight: FontWeight.w500,
         color: AppColors.textSecondary,
       ),
-    );
+    ).apply(fontFamilyFallback: fontFallbacks);
 
     return ThemeData(
       useMaterial3: true,
+      fontFamilyFallback: fontFallbacks,
       scaffoldBackgroundColor: AppColors.backgroundCream,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primarySkyBlue,
