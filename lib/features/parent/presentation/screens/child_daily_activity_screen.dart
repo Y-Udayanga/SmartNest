@@ -310,8 +310,12 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE8F4FD), Color(0xFFEFFBEF), Color(0xFFFFF9F2)],
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
+            Color(0xFFE8F4FD),
+            Color(0xFFEFFBEF),
+            Color(0xFFFFF9F2),
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -379,7 +383,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                             Text(
                               'Every little moment matters! ✨',
                               style: AppTextStyles.dashboardLabel(
-                                color: AppColors.skyBlueDark,
+                                color: context.palette.sky,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -555,7 +559,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           ? AppColors.skyBlueDark
                           : isToday
                           ? context.palette.skyTint
-                          : Colors.white,
+                          : context.palette.card,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: isSelected
@@ -618,8 +622,12 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
   Widget _buildDailyHighlightCard(DailyHighlightModel highlight) {
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [Color(0xFFFFF7ED), Color(0xFFFFFBF2), Colors.white],
+      gradient: LinearGradient(
+        colors: context.palette.surfaceColors(const [
+          Color(0xFFFFF7ED),
+          Color(0xFFFFFBF2),
+          Colors.white,
+        ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -651,7 +659,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                     ),
                     Text(
                       highlight.bestMoment,
-                      style: AppTextStyles.caption(color: AppColors.peachDark),
+                      style: AppTextStyles.caption(color: context.palette.peach),
                     ),
                   ],
                 ),
@@ -665,7 +673,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 child: Text(
                   'Highlight',
                   style: AppTextStyles.dashboardLabel(
-                    color: AppColors.yellowDark,
+                    color: context.palette.yellow,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -812,7 +820,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                   '94% Active Engagement',
                   style: AppTextStyles.dashboardLabel(
                     fontSize: 12,
-                    color: AppColors.mintGreenDark,
+                    color: context.palette.mint,
                   ),
                 ),
               ],
@@ -1067,7 +1075,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                                   activity.participationStatus,
                                   style:
                                       AppTextStyles.caption(
-                                        color: AppColors.mintGreenDark,
+                                        color: context.palette.mint,
                                       ).copyWith(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
@@ -1080,7 +1088,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                         Text(
                           'View Details',
                           style: AppTextStyles.dashboardLabel(
-                            color: AppColors.skyBlueDark,
+                            color: context.palette.sky,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),

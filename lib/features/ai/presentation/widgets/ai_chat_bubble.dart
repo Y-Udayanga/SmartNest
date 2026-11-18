@@ -47,7 +47,7 @@ class AIChatBubble extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: width * 0.78),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: fromUser ? context.palette.skyTint : Colors.white,
+              color: fromUser ? context.palette.skyTint : context.palette.card,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(20),
                 topRight: const Radius.circular(20),

@@ -277,12 +277,12 @@ class _MealsNutritionOverviewScreenState
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
             Color(0xFFFFF3E6), // Soft peach
             Color(0xFFFFF9E6), // Soft yellow
             Color(0xFFFFF9F2), // Background cream
-          ],
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -347,7 +347,7 @@ class _MealsNutritionOverviewScreenState
                             Text(
                               'Little bites, big growth! 🍎',
                               style: AppTextStyles.caption(
-                                color: AppColors.peachDark,
+                                color: context.palette.peach,
                               ).copyWith(fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -479,7 +479,7 @@ class _MealsNutritionOverviewScreenState
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppColors.peachDark
-                      : (isToday ? context.palette.peachTint : Colors.white),
+                      : (isToday ? context.palette.peachTint : context.palette.card),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: isSelected
@@ -568,7 +568,7 @@ class _MealsNutritionOverviewScreenState
               ),
               child: Text(
                 '${summary.mealsCount} Meals Tracked',
-                style: AppTextStyles.badge(color: AppColors.peachDark),
+                style: AppTextStyles.badge(color: context.palette.peach),
               ),
             ),
           ],
@@ -581,7 +581,7 @@ class _MealsNutritionOverviewScreenState
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE1F5FE),
+                  color: context.palette.surfaceFor(const Color(0xFFE1F5FE)),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: const Color(0xFF81D4FA),
@@ -618,7 +618,7 @@ class _MealsNutritionOverviewScreenState
                           ? '${summary.totalWaterMl} ml'
                           : 'Pending',
                       style: AppTextStyles.screenTitle(
-                        color: const Color(0xFF01579B),
+                        color: context.palette.accentFor(const Color(0xFF01579B)),
                         fontSize: 20,
                       ),
                     ),
@@ -640,7 +640,7 @@ class _MealsNutritionOverviewScreenState
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5E9),
+                  color: context.palette.surfaceFor(const Color(0xFFE8F5E9)),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: const Color(0xFFA5D6A7),
@@ -675,7 +675,7 @@ class _MealsNutritionOverviewScreenState
                     Text(
                       '${summary.fruitsAndVegetables.length} Varieties',
                       style: AppTextStyles.screenTitle(
-                        color: const Color(0xFF1B5E20),
+                        color: context.palette.accentFor(const Color(0xFF1B5E20)),
                         fontSize: 20,
                       ),
                     ),
@@ -732,7 +732,7 @@ class _MealsNutritionOverviewScreenState
                     child: Text(
                       '• $group',
                       style: AppTextStyles.caption(
-                        color: AppColors.yellowDark,
+                        color: context.palette.yellow,
                       ).copyWith(fontWeight: FontWeight.w700, fontSize: 11.5),
                     ),
                   );
@@ -766,7 +766,7 @@ class _MealsNutritionOverviewScreenState
                       child: Text(
                         '🌿 $item',
                         style: AppTextStyles.caption(
-                          color: AppColors.mintGreenDark,
+                          color: context.palette.mint,
                         ).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     );
@@ -879,7 +879,7 @@ class _MealsNutritionOverviewScreenState
                               '• ${meal.waterIntakeMl}ml water',
                               style:
                                   AppTextStyles.caption(
-                                    color: AppColors.skyBlueDark,
+                                    color: context.palette.sky,
                                   ).copyWith(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
@@ -928,7 +928,7 @@ class _MealsNutritionOverviewScreenState
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFAFAFA),
+                    color: context.palette.surfaceFor(const Color(0xFFFAFAFA)),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: context.palette.border),
                   ),
@@ -1315,11 +1315,11 @@ class _MealsNutritionOverviewScreenState
 
     return CustomCard(
       padding: const EdgeInsets.all(16),
-      gradient: const LinearGradient(
-        colors: [
+      gradient: LinearGradient(
+        colors: context.palette.surfaceColors(const [
           Color(0xFFEFFBEF), // Mint soft
           Color(0xFFFFF9F2), // Cream
-        ],
+        ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -1389,11 +1389,11 @@ class _MealsNutritionOverviewScreenState
   Widget _buildHomeTipsCard(List<HomeNutritionTip> tips) {
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [
+      gradient: LinearGradient(
+        colors: context.palette.surfaceColors(const [
           Color(0xFFF3E5F5), // Lavender soft
           Color(0xFFFFF3E6), // Peach soft
-        ],
+        ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -1432,7 +1432,7 @@ class _MealsNutritionOverviewScreenState
                 ),
                 child: Text(
                   'Preschool Wellness',
-                  style: AppTextStyles.badge(color: AppColors.lavenderDark)
+                  style: AppTextStyles.badge(color: context.palette.lavender)
                       .copyWith(fontSize: 10),
                 ),
               ),

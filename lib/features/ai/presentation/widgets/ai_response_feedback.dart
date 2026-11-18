@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_result.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -30,6 +29,7 @@ class AIResponseFeedback extends StatelessWidget {
           runSpacing: 8,
           children: [
             _choice(
+              context,
               label: 'Helpful',
               icon: Icons.thumb_up_alt_outlined,
               selected: value == AIFeedbackChoice.helpful,
@@ -40,6 +40,7 @@ class AIResponseFeedback extends StatelessWidget {
               ),
             ),
             _choice(
+              context,
               label: 'Not helpful',
               icon: Icons.thumb_down_alt_outlined,
               selected: value == AIFeedbackChoice.notHelpful,
@@ -55,7 +56,8 @@ class AIResponseFeedback extends StatelessWidget {
     );
   }
 
-  Widget _choice({
+  Widget _choice(
+    BuildContext context, {
     required String label,
     required IconData icon,
     required bool selected,
@@ -67,12 +69,14 @@ class AIResponseFeedback extends StatelessWidget {
       label: Text(label),
       style: OutlinedButton.styleFrom(
         foregroundColor: selected
-            ? AppColors.lavenderDark
-            : SmartNestPalette.active.textPrimary,
-        backgroundColor: selected ? SmartNestPalette.active.lavenderTint : Colors.white,
+            ? context.palette.lavender
+            : context.palette.textPrimary,
+        backgroundColor: selected
+            ? context.palette.lavenderTint
+            : context.palette.card,
         minimumSize: const Size(44, 44),
         side: BorderSide(
-          color: selected ? AppColors.lavenderDark : SmartNestPalette.active.border,
+          color: selected ? context.palette.lavender : context.palette.border,
         ),
       ),
     );

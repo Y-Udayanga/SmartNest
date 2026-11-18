@@ -322,8 +322,12 @@ class _ChildAttendanceHistoryScreenState
   Widget _buildIllustratedHeader(BuildContext context, ChildModel child) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE8F4FD), Color(0xFFEFFBEF), Color(0xFFFFF9F2)],
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
+            Color(0xFFE8F4FD),
+            Color(0xFFEFFBEF),
+            Color(0xFFFFF9F2),
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -388,7 +392,7 @@ class _ChildAttendanceHistoryScreenState
                             Text(
                               'Every school day counts! 📅',
                               style: AppTextStyles.caption(
-                                color: AppColors.mintGreenDark,
+                                color: context.palette.mint,
                               ).copyWith(fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -496,7 +500,7 @@ class _ChildAttendanceHistoryScreenState
               ),
               child: Text(
                 DateFormat('MMMM yyyy').format(_selectedMonth),
-                style: AppTextStyles.badge(color: AppColors.skyBlueDark),
+                style: AppTextStyles.badge(color: context.palette.sky),
               ),
             ),
           ],
@@ -510,10 +514,10 @@ class _ChildAttendanceHistoryScreenState
                 value: stats.daysPresent.toDouble(),
                 unit: 'days',
                 icon: Icons.check_circle_rounded,
-                bgColor: const Color(0xFFE8F5E9),
+                bgColor: context.palette.surfaceFor(const Color(0xFFE8F5E9)),
                 borderColor: const Color(0xFFA5D6A7),
-                iconColor: const Color(0xFF2E7D32),
-                textColor: const Color(0xFF1B5E20),
+                iconColor: context.palette.accentFor(const Color(0xFF2E7D32)),
+                textColor: context.palette.accentFor(const Color(0xFF1B5E20)),
               ),
             ),
             const SizedBox(width: 10),
@@ -523,10 +527,10 @@ class _ChildAttendanceHistoryScreenState
                 value: stats.daysAbsent.toDouble(),
                 unit: 'days',
                 icon: Icons.cancel_rounded,
-                bgColor: const Color(0xFFFFEBEE),
+                bgColor: context.palette.surfaceFor(const Color(0xFFFFEBEE)),
                 borderColor: const Color(0xFFFFCDD2),
-                iconColor: const Color(0xFFD32F2F),
-                textColor: const Color(0xFFB71C1C),
+                iconColor: context.palette.accentFor(const Color(0xFFD32F2F)),
+                textColor: context.palette.accentFor(const Color(0xFFB71C1C)),
               ),
             ),
           ],
@@ -540,10 +544,10 @@ class _ChildAttendanceHistoryScreenState
                 value: stats.lateArrivals.toDouble(),
                 unit: 'days',
                 icon: Icons.schedule_rounded,
-                bgColor: const Color(0xFFFFF3E0),
+                bgColor: context.palette.surfaceFor(const Color(0xFFFFF3E0)),
                 borderColor: const Color(0xFFFFCC80),
-                iconColor: const Color(0xFFE65100),
-                textColor: const Color(0xFFE65100),
+                iconColor: context.palette.accentFor(const Color(0xFFE65100)),
+                textColor: context.palette.accentFor(const Color(0xFFE65100)),
               ),
             ),
             const SizedBox(width: 10),
@@ -553,10 +557,10 @@ class _ChildAttendanceHistoryScreenState
                 value: stats.attendancePercentage,
                 unit: '%',
                 icon: Icons.verified_rounded,
-                bgColor: const Color(0xFFE1F5FE),
+                bgColor: context.palette.surfaceFor(const Color(0xFFE1F5FE)),
                 borderColor: const Color(0xFF81D4FA),
-                iconColor: const Color(0xFF0288D1),
-                textColor: const Color(0xFF01579B),
+                iconColor: context.palette.accentFor(const Color(0xFF0288D1)),
+                textColor: context.palette.accentFor(const Color(0xFF01579B)),
                 isPercentage: true,
               ),
             ),
@@ -854,38 +858,38 @@ class _ChildAttendanceHistoryScreenState
     if (record != null) {
       switch (record.status) {
         case AttendanceStatus.present:
-          bgColor = const Color(0xFFE8F5E9);
-          textColor = const Color(0xFF1B5E20);
-          indicatorColor = const Color(0xFF2E7D32);
+          bgColor = context.palette.surfaceFor(const Color(0xFFE8F5E9));
+          textColor = context.palette.accentFor(const Color(0xFF1B5E20));
+          indicatorColor = context.palette.accentFor(const Color(0xFF2E7D32));
           indicatorIcon = Icons.check_circle_rounded;
           break;
         case AttendanceStatus.absent:
-          bgColor = const Color(0xFFFFEBEE);
-          textColor = const Color(0xFFB71C1C);
-          indicatorColor = const Color(0xFFD32F2F);
+          bgColor = context.palette.surfaceFor(const Color(0xFFFFEBEE));
+          textColor = context.palette.accentFor(const Color(0xFFB71C1C));
+          indicatorColor = context.palette.accentFor(const Color(0xFFD32F2F));
           indicatorIcon = Icons.cancel_rounded;
           break;
         case AttendanceStatus.lateArrival:
-          bgColor = const Color(0xFFFFF3E0);
-          textColor = const Color(0xFFE65100);
-          indicatorColor = const Color(0xFFE65100);
+          bgColor = context.palette.surfaceFor(const Color(0xFFFFF3E0));
+          textColor = context.palette.accentFor(const Color(0xFFE65100));
+          indicatorColor = context.palette.accentFor(const Color(0xFFE65100));
           indicatorIcon = Icons.schedule_rounded;
           break;
         case AttendanceStatus.excused:
-          bgColor = const Color(0xFFE1F5FE);
-          textColor = const Color(0xFF01579B);
-          indicatorColor = const Color(0xFF0288D1);
+          bgColor = context.palette.surfaceFor(const Color(0xFFE1F5FE));
+          textColor = context.palette.accentFor(const Color(0xFF01579B));
+          indicatorColor = context.palette.accentFor(const Color(0xFF0288D1));
           indicatorIcon = Icons.info_rounded;
           break;
         case AttendanceStatus.unmarked:
-          bgColor = const Color(0xFFF1F5F9);
-          textColor = const Color(0xFF64748B);
-          indicatorColor = const Color(0xFF94A3B8);
+          bgColor = context.palette.surfaceFor(const Color(0xFFF1F5F9));
+          textColor = context.palette.accentFor(const Color(0xFF64748B));
+          indicatorColor = context.palette.accentFor(const Color(0xFF94A3B8));
           indicatorIcon = Icons.help_outline_rounded;
           break;
       }
     } else if (isWeekend) {
-      bgColor = const Color(0xFFF7F7F7);
+      bgColor = context.palette.surfaceFor(const Color(0xFFF7F7F7));
     }
 
     return InkWell(
@@ -1137,8 +1141,8 @@ class _ChildAttendanceHistoryScreenState
                 title: 'Absence Reason',
                 content: record.absenceReason!,
                 icon: Icons.medical_services_rounded,
-                bgColor: const Color(0xFFFFEBEE),
-                textColor: const Color(0xFFB71C1C),
+                bgColor: context.palette.surfaceFor(const Color(0xFFFFEBEE)),
+                textColor: context.palette.accentFor(const Color(0xFFB71C1C)),
               ),
             ],
 
@@ -1159,7 +1163,7 @@ class _ChildAttendanceHistoryScreenState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAFAFA),
+                color: context.palette.surfaceFor(const Color(0xFFFAFAFA)),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: context.palette.border),
               ),
@@ -1297,11 +1301,11 @@ class _ChildAttendanceHistoryScreenState
   ) {
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [
+      gradient: LinearGradient(
+        colors: context.palette.surfaceColors(const [
           Color(0xFFF3E5F5), // Lavender soft
           Color(0xFFE8F4FD), // Sky blue soft
-        ],
+        ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -1347,7 +1351,7 @@ class _ChildAttendanceHistoryScreenState
                     stats.comparisonToPreviousMonth,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.badge(color: AppColors.lavenderDark),
+                    style: AppTextStyles.badge(color: context.palette.lavender),
                   ),
                 ),
               ),
@@ -1388,7 +1392,7 @@ class _ChildAttendanceHistoryScreenState
                         Text(
                           '${stats.attendancePercentage.toStringAsFixed(0)}%',
                           style: AppTextStyles.screenTitle(
-                            color: AppColors.mintGreenDark,
+                            color: context.palette.mint,
                             fontSize: 16,
                           ),
                         ),
@@ -1629,7 +1633,7 @@ class _ChildAttendanceHistoryScreenState
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.skyBlueDark : Colors.white,
+          color: isSelected ? AppColors.skyBlueDark : context.palette.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected ? AppColors.skyBlueDark : context.palette.border,

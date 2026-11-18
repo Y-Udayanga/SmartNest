@@ -23,8 +23,12 @@ class AIWelcomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFDCC7FF), Color(0xFFA8D8FF), Color(0xFFFFF9F2)],
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
+            Color(0xFFDCC7FF),
+            Color(0xFFA8D8FF),
+            Color(0xFFFFF9F2),
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
