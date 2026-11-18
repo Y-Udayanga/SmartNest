@@ -5,7 +5,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../auth/data/models/user_role.dart';
@@ -221,7 +220,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                 const SizedBox(height: 4),
                 Text(
                   result.attribution,
-                  style: AppTextStyles.caption(color: AppColors.lavenderDark),
+                  style: AppTextStyles.caption(color: context.palette.lavender),
                 ),
                 const SizedBox(height: 16),
                 AIResultActions(

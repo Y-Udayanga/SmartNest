@@ -1,3 +1,4 @@
+import '../../../../core/theme/smart_nest_palette.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_text_styles.dart';
@@ -263,7 +264,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: idea.type.tint,
+        color: context.palette.surfaceFor(idea.type.tint),
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           key: Key('results-idea-${idea.type.name}-${idea.title}'),
@@ -274,7 +275,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Icon(idea.type.icon, color: idea.type.accent),
+                Icon(idea.type.icon, color: context.palette.accentFor(idea.type.accent)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -291,7 +292,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: idea.type.accent),
+                Icon(Icons.chevron_right_rounded, color: context.palette.accentFor(idea.type.accent)),
               ],
             ),
           ),

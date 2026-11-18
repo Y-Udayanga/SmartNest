@@ -51,6 +51,20 @@ class SmartNestPalette extends ThemeExtension<SmartNestPalette> {
 
   bool get isDark => brightness == Brightness.dark;
 
+  /// Keep a brand color readable on dark surfaces without changing light mode.
+  Color accentFor(Color color) {
+    if (!isDark) return color;
+    final hsl = HSLColor.fromColor(color);
+    return hsl.withLightness(hsl.lightness.clamp(0.72, 1.0)).toColor();
+  }
+
+  /// Replace a light decorative fill with a subdued tint in dark mode.
+  Color surfaceFor(Color color) =>
+      isDark ? Color.alphaBlend(color.withValues(alpha: 0.12), card) : color;
+
+  List<Color> surfaceColors(List<Color> colors) =>
+      colors.map(surfaceFor).toList();
+
   static const light = SmartNestPalette(
     brightness: Brightness.light,
     background: Color(0xFFFFF9F2),
