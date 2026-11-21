@@ -170,7 +170,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                                 style: TeacherTextStyles.caption(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.mintGreenDark,
+                                  color: context.palette.mint,
                                 ),
                               ),
                             ),
@@ -312,30 +312,29 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                         color: context.palette.textSecondary,
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        formattedDate,
-                        style: TeacherTextStyles.caption(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: context.palette.textSecondary,
+                      Expanded(
+                        child: Text(
+                          formattedDate,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TeacherTextStyles.caption(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: context.palette.textSecondary,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Container(
-                        width: 4,
-                        height: 4,
-                        decoration:  BoxDecoration(
-                          color: context.palette.textMuted,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        '🌤️ Ready for learning',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.mintGreenDark,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          '🌤️ Ready for learning',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: context.palette.mint,
+                          ),
                         ),
                       ),
                     ],

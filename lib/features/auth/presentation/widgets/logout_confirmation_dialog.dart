@@ -21,8 +21,11 @@ class LogoutConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return AlertDialog(
       key: const Key('logout_confirmation_dialog'),
+      backgroundColor: palette.card,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       title: Row(
         children: [
@@ -31,10 +34,12 @@ class LogoutConfirmationDialog extends StatelessWidget {
           Expanded(
             child: Text(
               'Log Out of SmartNest?'.tr(context),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Outfit',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
+                color: palette.textPrimary,
+                height: 1.3,
               ),
             ),
           ),
@@ -45,13 +50,14 @@ class LogoutConfirmationDialog extends StatelessWidget {
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 13.5,
-          color: context.palette.textSecondary,
-          height: 1.35,
+          color: palette.textPrimary,
+          height: 1.4,
         ),
       ),
       actions: [
         TextButton(
           key: const Key('cancel_logout_button'),
+          style: TextButton.styleFrom(foregroundColor: palette.sky),
           onPressed: () => Navigator.of(context).pop(false),
           child: Text('Cancel'.tr(context)),
         ),
