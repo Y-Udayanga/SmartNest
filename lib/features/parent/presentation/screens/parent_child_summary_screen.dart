@@ -487,13 +487,16 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                         children: [
                           Text(
                             "My Child's Journey",
-                            style: AppTextStyles.screenTitle(fontSize: 23),
+                            style: AppTextStyles.screenTitle(
+                              fontSize: 23,
+                              color: SmartNestPalette.light.textPrimary,
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Celebrating every milestone & joyful discovery! 🌟🌱',
                             style: AppTextStyles.caption(
-                              color: context.palette.textSecondary,
+                              color: SmartNestPalette.light.textSecondary,
                             ),
                           ),
                         ],
@@ -542,7 +545,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                       Text(
                         'Report Period: ',
                         style: AppTextStyles.caption(
-                          color: context.palette.textSecondary,
+                          color: SmartNestPalette.light.textSecondary,
                         ),
                       ),
                       Text(
@@ -571,8 +574,11 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
   ) {
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [Color(0xFFFFFFFF), Color(0xFFFAFDFF)],
+      gradient: LinearGradient(
+        colors: context.palette.surfaceColors(const [
+          Color(0xFFFFFFFF),
+          Color(0xFFFAFDFF),
+        ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -619,7 +625,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                           child: Text(
                             'Active',
                             style: AppTextStyles.badge(
-                              color: AppColors.mintGreenDark,
+                              color: context.palette.mint,
                             ),
                           ),
                         ),
@@ -635,17 +641,17 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.school_outlined,
                           size: 15,
-                          color: AppColors.skyBlueDark,
+                          color: context.palette.sky,
                         ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             'Teacher: ${child.teacherName}',
                             style: AppTextStyles.badge(
-                              color: AppColors.skyBlueDark,
+                              color: context.palette.sky,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -668,7 +674,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   'Enrolled',
                   child.enrollmentDate,
                   Icons.calendar_today_outlined,
-                  AppColors.skyBlueDark,
+                  context.palette.sky,
                 ),
               ),
               Container(width: 1, height: 36, color: context.palette.border),
@@ -677,7 +683,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   'Blood Group',
                   child.bloodGroup,
                   Icons.favorite_outline_rounded,
-                  AppColors.peachDark,
+                  context.palette.peach,
                 ),
               ),
               Container(width: 1, height: 36, color: context.palette.border),
@@ -686,7 +692,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   'Nursery',
                   'SmartNest Colombo',
                   Icons.location_on_outlined,
-                  AppColors.mintGreenDark,
+                  context.palette.mint,
                 ),
               ),
             ],
@@ -711,25 +717,25 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F7FF),
+                  color: context.palette.surfaceFor(const Color(0xFFF0F7FF)),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: context.palette.skyTint),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.auto_awesome_rounded,
                       size: 12,
-                      color: AppColors.skyBlueDark,
+                      color: context.palette.sky,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       interest,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11.5,
-                        color: AppColors.skyBlueDark,
+                        color: context.palette.sky,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -765,18 +771,18 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.star_rounded,
                       size: 12,
-                      color: AppColors.peachDark,
+                      color: context.palette.peach,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       fav,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11.5,
-                        color: AppColors.peachDark,
+                        color: context.palette.peach,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -847,7 +853,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               child: Text(
                 'Reporting Timeline',
                 style: AppTextStyles.sectionHeading(),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -922,7 +928,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               child: Text(
                 '$_selectedPeriod Overview',
                 style: AppTextStyles.sectionHeading(),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1093,7 +1099,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               child: Text(
                 'Learning & Development',
                 style: AppTextStyles.sectionHeading(),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1335,7 +1341,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               child: Text(
                 'Attendance Summary',
                 style: AppTextStyles.sectionHeading(),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1525,7 +1531,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               child: Text(
                 'Activity Highlights',
                 style: AppTextStyles.sectionHeading(),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1573,9 +1579,11 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF9E6),
+                  color: context.palette.surfaceFor(const Color(0xFFFFF9E6)),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFFFECB3)),
+                  border: Border.all(
+                    color: context.palette.surfaceFor(const Color(0xFFFFECB3)),
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1633,7 +1641,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFAFAFA),
+                  color: context.palette.surfaceFor(const Color(0xFFFAFAFA)),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: context.palette.border),
                 ),
@@ -1711,7 +1719,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               child: Text(
                 'Meals & Wellbeing',
                 style: AppTextStyles.sectionHeading(),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1923,7 +1931,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               child: Text(
                 'Teacher Reflections',
                 style: AppTextStyles.sectionHeading(),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1945,8 +1953,11 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
 
         CustomCard(
           padding: const EdgeInsets.all(18),
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFFBF8FF)],
+          gradient: LinearGradient(
+            colors: context.palette.surfaceColors(const [
+              Color(0xFFFFFFFF),
+              Color(0xFFFBF8FF),
+            ]),
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -2045,42 +2056,42 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAFAFA),
+        color: context.palette.surfaceFor(const Color(0xFFFAFAFA)),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: context.palette.border),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 14, color: iconColor),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+            child: Icon(icon, size: 16, color: iconColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   title,
-                  style:  TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: context.palette.textPrimary,
+                    height: 1.3,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            content,
-            style: AppTextStyles.caption(color: context.palette.textPrimary)
-                .copyWith(fontSize: 12, height: 1.4),
+                const SizedBox(height: 4),
+                Text(
+                  content,
+                  style: AppTextStyles.caption(
+                    color: context.palette.textSecondary,
+                  ).copyWith(fontSize: 12.5, height: 1.4),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -2097,8 +2108,12 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
   ) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFF3E8FF), Color(0xFFE0E7FF), Color(0xFFFDF4FF)],
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
+            Color(0xFFF3E8FF),
+            Color(0xFFE0E7FF),
+            Color(0xFFFDF4FF),
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -2134,13 +2149,13 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'SmartNest Learning Insights',
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF5B21B6),
+                          color: context.palette.lavender,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2148,7 +2163,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                       Text(
                         'Classroom to Home Learning Bridge',
                         style: AppTextStyles.caption(
-                          color: const Color(0xFF6D28D9),
+                          color: context.palette.lavender,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -2165,13 +2180,13 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     color: context.palette.card,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Demonstration',
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF7C3AED),
+                      color: context.palette.lavender,
                     ),
                   ),
                 ),
@@ -2305,15 +2320,15 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
       ),
       child: Row(
         children: [
-          Icon(icon, size: 15, color: const Color(0xFF7C3AED)),
+          Icon(icon, size: 15, color: context.palette.lavender),
           const SizedBox(width: 8),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF5B21B6),
+              color: context.palette.lavender,
             ),
           ),
           const SizedBox(width: 6),
@@ -2352,7 +2367,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               child: Text(
                 'Recommended Home Activities',
                 style: AppTextStyles.sectionHeading(),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
