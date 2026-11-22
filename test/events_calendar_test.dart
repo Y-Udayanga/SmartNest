@@ -227,6 +227,8 @@ void main() {
       // Tap on the Uniform Reminder announcement
       final annCard = find.textContaining('Uniform Reminder:');
       expect(annCard, findsWidgets);
+      await tester.ensureVisible(annCard.first);
+      await tester.pumpAndSettle();
       await tester.tap(annCard.first);
       await tester.pumpAndSettle();
 

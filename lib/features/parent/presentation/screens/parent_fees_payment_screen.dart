@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/parent_page_scroll_view.dart';
+
 import 'package:intl/intl.dart';
 
 import '../../data/parent_module_environment.dart';
@@ -136,7 +139,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       builder: (modalCtx) {
         return Container(
           height: MediaQuery.of(context).size.height * 0.88,
-          decoration:  BoxDecoration(
+          decoration: BoxDecoration(
             color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
@@ -164,9 +167,11 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.receipt_long_rounded,
-                          color: AppColors.mintGreenDark,
+                          color: SmartNestPalette.active.accentFor(
+                            AppColors.mintGreenDark,
+                          ),
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -177,7 +182,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       ],
                     ),
                     IconButton(
-                      icon:  Icon(
+                      icon: Icon(
                         Icons.close_rounded,
                         color: context.palette.textSecondary,
                       ),
@@ -197,7 +202,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   child: Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFAFCFA),
+                      color: SmartNestPalette.active.surfaceFor(
+                        const Color(0xFFFAFCFA),
+                      ),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: context.palette.mintTint),
                       boxShadow: const [
@@ -251,13 +258,21 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                                 ),
                                 decoration: BoxDecoration(
                                   color: txn.status == PaymentStatus.paid
-                                      ? const Color(0xFFE8F5E9)
-                                      : const Color(0xFFFFF3E0),
+                                      ? SmartNestPalette.active.surfaceFor(
+                                          const Color(0xFFE8F5E9),
+                                        )
+                                      : SmartNestPalette.active.surfaceFor(
+                                          const Color(0xFFFFF3E0),
+                                        ),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: txn.status == PaymentStatus.paid
-                                        ? const Color(0xFF2E7D32)
-                                        : const Color(0xFFE65100),
+                                        ? SmartNestPalette.active.accentFor(
+                                            const Color(0xFF2E7D32),
+                                          )
+                                        : SmartNestPalette.active.accentFor(
+                                            const Color(0xFFE65100),
+                                          ),
                                     width: 1.5,
                                   ),
                                 ),
@@ -271,8 +286,12 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5,
                                     color: txn.status == PaymentStatus.paid
-                                        ? const Color(0xFF2E7D32)
-                                        : const Color(0xFFE65100),
+                                        ? SmartNestPalette.active.accentFor(
+                                            const Color(0xFF2E7D32),
+                                          )
+                                        : SmartNestPalette.active.accentFor(
+                                            const Color(0xFFE65100),
+                                          ),
                                   ),
                                 ),
                               ),
@@ -281,7 +300,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         ),
 
                         const SizedBox(height: 18),
-                         Divider(height: 1, color: context.palette.border),
+                        Divider(height: 1, color: context.palette.border),
                         const SizedBox(height: 14),
 
                         // Receipt Details Key-Value List
@@ -300,7 +319,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         _buildReceiptRow('Payment Method', txn.paymentMethod),
 
                         const SizedBox(height: 14),
-                         Divider(height: 1, color: context.palette.border),
+                        Divider(height: 1, color: context.palette.border),
                         const SizedBox(height: 14),
 
                         // Itemized Breakdown Table
@@ -333,7 +352,10 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                                     style:
                                         AppTextStyles.caption(
                                           color: item.isDiscount
-                                              ? const Color(0xFF2E7D32)
+                                              ? SmartNestPalette.active
+                                                    .accentFor(
+                                                      const Color(0xFF2E7D32),
+                                                    )
                                               : context.palette.textPrimary,
                                         ).copyWith(
                                           fontWeight: FontWeight.w600,
@@ -360,7 +382,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           ),
 
                         const SizedBox(height: 10),
-                         Divider(height: 1, color: context.palette.border),
+                        Divider(height: 1, color: context.palette.border),
                         const SizedBox(height: 10),
 
                         // Total Row
@@ -375,7 +397,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                               _currencyFormat.format(txn.amount),
                               style: AppTextStyles.cardTitle(
                                 fontSize: 18,
-                                color: const Color(0xFF2E7D32),
+                                color: SmartNestPalette.active.accentFor(
+                                  const Color(0xFF2E7D32),
+                                ),
                               ),
                             ),
                           ],
@@ -394,7 +418,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                               Icon(
+                              Icon(
                                 Icons.info_outline_rounded,
                                 size: 15,
                                 color: context.palette.textSecondary,
@@ -423,9 +447,11 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   horizontal: 22,
                   vertical: 14,
                 ),
-                decoration:  BoxDecoration(
+                decoration: BoxDecoration(
                   color: context.palette.card,
-                  border: Border(top: BorderSide(color: context.palette.border)),
+                  border: Border(
+                    top: BorderSide(color: context.palette.border),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -435,7 +461,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               behavior: SnackBarBehavior.floating,
-                              backgroundColor: context.palette.textPrimary,
+                              backgroundColor: context.palette.isDark
+                                  ? context.palette.skyTint
+                                  : context.palette.textPrimary,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -470,7 +498,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       child: ElevatedButton(
                         onPressed: () => Navigator.pop(modalCtx),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: context.palette.textPrimary,
+                          backgroundColor: context.palette.isDark
+                              ? context.palette.skyTint
+                              : context.palette.textPrimary,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -525,7 +555,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
           builder: (context, setModalState) {
             return Container(
               height: MediaQuery.of(context).size.height * 0.85,
-              decoration:  BoxDecoration(
+              decoration: BoxDecoration(
                 color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
@@ -556,7 +586,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           style: AppTextStyles.cardTitle(fontSize: 18),
                         ),
                         IconButton(
-                          icon:  Icon(
+                          icon: Icon(
                             Icons.close_rounded,
                             color: context.palette.textSecondary,
                           ),
@@ -579,11 +609,11 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           Container(
                             padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [
+                              gradient: LinearGradient(
+                                colors: SmartNestPalette.active.surfaceColors([
                                   Color(0xFFE8F5E9), // Mint green
                                   Color(0xFFE8F4FD), // Sky blue
-                                ],
+                                ]),
                               ),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
@@ -616,7 +646,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                                     invoice.outstandingAmount,
                                   ),
                                   style: AppTextStyles.screenTitle(
-                                    color: const Color(0xFF1B5E20),
+                                    color: SmartNestPalette.active.accentFor(
+                                      const Color(0xFF1B5E20),
+                                    ),
                                   ).copyWith(fontSize: 30),
                                 ),
                                 const SizedBox(height: 6),
@@ -643,7 +675,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                             title: 'Credit / Debit Card',
                             subtitle: 'Visa / Mastercard (•••• 4022)',
                             icon: Icons.credit_card_rounded,
-                            iconColor: AppColors.skyBlueDark,
+                            iconColor: SmartNestPalette.active.accentFor(
+                              AppColors.skyBlueDark,
+                            ),
                             isSelected: _selectedPaymentMethod.startsWith(
                               'Credit',
                             ),
@@ -662,7 +696,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                             subtitle:
                                 'Commercial Bank of Ceylon • Acc: 1092881',
                             icon: Icons.account_balance_rounded,
-                            iconColor: AppColors.lavenderDark,
+                            iconColor: SmartNestPalette.active.accentFor(
+                              AppColors.lavenderDark,
+                            ),
                             isSelected: _selectedPaymentMethod.startsWith(
                               'Direct Bank',
                             ),
@@ -680,7 +716,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                             title: 'Digital Wallet (FriMi / Genie)',
                             subtitle: 'Instant mobile QR checkout',
                             icon: Icons.qr_code_2_rounded,
-                            iconColor: AppColors.peachDark,
+                            iconColor: SmartNestPalette.active.accentFor(
+                              AppColors.peachDark,
+                            ),
                             isSelected: _selectedPaymentMethod.startsWith(
                               'Digital Wallet',
                             ),
@@ -701,23 +739,29 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                               color: context.palette.background,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: const Color(0xFFFFCC80),
+                                color: SmartNestPalette.active.accentFor(
+                                  const Color(0xFFFFCC80),
+                                ),
                               ),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.security_rounded,
                                   size: 18,
-                                  color: Color(0xFFE65100),
+                                  color: SmartNestPalette.active.accentFor(
+                                    Color(0xFFE65100),
+                                  ),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     'Safe Mock Simulation: No actual money will be charged or deducted. Never input real credentials or bank passwords in this prototype.',
                                     style: AppTextStyles.caption(
-                                      color: const Color(0xFFE65100),
+                                      color: SmartNestPalette.active.accentFor(
+                                        const Color(0xFFE65100),
+                                      ),
                                     ).copyWith(fontSize: 11, height: 1.35),
                                   ),
                                 ),
@@ -737,7 +781,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       horizontal: 22,
                       vertical: 14,
                     ),
-                    decoration:  BoxDecoration(
+                    decoration: BoxDecoration(
                       color: context.palette.card,
                       border: Border(
                         top: BorderSide(color: context.palette.border),
@@ -764,7 +808,8 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               behavior: SnackBarBehavior.floating,
-                              backgroundColor: const Color(0xFF2E7D32),
+                              backgroundColor: SmartNestPalette.active
+                                  .accentFor(const Color(0xFF2E7D32)),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -819,7 +864,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2E7D32),
+                          backgroundColor: SmartNestPalette.active.accentFor(
+                            const Color(0xFF2E7D32),
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -851,10 +898,14 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFF1F8E9) : Colors.white,
+          color: isSelected
+              ? SmartNestPalette.active.surfaceFor(const Color(0xFFF1F8E9))
+              : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2E7D32) : context.palette.border,
+            color: isSelected
+                ? SmartNestPalette.active.accentFor(const Color(0xFF2E7D32))
+                : context.palette.border,
             width: isSelected ? 1.8 : 1.0,
           ),
         ),
@@ -863,10 +914,18 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.white : const Color(0xFFF5F5F5),
+                color: isSelected
+                    ? Colors.white
+                    : SmartNestPalette.active.surfaceFor(
+                        const Color(0xFFF5F5F5),
+                      ),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: iconColor, size: 20),
+              child: Icon(
+                icon,
+                color: SmartNestPalette.active.accentFor(iconColor),
+                size: 20,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -877,8 +936,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: AppTextStyles.caption(color: context.palette.textSecondary)
-                        .copyWith(fontSize: 11),
+                    style: AppTextStyles.caption(
+                      color: context.palette.textSecondary,
+                    ).copyWith(fontSize: 11),
                   ),
                 ],
               ),
@@ -888,7 +948,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   ? Icons.radio_button_checked_rounded
                   : Icons.radio_button_unchecked_rounded,
               color: isSelected
-                  ? const Color(0xFF2E7D32)
+                  ? SmartNestPalette.active.accentFor(const Color(0xFF2E7D32))
                   : context.palette.textSecondary,
               size: 20,
             ),
@@ -907,7 +967,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       builder: (context, _) {
         final snapshot = fees.snapshot;
         if (snapshot.isLoading) {
-          return  Scaffold(
+          return Scaffold(
             backgroundColor: context.palette.background,
             body: AppLoadingIndicator(
               key: Key('parent_fees_loading'),
@@ -996,7 +1056,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
     return Scaffold(
       backgroundColor: context.palette.background,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ParentPageScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
@@ -1078,12 +1138,12 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
   Widget _buildIllustratedHeader(BuildContext context, ChildModel child) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
+        gradient: LinearGradient(
+          colors: SmartNestPalette.active.surfaceColors([
             Color(0xFFE8F5E9), // Soft Mint Green
             Color(0xFFE8F4FD), // Soft Sky Blue
             Color(0xFFFFF9F2), // Soft Cream
-          ],
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -1124,7 +1184,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: context.palette.border),
                             ),
-                            child:  Icon(
+                            child: Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 16,
                               color: context.palette.textPrimary,
@@ -1145,7 +1205,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                             Text(
                               'Your nursery payments, made simple! 🧾🔒',
                               style: AppTextStyles.caption(
-                                color: const Color(0xFF2E7D32),
+                                color: SmartNestPalette.active.accentFor(
+                                  const Color(0xFF2E7D32),
+                                ),
                               ).copyWith(fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -1162,7 +1224,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: const Color(0xFF2E7D32),
+                                color: SmartNestPalette.active.accentFor(
+                                  const Color(0xFF2E7D32),
+                                ),
                                 width: 2,
                               ),
                             ),
@@ -1191,13 +1255,17 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: context.palette.border),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.face_rounded,
                             size: 15,
-                            color: Color(0xFF2E7D32),
+                            color: SmartNestPalette.active.accentFor(
+                              Color(0xFF2E7D32),
+                            ),
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -1214,10 +1282,12 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                             ),
                           ),
                           const SizedBox(width: 6),
-                          const Icon(
+                          Icon(
                             Icons.swap_horiz_rounded,
                             size: 14,
-                            color: Color(0xFF2E7D32),
+                            color: SmartNestPalette.active.accentFor(
+                              Color(0xFF2E7D32),
+                            ),
                           ),
                         ],
                       ),
@@ -1263,7 +1333,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
             : const [Color(0xFFE8F5E9), Color(0xFFF1F8E9)],
       ),
       borderColor: isPending
-          ? const Color(0xFFFFCC80)
+          ? SmartNestPalette.active.accentFor(const Color(0xFFFFCC80))
           : context.palette.mintTint,
       child: Row(
         children: [
@@ -1280,8 +1350,8 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   ? Icons.notifications_active_rounded
                   : Icons.check_circle_rounded,
               color: isPending
-                  ? const Color(0xFFE65100)
-                  : const Color(0xFF2E7D32),
+                  ? SmartNestPalette.active.accentFor(const Color(0xFFE65100))
+                  : SmartNestPalette.active.accentFor(const Color(0xFF2E7D32)),
               size: 20,
             ),
           ),
@@ -1296,8 +1366,12 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       : 'All nursery accounts are currently up to date! 🎉',
                   style: AppTextStyles.cardTitle(fontSize: 13.5).copyWith(
                     color: isPending
-                        ? const Color(0xFFBF360C)
-                        : const Color(0xFF1B5E20),
+                        ? SmartNestPalette.active.accentFor(
+                            const Color(0xFFBF360C),
+                          )
+                        : SmartNestPalette.active.accentFor(
+                            const Color(0xFF1B5E20),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -1307,8 +1381,12 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       : 'Thank you for your timely settlement. Amaya is all set!',
                   style: AppTextStyles.caption(
                     color: isPending
-                        ? const Color(0xFFD84315)
-                        : const Color(0xFF2E7D32),
+                        ? SmartNestPalette.active.accentFor(
+                            const Color(0xFFD84315),
+                          )
+                        : SmartNestPalette.active.accentFor(
+                            const Color(0xFF2E7D32),
+                          ),
                   ).copyWith(fontSize: 11),
                 ),
               ],
@@ -1340,9 +1418,15 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 title: 'Total Fees',
                 amount: _currencyFormat.format(totalFees),
                 icon: Icons.account_balance_wallet_outlined,
-                iconColor: AppColors.lavenderDark,
-                bgColor: const Color(0xFFF3E5F5),
-                textColor: AppColors.lavenderDark,
+                iconColor: SmartNestPalette.active.accentFor(
+                  AppColors.lavenderDark,
+                ),
+                bgColor: SmartNestPalette.active.surfaceFor(
+                  const Color(0xFFF3E5F5),
+                ),
+                textColor: SmartNestPalette.active.accentFor(
+                  AppColors.lavenderDark,
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -1351,9 +1435,15 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 title: 'Amount Paid',
                 amount: _currencyFormat.format(totalPaid),
                 icon: Icons.check_circle_outline_rounded,
-                iconColor: const Color(0xFF2E7D32),
-                bgColor: const Color(0xFFE8F5E9),
-                textColor: const Color(0xFF2E7D32),
+                iconColor: SmartNestPalette.active.accentFor(
+                  const Color(0xFF2E7D32),
+                ),
+                bgColor: SmartNestPalette.active.surfaceFor(
+                  const Color(0xFFE8F5E9),
+                ),
+                textColor: SmartNestPalette.active.accentFor(
+                  const Color(0xFF2E7D32),
+                ),
               ),
             ),
           ],
@@ -1367,14 +1457,22 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 amount: _currencyFormat.format(outstanding),
                 icon: Icons.pending_actions_rounded,
                 iconColor: outstanding > 0
-                    ? const Color(0xFFE65100)
-                    : const Color(0xFF2E7D32),
+                    ? SmartNestPalette.active.accentFor(const Color(0xFFE65100))
+                    : SmartNestPalette.active.accentFor(
+                        const Color(0xFF2E7D32),
+                      ),
                 bgColor: outstanding > 0
-                    ? const Color(0xFFFFF3E0)
-                    : const Color(0xFFE8F5E9),
+                    ? SmartNestPalette.active.surfaceFor(
+                        const Color(0xFFFFF3E0),
+                      )
+                    : SmartNestPalette.active.surfaceFor(
+                        const Color(0xFFE8F5E9),
+                      ),
                 textColor: outstanding > 0
-                    ? const Color(0xFFE65100)
-                    : const Color(0xFF2E7D32),
+                    ? SmartNestPalette.active.accentFor(const Color(0xFFE65100))
+                    : SmartNestPalette.active.accentFor(
+                        const Color(0xFF2E7D32),
+                      ),
               ),
             ),
             const SizedBox(width: 12),
@@ -1385,9 +1483,13 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                     ? 'Not scheduled'
                     : DateFormat('MMM d, y').format(nextDueDate),
                 icon: Icons.event_note_rounded,
-                iconColor: AppColors.skyBlueDark,
+                iconColor: SmartNestPalette.active.accentFor(
+                  AppColors.skyBlueDark,
+                ),
                 bgColor: context.palette.skyTint,
-                textColor: AppColors.skyBlueDark,
+                textColor: SmartNestPalette.active.accentFor(
+                  AppColors.skyBlueDark,
+                ),
                 isDate: true,
               ),
             ),
@@ -1411,18 +1513,21 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 title,
-                style: AppTextStyles.caption(color: context.palette.textSecondary)
-                    .copyWith(fontSize: 11),
+                style: AppTextStyles.caption(
+                  color: context.palette.textSecondary,
+                ).copyWith(fontSize: 11),
               ),
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: bgColor,
+                  color: SmartNestPalette.active.surfaceFor(bgColor),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon, size: 15, color: iconColor),
@@ -1436,7 +1541,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
               fontFamily: 'Poppins',
               fontSize: isDate ? 14.5 : 15.5,
               fontWeight: FontWeight.w700,
-              color: textColor,
+              color: SmartNestPalette.active.accentFor(textColor),
             ),
           ),
         ],
@@ -1457,7 +1562,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
     return CustomCard(
       padding: const EdgeInsets.all(18),
       borderColor: hasOutstanding
-          ? const Color(0xFFFFCC80)
+          ? SmartNestPalette.active.accentFor(const Color(0xFFFFCC80))
           : context.palette.mintTint,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1492,14 +1597,16 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                     ? context.palette.yellowTint
                     : context.palette.mintTint,
                 textColor: hasOutstanding
-                    ? const Color(0xFFE65100)
-                    : const Color(0xFF2E7D32),
+                    ? SmartNestPalette.active.accentFor(const Color(0xFFE65100))
+                    : SmartNestPalette.active.accentFor(
+                        const Color(0xFF2E7D32),
+                      ),
               ),
             ],
           ),
 
           const SizedBox(height: 14),
-           Divider(height: 1, color: context.palette.border),
+          Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 12),
 
           // Itemized Rows
@@ -1518,7 +1625,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                               : Icons.check_circle_outline_rounded,
                           size: 15,
                           color: item.isDiscount
-                              ? const Color(0xFF2E7D32)
+                              ? SmartNestPalette.active.accentFor(
+                                  const Color(0xFF2E7D32),
+                                )
                               : AppColors.skyBlueDark,
                         ),
                         const SizedBox(width: 8),
@@ -1541,7 +1650,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         : _currencyFormat.format(item.amount),
                     style: AppTextStyles.caption(
                       color: item.isDiscount
-                          ? const Color(0xFF2E7D32)
+                          ? SmartNestPalette.active.accentFor(
+                              const Color(0xFF2E7D32),
+                            )
                           : context.palette.textPrimary,
                     ).copyWith(fontWeight: FontWeight.w600, fontSize: 12.5),
                   ),
@@ -1551,7 +1662,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
           }),
 
           const SizedBox(height: 12),
-           Divider(height: 1, color: context.palette.border),
+          Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 12),
 
           // Total Row
@@ -1567,8 +1678,12 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 style: AppTextStyles.cardTitle(
                   fontSize: 18,
                   color: hasOutstanding
-                      ? const Color(0xFFE65100)
-                      : const Color(0xFF2E7D32),
+                      ? SmartNestPalette.active.accentFor(
+                          const Color(0xFFE65100),
+                        )
+                      : SmartNestPalette.active.accentFor(
+                          const Color(0xFF2E7D32),
+                        ),
                 ),
               ),
             ],
@@ -1593,7 +1708,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
+                  backgroundColor: SmartNestPalette.active.accentFor(
+                    const Color(0xFF2E7D32),
+                  ),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -1606,21 +1723,25 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
             Text(
               'Payment status: ${invoice.statusLabel}. The nursery records payments. This screen does not take payment.',
               key: const Key('parent_fees_status_only'),
-              style: AppTextStyles.caption(color: context.palette.textSecondary),
+              style: AppTextStyles.caption(
+                color: context.palette.textSecondary,
+              ),
             ),
           ] else ...[
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFE8F5E9),
+                color: SmartNestPalette.active.surfaceFor(
+                  const Color(0xFFE8F5E9),
+                ),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: context.palette.mintTint),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.verified_rounded,
-                    color: Color(0xFF2E7D32),
+                    color: SmartNestPalette.active.accentFor(Color(0xFF2E7D32)),
                     size: 20,
                   ),
                   SizedBox(width: 10),
@@ -1631,7 +1752,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         fontFamily: 'Poppins',
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF2E7D32),
+                        color: SmartNestPalette.active.accentFor(
+                          Color(0xFF2E7D32),
+                        ),
                       ),
                     ),
                   ),
@@ -1650,15 +1773,17 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
   Widget _buildFinancialOverviewSection(
     List<MonthlyFinancialBarData> monthlyData,
   ) {
-     double maxVal = 35000.0;
+    double maxVal = 35000.0;
 
     return CustomCard(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1699,71 +1824,81 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   1.0,
                 );
 
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    // Amount labels for current month
-                    if (data.outstandingAmount > 0)
-                      Text(
-                        'Rs. ${(data.outstandingAmount / 1000).toStringAsFixed(0)}k',
-                        style: const TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFFE65100),
-                        ),
-                      )
-                    else
-                      Text(
-                        'Rs. ${(data.paidAmount / 1000).toStringAsFixed(0)}k',
-                        style: const TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF2E7D32),
-                        ),
-                      ),
-
-                    const SizedBox(height: 4),
-
-                    // Bars Container
-                    Row(
-                      children: [
-                        // Paid Bar
-                        Container(
-                          width: 16,
-                          height: 100 * paidRatio,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF2E7D32),
-                            borderRadius: BorderRadius.circular(6),
+                return Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      // Amount labels for current month
+                      if (data.outstandingAmount > 0)
+                        Text(
+                          'Rs. ${(data.outstandingAmount / 1000).toStringAsFixed(0)}k',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                            color: SmartNestPalette.active.accentFor(
+                              Color(0xFFE65100),
+                            ),
+                          ),
+                        )
+                      else
+                        Text(
+                          'Rs. ${(data.paidAmount / 1000).toStringAsFixed(0)}k',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                            color: SmartNestPalette.active.accentFor(
+                              Color(0xFF2E7D32),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        // Outstanding Bar
-                        Container(
-                          width: 16,
-                          height: 100 * outRatio,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE65100),
-                            borderRadius: BorderRadius.circular(6),
+
+                      const SizedBox(height: 4),
+
+                      // Bars Container
+                      Row(
+                        children: [
+                          // Paid Bar
+                          Container(
+                            width: 16,
+                            height: 100 * paidRatio,
+                            decoration: BoxDecoration(
+                              color: SmartNestPalette.active.accentFor(
+                                const Color(0xFF2E7D32),
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    // Month Name
-                    Text(
-                      data.monthLabel,
-                      style:  TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: context.palette.textPrimary,
+                          const SizedBox(width: 4),
+                          // Outstanding Bar
+                          Container(
+                            width: 16,
+                            height: 100 * outRatio,
+                            decoration: BoxDecoration(
+                              color: SmartNestPalette.active.accentFor(
+                                const Color(0xFFE65100),
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+
+                      const SizedBox(height: 8),
+
+                      // Month Name
+                      Text(
+                        data.monthLabel,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: context.palette.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               }).toList(),
             ),
@@ -1795,8 +1930,10 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
   // 5. PAYMENT HISTORY LIST & FILTERS
   // ===========================================================================
   Widget _buildPaymentHistoryHeader(int count) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text('Payment History', style: AppTextStyles.sectionHeading()),
         Container(
@@ -1831,7 +1968,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
               selected: isSelected,
               onSelected: (_) => _onFilterChanged(filter),
               backgroundColor: context.palette.card,
-              selectedColor: const Color(0xFF2E7D32),
+              selectedColor: SmartNestPalette.active.accentFor(
+                const Color(0xFF2E7D32),
+              ),
               labelStyle: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12.5,
@@ -1843,7 +1982,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                 borderRadius: BorderRadius.circular(18),
                 side: BorderSide(
                   color: isSelected
-                      ? const Color(0xFF2E7D32)
+                      ? SmartNestPalette.active.accentFor(
+                          const Color(0xFF2E7D32),
+                        )
                       : context.palette.border,
                 ),
               ),
@@ -1867,7 +2008,10 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Top Row: Date, Reference, and Status
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 // Date badge
                 Container(
@@ -1877,8 +2021,12 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   ),
                   decoration: BoxDecoration(
                     color: isPaid
-                        ? const Color(0xFFE8F5E9)
-                        : const Color(0xFFFFF3E0),
+                        ? SmartNestPalette.active.surfaceFor(
+                            const Color(0xFFE8F5E9),
+                          )
+                        : SmartNestPalette.active.surfaceFor(
+                            const Color(0xFFFFF3E0),
+                          ),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -1888,26 +2036,38 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: isPaid
-                          ? const Color(0xFF2E7D32)
-                          : const Color(0xFFE65100),
+                          ? SmartNestPalette.active.accentFor(
+                              const Color(0xFF2E7D32),
+                            )
+                          : SmartNestPalette.active.accentFor(
+                              const Color(0xFFE65100),
+                            ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   txn.reference,
-                  style: AppTextStyles.caption(color: context.palette.textSecondary)
-                      .copyWith(fontFamily: 'Poppins', fontSize: 11),
+                  style: AppTextStyles.caption(
+                    color: context.palette.textSecondary,
+                  ).copyWith(fontFamily: 'Poppins', fontSize: 11),
                 ),
-                const Spacer(),
                 StatusPill(
                   label: isPaid ? 'Paid' : 'Pending',
                   backgroundColor: isPaid
-                      ? const Color(0xFFE8F5E9)
-                      : const Color(0xFFFFF3E0),
+                      ? SmartNestPalette.active.surfaceFor(
+                          const Color(0xFFE8F5E9),
+                        )
+                      : SmartNestPalette.active.surfaceFor(
+                          const Color(0xFFFFF3E0),
+                        ),
                   textColor: isPaid
-                      ? const Color(0xFF2E7D32)
-                      : const Color(0xFFE65100),
+                      ? SmartNestPalette.active.accentFor(
+                          const Color(0xFF2E7D32),
+                        )
+                      : SmartNestPalette.active.accentFor(
+                          const Color(0xFFE65100),
+                        ),
                 ),
               ],
             ),
@@ -1933,8 +2093,12 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
                     color: isPaid
-                        ? const Color(0xFF2E7D32)
-                        : const Color(0xFFE65100),
+                        ? SmartNestPalette.active.accentFor(
+                            const Color(0xFF2E7D32),
+                          )
+                        : SmartNestPalette.active.accentFor(
+                            const Color(0xFFE65100),
+                          ),
                   ),
                 ),
               ],
@@ -1943,10 +2107,15 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
             const SizedBox(height: 8),
 
             // Payment Method & Receipt link
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Icon(
                       txn.methodType == PaymentMethodType.bankTransfer
@@ -1969,21 +2138,25 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                   ],
                 ),
                 Row(
-                  children: const [
+                  children: [
                     Text(
                       'View Receipt',
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.skyBlueDark,
+                        color: SmartNestPalette.active.accentFor(
+                          AppColors.skyBlueDark,
+                        ),
                       ),
                     ),
                     SizedBox(width: 4),
                     Icon(
                       Icons.arrow_forward_ios_rounded,
                       size: 10,
-                      color: AppColors.skyBlueDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.skyBlueDark,
+                      ),
                     ),
                   ],
                 ),
@@ -2008,14 +2181,14 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration:  BoxDecoration(
+            decoration: BoxDecoration(
               color: context.palette.mintTint,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.receipt_outlined,
               size: 30,
-              color: AppColors.mintGreenDark,
+              color: SmartNestPalette.active.accentFor(AppColors.mintGreenDark),
             ),
           ),
           const SizedBox(height: 12),

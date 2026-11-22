@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
@@ -39,7 +40,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration:  BoxDecoration(
+      decoration: BoxDecoration(
         color: context.palette.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
@@ -81,22 +82,27 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                       children: [
                         Text(
                           'Select Child Profile',
-                        style: AppTextStyles.sectionHeading(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                          style: AppTextStyles.sectionHeading(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'View learning progress & milestones',
-                        style: AppTextStyles.caption(color: context.palette.textSecondary),
-                      ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'View learning progress & milestones',
+                          style: AppTextStyles.caption(
+                            color: context.palette.textSecondary,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: context.palette.mintTint,
                       borderRadius: BorderRadius.circular(12),
@@ -104,7 +110,9 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                     child: Text(
                       '${children.length} Children',
                       style: AppTextStyles.caption(
-                        color: AppColors.mintGreenDark,
+                        color: SmartNestPalette.active.accentFor(
+                          AppColors.mintGreenDark,
+                        ),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -118,7 +126,8 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: children.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 10),
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final child = children[index];
                   final isSelected = child.id == selectedChildId;
@@ -147,7 +156,9 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                         boxShadow: isSelected
                             ? [
                                 BoxShadow(
-                                  color: AppColors.primarySkyBlue.withValues(alpha: 0.35),
+                                  color: AppColors.primarySkyBlue.withValues(
+                                    alpha: 0.35,
+                                  ),
                                   blurRadius: 10,
                                   offset: const Offset(0, 3),
                                 ),
@@ -156,10 +167,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          ChildAvatar(
-                            emoji: child.avatarEmoji,
-                            radius: 24,
-                          ),
+                          ChildAvatar(emoji: child.avatarEmoji, radius: 24),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
@@ -171,11 +179,11 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                                       child: Text(
                                         child.name,
                                         overflow: TextOverflow.ellipsis,
-                                      style: AppTextStyles.cardTitle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
+                                        style: AppTextStyles.cardTitle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
-                                    ),
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
@@ -199,8 +207,10 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                           if (isSelected)
                             Container(
                               padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(
-                                color: AppColors.skyBlueDark,
+                              decoration: BoxDecoration(
+                                color: SmartNestPalette.active.accentFor(
+                                  AppColors.skyBlueDark,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -210,7 +220,7 @@ class DevelopmentChildSelectorSheet extends StatelessWidget {
                               ),
                             )
                           else
-                             Icon(
+                            Icon(
                               Icons.chevron_right_rounded,
                               color: context.palette.textMuted,
                             ),

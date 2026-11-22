@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
@@ -27,10 +28,12 @@ class DevelopmentCategoryGrid extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.grid_view_rounded,
                     size: 18,
-                    color: AppColors.skyBlueDark,
+                    color: SmartNestPalette.active.accentFor(
+                      AppColors.skyBlueDark,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -63,10 +66,14 @@ class DevelopmentCategoryGrid extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             // Adaptive column count: 2 columns on mobile, 3 or 4 on wider screens
-            final isWide = constraints.maxWidth > 640;
-            final crossAxisCount = isWide ? 4 : 2;
+            final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final crossAxisCount = (constraints.maxWidth / (180 * textScale))
+                .floor()
+                .clamp(1, 4);
             final spacing = 12.0;
-            final itemWidth = (constraints.maxWidth - (spacing * (crossAxisCount - 1))) / crossAxisCount;
+            final itemWidth =
+                (constraints.maxWidth - (spacing * (crossAxisCount - 1))) /
+                crossAxisCount;
 
             return Wrap(
               spacing: spacing,
@@ -117,7 +124,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: cat.pastelColor,
+                    color: SmartNestPalette.active.surfaceFor(cat.pastelColor),
                     shape: BoxShape.circle,
                   ),
                   child: Center(
@@ -128,15 +135,18 @@ class DevelopmentCategoryGrid extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
-                    color: cat.pastelColor,
+                    color: SmartNestPalette.active.surfaceFor(cat.pastelColor),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     '${cat.observationCount} obs',
                     style: AppTextStyles.caption(
-                      color: cat.accentColor,
+                      color: SmartNestPalette.active.accentFor(cat.accentColor),
                       fontWeight: FontWeight.w700,
                       fontSize: 11,
                     ),
@@ -174,7 +184,9 @@ class DevelopmentCategoryGrid extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
-                color: indicator.backgroundColor,
+                color: SmartNestPalette.active.surfaceFor(
+                  indicator.backgroundColor,
+                ),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: indicator.color.withValues(alpha: 0.3),
@@ -190,7 +202,9 @@ class DevelopmentCategoryGrid extends StatelessWidget {
                     child: Text(
                       indicator.label,
                       style: AppTextStyles.caption(
-                        color: indicator.color,
+                        color: SmartNestPalette.active.accentFor(
+                          indicator.color,
+                        ),
                         fontWeight: FontWeight.w700,
                         fontSize: 11,
                       ),
@@ -209,7 +223,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
                   child: Text(
                     'Explore Area',
                     style: AppTextStyles.caption(
-                      color: cat.accentColor,
+                      color: SmartNestPalette.active.accentFor(cat.accentColor),
                       fontWeight: FontWeight.w700,
                       fontSize: 10.5,
                     ),
@@ -220,7 +234,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
                 Icon(
                   Icons.arrow_forward_rounded,
                   size: 11,
-                  color: cat.accentColor,
+                  color: SmartNestPalette.active.accentFor(cat.accentColor),
                 ),
               ],
             ),

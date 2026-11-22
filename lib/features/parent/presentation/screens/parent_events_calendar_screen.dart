@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/parent_page_scroll_view.dart';
+
 import 'package:intl/intl.dart';
 
 import '../../data/parent_module_environment.dart';
@@ -228,9 +231,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: newStatus == 'Going'
-            ? const Color(0xFF2E7D32)
+            ? SmartNestPalette.active.accentFor(const Color(0xFF2E7D32))
             : newStatus == 'Maybe'
-            ? const Color(0xFFE65100)
+            ? SmartNestPalette.active.accentFor(const Color(0xFFE65100))
             : context.palette.textPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Row(
@@ -266,7 +269,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: context.palette.textPrimary,
+        backgroundColor: context.palette.isDark
+            ? context.palette.skyTint
+            : context.palette.textPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         content: Row(
           children: [
@@ -338,7 +343,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.90,
-              decoration:  BoxDecoration(
+              decoration: BoxDecoration(
                 color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
@@ -370,7 +375,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                           textColor: _getCategoryColor(event.category),
                         ),
                         IconButton(
-                          icon:  Icon(
+                          icon: Icon(
                             Icons.close_rounded,
                             color: context.palette.textSecondary,
                           ),
@@ -445,7 +450,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                           Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFAFAFA),
+                              color: SmartNestPalette.active.surfaceFor(
+                                const Color(0xFFFAFAFA),
+                              ),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(color: context.palette.border),
                             ),
@@ -457,7 +464,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                   event.timeString,
                                   AppColors.skyBlueDark,
                                 ),
-                                 Divider(
+                                Divider(
                                   height: 16,
                                   color: context.palette.border,
                                 ),
@@ -467,7 +474,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                   '${event.location} • ${event.venueDetails}',
                                   AppColors.peachDark,
                                 ),
-                                 Divider(
+                                Divider(
                                   height: 16,
                                   color: context.palette.border,
                                 ),
@@ -511,10 +518,12 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.radio_button_checked_rounded,
                                       size: 14,
-                                      color: AppColors.lavenderDark,
+                                      color: SmartNestPalette.active.accentFor(
+                                        AppColors.lavenderDark,
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
@@ -545,16 +554,19 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.inventory_2_outlined,
                                       size: 16,
-                                      color: AppColors.yellowDark,
+                                      color: SmartNestPalette.active.accentFor(
+                                        AppColors.yellowDark,
+                                      ),
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
                                       'Materials & Preparation',
                                       style: AppTextStyles.cardTitle(
-                                        color: AppColors.yellowDark,
+                                        color: SmartNestPalette.active
+                                            .accentFor(AppColors.yellowDark),
                                         fontSize: 13,
                                       ),
                                     ),
@@ -649,10 +661,14 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                             Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF0F4FF),
+                                color: SmartNestPalette.active.surfaceFor(
+                                  const Color(0xFFF0F4FF),
+                                ),
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                  color: const Color(0xFFD0E1FD),
+                                  color: SmartNestPalette.active.surfaceFor(
+                                    const Color(0xFFD0E1FD),
+                                  ),
                                 ),
                               ),
                               child: Column(
@@ -683,7 +699,10 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                           child: Text(
                                             'Current: $currentRsvp',
                                             style: AppTextStyles.badge(
-                                              color: AppColors.skyBlueDark,
+                                              color: SmartNestPalette.active
+                                                  .accentFor(
+                                                    AppColors.skyBlueDark,
+                                                  ),
                                             ),
                                           ),
                                         ),
@@ -704,7 +723,10 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                           label: 'Going',
                                           icon: Icons.check_circle_rounded,
                                           isSelected: currentRsvp == 'Going',
-                                          activeColor: const Color(0xFF2E7D32),
+                                          activeColor: SmartNestPalette.active
+                                              .accentFor(
+                                                const Color(0xFF2E7D32),
+                                              ),
                                           activeBgColor: const Color(
                                             0xFFE8F5E9,
                                           ),
@@ -724,7 +746,10 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                           label: 'Maybe',
                                           icon: Icons.help_outline_rounded,
                                           isSelected: currentRsvp == 'Maybe',
-                                          activeColor: const Color(0xFFE65100),
+                                          activeColor: SmartNestPalette.active
+                                              .accentFor(
+                                                const Color(0xFFE65100),
+                                              ),
                                           activeBgColor: const Color(
                                             0xFFFFF3E0,
                                           ),
@@ -745,7 +770,10 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                           icon: Icons.cancel_outlined,
                                           isSelected:
                                               currentRsvp == 'Not Going',
-                                          activeColor: const Color(0xFFC62828),
+                                          activeColor: SmartNestPalette.active
+                                              .accentFor(
+                                                const Color(0xFFC62828),
+                                              ),
                                           activeBgColor: const Color(
                                             0xFFFFEBEE,
                                           ),
@@ -780,7 +808,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                         horizontal: 22,
                         vertical: 12,
                       ),
-                      decoration:  BoxDecoration(
+                      decoration: BoxDecoration(
                         color: context.palette.card,
                         border: Border(
                           top: BorderSide(color: context.palette.border),
@@ -791,7 +819,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                         child: ElevatedButton(
                           onPressed: () => Navigator.pop(modalCtx),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: context.palette.textPrimary,
+                            backgroundColor: context.palette.isDark
+                                ? context.palette.skyTint
+                                : context.palette.textPrimary,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -825,7 +855,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
       builder: (_) {
         return Container(
           padding: const EdgeInsets.all(24),
-          decoration:  BoxDecoration(
+          decoration: BoxDecoration(
             color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
@@ -889,16 +919,20 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFAFAFA),
+                  color: SmartNestPalette.active.surfaceFor(
+                    const Color(0xFFFAFAFA),
+                  ),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.verified_user_outlined,
                       size: 16,
-                      color: AppColors.mintGreenDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.mintGreenDark,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -918,7 +952,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   child: ElevatedButton(
                     onPressed: () => Navigator.pop(context),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: context.palette.textPrimary,
+                      backgroundColor: context.palette.isDark
+                          ? context.palette.skyTint
+                          : context.palette.textPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -1035,7 +1071,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
       builder: (context, _) {
         final snapshot = calendar.snapshot;
         if (snapshot.isLoading) {
-          return  Scaffold(
+          return Scaffold(
             backgroundColor: context.palette.background,
             body: AppLoadingIndicator(
               key: Key('parent_events_loading'),
@@ -1100,7 +1136,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
     return Scaffold(
       backgroundColor: context.palette.background,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ParentPageScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
@@ -1114,7 +1150,11 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                 Text(
                   _calendar!.notice!,
                   key: const Key('parent_events_notice'),
-                  style: AppTextStyles.caption(color: AppColors.peachDark),
+                  style: AppTextStyles.caption(
+                    color: SmartNestPalette.active.accentFor(
+                      AppColors.peachDark,
+                    ),
+                  ),
                 ),
               ],
 
@@ -1165,12 +1205,12 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
   Widget _buildIllustratedHeader(BuildContext context, ChildModel child) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
+        gradient: LinearGradient(
+          colors: SmartNestPalette.active.surfaceColors([
             Color(0xFFEDE7F6), // Soft lavender
             Color(0xFFFFF3E6), // Soft peach
             Color(0xFFE8F4FD), // Soft sky blue
-          ],
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -1214,7 +1254,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: context.palette.border),
                             ),
-                            child:  Icon(
+                            child: Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 16,
                               color: context.palette.textPrimary,
@@ -1238,7 +1278,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                             Text(
                               'Wonderful moments ahead! 🎈✨',
                               style: AppTextStyles.dashboardLabel(
-                                color: AppColors.lavenderDark,
+                                color: SmartNestPalette.active.accentFor(
+                                  AppColors.lavenderDark,
+                                ),
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -1257,7 +1299,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppColors.lavenderDark,
+                                color: SmartNestPalette.active.accentFor(
+                                  AppColors.lavenderDark,
+                                ),
                                 width: 2,
                               ),
                             ),
@@ -1292,13 +1336,17 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: context.palette.border),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.face_rounded,
                                 size: 15,
-                                color: AppColors.lavenderDark,
+                                color: SmartNestPalette.active.accentFor(
+                                  AppColors.lavenderDark,
+                                ),
                               ),
                               const SizedBox(width: 6),
                               Text(
@@ -1332,10 +1380,12 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.calendar_month_rounded,
                               size: 14,
-                              color: AppColors.skyBlueDark,
+                              color: SmartNestPalette.active.accentFor(
+                                AppColors.skyBlueDark,
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -1398,17 +1448,21 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             if (_isCalendarView)
               TextButton.icon(
                 onPressed: _goToToday,
-                icon: const Icon(
+                icon: Icon(
                   Icons.today_rounded,
                   size: 16,
-                  color: AppColors.skyBlueDark,
+                  color: SmartNestPalette.active.accentFor(
+                    AppColors.skyBlueDark,
+                  ),
                 ),
                 label: Text(
                   'Today',
                   style: AppTextStyles.dashboardLabel(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.skyBlueDark,
+                    color: SmartNestPalette.active.accentFor(
+                      AppColors.skyBlueDark,
+                    ),
                   ),
                 ),
                 style: TextButton.styleFrom(
@@ -1445,7 +1499,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   labelStyle: AppTextStyles.dashboardLabel(
                     fontSize: 12.5,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? Colors.white : context.palette.textPrimary,
+                    color: isSelected
+                        ? Colors.white
+                        : context.palette.textPrimary,
                   ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -1497,7 +1553,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
               style: AppTextStyles.dashboardLabel(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? Colors.white : context.palette.textSecondary,
+                color: isSelected
+                    ? Colors.white
+                    : context.palette.textSecondary,
               ),
             ),
           ],
@@ -1529,7 +1587,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                icon:  Icon(
+                icon: Icon(
                   Icons.chevron_left_rounded,
                   color: context.palette.textPrimary,
                 ),
@@ -1537,7 +1595,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   backgroundColor: context.palette.background,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side:  BorderSide(color: context.palette.border),
+                    side: BorderSide(color: context.palette.border),
                   ),
                 ),
                 onPressed: _goToPreviousMonth,
@@ -1556,7 +1614,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   Text(
                     '${allEvents.where((e) => e.dateTime.month == month && e.dateTime.year == year).length} events this month',
                     style: AppTextStyles.dataLabel(
-                      color: AppColors.lavenderDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.lavenderDark,
+                      ),
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1564,7 +1624,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                 ],
               ),
               IconButton(
-                icon:  Icon(
+                icon: Icon(
                   Icons.chevron_right_rounded,
                   color: context.palette.textPrimary,
                 ),
@@ -1572,7 +1632,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   backgroundColor: context.palette.background,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side:  BorderSide(color: context.palette.border),
+                    side: BorderSide(color: context.palette.border),
                   ),
                 ),
                 onPressed: _goToNextMonth,
@@ -1656,7 +1716,12 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                     border: isToday && !isSelected
-                        ? Border.all(color: AppColors.skyBlueDark, width: 1.5)
+                        ? Border.all(
+                            color: SmartNestPalette.active.accentFor(
+                              AppColors.skyBlueDark,
+                            ),
+                            width: 1.5,
+                          )
                         : null,
                   ),
                   child: Column(
@@ -1858,18 +1923,27 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                     ? context.palette.mintTint
                                     : currentRsvp == 'Maybe'
                                     ? context.palette.yellowTint
-                                    : const Color(0xFFFFEBEE),
+                                    : SmartNestPalette.active.surfaceFor(
+                                        const Color(0xFFFFEBEE),
+                                      ),
                                 textColor: currentRsvp == 'Going'
                                     ? AppColors.mintGreenDark
                                     : currentRsvp == 'Maybe'
-                                    ? const Color(0xFFE65100)
-                                    : const Color(0xFFC62828),
+                                    ? SmartNestPalette.active.accentFor(
+                                        const Color(0xFFE65100),
+                                      )
+                                    : SmartNestPalette.active.accentFor(
+                                        const Color(0xFFC62828),
+                                      ),
                               )
                             else
-                              const StatusPill(
+                              StatusPill(
                                 label: 'Requires RSVP',
-                                backgroundColor: Color(0xFFEDE7F6),
-                                textColor: AppColors.lavenderDark,
+                                backgroundColor: SmartNestPalette.active
+                                    .surfaceFor(Color(0xFFEDE7F6)),
+                                textColor: SmartNestPalette.active.accentFor(
+                                  AppColors.lavenderDark,
+                                ),
                               ),
                           ],
                         ],
@@ -1904,13 +1978,15 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF9FAFB),
+                color: SmartNestPalette.active.surfaceFor(
+                  const Color(0xFFF9FAFB),
+                ),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: context.palette.border),
               ),
               child: Row(
                 children: [
-                   Icon(
+                  Icon(
                     Icons.access_time_rounded,
                     size: 14,
                     color: context.palette.textSecondary,
@@ -1925,7 +2001,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                     ),
                   ),
                   const Spacer(),
-                   Icon(
+                  Icon(
                     Icons.location_on_outlined,
                     size: 14,
                     color: context.palette.textSecondary,
@@ -1994,14 +2070,18 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                         style: AppTextStyles.dashboardLabel(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.skyBlueDark,
+                          color: SmartNestPalette.active.accentFor(
+                            AppColors.skyBlueDark,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward_ios_rounded,
                         size: 11,
-                        color: AppColors.skyBlueDark,
+                        color: SmartNestPalette.active.accentFor(
+                          AppColors.skyBlueDark,
+                        ),
                       ),
                     ],
                   ),
@@ -2027,14 +2107,14 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration:  BoxDecoration(
+            decoration: BoxDecoration(
               color: context.palette.lavenderTint,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.event_available_rounded,
               size: 32,
-              color: AppColors.lavenderDark,
+              color: SmartNestPalette.active.accentFor(AppColors.lavenderDark),
             ),
           ),
           const SizedBox(height: 12),
@@ -2061,7 +2141,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
               });
             },
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: AppColors.skyBlueDark),
+              side: BorderSide(
+                color: SmartNestPalette.active.accentFor(AppColors.skyBlueDark),
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -2069,7 +2151,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             child: Text(
               'View All Scheduled Events',
               style: AppTextStyles.button(
-                color: AppColors.skyBlueDark,
+                color: SmartNestPalette.active.accentFor(AppColors.skyBlueDark),
                 fontSize: 14,
               ),
             ),
@@ -2085,15 +2167,15 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
   Widget _buildAnnouncementsSection(List<NurseryAnnouncement> announcements) {
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [
+      gradient: LinearGradient(
+        colors: SmartNestPalette.active.surfaceColors([
           Color(0xFFFFF9F2), // Soft cream
           Color(0xFFEDE7F6), // Soft lavender
-        ],
+        ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderColor: const Color(0xFFFFCC80),
+      borderColor: SmartNestPalette.active.accentFor(const Color(0xFFFFCC80)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2101,14 +2183,14 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration:  BoxDecoration(
+                decoration: BoxDecoration(
                   color: context.palette.card,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.campaign_rounded,
                   size: 20,
-                  color: AppColors.peachDark,
+                  color: SmartNestPalette.active.accentFor(AppColors.peachDark),
                 ),
               ),
               const SizedBox(width: 10),
@@ -2153,7 +2235,10 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 ann.title,
@@ -2167,13 +2252,17 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFEBEE),
+                                    color: SmartNestPalette.active.surfaceFor(
+                                      const Color(0xFFFFEBEE),
+                                    ),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
                                     'Important',
                                     style: AppTextStyles.badge(
-                                      color: const Color(0xFFC62828),
+                                      color: SmartNestPalette.active.accentFor(
+                                        const Color(0xFFC62828),
+                                      ),
                                       fontWeight: FontWeight.w700,
                                     ).copyWith(fontSize: 9.5),
                                   ),
@@ -2195,7 +2284,9 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                             '${DateFormat('MMM d').format(ann.date)} • Tap to read full notice',
                             style:
                                 AppTextStyles.caption(
-                                  color: AppColors.skyBlueDark,
+                                  color: SmartNestPalette.active.accentFor(
+                                    AppColors.skyBlueDark,
+                                  ),
                                 ).copyWith(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,

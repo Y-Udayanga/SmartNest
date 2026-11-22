@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
@@ -36,10 +37,12 @@ class LearningOverviewCards extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.pie_chart_outline_rounded,
                     size: 18,
-                    color: AppColors.skyBlueDark,
+                    color: SmartNestPalette.active.accentFor(
+                      AppColors.skyBlueDark,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -69,16 +72,20 @@ class LearningOverviewCards extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.favorite_rounded,
                     size: 11,
-                    color: AppColors.mintGreenDark,
+                    color: SmartNestPalette.active.accentFor(
+                      AppColors.mintGreenDark,
+                    ),
                   ),
                   const SizedBox(width: 4),
                   Text(
                     'Strengths-Based',
                     style: AppTextStyles.caption(
-                      color: AppColors.mintGreenDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.mintGreenDark,
+                      ),
                       fontWeight: FontWeight.w700,
                       fontSize: 11,
                     ),
@@ -107,7 +114,9 @@ class LearningOverviewCards extends StatelessWidget {
                   value: '${stats.observationsThisMonth}',
                   icon: Icons.remove_red_eye_rounded,
                   iconBgColor: SmartNestPalette.active.skyTint,
-                  iconColor: AppColors.skyBlueDark,
+                  iconColor: SmartNestPalette.active.accentFor(
+                    AppColors.skyBlueDark,
+                  ),
                   borderColor: AppColors.primarySkyBlue.withValues(alpha: 0.5),
                   onTap: onObservationsTap,
                 ),
@@ -119,7 +128,9 @@ class LearningOverviewCards extends StatelessWidget {
                   value: '${stats.learningActivitiesRecorded}',
                   icon: Icons.palette_rounded,
                   iconBgColor: SmartNestPalette.active.peachTint,
-                  iconColor: AppColors.peachDark,
+                  iconColor: SmartNestPalette.active.accentFor(
+                    AppColors.peachDark,
+                  ),
                   borderColor: AppColors.accentPeach.withValues(alpha: 0.5),
                   onTap: onActivitiesTap,
                 ),
@@ -131,8 +142,12 @@ class LearningOverviewCards extends StatelessWidget {
                   value: '${stats.recentMilestones}',
                   icon: Icons.emoji_events_rounded,
                   iconBgColor: SmartNestPalette.active.mintTint,
-                  iconColor: AppColors.mintGreenDark,
-                  borderColor: AppColors.secondaryMintGreen.withValues(alpha: 0.6),
+                  iconColor: SmartNestPalette.active.accentFor(
+                    AppColors.mintGreenDark,
+                  ),
+                  borderColor: AppColors.secondaryMintGreen.withValues(
+                    alpha: 0.6,
+                  ),
                   onTap: onMilestonesTap,
                 ),
                 _buildSummaryCard(
@@ -143,7 +158,9 @@ class LearningOverviewCards extends StatelessWidget {
                   value: '${stats.categoriesExplored} / 8',
                   icon: Icons.category_rounded,
                   iconBgColor: SmartNestPalette.active.lavenderTint,
-                  iconColor: AppColors.lavenderDark,
+                  iconColor: SmartNestPalette.active.accentFor(
+                    AppColors.lavenderDark,
+                  ),
                   borderColor: AppColors.lavender.withValues(alpha: 0.6),
                   onTap: onCategoriesTap,
                 ),
@@ -195,7 +212,7 @@ class LearningOverviewCards extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: iconBgColor,
+                    color: SmartNestPalette.active.surfaceFor(iconBgColor),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(icon, size: 18, color: iconColor),
@@ -204,7 +221,9 @@ class LearningOverviewCards extends StatelessWidget {
                   Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 11,
-                    color: SmartNestPalette.active.textMuted.withValues(alpha: 0.7),
+                    color: SmartNestPalette.active.textMuted.withValues(
+                      alpha: 0.7,
+                    ),
                   ),
               ],
             ),

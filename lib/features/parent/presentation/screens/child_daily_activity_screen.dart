@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/parent_page_scroll_view.dart';
+
 import 'package:intl/intl.dart';
 
 import '../../data/parent_module_environment.dart';
@@ -170,7 +173,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
 
   Widget _buildLive(BuildContext context, ParentHistorySnapshot snapshot) {
     if (snapshot.isLoading) {
-      return  Scaffold(
+      return Scaffold(
         backgroundColor: context.palette.background,
         body: AppLoadingIndicator(
           key: Key('parent_activity_loading'),
@@ -235,7 +238,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
     return Scaffold(
       backgroundColor: context.palette.background,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ParentPageScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
@@ -359,7 +362,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: context.palette.border),
                             ),
-                            child:  Icon(
+                            child: Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 16,
                               color: context.palette.textPrimary,
@@ -409,13 +412,17 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: context.palette.border),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.calendar_today_rounded,
                           size: 14,
-                          color: AppColors.skyBlueDark,
+                          color: SmartNestPalette.active.accentFor(
+                            AppColors.skyBlueDark,
+                          ),
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -462,7 +469,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 backgroundColor: context.palette.card,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side:  BorderSide(color: context.palette.border),
+                  side: BorderSide(color: context.palette.border),
                 ),
               ),
             ),
@@ -488,10 +495,12 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.edit_calendar_rounded,
                       size: 16,
-                      color: AppColors.skyBlueDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.skyBlueDark,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -502,7 +511,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       ),
                     ),
                     const SizedBox(width: 4),
-                     Icon(
+                    Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 16,
                       color: context.palette.textSecondary,
@@ -520,7 +529,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 backgroundColor: context.palette.card,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side:  BorderSide(color: context.palette.border),
+                  side: BorderSide(color: context.palette.border),
                 ),
               ),
             ),
@@ -659,7 +668,9 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                     ),
                     Text(
                       highlight.bestMoment,
-                      style: AppTextStyles.caption(color: context.palette.peach),
+                      style: AppTextStyles.caption(
+                        color: context.palette.peach,
+                      ),
                     ),
                   ],
                 ),
@@ -667,7 +678,9 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.softYellow.withValues(alpha: 0.45),
+                  color: SmartNestPalette.active
+                      .surfaceFor(AppColors.softYellow)
+                      .withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -692,10 +705,12 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.format_quote_rounded,
                   size: 18,
-                  color: AppColors.skyBlueDark,
+                  color: SmartNestPalette.active.accentFor(
+                    AppColors.skyBlueDark,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -711,10 +726,12 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.verified_outlined,
                 size: 14,
-                color: AppColors.mintGreenDark,
+                color: SmartNestPalette.active.accentFor(
+                  AppColors.mintGreenDark,
+                ),
               ),
               const SizedBox(width: 4),
               Text(
@@ -725,7 +742,9 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               Expanded(
                 child: Text(
                   highlight.newSkillPracticed,
-                  style: AppTextStyles.caption(color: context.palette.textSecondary),
+                  style: AppTextStyles.caption(
+                    color: context.palette.textSecondary,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -752,8 +771,10 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 "Today's Mood & Participation",
@@ -809,8 +830,9 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
           ),
           if (demoSummary) ...[
             const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
               children: [
                 Text(
                   'Overall Participation Rate',
@@ -861,7 +883,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
           Text(
             label,
             style: AppTextStyles.dashboardLabel(
-              color: textColor,
+              color: SmartNestPalette.active.accentFor(textColor),
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
@@ -872,7 +894,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
             style: AppTextStyles.dataLabel(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: textColor,
+              color: SmartNestPalette.active.accentFor(textColor),
             ),
           ),
         ],
@@ -1009,7 +1031,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           fontSize: 11,
                         ),
                         const Spacer(),
-                         Icon(
+                        Icon(
                           Icons.schedule_rounded,
                           size: 13,
                           color: context.palette.textSecondary,
@@ -1050,7 +1072,10 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       ),
                     ],
                     const SizedBox(height: 10),
-                    Row(
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         if (activity.participationStatus.trim().isNotEmpty)
                           Container(
@@ -1062,13 +1087,17 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                               color: context.palette.mintTint,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.stars_rounded,
                                   size: 12,
-                                  color: AppColors.mintGreenDark,
+                                  color: SmartNestPalette.active.accentFor(
+                                    AppColors.mintGreenDark,
+                                  ),
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -1084,7 +1113,6 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                               ],
                             ),
                           ),
-                        const Spacer(),
                         Text(
                           'View Details',
                           style: AppTextStyles.dashboardLabel(
@@ -1094,10 +1122,12 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_ios_rounded,
                           size: 10,
-                          color: AppColors.skyBlueDark,
+                          color: SmartNestPalette.active.accentFor(
+                            AppColors.skyBlueDark,
+                          ),
                         ),
                       ],
                     ),
@@ -1120,7 +1150,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => Container(
-        decoration:  BoxDecoration(
+        decoration: BoxDecoration(
           color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -1224,7 +1254,9 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                   return StatusPill(
                     label: skill,
                     backgroundColor: context.palette.skyTint,
-                    textColor: AppColors.skyBlueDark,
+                    textColor: SmartNestPalette.active.accentFor(
+                      AppColors.skyBlueDark,
+                    ),
                     icon: Icons.check_circle_outline_rounded,
                   );
                 }).toList(),
@@ -1247,9 +1279,11 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.format_quote_rounded,
-                      color: AppColors.mintGreenDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.mintGreenDark,
+                      ),
                       size: 20,
                     ),
                     const SizedBox(width: 8),

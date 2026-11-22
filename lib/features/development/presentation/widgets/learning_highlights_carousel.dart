@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
@@ -21,7 +22,8 @@ class LearningHighlightsCarousel extends StatefulWidget {
       _LearningHighlightsCarouselState();
 }
 
-class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel> {
+class _LearningHighlightsCarouselState
+    extends State<LearningHighlightsCarousel> {
   late final PageController _pageController;
   int _currentPage = 0;
 
@@ -50,19 +52,21 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.stars_rounded,
                   size: 18,
-                  color: AppColors.peachDark,
+                  color: SmartNestPalette.active.accentFor(AppColors.peachDark),
                 ),
                 const SizedBox(width: 8),
-                Flexible(child: Text(
-                  'Learning Highlights',
-                  style: AppTextStyles.sectionHeading(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                Flexible(
+                  child: Text(
+                    'Learning Highlights',
+                    style: AppTextStyles.sectionHeading(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                )),
+                ),
               ],
             ),
             // Page Indicator Dots
@@ -107,7 +111,9 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
   Widget _buildHighlightCard(LearningHighlightItem item) {
     return InkWell(
       key: Key('highlight_item_${item.id}'),
-      onTap: widget.onHighlightTap != null ? () => widget.onHighlightTap!(item) : null,
+      onTap: widget.onHighlightTap != null
+          ? () => widget.onHighlightTap!(item)
+          : null,
       borderRadius: BorderRadius.circular(22),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -116,10 +122,10 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
+            colors: SmartNestPalette.active.surfaceColors([
               Colors.white,
               item.accentColor.withValues(alpha: 0.08),
-            ],
+            ]),
           ),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
@@ -143,7 +149,10 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
               runSpacing: 8,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3.5,
+                  ),
                   decoration: BoxDecoration(
                     color: item.accentColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
@@ -153,14 +162,18 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                     children: [
                       Text(item.emoji, style: const TextStyle(fontSize: 12)),
                       const SizedBox(width: 5),
-                      Flexible(child: Text(
-                        item.type.label,
-                        style: AppTextStyles.caption(
-                          color: item.accentColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11,
+                      Flexible(
+                        child: Text(
+                          item.type.label,
+                          style: AppTextStyles.caption(
+                            color: SmartNestPalette.active.accentFor(
+                              item.accentColor,
+                            ),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                          ),
                         ),
-                      )),
+                      ),
                     ],
                   ),
                 ),
@@ -201,7 +214,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
             if (item.teacherComment != null)
               Row(
                 children: [
-                   Icon(
+                  Icon(
                     Icons.format_quote_rounded,
                     size: 14,
                     color: context.palette.textMuted,
@@ -212,7 +225,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                       item.teacherComment!,
                       style: AppTextStyles.caption(
                         color: context.palette.textSecondary,
-                        
+
                         fontSize: 11,
                       ),
                       maxLines: 1,

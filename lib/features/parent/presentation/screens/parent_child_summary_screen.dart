@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../widgets/parent_module_tile.dart';
+
 import '../../data/parent_module_environment.dart';
 import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -149,7 +151,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
       builder: (context, _) {
         final snapshot = summary.snapshot;
         if (snapshot.isLoading) {
-          return  Scaffold(
+          return Scaffold(
             backgroundColor: context.palette.background,
             body: AppLoadingIndicator(
               key: Key('parent_summary_loading'),
@@ -314,7 +316,11 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
 
                     // 10. SmartNest AI Development Insights
                     if (live == null && aiInsight != null)
-                      _buildSmartNestAiInsightsSection(context, aiInsight, child),
+                      _buildSmartNestAiInsightsSection(
+                        context,
+                        aiInsight,
+                        child,
+                      ),
 
                     const SizedBox(height: 22),
 
@@ -658,7 +664,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
             ],
           ),
 
-           Divider(height: 24, color: context.palette.border),
+          Divider(height: 24, color: context.palette.border),
 
           // Metadata Grid: Enrollment, Blood Group, Emergency Contact
           Row(
@@ -808,8 +814,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               Expanded(
                 child: Text(
                   label,
-                  style: AppTextStyles.caption(color: context.palette.textSecondary)
-                      .copyWith(fontSize: 10.5),
+                  style: AppTextStyles.caption(
+                    color: context.palette.textSecondary,
+                  ).copyWith(fontSize: 10.5),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -819,7 +826,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           const SizedBox(height: 3),
           Text(
             value,
-            style:  TextStyle(
+            style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -853,7 +860,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
             ),
             Text(
               'Select Period',
-              style: AppTextStyles.caption(color: context.palette.textSecondary),
+              style: AppTextStyles.caption(
+                color: context.palette.textSecondary,
+              ),
             ),
           ],
         ),
@@ -1054,7 +1063,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               const SizedBox(height: 2),
               Text(
                 title,
-                style:  TextStyle(
+                style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -1065,8 +1074,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               ),
               Text(
                 subtitle,
-                style: AppTextStyles.caption(color: context.palette.textSecondary)
-                    .copyWith(fontSize: 10.5),
+                style: AppTextStyles.caption(
+                  color: context.palette.textSecondary,
+                ).copyWith(fontSize: 10.5),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1188,7 +1198,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-               Icon(
+              Icon(
                 Icons.info_outline_rounded,
                 size: 16,
                 color: context.palette.textSecondary,
@@ -1197,8 +1207,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               Expanded(
                 child: Text(
                   'Teacher observations reflect early classroom engagement and joyful play milestones. SmartNest does not produce medical, diagnostic, or clinical developmental assessments.',
-                  style: AppTextStyles.caption(color: context.palette.textSecondary)
-                      .copyWith(fontSize: 11, fontStyle: FontStyle.italic),
+                  style: AppTextStyles.caption(
+                    color: context.palette.textSecondary,
+                  ).copyWith(fontSize: 11, fontStyle: FontStyle.italic),
                 ),
               ),
             ],
@@ -1474,7 +1485,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   ),
                 ],
               ),
-               Divider(height: 24, color: context.palette.border),
+              Divider(height: 24, color: context.palette.border),
               // Action Button
               SizedBox(
                 width: double.infinity,
@@ -1493,7 +1504,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   label: const Text('View Detailed Attendance Calendar'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.skyBlueDark,
-                    side:  BorderSide(color: context.palette.skyTint),
+                    side: BorderSide(color: context.palette.skyTint),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1583,7 +1594,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     Container(
                       width: 44,
                       height: 44,
-                      decoration:  BoxDecoration(
+                      decoration: BoxDecoration(
                         color: context.palette.card,
                         shape: BoxShape.circle,
                       ),
@@ -1678,7 +1689,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   label: const Text('Explore Daily Activity Timeline'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.skyBlueDark,
-                    side:  BorderSide(color: context.palette.skyTint),
+                    side: BorderSide(color: context.palette.skyTint),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -1805,13 +1816,14 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 ],
               ),
 
-               Divider(height: 20, color: context.palette.border),
+              Divider(height: 20, color: context.palette.border),
 
               // Dietary Considerations
               Text(
                 'Parent Dietary Preferences',
-                style: AppTextStyles.caption(color: context.palette.textSecondary)
-                    .copyWith(fontWeight: FontWeight.w600),
+                style: AppTextStyles.caption(
+                  color: context.palette.textSecondary,
+                ).copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -1830,7 +1842,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     ),
                     child: Text(
                       res,
-                      style:  TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11,
                         color: context.palette.textPrimary,
@@ -1996,7 +2008,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                 ],
               ),
 
-               Divider(height: 20, color: context.palette.border),
+              Divider(height: 20, color: context.palette.border),
 
               // Positive Observation
               _buildFeedbackItem(
@@ -2066,7 +2078,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
               Expanded(
                 child: Text(
                   title,
-                  style:  TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -2234,8 +2246,9 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                   const SizedBox(height: 4),
                   Text(
                     insight.rationale,
-                    style: AppTextStyles.caption(color: context.palette.textPrimary)
-                        .copyWith(fontSize: 12, height: 1.4),
+                    style: AppTextStyles.caption(
+                      color: context.palette.textPrimary,
+                    ).copyWith(fontSize: 12, height: 1.4),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -2279,9 +2292,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                       key: const Key('parent-summary-coach'),
                       onPressed: () => openParentCoach(
                         context,
-                        ParentAiContext.fromChild(
-                          child,
-                        ),
+                        ParentAiContext.fromChild(child),
                       ),
                       icon: const Icon(Icons.family_restroom_rounded, size: 18),
                       label: const Text('Ask the parent coach'),
@@ -2320,7 +2331,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
           Expanded(
             child: Text(
               value,
-              style:  TextStyle(
+              style: TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -2446,7 +2457,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                             const Spacer(),
                             Row(
                               children: [
-                                 Icon(
+                                Icon(
                                   Icons.timer_outlined,
                                   size: 13,
                                   color: context.palette.textSecondary,
@@ -2543,126 +2554,130 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
         ),
         const SizedBox(height: 12),
 
-        GridView.count(
-          crossAxisCount: 2,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 2.2,
-          children: [
-            _buildNavHubTile(
-              context: context,
-              title: 'Daily Activities',
-              subtitle: 'Timeline & Photos',
-              icon: Icons.timeline_rounded,
-              color: AppColors.skyBlueDark,
-              bgColor: context.palette.skyTint,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ChildDailyActivityScreen(
-                    showAppBarBackButton: true,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+            final columns = constraints.maxWidth >= 720 * scale ? 2 : 1;
+            final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: <Widget>[
+                _buildNavHubTile(
+                  context: context,
+                  title: 'Daily Activities',
+                  subtitle: 'Timeline & Photos',
+                  icon: Icons.timeline_rounded,
+                  color: AppColors.skyBlueDark,
+                  bgColor: context.palette.skyTint,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ChildDailyActivityScreen(
+                        showAppBarBackButton: true,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            _buildNavHubTile(
-              context: context,
-              title: 'Attendance',
-              subtitle: 'Calendar & Status',
-              icon: Icons.calendar_month_rounded,
-              color: AppColors.mintGreenDark,
-              bgColor: context.palette.mintTint,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ChildAttendanceHistoryScreen(
-                    showAppBarBackButton: true,
+                _buildNavHubTile(
+                  context: context,
+                  title: 'Attendance',
+                  subtitle: 'Calendar & Status',
+                  icon: Icons.calendar_month_rounded,
+                  color: AppColors.mintGreenDark,
+                  bgColor: context.palette.mintTint,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ChildAttendanceHistoryScreen(
+                        showAppBarBackButton: true,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            _buildNavHubTile(
-              context: context,
-              title: 'Meals & Nutrition',
-              subtitle: 'Food & Hydration',
-              icon: Icons.restaurant_rounded,
-              color: AppColors.peachDark,
-              bgColor: context.palette.peachTint,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const MealsNutritionOverviewScreen(
-                    showAppBarBackButton: true,
+                _buildNavHubTile(
+                  context: context,
+                  title: 'Meals & Nutrition',
+                  subtitle: 'Food & Hydration',
+                  icon: Icons.restaurant_rounded,
+                  color: AppColors.peachDark,
+                  bgColor: context.palette.peachTint,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const MealsNutritionOverviewScreen(
+                        showAppBarBackButton: true,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            _buildNavHubTile(
-              context: context,
-              title: 'Home Activities',
-              subtitle: 'Play Suggestions',
-              icon: Icons.auto_awesome_rounded,
-              color: AppColors.lavenderDark,
-              bgColor: context.palette.lavenderTint,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ParentHomeActivitySuggestionsScreen(
-                    showAppBarBackButton: true,
+                _buildNavHubTile(
+                  context: context,
+                  title: 'Home Activities',
+                  subtitle: 'Play Suggestions',
+                  icon: Icons.auto_awesome_rounded,
+                  color: AppColors.lavenderDark,
+                  bgColor: context.palette.lavenderTint,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ParentHomeActivitySuggestionsScreen(
+                        showAppBarBackButton: true,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            _buildNavHubTile(
-              context: context,
-              title: 'Events & Trips',
-              subtitle: 'Nursery Calendar',
-              icon: Icons.event_available_rounded,
-              color: const Color(0xFFE65100),
-              bgColor: const Color(0xFFFFF3E0),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ParentEventsCalendarScreen(
-                    showAppBarBackButton: true,
+                _buildNavHubTile(
+                  context: context,
+                  title: 'Events & Trips',
+                  subtitle: 'Nursery Calendar',
+                  icon: Icons.event_available_rounded,
+                  color: const Color(0xFFE65100),
+                  bgColor: const Color(0xFFFFF3E0),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ParentEventsCalendarScreen(
+                        showAppBarBackButton: true,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            _buildNavHubTile(
-              context: context,
-              title: 'Fees & Invoices',
-              subtitle: 'Receipts & LKR Fees',
-              icon: Icons.receipt_long_rounded,
-              color: const Color(0xFF00897B),
-              bgColor: const Color(0xFFE0F2F1),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const ParentFeesPaymentScreen(showAppBarBackButton: true),
-                ),
-              ),
-            ),
-            _buildNavHubTile(
-              context: context,
-              title: 'Learning Journey',
-              subtitle: 'Categories & Passport',
-              icon: Icons.auto_stories_rounded,
-              color: AppColors.skyBlueDark,
-              bgColor: context.palette.skyTint,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ChildDevelopmentDashboardScreen(
-                    showAppBarBackButton: true,
+                _buildNavHubTile(
+                  context: context,
+                  title: 'Fees & Invoices',
+                  subtitle: 'Receipts & LKR Fees',
+                  icon: Icons.receipt_long_rounded,
+                  color: const Color(0xFF00897B),
+                  bgColor: const Color(0xFFE0F2F1),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ParentFeesPaymentScreen(
+                        showAppBarBackButton: true,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
+                _buildNavHubTile(
+                  context: context,
+                  title: 'Learning Journey',
+                  subtitle: 'Categories & Passport',
+                  icon: Icons.auto_stories_rounded,
+                  color: AppColors.skyBlueDark,
+                  bgColor: context.palette.skyTint,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ChildDevelopmentDashboardScreen(
+                        showAppBarBackButton: true,
+                      ),
+                    ),
+                  ),
+                ),
+              ].map((tile) => SizedBox(width: width, child: tile)).toList(),
+            );
+          },
         ),
       ],
     );
@@ -2677,68 +2692,13 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
     required Color bgColor,
     required VoidCallback onTap,
   }) {
-    return InkWell(
+    return ParentModuleTile(
+      title: title,
+      subtitle: subtitle,
+      icon: icon,
+      color: color,
+      backgroundColor: bgColor,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: context.palette.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.palette.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 18, color: color),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    style:  TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: context.palette.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    subtitle,
-                    style: AppTextStyles.caption(color: context.palette.textSecondary)
-                        .copyWith(fontSize: 10),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-             Icon(
-              Icons.chevron_right_rounded,
-              size: 16,
-              color: context.palette.textSecondary,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

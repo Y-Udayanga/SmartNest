@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
@@ -25,14 +26,14 @@ class DevelopmentHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
+          colors: SmartNestPalette.active.surfaceColors([
             Color(0xFFFFF5EB), // Soft warm peach
             Color(0xFFEAF5FF), // Soft sky blue
             Color(0xFFF3EBFF), // Soft lavender
-          ],
+          ]),
         ),
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(32),
@@ -93,7 +94,9 @@ class DevelopmentHeader extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
-                                color: context.palette.card.withValues(alpha: 0.9),
+                                color: context.palette.card.withValues(
+                                  alpha: 0.9,
+                                ),
                                 shape: BoxShape.circle,
                                 boxShadow: const [
                                   BoxShadow(
@@ -103,10 +106,12 @@ class DevelopmentHeader extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.auto_stories_rounded,
                                 size: 18,
-                                color: AppColors.skyBlueDark,
+                                color: SmartNestPalette.active.accentFor(
+                                  AppColors.skyBlueDark,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -146,7 +151,10 @@ class DevelopmentHeader extends StatelessWidget {
                         onTap: onToggleRoleView,
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
                           decoration: BoxDecoration(
                             color: isEducatorView
                                 ? AppColors.lavenderDark
@@ -195,10 +203,7 @@ class DevelopmentHeader extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: context.palette.card.withValues(alpha: 0.95),
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: Colors.white,
-                          width: 1.5,
-                        ),
+                        border: Border.all(color: Colors.white, width: 1.5),
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x0E273449),
@@ -217,11 +222,12 @@ class DevelopmentHeader extends StatelessWidget {
                                 padding: const EdgeInsets.all(3),
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      AppColors.primarySkyBlue,
-                                      AppColors.lavender,
-                                    ],
+                                  gradient: LinearGradient(
+                                    colors: SmartNestPalette.active
+                                        .surfaceColors([
+                                          AppColors.primarySkyBlue,
+                                          AppColors.lavender,
+                                        ]),
                                   ),
                                 ),
                                 child: ChildAvatar(
@@ -238,10 +244,12 @@ class DevelopmentHeader extends StatelessWidget {
                                     color: AppColors.secondaryMintGreen,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.favorite_rounded,
                                     size: 11,
-                                    color: AppColors.mintGreenDark,
+                                    color: SmartNestPalette.active.accentFor(
+                                      AppColors.mintGreenDark,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -269,7 +277,9 @@ class DevelopmentHeader extends StatelessWidget {
                                     const SizedBox(width: 8),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 7, vertical: 2),
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: context.palette.peachTint,
                                         borderRadius: BorderRadius.circular(10),
@@ -281,7 +291,8 @@ class DevelopmentHeader extends StatelessWidget {
                                       child: Text(
                                         '${child.age} yrs',
                                         style: AppTextStyles.caption(
-                                          color: AppColors.peachDark,
+                                          color: SmartNestPalette.active
+                                              .accentFor(AppColors.peachDark),
                                           fontWeight: FontWeight.w700,
                                           fontSize: 11,
                                         ),
@@ -291,38 +302,44 @@ class DevelopmentHeader extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Row(
-                                   children: [
-                                      Icon(
-                                       Icons.meeting_room_outlined,
-                                       size: 12,
-                                       color: context.palette.textMuted,
-                                     ),
-                                     const SizedBox(width: 3),
-                                     Flexible(
-                                       child: Text(
-                                         child.className,
-                                         style: AppTextStyles.caption(
-                                           color: context.palette.textSecondary,
-                                           fontWeight: FontWeight.w600,
-                                           fontSize: 11,
-                                         ),
-                                         overflow: TextOverflow.ellipsis,
-                                       ),
-                                     ),
-                                     const SizedBox(width: 6),
-                                      Text('•', style: TextStyle(color: context.palette.textMuted, fontSize: 10)),
-                                     const SizedBox(width: 6),
-                                     Flexible(
-                                       child: Text(
-                                         child.teacherName,
-                                         style: AppTextStyles.caption(
-                                           color: context.palette.textSecondary,
-                                           fontSize: 11,
-                                         ),
-                                         overflow: TextOverflow.ellipsis,
-                                       ),
-                                     ),
-                                   ],
+                                  children: [
+                                    Icon(
+                                      Icons.meeting_room_outlined,
+                                      size: 12,
+                                      color: context.palette.textMuted,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Flexible(
+                                      child: Text(
+                                        child.className,
+                                        style: AppTextStyles.caption(
+                                          color: context.palette.textSecondary,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 11,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '•',
+                                      style: TextStyle(
+                                        color: context.palette.textMuted,
+                                        fontSize: 10,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        child.teacherName,
+                                        style: AppTextStyles.caption(
+                                          color: context.palette.textSecondary,
+                                          fontSize: 11,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),

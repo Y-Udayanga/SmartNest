@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/parent_page_scroll_view.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../data/models/development_models.dart';
@@ -166,7 +168,7 @@ class _ChildDevelopmentDashboardScreenState
     }
 
     if (_repo.isLoading) {
-      return  Scaffold(
+      return Scaffold(
         backgroundColor: context.palette.background,
         body: Center(
           key: Key('development_loading_indicator'),
@@ -224,14 +226,14 @@ class _ChildDevelopmentDashboardScreenState
               elevation: 0,
               centerTitle: true,
               leading: IconButton(
-                icon:  Icon(
+                icon: Icon(
                   Icons.arrow_back_ios_new_rounded,
                   color: context.palette.textPrimary,
                   size: 20,
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
-              title:  Text(
+              title: Text(
                 'Child Development',
                 style: TextStyle(
                   fontSize: 18,
@@ -250,7 +252,8 @@ class _ChildDevelopmentDashboardScreenState
             setState(() {});
           }
         },
-        child: SingleChildScrollView(
+        child: ParentPageScrollView(
+          padding: EdgeInsets.zero,
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
