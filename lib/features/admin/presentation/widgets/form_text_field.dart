@@ -67,7 +67,9 @@ class FormTextField extends StatelessWidget {
           maxLines: maxLines,
           readOnly: readOnly,
           onTap: onTap,
-          style: AdminTextStyles.formText(),
+          style: AdminTextStyles.formText(
+            color: readOnly ? context.palette.textSecondary : context.palette.textPrimary,
+          ),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: AdminTextStyles.caption(color: context.palette.textMuted),
@@ -76,15 +78,19 @@ class FormTextField extends StatelessWidget {
                 : null,
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: readOnly ? const Color(0xFFF9F9FA) : Colors.white,
+            fillColor: context.palette.isDark
+                ? (readOnly
+                    ? context.palette.background.withValues(alpha: 0.6)
+                    : context.palette.background)
+                : (readOnly ? const Color(0xFFF9F9FA) : Colors.white),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide:  BorderSide(color: context.palette.border),
+              borderSide: BorderSide(color: context.palette.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide:  BorderSide(color: context.palette.border),
+              borderSide: BorderSide(color: context.palette.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),

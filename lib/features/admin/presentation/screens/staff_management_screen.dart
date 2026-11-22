@@ -1623,8 +1623,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                               height: 52,
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primarySkyBlue,
-                                  foregroundColor: context.palette.textPrimary,
+                                  backgroundColor: context.palette.isDark
+                                      ? AppColors.skyBlueDark
+                                      : AppColors.primarySkyBlue,
+                                  foregroundColor: context.palette.isDark
+                                      ? Colors.white
+                                      : AppColors.primaryText,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -1638,7 +1642,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                             ? 'Save Staff Profile'
                                             : 'Complete Staff Registration'),
                                   style: AdminTextStyles.button(
-                                    color: context.palette.textPrimary,
+                                    color: context.palette.isDark
+                                        ? Colors.white
+                                        : AppColors.primaryText,
                                     fontSize: 15,
                                   ),
                                 ),
