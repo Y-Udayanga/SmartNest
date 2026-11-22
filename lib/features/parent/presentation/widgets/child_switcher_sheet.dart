@@ -107,7 +107,13 @@ class ChildSwitcherSheet extends StatelessWidget {
                   duration: const Duration(milliseconds: 250),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: isSelected ? context.palette.skyTint : Colors.white,
+                    color: isSelected
+                        ? (context.palette.isDark
+                            ? AppColors.primarySkyBlue.withValues(alpha: 0.2)
+                            : context.palette.skyTint)
+                        : (context.palette.isDark
+                            ? context.palette.background
+                            : Colors.white),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
@@ -162,16 +168,16 @@ class ChildSwitcherSheet extends StatelessWidget {
                                   child.name,
                                   style: AppTextStyles.cardTitle(
                                     color: isSelected
-                                        ? AppColors.skyBlueDark
+                                        ? context.palette.sky
                                         : context.palette.textPrimary,
                                   ),
                                 ),
                                 if (isSelected) ...[
                                   const SizedBox(width: 8),
-                                  const Icon(
+                                  Icon(
                                     Icons.check_circle_rounded,
                                     size: 18,
-                                    color: AppColors.skyBlueDark,
+                                    color: context.palette.sky,
                                   ),
                                 ],
                               ],

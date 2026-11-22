@@ -110,10 +110,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
         role: UserRole.parent,
         title: titles[_currentIndex],
       ),
-      body: Padding(
-        padding: const EdgeInsets.only(bottom: 76),
-        child: _buildContent(context),
-      ),
+      body: _buildContent(context),
       bottomNavigationBar: DashboardFooter(navigation: _navigationBar(l10n)),
     );
   }
@@ -185,13 +182,14 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
       ),
       const ChildDailyActivityScreen(showAppBarBackButton: false),
       const ParentEventsCalendarScreen(showAppBarBackButton: false),
-      const ParentChildSummaryScreen(showAppBarBackButton: false),
+      ParentChildSummaryScreen(
+        showAppBarBackButton: false,
+        onNavigateTab: _onTabTapped,
+      ),
       const ParentProfileScreen(),
     ];
 
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: screens),
-    );
+    return IndexedStack(index: _currentIndex, children: screens);
   }
 
   Widget _navigationBar(AppLocalizations? l10n) => Container(

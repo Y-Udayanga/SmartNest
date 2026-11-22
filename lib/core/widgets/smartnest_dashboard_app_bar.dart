@@ -169,6 +169,10 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
         widget.subtitle ?? '${user.fullName} • ${widget.role.label}';
 
     final palette = context.palette;
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final hasLeading = widget.leading != null || canPop;
+    final showBranding = widget.showBranding && !canPop;
+
     return AppBar(
       backgroundColor: widget.backgroundColor ?? palette.card,
       foregroundColor: palette.textPrimary,
@@ -176,8 +180,19 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       automaticallyImplyLeading: false,
-      leading: widget.leading,
-      titleSpacing: 16,
+      leading: widget.leading ??
+          (canPop
+              ? IconButton(
+                  icon: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 20,
+                    color: palette.textPrimary,
+                  ),
+                  onPressed: () => Navigator.maybePop(context),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                )
+              : null),
+      titleSpacing: hasLeading ? 0 : 16,
       shape: Border(
         bottom: BorderSide(
           color: palette.border,
@@ -187,7 +202,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (widget.showBranding) ...[
+          if (showBranding) ...[
             const SmartNestBrandWidget(
               compact: true,
               logoSize: 26,

@@ -21,6 +21,10 @@ import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/payment_model.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../core/widgets/dashboard_footer.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../auth/data/models/user_role.dart';
 
 class ParentFeesPaymentScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -993,8 +997,19 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
             return true;
           }).toList();
 
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: context.palette.background,
+      appBar: widget.showAppBarBackButton
+          ? SmartNestDashboardAppBar(
+              role: UserRole.parent,
+              title: l10n?.feesTitle ?? 'Fees & Billing',
+              showLogout: false,
+            )
+          : null,
+      bottomNavigationBar: widget.showAppBarBackButton
+          ? const DashboardFooter()
+          : null,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

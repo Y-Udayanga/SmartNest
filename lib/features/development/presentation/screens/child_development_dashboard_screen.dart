@@ -19,6 +19,9 @@ import 'development_progress_charts_screen.dart';
 import 'development_growth_passport_screen.dart';
 import 'development_monthly_report_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../core/widgets/dashboard_footer.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../auth/data/models/user_role.dart';
 
 /// Child Development Dashboard Screen ("My Learning Journey")
 ///
@@ -219,27 +222,14 @@ class _ChildDevelopmentDashboardScreenState
     return Scaffold(
       backgroundColor: context.palette.background,
       appBar: widget.showAppBarBackButton
-          ? AppBar(
-              backgroundColor: context.palette.card,
-              elevation: 0,
-              centerTitle: true,
-              leading: IconButton(
-                icon:  Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: context.palette.textPrimary,
-                  size: 20,
-                ),
-                onPressed: () => Navigator.pop(context),
-              ),
-              title:  Text(
-                'Child Development',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: context.palette.textPrimary,
-                ),
-              ),
+          ? SmartNestDashboardAppBar(
+              role: UserRole.parent,
+              title: 'Child Development',
+              showLogout: false,
             )
+          : null,
+      bottomNavigationBar: widget.showAppBarBackButton
+          ? const DashboardFooter()
           : null,
       body: RefreshIndicator(
         color: AppColors.skyBlueDark,
