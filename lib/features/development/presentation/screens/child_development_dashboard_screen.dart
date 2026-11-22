@@ -22,6 +22,7 @@ import '../../../../core/theme/smart_nest_palette.dart';
 import '../../../../core/widgets/dashboard_footer.dart';
 import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../auth/data/models/user_role.dart';
+import '../../../parent/presentation/session/parent_child_scope.dart';
 
 /// Child Development Dashboard Screen ("My Learning Journey")
 ///
@@ -71,6 +72,23 @@ class _ChildDevelopmentDashboardScreenState
 
     _repo.addListener(_onRepoChanged);
     _animController.forward();
+    _syncAttachedChildren();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAttachedChildren();
+  }
+
+  void _syncAttachedChildren() {
+    final attached = ParentChildSessionBinding.attached?.authorizedChildren;
+    if (_repo.children.isEmpty && attached != null && attached.isNotEmpty) {
+      _repo.setLiveState(children: attached, observations: const []);
+      if (_repo.isLiveMode && attached.first.id.isNotEmpty) {
+        _repo.loadLiveChildData(attached.first.id);
+      }
+    }
   }
 
   @override
@@ -181,6 +199,16 @@ class _ChildDevelopmentDashboardScreenState
     if (_repo.errorMessage != null) {
       return Scaffold(
         backgroundColor: context.palette.background,
+        appBar: widget.showAppBarBackButton
+            ? SmartNestDashboardAppBar(
+                role: UserRole.parent,
+                title: 'Child Development',
+                showLogout: false,
+              )
+            : null,
+        bottomNavigationBar: widget.showAppBarBackButton
+            ? const DashboardFooter()
+            : null,
         body: Center(
           key: const Key('development_error_state'),
           child: AppErrorState(
@@ -194,8 +222,16 @@ class _ChildDevelopmentDashboardScreenState
     }
     if (_repo.children.isEmpty) {
       return Scaffold(
+        backgroundColor: context.palette.background,
         appBar: widget.showAppBarBackButton
-            ? AppBar(title: const Text('Child Development'))
+            ? SmartNestDashboardAppBar(
+                role: UserRole.parent,
+                title: 'Child Development',
+                showLogout: false,
+              )
+            : null,
+        bottomNavigationBar: widget.showAppBarBackButton
+            ? const DashboardFooter()
             : null,
         body: AppEmptyState(
           key: const Key('development_no_children'),

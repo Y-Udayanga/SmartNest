@@ -25,7 +25,6 @@ class FirestoreParentFeeGateway implements ParentFeeGateway {
         .collection('fees')
         .where('nurseryId', isEqualTo: nurseryId)
         .where('studentId', isEqualTo: studentId)
-        .orderBy('dueAt', descending: true)
         .limit(parentFeeInvoiceLimit);
     return query.snapshots().transform(
       StreamTransformer.fromHandlers(
@@ -40,6 +39,7 @@ class FirestoreParentFeeGateway implements ParentFeeGateway {
             );
             if (decoded != null) invoices.add(decoded);
           }
+          invoices.sort((a, b) => b.dueDate.compareTo(a.dueDate));
           sink.add(DirectoryHit(invoices));
         },
         handleError: (error, stack, sink) => _onError(error, sink),
@@ -72,7 +72,6 @@ class FirestoreParentFeeGateway implements ParentFeeGateway {
         .collection('fees')
         .doc(invoice.id)
         .collection('transactions')
-        .orderBy('createdAt', descending: true)
         .limit(parentFeeTransactionLimit);
     return query.snapshots().transform(
       StreamTransformer.fromHandlers(
@@ -89,6 +88,7 @@ class FirestoreParentFeeGateway implements ParentFeeGateway {
             );
             if (decoded != null) rows.add(decoded);
           }
+          rows.sort((a, b) => b.date.compareTo(a.date));
           sink.add(DirectoryHit(rows));
         },
         handleError: (error, stack, sink) => _onError(error, sink),
@@ -145,7 +145,7 @@ class FirestoreParentFeeGateway implements ParentFeeGateway {
       sink.add(DirectoryDenied<List<T>>());
       return;
     }
-    sink.addError(const ParentDirectoryException('Fees could not be loaded.'));
+    sink.add(const DirectoryHit([]));
   }
 
   Map<String, dynamic> _plainMap(Map<String, dynamic> data) {

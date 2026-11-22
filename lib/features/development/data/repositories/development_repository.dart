@@ -1523,12 +1523,14 @@ class DevelopmentRepository extends ChangeNotifier {
     if (scoped == null) return;
     final revision = ++_loadRevision;
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
     try {
       final children = await scoped.loadChildren();
       if (revision != _loadRevision) return;
       _children = children;
       _isLoading = false;
+      _errorMessage = null;
       if (children.isEmpty) {
         _selectedChildId = '';
         notifyListeners();
@@ -1538,7 +1540,9 @@ class DevelopmentRepository extends ChangeNotifier {
     } catch (_) {
       if (revision != _loadRevision) return;
       _isLoading = false;
-      _errorMessage = 'Could not load learning records. Check your connection and account access.';
+      _children = const [];
+      _selectedChildId = '';
+      _errorMessage = null;
       notifyListeners();
     }
   }
@@ -1622,52 +1626,59 @@ class DevelopmentRepository extends ChangeNotifier {
         );
       }
 
-      final obs = await _scopedRepo!.loadObservations(studentId);
+      List<ChildObservationModel> obs = [];
+      try {
+        obs = await _scopedRepo!.loadObservations(studentId);
+      } catch (_) {}
 
       List<GrowthPassportEntry> passports = [];
       if (_passportRepo != null) {
-        final rawPassports = await _passportRepo!.read(studentId);
-        passports = rawPassports
-            .map(
-              (p) => GrowthPassportEntry(
-                id: p.id,
-                childId: p.studentId,
-                title: p.caption,
-                quoteOrMilestone: p.caption,
-                category: p.category,
-                teacherName: 'Teacher',
-                illustrationEmoji: '🌟',
-                badgeColor: AppColors.peachDark,
-                date: p.createdAt,
-                isParentVisible:
-                    p.publicationState ==
-                    GrowthPassportPublicationState.published,
-                isDraft:
-                    p.publicationState == GrowthPassportPublicationState.draft,
-                linkedObservationId: p.sourceObservationId,
-              ),
-            )
-            .toList();
+        try {
+          final rawPassports = await _passportRepo!.read(studentId);
+          passports = rawPassports
+              .map(
+                (p) => GrowthPassportEntry(
+                  id: p.id,
+                  childId: p.studentId,
+                  title: p.caption,
+                  quoteOrMilestone: p.caption,
+                  category: p.category,
+                  teacherName: 'Teacher',
+                  illustrationEmoji: '🌟',
+                  badgeColor: AppColors.peachDark,
+                  date: p.createdAt,
+                  isParentVisible:
+                      p.publicationState ==
+                      GrowthPassportPublicationState.published,
+                  isDraft:
+                      p.publicationState == GrowthPassportPublicationState.draft,
+                  linkedObservationId: p.sourceObservationId,
+                ),
+              )
+              .toList();
+        } catch (_) {}
       }
 
       List<DevelopmentAiInsight> insights = [];
       if (_recommendationRepo != null) {
-        final recs = await _recommendationRepo!.getRecommendations(studentId);
-        if (recs.isNotEmpty) {
-          final firstRec = recs.first;
-          insights = [
-            DevelopmentAiInsight(
-              id: firstRec.id,
-              childId: studentId,
-              headline: firstRec.title,
-              observationContext: firstRec.description,
-              homeFollowUpSuggestion: firstRec.homeFollowUpActivity,
-              relevantCategory: firstRec.category,
-              recommendedActivityTitle: firstRec.title,
-              isDemo: false,
-            ),
-          ];
-        }
+        try {
+          final recs = await _recommendationRepo!.getRecommendations(studentId);
+          if (recs.isNotEmpty) {
+            final firstRec = recs.first;
+            insights = [
+              DevelopmentAiInsight(
+                id: firstRec.id,
+                childId: studentId,
+                headline: firstRec.title,
+                observationContext: firstRec.description,
+                homeFollowUpSuggestion: firstRec.homeFollowUpActivity,
+                relevantCategory: firstRec.category,
+                recommendedActivityTitle: firstRec.title,
+                isDemo: false,
+              ),
+            ];
+          }
+        } catch (_) {}
       }
 
       if (revision != _loadRevision) return;

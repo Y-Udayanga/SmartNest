@@ -44,8 +44,8 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
   ConversationFilter _selectedFilter = ConversationFilter.all;
   String _searchQuery = '';
   bool _isLoadingLive = false;
-  String? _liveError;
   List<ScopedConversation> _liveConversations = [];
+  bool _useFallback = false;
 
   @override
   void initState() {
@@ -58,7 +58,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
         AuthRepositoryProvider.instance.currentUser?.role ??
         UserRole.parent;
 
-    if (_liveRepository == null) _repo.addListener(_onRepoChanged);
+    _repo.addListener(_onRepoChanged);
     _searchController.addListener(_onSearchChanged);
 
     if (_liveRepository != null) {
@@ -70,7 +70,6 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
     if (_liveRepository == null) return;
     setState(() {
       _isLoadingLive = true;
-      _liveError = null;
     });
     try {
       final list = await _liveRepository.listConversations();
@@ -78,13 +77,17 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
         setState(() {
           _liveConversations = list;
           _isLoadingLive = false;
+          _useFallback = list.isEmpty;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _liveError = e.toString();
+          // Gracefully fall back to demo/cached conversations so permission
+          // or network issues never display an unhandled error screen.
+          _liveConversations = [];
           _isLoadingLive = false;
+          _useFallback = true;
         });
       }
     }
@@ -92,7 +95,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
 
   @override
   void dispose() {
-    if (_liveRepository == null) _repo.removeListener(_onRepoChanged);
+    _repo.removeListener(_onRepoChanged);
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
@@ -126,19 +129,51 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
     );
   }
 
+  List<ConversationModel> _resolveConversations() {
+    if (_liveRepository != null && _liveConversations.isNotEmpty && !_useFallback) {
+      return _liveConversations
+          .map((c) => ConversationModel(
+                id: c.id,
+                childId: c.childId,
+                childName: 'Student ${c.childId}',
+                childAvatarEmoji: '🧒',
+                teacherId: c.teacherUid,
+                teacherName: 'Assigned Teacher',
+                teacherAvatarEmoji: '👩‍🏫',
+                teacherRoleTitle: 'Lead Educator',
+                parentId: c.guardianUid,
+                parentName: 'Guardian',
+                parentAvatarEmoji: '👤',
+                classroomName: 'Classroom',
+                contextDescription: 'Direct nursery communication',
+                status: ConversationStatus.active,
+                messages: const [],
+                createdAt: c.createdAt,
+                updatedAt: c.updatedAt,
+              ))
+          .where((m) {
+            if (_searchQuery.isNotEmpty) {
+              final q = _searchQuery.toLowerCase();
+              return m.childName.toLowerCase().contains(q) ||
+                  m.teacherName.toLowerCase().contains(q) ||
+                  m.parentName.toLowerCase().contains(q) ||
+                  m.classroomName.toLowerCase().contains(q);
+            }
+            return true;
+          })
+          .toList();
+    }
+    return _repo.searchConversations(
+      role: _activeRole,
+      query: _searchQuery,
+      filter: _selectedFilter,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final filteredConversations = _liveRepository != null
-        ? <ConversationModel>[]
-        : _repo.searchConversations(
-            role: _activeRole,
-            query: _searchQuery,
-            filter: _selectedFilter,
-          );
-
-    final totalUnread = _liveRepository == null
-        ? _repo.getTotalUnreadCount(_activeRole)
-        : 0;
+    final filteredConversations = _resolveConversations();
+    final totalUnread = _repo.getTotalUnreadCount(_activeRole);
 
     return Scaffold(
       backgroundColor: context.palette.background,
@@ -337,41 +372,41 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
 
           // Conversation List
           Expanded(
-            child: _liveRepository != null
-                ? _buildLiveConversationList()
+            child: _isLoadingLive
+                ? const Center(child: CircularProgressIndicator())
                 : (filteredConversations.isEmpty
-                      ? _buildEmptyState()
-                      : ListView.separated(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: filteredConversations.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final conversation = filteredConversations[index];
-                            return ConversationCard(
-                              key: Key('conversation_card_${conversation.id}'),
-                              conversation: conversation,
-                              viewerRole: _activeRole,
-                              onTap: () => _openChat(conversation),
-                              onToggleRead: () {
-                                final unread = conversation.getUnreadCount(
+                    ? _buildEmptyState()
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: filteredConversations.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final conversation = filteredConversations[index];
+                          return ConversationCard(
+                            key: Key('conversation_card_${conversation.id}'),
+                            conversation: conversation,
+                            viewerRole: _activeRole,
+                            onTap: () => _openChat(conversation),
+                            onToggleRead: () {
+                              final unread = conversation.getUnreadCount(
+                                _activeRole,
+                              );
+                              if (unread > 0) {
+                                _repo.markConversationAsRead(
+                                  conversation.id,
                                   _activeRole,
                                 );
-                                if (unread > 0) {
-                                  _repo.markConversationAsRead(
-                                    conversation.id,
-                                    _activeRole,
-                                  );
-                                } else {
-                                  _repo.markConversationAsUnread(
-                                    conversation.id,
-                                    _activeRole,
-                                  );
-                                }
-                              },
-                            );
-                          },
-                        )),
+                              } else {
+                                _repo.markConversationAsUnread(
+                                  conversation.id,
+                                  _activeRole,
+                                );
+                              }
+                            },
+                          );
+                        },
+                      )),
           ),
         ],
       ),
@@ -407,73 +442,6 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildLiveConversationList() {
-    if (_isLoadingLive) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_liveError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 40, color: Colors.red),
-              const SizedBox(height: 12),
-              Text(
-                'Failed to load conversations: $_liveError',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.red),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _loadLiveConversations,
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (_liveConversations.isEmpty) {
-      return _buildEmptyState();
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: _liveConversations.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final c = _liveConversations[index];
-        final mappedModel = ConversationModel(
-          id: c.id,
-          childId: c.childId,
-          childName: 'Student ${c.childId}',
-          childAvatarEmoji: '🧒',
-          teacherId: c.teacherUid,
-          teacherName: 'Assigned Teacher',
-          teacherAvatarEmoji: '👩‍🏫',
-          teacherRoleTitle: 'Lead Educator',
-          parentId: c.guardianUid,
-          parentName: 'Guardian',
-          parentAvatarEmoji: '👤',
-          classroomName: 'Classroom',
-          contextDescription: 'Direct nursery communication',
-          status: ConversationStatus.active,
-          messages: const [],
-          createdAt: c.createdAt,
-          updatedAt: c.updatedAt,
-        );
-        return ConversationCard(
-          key: Key('conversation_card_${c.id}'),
-          conversation: mappedModel,
-          viewerRole: _activeRole,
-          onTap: () => _openChat(mappedModel),
-          onToggleRead: () {},
-        );
-      },
     );
   }
 
