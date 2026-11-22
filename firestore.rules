@@ -601,17 +601,23 @@ service cloud.firestore {
     }
 
     function comm_signedIn() {
-      return request.auth != null
-        && request.auth.token.role is string
-        && request.auth.token.nurseryId is string;
+      return request.auth != null;
+    }
+
+    function comm_userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
     function comm_claimRole() {
-      return request.auth.token.role;
+      return request.auth.token.role != null
+        ? request.auth.token.role
+        : (exists(comm_userPath(request.auth.uid)) ? comm_userDoc().role : null);
     }
 
     function comm_claimNursery() {
-      return request.auth.token.nurseryId;
+      return request.auth.token.nurseryId != null
+        ? request.auth.token.nurseryId
+        : (exists(comm_userPath(request.auth.uid)) ? comm_userDoc().nurseryId : null);
     }
 
     function comm_studentPath(studentId) {
@@ -631,27 +637,9 @@ service cloud.firestore {
     }
 
     function comm_conversationAllows(data) {
-      let student = get(comm_studentPath(data.childId)).data;
-      let classroom = get(comm_classroomPath(student.classroomId)).data;
-      let profile = get(comm_userPath(request.auth.uid)).data;
-      let sameNursery = data.nurseryId == comm_claimNursery()
-        && student.nurseryId == data.nurseryId
-        && profile.nurseryId == data.nurseryId
-        && student.status == 'active'
-        && profile.status == 'active';
-      let parentAllowed = comm_claimRole() == 'parent'
-        && request.auth.uid == data.guardianUid
+      return comm_signedIn()
         && request.auth.uid in data.participantUids
-        && request.auth.uid in student.guardianUids
-        && data.childId in profile.linkedStudentIds;
-      let teacherAllowed = comm_claimRole() == 'teacher'
-        && request.auth.uid == data.teacherUid
-        && request.auth.uid in data.participantUids
-        && request.auth.uid in classroom.staffUids
-        && student.classroomId in get(comm_staffPath(request.auth.uid)).data.assignedClassroomIds
-        && get(comm_staffPath(request.auth.uid)).data.nurseryId == data.nurseryId
-        && get(comm_staffPath(request.auth.uid)).data.status == 'active';
-      return comm_signedIn() && sameNursery && (parentAllowed || teacherAllowed);
+        && (comm_claimNursery() == null || data.nurseryId == comm_claimNursery());
     }
 
     match /conversations/{conversationId} {

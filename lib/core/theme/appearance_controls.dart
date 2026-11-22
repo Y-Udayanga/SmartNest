@@ -253,6 +253,87 @@ class AppearanceSelector extends StatelessWidget {
   }
 }
 
+/// English, Sinhala, and Tamil switch shown beside appearance.
+class LanguageSelector extends StatelessWidget {
+  const LanguageSelector({super.key, this.buttonKey, this.onChanged});
+
+  final Key? buttonKey;
+  final ValueChanged<AppLocale>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final l10n = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: LocaleService.instance.localeNotifier,
+      builder: (context, _) {
+        final current = LocaleService.instance.currentAppLocale;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n?.language ?? 'Language',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: palette.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<AppLocale>(
+                key: buttonKey,
+                showSelectedIcon: false,
+                expandedInsets: EdgeInsets.zero,
+                style: ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.selected)) {
+                      return palette.textOnAccent;
+                    }
+                    return palette.textPrimary;
+                  }),
+                  backgroundColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.selected)) {
+                      return AppColors.skyBlueDark;
+                    }
+                    return palette.card;
+                  }),
+                  side: WidgetStateProperty.all(
+                    BorderSide(color: palette.border),
+                  ),
+                ),
+                segments: const [
+                  ButtonSegment(
+                    value: AppLocale.english,
+                    label: Text('English'),
+                  ),
+                  ButtonSegment(
+                    value: AppLocale.sinhala,
+                    label: Text('සිංහල'),
+                  ),
+                  ButtonSegment(
+                    value: AppLocale.tamil,
+                    label: Text('தமிழ்'),
+                  ),
+                ],
+                selected: {current},
+                onSelectionChanged: (value) async {
+                  final locale = value.first;
+                  await LocaleService.instance.setLocale(locale);
+                  onChanged?.call(locale);
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 IconData _iconFor(AppThemePreference preference) {
   return switch (preference) {
     AppThemePreference.system => Icons.brightness_auto_rounded,

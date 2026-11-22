@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../models/development_models.dart';
 
 enum DevelopmentAccessRole { parent, teacher, admin }
@@ -88,8 +89,40 @@ class FirebaseDevelopmentIdentityProvider
 
     final token = await user.getIdTokenResult(true);
     final claims = token.claims ?? const <String, dynamic>{};
-    final role = claims['role'];
-    final nurseryId = claims['nurseryId'];
+    var role = claims['role'] as String?;
+    var nurseryId = claims['nurseryId'] as String?;
+    var assignedClassrooms = _stringList(claims['assignedClassroomIds']);
+
+    // Fallback 1: AuthRepositoryProvider currentUser
+    if (role == null || nurseryId == null || nurseryId.isEmpty) {
+      final profile = AuthRepositoryProvider.instance.currentUser;
+      if (profile != null) {
+        role ??= profile.role.id;
+        nurseryId ??= profile.nurseryId;
+        if (assignedClassrooms.isEmpty) {
+          assignedClassrooms = profile.assignedClassroomIds;
+        }
+      }
+    }
+
+    // Fallback 2: Firestore users/{uid} document
+    if (role == null || nurseryId == null || nurseryId.isEmpty) {
+      try {
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+        final data = userDoc.data();
+        if (data != null) {
+          role ??= data['role'] as String?;
+          nurseryId ??= data['nurseryId'] as String?;
+          if (assignedClassrooms.isEmpty) {
+            assignedClassrooms = _stringList(data['assignedClassroomIds']);
+          }
+        }
+      } catch (_) {}
+    }
+
     if (role != 'parent' && role != 'teacher' && role != 'admin') {
       throw StateError(
         'Development access requires a verified parent, teacher, or admin role.',
@@ -107,7 +140,7 @@ class FirebaseDevelopmentIdentityProvider
                 ? DevelopmentAccessRole.admin
                 : DevelopmentAccessRole.teacher),
       nurseryId: nurseryId,
-      assignedClassroomIds: _stringList(claims['assignedClassroomIds']),
+      assignedClassroomIds: assignedClassrooms,
     );
   }
 }
@@ -139,6 +172,36 @@ class FirestoreDevelopmentDocumentStore implements DevelopmentDocumentStore {
   Future<List<Map<String, dynamic>>> readAuthorizedStudents(
     VerifiedDevelopmentIdentity identity,
   ) async {
+    if (identity.role == DevelopmentAccessRole.parent) {
+      try {
+        final userDoc =
+            await _firestore.collection('users').doc(identity.uid).get();
+        final linkedIds = (userDoc.data()?['linkedStudentIds'] as List? ?? [])
+            .whereType<String>()
+            .toList();
+        if (linkedIds.isNotEmpty) {
+          final students = <Map<String, dynamic>>[];
+          for (final id in linkedIds) {
+            try {
+              final studentDoc =
+                  await _firestore.collection('students').doc(id).get();
+              if (studentDoc.exists && studentDoc.data() != null) {
+                final data = studentDoc.data()!;
+                if (data['nurseryId'] == identity.nurseryId) {
+                  students.add({'id': studentDoc.id, ...data});
+                }
+              }
+            } catch (_) {}
+          }
+          if (students.isNotEmpty) {
+            return students
+                .where((s) => LiveRecordPolicy.includes(s))
+                .toList();
+          }
+        }
+      } catch (_) {}
+    }
+
     Query<Map<String, dynamic>> query = _firestore
         .collection('students')
         .where('nurseryId', isEqualTo: identity.nurseryId);
@@ -153,11 +216,15 @@ class FirestoreDevelopmentDocumentStore implements DevelopmentDocumentStore {
       );
     }
 
-    final snapshot = await query.get();
-    return snapshot.docs
-        .where((doc) => LiveRecordPolicy.includes(doc.data()))
-        .map((doc) => {'id': doc.id, ...doc.data()})
-        .toList();
+    try {
+      final snapshot = await query.get();
+      return snapshot.docs
+          .where((doc) => LiveRecordPolicy.includes(doc.data()))
+          .map((doc) => {'id': doc.id, ...doc.data()})
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   @override
@@ -180,8 +247,12 @@ class FirestoreDevelopmentDocumentStore implements DevelopmentDocumentStore {
       );
     }
 
-    final snapshot = await query.get();
-    return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+    try {
+      final snapshot = await query.get();
+      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   @override

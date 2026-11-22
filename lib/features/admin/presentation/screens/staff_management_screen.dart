@@ -1623,8 +1623,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                               height: 52,
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primarySkyBlue,
-                                  foregroundColor: context.palette.textPrimary,
+                                  backgroundColor: context.palette.isDark
+                                      ? AppColors.skyBlueDark
+                                      : AppColors.primarySkyBlue,
+                                  foregroundColor: context.palette.isDark
+                                      ? Colors.white
+                                      : AppColors.primaryText,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -1638,7 +1642,9 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                             ? 'Save Staff Profile'
                                             : 'Complete Staff Registration'),
                                   style: AdminTextStyles.button(
-                                    color: context.palette.textPrimary,
+                                    color: context.palette.isDark
+                                        ? Colors.white
+                                        : AppColors.primaryText,
                                     fontSize: 15,
                                   ),
                                 ),
@@ -1758,8 +1764,12 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: isAssigned
-                                  ? context.palette.mintTint
-                                  : Colors.white,
+                                  ? (context.palette.isDark
+                                      ? context.palette.mintTint.withValues(alpha: 0.4)
+                                      : context.palette.mintTint)
+                                  : (context.palette.isDark
+                                      ? context.palette.background
+                                      : Colors.white),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isAssigned
@@ -1783,12 +1793,14 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                         cls.name,
                                         style: AdminTextStyles.cardTitle(
                                           fontSize: 15,
+                                          color: context.palette.textPrimary,
                                         ),
                                       ),
                                       Text(
                                         '${cls.ageGroup} • ${cls.roomNumber} ${isLead ? '• Currently Lead Teacher' : ''}',
                                         style: AdminTextStyles.caption(
                                           fontSize: 11.5,
+                                          color: context.palette.textSecondary,
                                         ),
                                       ),
                                     ],
@@ -1797,6 +1809,13 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                 Checkbox(
                                   value: isAssigned,
                                   activeColor: AppColors.mintGreenDark,
+                                  checkColor: Colors.white,
+                                  side: BorderSide(
+                                    color: isAssigned
+                                        ? AppColors.mintGreenDark
+                                        : context.palette.border,
+                                    width: 1.5,
+                                  ),
                                   onChanged: (val) {
                                     setModalState(() {
                                       if (val == true) {

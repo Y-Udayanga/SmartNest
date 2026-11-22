@@ -94,7 +94,7 @@ class _MessageComposerState extends State<MessageComposer> {
     return Container(
       decoration: BoxDecoration(
         color: context.palette.card,
-        border:  Border(
+        border: Border(
           top: BorderSide(color: context.palette.border, width: 1),
         ),
         boxShadow: [
@@ -127,7 +127,9 @@ class _MessageComposerState extends State<MessageComposer> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: _selectedAttachment!.type.backgroundColor,
+                    color: context.palette.surfaceFor(
+                      _selectedAttachment!.type.backgroundColor,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _selectedAttachment!.type.color.withValues(
@@ -158,7 +160,7 @@ class _MessageComposerState extends State<MessageComposer> {
                             _selectedAttachment = null;
                           });
                         },
-                        child:  Icon(
+                        child: Icon(
                           Icons.cancel_rounded,
                           size: 18,
                           color: context.palette.textSecondary,
@@ -178,9 +180,9 @@ class _MessageComposerState extends State<MessageComposer> {
                 IconButton(
                   key: const Key('message_composer_attachment_button'),
                   tooltip: 'Attach demonstration file',
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.attach_file_rounded,
-                    color: AppColors.skyBlueDark,
+                    color: context.palette.sky,
                     size: 22,
                   ),
                   onPressed: _openAttachmentPicker,
@@ -194,7 +196,7 @@ class _MessageComposerState extends State<MessageComposer> {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: isOverLimit
-                            ? AppColors.error
+                            ? context.palette.accentFor(AppColors.error)
                             : context.palette.border,
                       ),
                     ),
@@ -237,7 +239,9 @@ class _MessageComposerState extends State<MessageComposer> {
                     child: IconButton(
                       key: const Key('message_composer_send_button'),
                       icon: const Icon(Icons.send_rounded, size: 18),
-                      color: _canSend ? Colors.white : context.palette.textMuted,
+                      color: _canSend
+                          ? Colors.white
+                          : context.palette.textMuted,
                       onPressed: _canSend ? _handleSend : null,
                     ),
                   ),
@@ -248,8 +252,10 @@ class _MessageComposerState extends State<MessageComposer> {
             // Character limit feedback (Requirement 6)
             Padding(
               padding: const EdgeInsets.only(top: 4, left: 52, right: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 4,
                 children: [
                   Text(
                     'Simulated in-memory delivery only',
@@ -269,7 +275,7 @@ class _MessageComposerState extends State<MessageComposer> {
                       color: isOverLimit
                           ? AppColors.error
                           : (isNearLimit
-                                ? AppColors.warning
+                                ? context.palette.accentFor(AppColors.warning)
                                 : context.palette.textMuted),
                     ),
                   ),

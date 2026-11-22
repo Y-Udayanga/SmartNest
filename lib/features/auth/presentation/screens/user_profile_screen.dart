@@ -13,6 +13,7 @@ import '../widgets/logout_confirmation_dialog.dart';
 import '../widgets/smartnest_brand_widget.dart';
 import 'edit_profile_screen.dart';
 import '../../../../core/theme/appearance_controls.dart';
+import '../../../settings/data/models/settings_model.dart';
 import 'profile_settings_screen.dart';
 import 'role_selection_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -859,8 +860,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           const AppearanceSelector(),
            Divider(height: 14, color: context.palette.border),
 
-          // Preferred Language
-          _buildInfoRow('Language'.tr(context), user.preferredLanguage.tr(context)),
+          LanguageSelector(
+            buttonKey: const Key('profile_language_selector'),
+            onChanged: (locale) {
+              AuthSessionController.instance.updateProfile(
+                fullName: user.fullName,
+                phoneNumber: user.phoneNumber,
+                preferredLanguage: switch (locale) {
+                  AppLocale.english => 'English',
+                  AppLocale.sinhala => 'Sinhala',
+                  AppLocale.tamil => 'Tamil',
+                },
+              );
+            },
+          ),
         ],
       ),
     ),

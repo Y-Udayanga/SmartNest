@@ -120,7 +120,12 @@ class AppTheme {
         ),
         margin: EdgeInsets.zero,
       ),
-      dialogTheme: DialogThemeData(backgroundColor: palette.card),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.card,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium,
+      ),
       bottomSheetTheme: BottomSheetThemeData(backgroundColor: palette.card),
       appBarTheme: AppBarTheme(
         backgroundColor: palette.background,

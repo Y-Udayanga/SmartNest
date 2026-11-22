@@ -1971,8 +1971,12 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               height: 52,
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primarySkyBlue,
-                                  foregroundColor: context.palette.textPrimary,
+                                  backgroundColor: context.palette.isDark
+                                      ? AppColors.skyBlueDark
+                                      : AppColors.primarySkyBlue,
+                                  foregroundColor: context.palette.isDark
+                                      ? Colors.white
+                                      : AppColors.primaryText,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -1986,7 +1990,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                             ? 'Save Changes'
                                             : 'Complete Registration'),
                                   style: AdminTextStyles.button(
-                                    color: context.palette.textPrimary,
+                                    color: context.palette.isDark
+                                        ? Colors.white
+                                        : AppColors.primaryText,
                                     fontSize: 15,
                                   ),
                                 ),

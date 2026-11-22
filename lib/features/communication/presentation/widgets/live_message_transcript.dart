@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../data/models/message_model.dart';
@@ -42,7 +41,7 @@ class LiveMessageTranscript extends StatelessWidget {
                   key: const Key('live_unread_count'),
                   style: AppTextStyles.caption(
                     fontSize: 12,
-                    color: AppColors.skyBlueDark,
+                    color: context.palette.sky,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -56,7 +55,7 @@ class LiveMessageTranscript extends StatelessWidget {
                   key: const Key('live_send_error'),
                   style: AppTextStyles.caption(
                     fontSize: 12,
-                    color: AppColors.peachDark,
+                    color: context.palette.peach,
                   ),
                 ),
               ),

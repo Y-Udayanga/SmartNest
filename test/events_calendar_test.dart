@@ -81,7 +81,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Header Elements
-      expect(find.text('Events & Calendar'), findsOneWidget);
+      expect(find.descendant(of: find.byType(SingleChildScrollView), matching: find.text('Events & Calendar')), findsOneWidget);
       expect(find.textContaining('Wonderful moments ahead!'), findsOneWidget);
       expect(find.text('Amaya Perera'), findsOneWidget);
 

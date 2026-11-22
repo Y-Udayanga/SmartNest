@@ -41,8 +41,10 @@ class MessageBubble extends StatelessWidget {
           if (!isSentByMe) ...[
             Padding(
               padding: const EdgeInsets.only(left: 8, bottom: 3),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     message.senderName,
@@ -72,7 +74,7 @@ class MessageBubble extends StatelessWidget {
                         style: AppTextStyles.caption(
                           fontSize: 9.5,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.peachDark,
+                          color: context.palette.peach,
                         ),
                       ),
                     ),
@@ -92,7 +94,7 @@ class MessageBubble extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: isSentByMe
-                    ? AppColors.primarySkyBlue.withValues(alpha: 0.92)
+                    ? context.palette.skyTint
                     : context.palette.card,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
@@ -110,7 +112,7 @@ class MessageBubble extends StatelessWidget {
                       : context.palette.border,
                   width: 1,
                 ),
-                boxShadow:  [
+                boxShadow: [
                   BoxShadow(
                     color: context.palette.shadow,
                     blurRadius: 6,
@@ -142,8 +144,10 @@ class MessageBubble extends StatelessWidget {
                   ],
 
                   // Metadata row: timestamp & mock delivery indicator
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         timeFormatted,
@@ -159,7 +163,9 @@ class MessageBubble extends StatelessWidget {
                         Icon(
                           message.status.icon,
                           size: 13,
-                          color: message.status.iconColor,
+                          color: context.palette.accentFor(
+                            message.status.iconColor,
+                          ),
                         ),
                         const SizedBox(width: 3),
                         Text(
@@ -204,7 +210,9 @@ class MessageBubble extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: attachment.type.backgroundColor,
+                color: context.palette.surfaceFor(
+                  attachment.type.backgroundColor,
+                ),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Center(
@@ -241,7 +249,9 @@ class MessageBubble extends StatelessWidget {
                         style: AppTextStyles.caption(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: attachment.type.color,
+                          color: context.palette.accentFor(
+                            attachment.type.color,
+                          ),
                         ),
                       ),
                     ],
@@ -286,7 +296,9 @@ class MessageBubble extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: attachment.type.backgroundColor,
+                color: context.palette.surfaceFor(
+                  attachment.type.backgroundColor,
+                ),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: attachment.type.color.withValues(alpha: 0.25),
@@ -352,7 +364,7 @@ class MessageBubble extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration:  BoxDecoration(
+        decoration: BoxDecoration(
           color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
@@ -372,10 +384,7 @@ class MessageBubble extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             ListTile(
-              leading: const Icon(
-                Icons.copy_rounded,
-                color: AppColors.skyBlueDark,
-              ),
+              leading: Icon(Icons.copy_rounded, color: context.palette.sky),
               title: Text(
                 'Copy Message Text',
                 style: AppTextStyles.dashboardLabel(),

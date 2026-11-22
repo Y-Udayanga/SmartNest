@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -58,7 +57,7 @@ class _AIFeatureCardState extends State<AIFeatureCard> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: feature.pastel, width: 1.4),
+                border: Border.all(color: context.palette.border, width: 1.2),
               ),
               child: Row(
                 children: [
@@ -66,20 +65,24 @@ class _AIFeatureCardState extends State<AIFeatureCard> {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: feature.tint,
+                      color: context.palette.surfaceFor(feature.tint),
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        Icon(feature.icon, color: feature.accent, size: 28),
+                        Icon(
+                          feature.icon,
+                          color: context.palette.accentFor(feature.accent),
+                          size: 28,
+                        ),
                         Positioned(
                           right: 4,
                           top: 4,
                           child: Icon(
                             feature.secondaryIcon,
                             size: 14,
-                            color: AppColors.lavenderDark,
+                            color: context.palette.lavender,
                           ),
                         ),
                       ],

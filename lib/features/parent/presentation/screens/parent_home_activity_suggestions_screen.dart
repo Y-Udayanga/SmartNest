@@ -24,6 +24,10 @@ import '../../../../data/models/child_model.dart';
 import '../../../ai/domain/parent_ai_context.dart';
 import '../../../ai/presentation/navigation/parent_ai_pages.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../core/widgets/dashboard_footer.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../auth/data/models/user_role.dart';
 
 class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
@@ -451,7 +455,7 @@ class _ParentHomeActivitySuggestionsScreenState
                               margin: const EdgeInsets.only(bottom: 10),
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: SmartNestPalette.active.surfaceFor(
+                                color: context.palette.surfaceFor(
                                   const Color(0xFFFAFAFA),
                                 ),
                                 borderRadius: BorderRadius.circular(14),
@@ -705,8 +709,19 @@ class _ParentHomeActivitySuggestionsScreenState
     final totalCount = allActivities.length;
     final progressFraction = totalCount > 0 ? completedCount / totalCount : 0.0;
 
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: context.palette.background,
+      appBar: widget.showAppBarBackButton
+          ? SmartNestDashboardAppBar(
+              role: UserRole.parent,
+              title: l10n?.homePlay ?? 'Home Activities',
+              showLogout: false,
+            )
+          : null,
+      bottomNavigationBar: widget.showAppBarBackButton
+          ? const DashboardFooter()
+          : null,
       body: SafeArea(
         child: ParentPageScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -723,11 +738,9 @@ class _ParentHomeActivitySuggestionsScreenState
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: SmartNestPalette.active.surfaceFor(
-                      const Color(0xFFFFF3E6),
-                    ),
+                    color: context.palette.surfaceFor(const Color(0xFFFFF3E6)),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.accentPeach),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Text(
                     'Demo idea to try: ${widget.demoIdeaTitle}. Nothing is added to this list until you choose an activity yourself.',
@@ -825,7 +838,7 @@ class _ParentHomeActivitySuggestionsScreenState
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: SmartNestPalette.active.surfaceColors([
+          colors: context.palette.surfaceColors(const [
             Color(0xFFEDE7F6), // Soft lavender
             Color(0xFFE8F4FD), // Soft sky blue
             Color(0xFFFFF9F2), // Cream
@@ -835,7 +848,7 @@ class _ParentHomeActivitySuggestionsScreenState
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: AppColors.lavender.withValues(alpha: 0.6),
+          color: context.palette.lavender.withValues(alpha: 0.6),
           width: 1.2,
         ),
         boxShadow: const [
@@ -888,15 +901,16 @@ class _ParentHomeActivitySuggestionsScreenState
                           children: [
                             Text(
                               'Learn & Play at Home',
-                              style: AppTextStyles.screenTitle(fontSize: 22),
+                              style: AppTextStyles.screenTitle(
+                                fontSize: 22,
+                                color: context.palette.textPrimary,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Little activities, big discoveries! 🌟',
                               style: AppTextStyles.caption(
-                                color: SmartNestPalette.active.accentFor(
-                                  AppColors.lavenderDark,
-                                ),
+                                color: context.palette.lavender,
                               ).copyWith(fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -1004,9 +1018,9 @@ class _ParentHomeActivitySuggestionsScreenState
     return CustomCard(
       padding: const EdgeInsets.all(18),
       gradient: LinearGradient(
-        colors: SmartNestPalette.active.surfaceColors([
-          Color(0xFFFFF3E6), // Soft peach
-          Color(0xFFEDE7F6), // Soft lavender
+        colors: context.palette.surfaceColors(const [
+          Color(0xFFFFF3E6),
+          Color(0xFFEDE7F6),
         ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -1561,7 +1575,7 @@ class _ParentHomeActivitySuggestionsScreenState
     return CustomCard(
       padding: const EdgeInsets.all(18),
       gradient: LinearGradient(
-        colors: SmartNestPalette.active.surfaceColors([
+        colors: context.palette.surfaceColors(const [
           Color(0xFFEDE7F6),
           Color(0xFFE8F4FD),
         ]),

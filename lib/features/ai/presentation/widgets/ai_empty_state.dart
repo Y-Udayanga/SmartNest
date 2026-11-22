@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
@@ -38,7 +37,7 @@ class AIEmptyState extends StatelessWidget {
             ),
             child: Icon(
               icon,
-              color: AppColors.lavenderDark,
+              color: context.palette.lavender,
               size: compact ? 24 : 30,
             ),
           ),

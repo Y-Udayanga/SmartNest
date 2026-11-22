@@ -34,110 +34,116 @@ class QuickAccessGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 500
-            ? 5
-            : (constraints.maxWidth > 350 ? 4 : 3);
-        final aspectRatio = crossAxisCount == 5
-            ? 0.95
-            : (crossAxisCount == 4 ? 0.82 : 0.92);
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final columns = (constraints.maxWidth / (300 * scale)).floor().clamp(
+          1,
+          3,
+        );
+        final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
 
-        return GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          shrinkWrap: true,
-          itemCount: items.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: aspectRatio,
-          ),
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: item.onTap,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                decoration: BoxDecoration(
-                  color: context.palette.card,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: context.palette.border, width: 1.1),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0A273449),
-                      blurRadius: 10,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: items
+              .map(
+                (item) => SizedBox(
+                  width: width,
+                  child: _QuickAccessCard(item: item),
                 ),
+              )
+              .toList(),
+        );
+      },
+    );
+  }
+}
+
+class _QuickAccessCard extends StatelessWidget {
+  const _QuickAccessCard({required this.item});
+
+  final QuickAccessItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Material(
+      color: palette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: palette.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: item.onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: palette.isDark
+                      ? palette.surfaceFor(item.iconColor)
+                      : item.iconBgColor,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(
+                  item.icon,
+                  color: palette.accentFor(item.iconColor),
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: item.iconBgColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            item.icon,
-                            color: item.iconColor,
-                            size: 20,
-                          ),
-                        ),
-                        if (item.badgeText.isNotEmpty)
-                          Positioned(
-                            top: -4,
-                            right: -6,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: item.badgeColor,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Text(
-                                item.badgeText,
-                                style: AppTextStyles.dashboardLabel(
-                                  color: item.badgeTextColor,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
                     Text(
                       item.title,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.dashboardLabel(
-                        color: context.palette.textPrimary,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                      style: AppTextStyles.cardTitle(
+                        color: palette.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
+                    if (item.badgeText.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.isDark
+                              ? palette.surfaceFor(item.badgeColor)
+                              : item.badgeColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          item.badgeText,
+                          style: AppTextStyles.caption(
+                            color: palette.accentFor(item.badgeColor),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-            );
-          },
-        );
-      },
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: palette.textMuted,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

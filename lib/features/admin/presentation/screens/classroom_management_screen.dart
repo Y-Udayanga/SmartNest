@@ -899,8 +899,12 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       height: 48,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primarySkyBlue,
-                          foregroundColor: context.palette.textPrimary,
+                          backgroundColor: context.palette.isDark
+                              ? AppColors.skyBlueDark
+                              : AppColors.primarySkyBlue,
+                          foregroundColor: context.palette.isDark
+                              ? Colors.white
+                              : AppColors.primaryText,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -942,7 +946,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                         child: Text(
                           'Save Assignment',
                           style: AdminTextStyles.button(
-                            color: context.palette.textPrimary,
+                            color: context.palette.isDark
+                                ? Colors.white
+                                : AppColors.primaryText,
                             fontSize: 14,
                           ),
                         ),
@@ -1062,7 +1068,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                     decoration: BoxDecoration(
                       color: availableSpots > 0
                           ? context.palette.mintTint
-                          : const Color(0xFFFFECEC),
+                          : (context.palette.isDark
+                              ? AppColors.error.withValues(alpha: 0.15)
+                              : const Color(0xFFFFECEC)),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: availableSpots > 0
@@ -1398,8 +1406,12 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primarySkyBlue,
-                  foregroundColor: context.palette.textPrimary,
+                  backgroundColor: context.palette.isDark
+                      ? AppColors.skyBlueDark
+                      : AppColors.primarySkyBlue,
+                  foregroundColor: context.palette.isDark
+                      ? Colors.white
+                      : AppColors.primaryText,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -1540,8 +1552,12 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primarySkyBlue,
-                  foregroundColor: context.palette.textPrimary,
+                  backgroundColor: context.palette.isDark
+                      ? AppColors.skyBlueDark
+                      : AppColors.primarySkyBlue,
+                  foregroundColor: context.palette.isDark
+                      ? Colors.white
+                      : AppColors.primaryText,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -1895,7 +1911,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                         decoration: BoxDecoration(
                                           color: isSelected
                                               ? context.palette.mintTint
-                                              : const Color(0xFFF7F8FA),
+                                              : (context.palette.isDark
+                                                  ? context.palette.background
+                                                  : const Color(0xFFF7F8FA)),
                                           borderRadius: BorderRadius.circular(
                                             12,
                                           ),
@@ -2153,8 +2171,12 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                               height: 50,
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primarySkyBlue,
-                                  foregroundColor: context.palette.textPrimary,
+                                  backgroundColor: context.palette.isDark
+                                      ? AppColors.skyBlueDark
+                                      : AppColors.primarySkyBlue,
+                                  foregroundColor: context.palette.isDark
+                                      ? Colors.white
+                                      : AppColors.primaryText,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -2168,7 +2190,9 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                                             ? 'Save Changes'
                                             : 'Create Classroom'),
                                   style: AdminTextStyles.button(
-                                    color: context.palette.textPrimary,
+                                    color: context.palette.isDark
+                                        ? Colors.white
+                                        : AppColors.primaryText,
                                     fontSize: 15,
                                   ),
                                 ),

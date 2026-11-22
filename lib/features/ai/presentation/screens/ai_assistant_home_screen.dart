@@ -291,8 +291,11 @@ class _IntroCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFF7F2FF), Color(0xFFF3F9FF)],
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
+            Color(0xFFF7F2FF),
+            Color(0xFFF3F9FF),
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -332,7 +335,6 @@ class _IntroCard extends StatelessWidget {
     );
   }
 }
-
 
 class _UsageCard extends StatelessWidget {
   const _UsageCard();

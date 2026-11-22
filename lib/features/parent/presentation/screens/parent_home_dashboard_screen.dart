@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/parent_page_scroll_view.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -106,7 +108,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
 
   Widget _buildLive(BuildContext context, ParentDashboardSnapshot snapshot) {
     if (snapshot.isLoading) {
-      return  Scaffold(
+      return Scaffold(
         backgroundColor: context.palette.background,
         body: AppLoadingIndicator(
           key: Key('parent_dashboard_loading'),
@@ -448,7 +450,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
             await Future.delayed(const Duration(milliseconds: 600));
             _refreshDashboard();
           },
-          child: SingleChildScrollView(
+          child: ParentPageScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             child: Column(

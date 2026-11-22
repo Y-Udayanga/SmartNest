@@ -1,3 +1,12 @@
+import 'package:smartnest/features/communication/presentation/widgets/message_bubble.dart';
+import 'package:smartnest/features/communication/presentation/screens/conversation_inbox_screen.dart';
+import 'package:smartnest/features/communication/presentation/screens/chat_detail_screen.dart';
+import 'package:smartnest/features/ai/presentation/screens/ai_assistant_home_screen.dart';
+import 'package:smartnest/features/ai/domain/ai_account_session.dart';
+import 'package:smartnest/features/auth/data/models/user_role.dart';
+import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:smartnest/features/parent/presentation/widgets/quick_access_grid.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -47,9 +56,14 @@ void main() {
       }
     }
   });
-  setUp(() {
+  setUp(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
     DashboardDataPolicy.enableFixtures();
+    AiAccountSession.instance.useDemonstration();
+    await MockAuthRepository.instance.demoLoginAsRole(
+      UserRole.parent,
+      delay: Duration.zero,
+    );
   });
   tearDown(() {
     DashboardDataPolicy.disableFixtures();
@@ -57,6 +71,11 @@ void main() {
   });
   for (final dark in [false, true]) {
     testWidgets('parent pages fit phone width: dark = $dark', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final repository = DevelopmentRepository.create();
@@ -72,6 +91,12 @@ void main() {
       };
       addTearDown(() => FlutterError.onError = previousHandler);
       for (final page in <Widget>[
+        const ConversationInboxScreen(initialRole: UserRole.parent),
+        const ChatDetailScreen(
+          conversationId: 'conv_amaya_nethmi',
+          forcedViewerRole: UserRole.parent,
+        ),
+        const AIAssistantHomeScreen(),
         const ChildDailyActivityScreen(),
         const ChildAttendanceHistoryScreen(),
         const MealsNutritionOverviewScreen(),
@@ -87,6 +112,37 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        if (page is ChatDetailScreen) {
+          for (final bubble in tester.widgetList<MessageBubble>(
+            find.byType(MessageBubble),
+          )) {
+            if (!bubble.isSentByMe || bubble.message.content.isEmpty) {
+              continue;
+            }
+            final label = find.descendant(
+              of: find.byWidget(bubble),
+              matching: find.text(bubble.message.content),
+            );
+            final text = tester.widget<Text>(label);
+            final decoration = tester
+                .widgetList<Container>(
+                  find.ancestor(of: label, matching: find.byType(Container)),
+                )
+                .map((container) => container.decoration)
+                .whereType<BoxDecoration>()
+                .firstWhere((decoration) => decoration.color != null);
+            final foreground = text.style!.color!.computeLuminance();
+            final background = decoration.color!.computeLuminance();
+            final ratio =
+                (foreground > background
+                    ? foreground + 0.05
+                    : background + 0.05) /
+                (foreground > background
+                    ? background + 0.05
+                    : foreground + 0.05);
+            expect(ratio, greaterThanOrEqualTo(4.5));
+          }
+        }
         final issue1 = tester.takeException();
         if (issue1 != null) {
           failures.add([page.runtimeType, issue1].join(': '));
@@ -136,6 +192,74 @@ void main() {
       );
       await tester.tap(find.text('Meals & Nutrition'));
       expect(tapped, isTrue);
+    },
+  );
+  testWidgets(
+    'quick actions keep badges separate and full titles at phone and tablet widths',
+    (tester) async {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final titles = [
+        'Teacher Chat',
+        'Daily Activities',
+        'Attendance',
+        'Meals & Diet',
+        'Home Play',
+        'Events & Calendar',
+        'Fees & Payments',
+        'Child Overview',
+        'AI Buddy',
+      ];
+      var taps = 0;
+      for (final width in [320.0, 390.0, 900.0]) {
+        for (final dark in [false, true]) {
+          await tester.binding.setSurfaceSize(Size(width, 1000));
+          SmartNestPalette.sync(
+            dark ? SmartNestPalette.dark : SmartNestPalette.light,
+          );
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: Size(width, 1000),
+                  textScaler: const TextScaler.linear(1.6),
+                ),
+                child: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: QuickAccessGrid(
+                        items: titles
+                            .map(
+                              (title) => QuickAccessItem(
+                                title: title,
+                                badgeText: 'Messages',
+                                badgeColor: SmartNestPalette.light.sky,
+                                badgeTextColor: Colors.white,
+                                icon: Icons.forum_outlined,
+                                iconColor: SmartNestPalette.light.sky,
+                                iconBgColor: SmartNestPalette.light.skyTint,
+                                onTap: () => taps++,
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          for (final title in titles) {
+            expect(tester.widget<Text>(find.text(title)).maxLines, isNull);
+          }
+          expect(find.byType(Positioned), findsNothing);
+          await tester.tap(find.text('Teacher Chat'));
+        }
+      }
+      expect(taps, 6);
     },
   );
 }

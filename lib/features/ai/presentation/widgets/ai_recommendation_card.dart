@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_result.dart';
@@ -40,10 +39,14 @@ class AIRecommendationCard extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: feature.tint,
+              color: context.palette.surfaceFor(feature.tint),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(feature.icon, color: feature.accent, size: 22),
+            child: Icon(
+              feature.icon,
+              color: context.palette.accentFor(feature.accent),
+              size: 22,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -66,7 +69,7 @@ class AIRecommendationCard extends StatelessWidget {
                     child: Text(
                       'Saved',
                       style: AppTextStyles.caption(
-                        color: AppColors.lavenderDark,
+                        color: context.palette.lavender,
                       ),
                     ),
                   ),
@@ -111,7 +114,7 @@ class AIRecommendationCard extends StatelessWidget {
                         : Icons.bookmark_border_rounded,
                     key: ValueKey(result.isSaved),
                     color: result.isSaved
-                        ? AppColors.lavenderDark
+                        ? context.palette.lavender
                         : context.palette.textMuted,
                   ),
                 ),
@@ -128,7 +131,7 @@ class AIRecommendationCard extends StatelessWidget {
                         ? Icons.star_rounded
                         : Icons.star_border_rounded,
                     color: result.isFavorite
-                        ? AppColors.yellowDark
+                        ? context.palette.yellow
                         : context.palette.textMuted,
                   ),
                 ),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -133,7 +135,14 @@ class AIResultPresentation extends StatelessWidget {
       return blocks;
     }
 
-    if (includeOverview && rawContent.isNotEmpty && !rawContent.contains(RegExp(r'(^|\n)#{1,6}\s+'))) {
+    if (includeOverview &&
+        rawContent.isNotEmpty &&
+        !rawContent.contains(RegExp(r'(^|\n)#{1,6}\s+'))) {
+      final record = _jsonRecord(rawContent);
+      if (record != null) {
+        blocks.add(_Block('Overview', rawContent, const []));
+        return blocks;
+      }
       final (bodyText, bulletList) = _extractBullets(rawContent);
       blocks.add(_Block('Overview', bodyText, bulletList));
     }
@@ -158,6 +167,18 @@ class AIResultPresentation extends StatelessWidget {
       blocks.add(_Block('Overview', bodyText, bulletList));
     }
     return blocks;
+  }
+
+  static Map<String, dynamic>? _jsonRecord(String raw) {
+    final trimmed = raw.trim();
+    if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return null;
+    try {
+      final value = jsonDecode(trimmed);
+      if (value is! Map) return null;
+      return value.map((key, item) => MapEntry(key.toString(), item));
+    } catch (_) {
+      return null;
+    }
   }
 
   AIResultSection? _find(AIResult result, List<String> headings) {
@@ -294,14 +315,7 @@ class _SectionCard extends StatelessWidget {
             ),
           if (cleanBody.isNotEmpty) ...[
             if (cleanTitle.isNotEmpty) const SizedBox(height: 8),
-            SelectableText(
-              cleanBody,
-              style: AppTextStyles.body(
-                fontSize: 14,
-                height: 1.5,
-                color: context.palette.textPrimary,
-              ),
-            ),
+            _OverviewBody(text: cleanBody),
           ],
           if (bullets.isNotEmpty) ...[
             if (cleanBody.isNotEmpty || cleanTitle.isNotEmpty)
@@ -337,6 +351,283 @@ class _SectionCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _OverviewBody extends StatelessWidget {
+  final String text;
+
+  const _OverviewBody({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final record = AIResultPresentation._jsonRecord(text);
+    if (record == null) {
+      return SelectableText(
+        text,
+        style: AppTextStyles.body(
+          fontSize: 14,
+          height: 1.5,
+          color: context.palette.textPrimary,
+        ),
+      );
+    }
+    return _StructuredRecord(record: record);
+  }
+}
+
+class _StructuredRecord extends StatelessWidget {
+  final Map<String, dynamic> record;
+
+  const _StructuredRecord({required this.record});
+
+  static const _order = [
+    'ageRange',
+    'durationMinutes',
+    'location',
+    'readingMinutes',
+    'length',
+    'theme',
+    'character',
+    'setting',
+    'objectives',
+    'materials',
+    'steps',
+    'objective',
+    'text',
+    'learning',
+    'adaptation',
+    'supervision',
+    'safety',
+  ];
+
+  static const _chips = {
+    'ageRange',
+    'durationMinutes',
+    'location',
+    'readingMinutes',
+    'length',
+    'theme',
+    'character',
+    'setting',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final chips = <Widget>[];
+    final groups = <Widget>[];
+    final seen = <String>{'title'};
+    for (final key in _order) {
+      if (!record.containsKey(key)) continue;
+      seen.add(key);
+      _place(context, key, record[key], chips, groups);
+    }
+    for (final entry in record.entries) {
+      if (seen.contains(entry.key)) continue;
+      _place(context, entry.key, entry.value, chips, groups);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (chips.isNotEmpty)
+          Wrap(spacing: 8, runSpacing: 8, children: chips),
+        for (var i = 0; i < groups.length; i++) ...[
+          if (i > 0 || chips.isNotEmpty) const SizedBox(height: 14),
+          groups[i],
+        ],
+      ],
+    );
+  }
+
+  void _place(
+    BuildContext context,
+    String key,
+    Object? value,
+    List<Widget> chips,
+    List<Widget> groups,
+  ) {
+    final text = _plain(key, value);
+    final items = _items(value);
+    if (text == null && items.isEmpty) return;
+    if (_chips.contains(key) && text != null) {
+      chips.add(_FactChip(label: _label(key), value: text));
+      return;
+    }
+    final note = key == 'safety' || key == 'supervision';
+    groups.add(
+      _RecordGroup(
+        label: _label(key),
+        body: text,
+        items: items,
+        numbered: key == 'steps',
+        emphasized: note,
+      ),
+    );
+  }
+
+  static String? _plain(String key, Object? value) {
+    if (value is List || value is Map) return null;
+    final raw = value?.toString().trim() ?? '';
+    if (raw.isEmpty) return null;
+    if (key == 'durationMinutes' || key == 'readingMinutes') {
+      return '$raw minutes';
+    }
+    return raw;
+  }
+
+  static List<String> _items(Object? value) {
+    if (value is! List) return const [];
+    return value
+        .map((item) => item.toString().trim())
+        .where((item) => item.isNotEmpty)
+        .toList();
+  }
+
+  static String _label(String key) {
+    return switch (key) {
+      'ageRange' => 'Age group',
+      'durationMinutes' => 'Duration',
+      'objectives' => 'Learning objectives',
+      'materials' => 'Materials',
+      'steps' => 'Steps',
+      'adaptation' => 'Adaptation',
+      'safety' => 'Safety',
+      'supervision' => 'Supervision',
+      'objective' => 'Learning objective',
+      'location' => 'Where',
+      'readingMinutes' => 'Reading time',
+      'learning' => 'Learning message',
+      'text' => 'Story',
+      _ => _words(key),
+    };
+  }
+
+  static String _words(String key) {
+    final spaced = key.replaceAllMapped(
+      RegExp(r'([A-Z])'),
+      (match) => ' ${match.group(1)}',
+    );
+    if (spaced.isEmpty) return key;
+    return '${spaced[0].toUpperCase()}${spaced.substring(1)}';
+  }
+}
+
+class _FactChip extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _FactChip({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: context.palette.skyTint,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        '$label · $value',
+        style: AppTextStyles.caption(
+          color: context.palette.textPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _RecordGroup extends StatelessWidget {
+  final String label;
+  final String? body;
+  final List<String> items;
+  final bool numbered;
+  final bool emphasized;
+
+  const _RecordGroup({
+    required this.label,
+    required this.body,
+    required this.items,
+    required this.numbered,
+    required this.emphasized,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTextStyles.cardTitle(
+            fontSize: 13.5,
+            color: context.palette.textPrimary,
+          ),
+        ),
+        if (body != null) ...[
+          const SizedBox(height: 4),
+          SelectableText(
+            body!,
+            style: AppTextStyles.body(
+              fontSize: 14,
+              height: 1.45,
+              color: context.palette.textPrimary,
+            ),
+          ),
+        ],
+        if (items.isNotEmpty) const SizedBox(height: 6),
+        for (var i = 0; i < items.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: numbered ? 22 : 16,
+                  child: numbered
+                      ? Text(
+                          '${i + 1}.',
+                          style: AppTextStyles.body(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.skyBlueDark,
+                          ),
+                        )
+                      : Container(
+                          margin: const EdgeInsets.only(top: 7),
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: AppColors.skyBlueDark,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                ),
+                Expanded(
+                  child: SelectableText(
+                    items[i],
+                    style: AppTextStyles.body(
+                      fontSize: 14,
+                      height: 1.4,
+                      color: context.palette.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+    if (!emphasized) return content;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: context.palette.peachTint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: content,
     );
   }
 }

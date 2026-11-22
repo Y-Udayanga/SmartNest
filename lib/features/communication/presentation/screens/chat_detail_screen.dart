@@ -223,7 +223,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         leadingWidth: 40,
         titleSpacing: 0,
         leading: IconButton(
-          icon:  Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new_rounded,
             size: 20,
             color: context.palette.textPrimary,
@@ -281,13 +281,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: AppTextStyles.caption(
                                 fontSize: 11,
-                                color: AppColors.mintGreenDark,
+                                color: context.palette.mint,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                           const SizedBox(width: 4),
-                           Text(
+                          Text(
                             '•',
                             style: TextStyle(
                               fontSize: 10,
@@ -319,9 +319,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           IconButton(
             key: const Key('chat_detail_info_button'),
             tooltip: 'Conversation details & context',
-            icon: const Icon(
+            icon: Icon(
               Icons.info_outline_rounded,
-              color: AppColors.skyBlueDark,
+              color: context.palette.sky,
               size: 22,
             ),
             onPressed: () => ConversationDetailsSheet.show(
@@ -349,10 +349,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.science_outlined,
                   size: 16,
-                  color: AppColors.yellowDark,
+                  color: context.palette.yellow,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -360,7 +360,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     'Demo Mode: Local simulated messages only',
                     style: AppTextStyles.caption(
                       fontSize: 11,
-                      color: AppColors.yellowDark,
+                      color: context.palette.yellow,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -386,10 +386,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.smart_toy_outlined,
                           size: 13,
-                          color: AppColors.yellowDark,
+                          color: context.palette.yellow,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -397,7 +397,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                           style: AppTextStyles.caption(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.yellowDark,
+                            color: context.palette.yellow,
                           ),
                         ),
                       ],

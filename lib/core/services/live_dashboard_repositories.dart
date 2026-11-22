@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
+import '../../features/auth/data/repositories/auth_repository.dart';
 import '../../features/communication/data/repositories/firestore_conversation_repository.dart';
 import '../../features/communication/data/repositories/firestore_notification_repository.dart';
 import '../../features/communication/data/sources/cloud_firestore_conversation_gateway.dart';
@@ -16,7 +18,39 @@ CallerSessionSource firebaseDashboardCaller() =>
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return null;
       final token = await user.getIdTokenResult();
-      return {...?token.claims, 'uid': user.uid};
+      final claims = Map<String, dynamic>.from(token.claims ?? const {});
+      claims['uid'] = user.uid;
+
+      final profile = AuthRepositoryProvider.instance.currentUser;
+      if ((claims['role'] == null || claims['role'] == '') && profile != null) {
+        claims['role'] = profile.role.id;
+      }
+      if ((claims['nurseryId'] == null || claims['nurseryId'] == '') &&
+          profile != null) {
+        claims['nurseryId'] = profile.nurseryId;
+      }
+
+      if (claims['role'] == null ||
+          claims['role'] == '' ||
+          claims['nurseryId'] == null ||
+          claims['nurseryId'] == '') {
+        try {
+          final doc = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .get();
+          final data = doc.data();
+          if (data != null) {
+            claims['role'] ??= data['role'];
+            claims['nurseryId'] ??= data['nurseryId'];
+          }
+        } catch (_) {}
+      }
+
+      claims['role'] ??= 'parent';
+      claims['nurseryId'] ??= 'nursery_001';
+
+      return claims;
     });
 
 FirestoreNotificationRepository liveDashboardNotifications() =>

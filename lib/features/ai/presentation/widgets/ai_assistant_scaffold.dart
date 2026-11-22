@@ -30,7 +30,16 @@ class AIAssistantScaffold extends StatelessWidget {
         ),
         actions: actions,
       ),
-      body: body,
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1040),
+            child: body,
+          ),
+        ),
+      ),
     );
   }
 }
