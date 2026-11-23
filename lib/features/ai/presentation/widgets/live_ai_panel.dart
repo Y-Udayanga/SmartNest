@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_result.dart';
@@ -190,15 +189,15 @@ class _LiveAiPanelState extends State<LiveAiPanel> {
               key: Key('${widget.source}-error'),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF3E9),
+                color: context.palette.surfaceFor(const Color(0xFFFFF3E9)),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.info_outline_rounded,
-                    color: AppColors.peachDark,
+                    color: context.palette.peach,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -306,8 +305,14 @@ class LiveAiResponse extends StatelessWidget {
         .replaceAll(RegExp(r'\*\*([^*]+)\*\*'), r'$1')
         .replaceAll(RegExp(r'\*([^*]+)\*'), r'$1')
         // Remove gemini 3.8 / gemini mentions if present in response
-        .replaceAll(RegExp(r'gemini[\s-]*3\.8[\s-]*flash', caseSensitive: false), 'SmartNest AI')
-        .replaceAll(RegExp(r'gemini[\s-]*3\.8', caseSensitive: false), 'SmartNest AI')
+        .replaceAll(
+          RegExp(r'gemini[\s-]*3\.8[\s-]*flash', caseSensitive: false),
+          'SmartNest AI',
+        )
+        .replaceAll(
+          RegExp(r'gemini[\s-]*3\.8', caseSensitive: false),
+          'SmartNest AI',
+        )
         .trim();
   }
 

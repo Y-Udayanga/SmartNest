@@ -74,7 +74,7 @@ void main() {
     expect(find.text('Home Activity Generator'), findsOneWidget);
     expect(find.text('Story Generator'), findsOneWidget);
     expect(find.text('Saved AI Results'), findsOneWidget);
-    expect(find.text('Generate suggestion'), findsOneWidget);
+    expect(find.text('Generate response'), findsOneWidget);
 
     await _open(tester, 'parent-ai-assistant');
     expect(_appBarTitle(tester), 'AI Assistant');
@@ -148,7 +148,7 @@ void main() {
     await _pumpSection(tester, const Size(390, 1100));
     expect(tester.takeException(), isNull);
     expect(find.text('AI Parent Coach'), findsOneWidget);
-    expect(find.text('Generate suggestion'), findsOneWidget);
+    expect(find.text('Generate response'), findsOneWidget);
   });
 
   testWidgets('a home suggestion saves for the parent and can be retried', (
@@ -204,7 +204,9 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.byKey(const Key('parent-ai-recommend-generate')));
+    await tester.tap(
+      find.byKey(const Key('parent-home-recommendation-generate')),
+    );
     await tester.pump();
     await tester.pump();
 
@@ -213,11 +215,19 @@ void main() {
     expect(result.title, 'Tidy-up time');
     expect(result.content, isNot(contains('Amaya')));
 
-    await tester.tap(find.byKey(const Key('parent-ai-recommend-save')));
+    await tester.tap(find.text('Full response'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final save = find.byKey(const Key('result-save'));
+    await tester.ensureVisible(save);
+    await tester.tap(save);
     await tester.pump();
     expect(AIResultRepository.instance.find(result.id)!.isSaved, isTrue);
+    await _back(tester);
 
-    await tester.tap(find.byKey(const Key('parent-ai-recommend-generate')));
+    await tester.tap(
+      find.byKey(const Key('parent-home-recommendation-generate')),
+    );
     await tester.pump();
     await tester.pump();
 
@@ -227,7 +237,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byKey(const Key('ai-retry-button')), findsOneWidget);
+    expect(
+      find.byKey(const Key('parent-home-recommendation-generate')),
+      findsOneWidget,
+    );
     expect(AIResultRepository.instance.results, hasLength(1));
     expect(AIResultRepository.instance.find(result.id)!.isSaved, isTrue);
     expect(find.text('Tidy-up time'), findsOneWidget);
@@ -283,9 +296,7 @@ Future<void> _pumpDashboard(WidgetTester tester, Size size) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pumpWidget(
-    const MaterialApp(home: ParentHomeDashboardScreen()),
-  );
+  await tester.pumpWidget(const MaterialApp(home: ParentHomeDashboardScreen()));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
 }
@@ -319,6 +330,8 @@ Future<void> _open(WidgetTester tester, String key) async {
   if (scrollable.evaluate().length == 1) {
     await tester.scrollUntilVisible(finder, 300, scrollable: scrollable);
   }
+  await tester.ensureVisible(finder);
+  await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(finder);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
@@ -331,7 +344,7 @@ Future<void> _back(WidgetTester tester) async {
 }
 
 String? _appBarTitle(WidgetTester tester) {
-  final bar = tester.widget<AppBar>(find.byType(AppBar));
+  final bar = tester.widget<AppBar>(find.byType(AppBar).last);
   final title = bar.title;
   return title is Text ? title.data : null;
 }

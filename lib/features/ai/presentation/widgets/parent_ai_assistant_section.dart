@@ -67,7 +67,7 @@ class _ParentAiAssistantSectionState extends State<ParentAiAssistantSection> {
           subtitle:
               'Age group ${learning.ageBand} · ${learning.interest}. Ideas stay with you until you save them.',
           icon: Icons.auto_awesome_rounded,
-          iconColor: AppColors.lavenderDark,
+          iconColor: context.palette.lavender,
           actionText: 'All tools',
           onActionTap: () => openParentAssistant(context),
         ),
@@ -82,7 +82,9 @@ class _ParentAiAssistantSectionState extends State<ParentAiAssistantSection> {
         LayoutBuilder(
           builder: (context, constraints) {
             final cards = _cards(context, learning);
-            final wide = constraints.maxWidth >= 720;
+            final wide =
+                constraints.maxWidth >=
+                760 * (MediaQuery.textScalerOf(context).scale(15) / 15);
             if (!wide) {
               return Column(
                 children: [
@@ -193,14 +195,11 @@ class _ParentAiEntry extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 92),
-          padding: const EdgeInsets.all(14),
+          constraints: const BoxConstraints(minHeight: 104),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: accent.withValues(alpha: 0.45),
-              width: 1.3,
-            ),
+            border: Border.all(color: context.palette.border, width: 1.3),
           ),
           child: Row(
             children: [
@@ -208,17 +207,29 @@ class _ParentAiEntry extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: tint,
+                  color: context.palette.isDark
+                      ? context.palette.surfaceFor(accent)
+                      : tint,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(icon, color: accent, size: 24),
+                child: Icon(
+                  icon,
+                  color: context.palette.accentFor(accent),
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: AppTextStyles.cardTitle(fontSize: 15)),
+                    Text(
+                      title,
+                      style: AppTextStyles.cardTitle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
@@ -231,7 +242,10 @@ class _ParentAiEntry extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.chevron_right_rounded, color: accent),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: context.palette.accentFor(accent),
+              ),
             ],
           ),
         ),

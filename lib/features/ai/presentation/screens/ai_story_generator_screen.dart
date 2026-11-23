@@ -18,6 +18,7 @@ import '../../data/repositories/ai_result_repository.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_story_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
+import '../widgets/ai_section_card.dart';
 import '../widgets/ai_empty_state.dart';
 import '../widgets/ai_error_state.dart';
 import '../widgets/ai_loading_indicator.dart';
@@ -261,128 +262,132 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
   }
 
   Widget _form(BuildContext context, String? validationError) {
-    final wide = MediaQuery.sizeOf(context).width >= 720;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Story choices', style: AppTextStyles.cardTitle(fontSize: 18)),
-        const SizedBox(height: 6),
-        Text(
-          'These choices shape a sample story. They are not a record about a child.',
-          style: AppTextStyles.body(
-            color: context.palette.textSecondary,
-            fontSize: 14,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text('Story theme', style: AppTextStyles.bodyMedium(fontSize: 14)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIStorySession.themes)
-              SuggestionChip(
-                key: ValueKey('story-theme-$item'),
-                label: item,
-                icon: _themeIcon(item),
-                selected: _session.theme == item,
-                accent: AppColors.skyBlueDark,
-                onTap: () => _session.selectTheme(item),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text('Main character', style: AppTextStyles.bodyMedium(fontSize: 14)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIStorySession.characters)
-              _CharacterCard(
-                key: ValueKey('story-character-$item'),
-                label: item,
-                emoji: storyCharacterEmoji(item),
-                selected: _session.character == item,
-                onTap: () => _session.selectCharacter(item),
-              ),
-          ],
-        ),
-        if (_session.character == 'Custom Character') ...[
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('story-custom-name'),
-            controller: _customName,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Custom character name',
-              hintText: 'A name you choose',
+    final wide =
+        MediaQuery.sizeOf(context).width >=
+        800 * (MediaQuery.textScalerOf(context).scale(14) / 14);
+    return AISectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Story choices', style: AppTextStyles.cardTitle(fontSize: 18)),
+          const SizedBox(height: 6),
+          Text(
+            'These choices shape a sample story. They are not a record about a child.',
+            style: AppTextStyles.body(
+              color: context.palette.textSecondary,
+              fontSize: 14,
             ),
-            onChanged: _session.setCustomCharacter,
+          ),
+          const SizedBox(height: 14),
+          Text('Story theme', style: AppTextStyles.bodyMedium(fontSize: 14)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in AIStorySession.themes)
+                SuggestionChip(
+                  key: ValueKey('story-theme-$item'),
+                  label: item,
+                  icon: _themeIcon(item),
+                  selected: _session.theme == item,
+                  accent: AppColors.skyBlueDark,
+                  onTap: () => _session.selectTheme(item),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text('Main character', style: AppTextStyles.bodyMedium(fontSize: 14)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in AIStorySession.characters)
+                _CharacterCard(
+                  key: ValueKey('story-character-$item'),
+                  label: item,
+                  emoji: storyCharacterEmoji(item),
+                  selected: _session.character == item,
+                  onTap: () => _session.selectCharacter(item),
+                ),
+            ],
+          ),
+          if (_session.character == 'Custom Character') ...[
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('story-custom-name'),
+              controller: _customName,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Custom character name',
+                hintText: 'A name you choose',
+              ),
+              onChanged: _session.setCustomCharacter,
+            ),
+          ],
+          const SizedBox(height: 14),
+          if (wide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _ages()),
+                const SizedBox(width: 16),
+                Expanded(child: _lengths()),
+              ],
+            )
+          else ...[
+            _ages(),
+            _lengths(),
+          ],
+          Text('Learning theme', style: AppTextStyles.bodyMedium(fontSize: 14)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in AIStorySession.learningThemes)
+                SuggestionChip(
+                  key: ValueKey('story-learning-$item'),
+                  label: item,
+                  selected: _session.learning == item,
+                  accent: AppColors.skyBlueDark,
+                  onTap: () => _session.selectLearning(item),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text('Story setting', style: AppTextStyles.bodyMedium(fontSize: 14)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in AIStorySession.settings)
+                SuggestionChip(
+                  key: ValueKey('story-setting-$item'),
+                  label: item,
+                  selected: _session.setting == item,
+                  accent: AppColors.skyBlueDark,
+                  onTap: () => _session.selectSetting(item),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AIPromptInput(
+            controller: _idea,
+            focusNode: _focus,
+            label: 'Optional custom idea',
+            hint: 'A quiet moon, a garden visit, or leave this blank',
+            errorText: validationError,
+            onChanged: (value) {
+              _session.setIdea(value);
+              _controller.clearValidationError();
+              if (_validation != null) setState(() => _validation = null);
+            },
           ),
         ],
-        const SizedBox(height: 14),
-        if (wide)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _ages()),
-              const SizedBox(width: 16),
-              Expanded(child: _lengths()),
-            ],
-          )
-        else ...[
-          _ages(),
-          _lengths(),
-        ],
-        Text('Learning theme', style: AppTextStyles.bodyMedium(fontSize: 14)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIStorySession.learningThemes)
-              SuggestionChip(
-                key: ValueKey('story-learning-$item'),
-                label: item,
-                selected: _session.learning == item,
-                accent: AppColors.skyBlueDark,
-                onTap: () => _session.selectLearning(item),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text('Story setting', style: AppTextStyles.bodyMedium(fontSize: 14)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIStorySession.settings)
-              SuggestionChip(
-                key: ValueKey('story-setting-$item'),
-                label: item,
-                selected: _session.setting == item,
-                accent: AppColors.skyBlueDark,
-                onTap: () => _session.selectSetting(item),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        AIPromptInput(
-          controller: _idea,
-          focusNode: _focus,
-          label: 'Optional custom idea',
-          hint: 'A quiet moon, a garden visit, or leave this blank',
-          errorText: validationError,
-          onChanged: (value) {
-            _session.setIdea(value);
-            _controller.clearValidationError();
-            if (_validation != null) setState(() => _validation = null);
-          },
-        ),
-      ],
+      ),
     );
   }
 

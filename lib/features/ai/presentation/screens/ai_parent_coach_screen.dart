@@ -20,6 +20,7 @@ import '../../domain/parent_ai_context.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_parent_coach_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
+import '../widgets/ai_section_card.dart';
 import '../widgets/ai_chat_bubble.dart';
 import '../widgets/ai_chat_reply.dart';
 import '../widgets/ai_empty_state.dart';
@@ -271,7 +272,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     final directive = LocaleService.instance.aiLanguagePromptDirective;
     final result = await _controller.submit(
       type: AIFeatureType.parentCoaching,
-      prompt: directive.isNotEmpty ? '${request.prompt}$directive' : request.prompt,
+      prompt: directive.isNotEmpty
+          ? '${request.prompt}$directive'
+          : request.prompt,
       parameters: request.parameters,
     );
     if (!mounted) {
@@ -444,66 +447,78 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
               children: [
                 _header(context),
                 const SizedBox(height: 16),
-                Text(
-                  'Child context',
-                  style: AppTextStyles.cardTitle(fontSize: 16),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Choose an age group and a learning interest. Names and health details stay off the request.',
-                  style: AppTextStyles.caption(),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final child in children)
-                      SuggestionChip(
-                        key: Key('coach-child-${child.id}'),
-                        label: child.name.split(' ').first,
-                        selected: child.id == _session.childId,
-                        accent: AppColors.peachDark,
-                        onTap: () => _selectChild(child),
+                AISectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Child context',
+                        style: AppTextStyles.cardTitle(fontSize: 16),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final age in _ages)
-                      SuggestionChip(
-                        key: Key('coach-age-${age.replaceAll('–', '-')}'),
-                        label: age,
-                        selected: age == _session.ageBand,
-                        onTap: () => _session.selectAge(age),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Choose an age group and a learning interest. Names and health details stay off the request.',
+                        style: AppTextStyles.caption(),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (var index = 0; index < interests.length; index++)
-                      SuggestionChip(
-                        key: Key('coach-interest-$index'),
-                        label: interests[index],
-                        selected: interests[index] == _session.interest,
-                        accent: AppColors.mintGreenDark,
-                        onTap: () => _session.selectInterest(interests[index]),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final child in children)
+                            SuggestionChip(
+                              key: Key('coach-child-${child.id}'),
+                              label: child.name.split(' ').first,
+                              selected: child.id == _session.childId,
+                              accent: AppColors.peachDark,
+                              onTap: () => _selectChild(child),
+                            ),
+                        ],
                       ),
-                  ],
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final age in _ages)
+                            SuggestionChip(
+                              key: Key('coach-age-${age.replaceAll('–', '-')}'),
+                              label: age,
+                              selected: age == _session.ageBand,
+                              onTap: () => _session.selectAge(age),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (var index = 0; index < interests.length; index++)
+                            SuggestionChip(
+                              key: Key('coach-interest-$index'),
+                              label: interests[index],
+                              selected: interests[index] == _session.interest,
+                              accent: AppColors.mintGreenDark,
+                              onTap: () =>
+                                  _session.selectInterest(interests[index]),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 Text('Topics', style: AppTextStyles.cardTitle(fontSize: 16)),
                 const SizedBox(height: 8),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final width = constraints.maxWidth;
-                    final cardWidth = width < 520 ? width : (width - 12) / 2;
+                    final scale =
+                        MediaQuery.textScalerOf(context).scale(14) / 14;
+                    final cardWidth = width < 640 * scale
+                        ? width
+                        : (width - 12) / 2;
                     return Wrap(
                       spacing: 12,
                       runSpacing: 12,
@@ -566,9 +581,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
                       text: message.text,
                       fromUser: message.fromParent,
                       timestamp: DateFormat.jm().format(message.sentAt),
-                      senderLabel: message.fromParent
-                          ? 'You'
-                          : 'SmartNest AI',
+                      senderLabel: message.fromParent ? 'You' : 'SmartNest AI',
                       showMascot: !message.fromParent,
                     ),
                   if (message.resultId != null)
@@ -681,23 +694,26 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
         ),
       ],
     );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 520) {
-          return Column(
+    return AISectionCard(
+      accent: context.palette.lavender,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 520) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [art, const SizedBox(height: 12), copy],
+            );
+          }
+          return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [art, const SizedBox(height: 12), copy],
+            children: [
+              art,
+              const SizedBox(width: 16),
+              Expanded(child: copy),
+            ],
           );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            art,
-            const SizedBox(width: 16),
-            Expanded(child: copy),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -744,9 +760,9 @@ class _Face extends StatelessWidget {
       height: 48,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color,
+        color: context.palette.surfaceFor(color),
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(color: context.palette.border, width: 2),
       ),
       child: Text(emoji, style: const TextStyle(fontSize: 22)),
     );
@@ -768,9 +784,18 @@ class _TopicCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected
-          ? topic.color.withValues(alpha: 0.85)
-          : topic.color.withValues(alpha: 0.45),
-      borderRadius: BorderRadius.circular(18),
+          ? Color.alphaBlend(
+              topic.color.withValues(alpha: 0.15),
+              context.palette.card,
+            )
+          : context.palette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: selected ? context.palette.lavender : context.palette.border,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
       child: InkWell(
         key: Key('coach-topic-${topic.keyName}'),
         borderRadius: BorderRadius.circular(18),

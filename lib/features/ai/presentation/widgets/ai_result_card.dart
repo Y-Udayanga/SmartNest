@@ -26,7 +26,7 @@ class AIResultCard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFE0E7EF)),
+          border: Border.all(color: context.palette.border),
         ),
         child: LiveAiResponse(result: result, compact: !expanded),
       ),

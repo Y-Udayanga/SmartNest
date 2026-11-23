@@ -1,4 +1,5 @@
 import '../../../../core/theme/smart_nest_palette.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_text_styles.dart';
@@ -12,6 +13,7 @@ import '../../domain/ai_result_ideas.dart';
 import '../../domain/ai_result_query.dart';
 import '../navigation/ai_feature_pages.dart';
 import '../widgets/ai_assistant_scaffold.dart';
+import '../widgets/ai_section_card.dart';
 import '../widgets/ai_empty_state.dart';
 import '../widgets/ai_recommendation_card.dart';
 import '../widgets/smartnest_ai_mascot.dart';
@@ -86,59 +88,67 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
         children: [
           _header(),
           const SizedBox(height: 16),
-          TextField(
-            key: const Key('results-search'),
-            controller: _search,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Search results',
-              hintText: 'Title, idea, or feature',
-              prefixIcon: Icon(Icons.search_rounded),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in _filters(features))
-                AnimatedContainer(
-                  duration: reduce
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  child: SuggestionChip(
-                    key: Key('results-filter-${item.$1}'),
-                    label: item.$2,
-                    selected: _filter == item.$1,
-                    onTap: () => setState(() => _filter = item.$1),
+          AISectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  key: const Key('results-search'),
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Search results',
+                    hintText: 'Title, idea, or feature',
+                    prefixIcon: Icon(Icons.search_rounded),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in const [
-                ('newest', 'Newest'),
-                ('oldest', 'Oldest'),
-                ('saved', 'Recently Saved'),
-              ])
-                SuggestionChip(
-                  key: Key('results-sort-${item.$1}'),
-                  label: item.$2,
-                  selected: _sort == item.$1,
-                  onTap: () => setState(() => _sort = item.$1),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final item in _filters(features))
+                      AnimatedContainer(
+                        duration: reduce
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                        child: SuggestionChip(
+                          key: Key('results-filter-${item.$1}'),
+                          label: item.$2,
+                          selected: _filter == item.$1,
+                          onTap: () => setState(() => _filter = item.$1),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final item in const [
+                      ('newest', 'Newest'),
+                      ('oldest', 'Oldest'),
+                      ('saved', 'Recently Saved'),
+                    ])
+                      SuggestionChip(
+                        key: Key('results-sort-${item.$1}'),
+                        label: item.$2,
+                        selected: _sort == item.$1,
+                        onTap: () => setState(() => _sort = item.$1),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
           if (owned.isEmpty && !searching)
             const AIEmptyState(
               title: 'No generated results yet',
-              message: 'Create a idea from Home, then come back to organize it here.',
+              message: 'Create an idea from Home, then come back to organize it here.',
               icon: Icons.auto_awesome_outlined,
             )
           else if (visible.isEmpty && searching)
@@ -164,7 +174,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
                   compact: true,
                   title: 'No saved results yet',
                   message:
-                      'Save a idea and it stays here until this visit ends.',
+                      'Save an idea and it stays here until this visit ends.',
                   icon: Icons.bookmark_border_rounded,
                 )
               else
@@ -215,30 +225,33 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
   }
 
   Widget _header() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SmartNestAIMascot(size: 72),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'AI Results & Recommendations',
-                style: AppTextStyles.screenTitle(fontSize: 24),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Your creative ideas, all in one place!',
-                style: AppTextStyles.body(fontSize: 15),
-              ),
-              const SizedBox(height: 8),
-              const AiBadge(label: 'Demonstration'),
-            ],
+    return AISectionCard(
+      accent: context.palette.sky,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SmartNestAIMascot(size: 72),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'AI Results & Recommendations',
+                  style: AppTextStyles.screenTitle(fontSize: 24),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Your creative ideas, all in one place!',
+                  style: AppTextStyles.body(fontSize: 15),
+                ),
+                const SizedBox(height: 8),
+                const AiBadge(label: 'Demonstration'),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -275,7 +288,10 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                Icon(idea.type.icon, color: context.palette.accentFor(idea.type.accent)),
+                Icon(
+                  idea.type.icon,
+                  color: context.palette.accentFor(idea.type.accent),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -292,7 +308,10 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: context.palette.accentFor(idea.type.accent)),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: context.palette.accentFor(idea.type.accent),
+                ),
               ],
             ),
           ),

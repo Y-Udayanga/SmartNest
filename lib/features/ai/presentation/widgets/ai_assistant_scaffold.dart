@@ -21,8 +21,10 @@ class AIAssistantScaffold extends StatelessWidget {
       backgroundColor: context.palette.background,
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
+        toolbarHeight: 72,
         title: Text(
           title,
+          maxLines: 2,
           style: AppTextStyles.cardTitle(
             fontSize: 18,
             fontWeight: FontWeight.w800,

@@ -8,6 +8,7 @@ import '../../data/repositories/ai_result_repository.dart';
 import '../../domain/ai_audience_context.dart';
 import '../controllers/ai_controller.dart';
 import '../widgets/ai_assistant_scaffold.dart';
+import '../widgets/ai_section_card.dart';
 import '../widgets/ai_empty_state.dart';
 import '../widgets/ai_error_state.dart';
 import '../widgets/ai_loading_indicator.dart';
@@ -106,61 +107,104 @@ class _AIStudioScreenState extends State<AIStudioScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          Text(
-            feature.studioIntro,
-            style: AppTextStyles.body(color: context.palette.textSecondary),
-          ),
-          const SizedBox(height: 14),
-          AIPromptInput(
-            controller: _prompt,
-            focusNode: _focus,
-            errorText: validationError,
-            onChanged: (_) => _controller.clearValidationError(),
-          ),
-          const SizedBox(height: 14),
-          for (final group in feature.parameterGroups) ...[
-            Text(group.label, style: AppTextStyles.bodyMedium(fontSize: 14)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          AISectionCard(
+            accent: feature.accent,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final choice in group.choices)
-                  SuggestionChip(
-                    label: choice,
-                    selected: _parameters[group.key] == choice,
-                    accent: feature.accent,
-                    onTap: () =>
-                        setState(() => _parameters[group.key] = choice),
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: context.palette.surfaceFor(feature.tint),
+                    borderRadius: BorderRadius.circular(16),
                   ),
+                  child: Icon(
+                    feature.icon,
+                    color: context.palette.accentFor(feature.accent),
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  feature.title,
+                  style: AppTextStyles.screenTitle(fontSize: 24),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  feature.studioIntro,
+                  style: AppTextStyles.body(
+                    color: context.palette.textSecondary,
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 12),
-          ],
-          Text(
-            'Choose options for a general educational idea. These options do not update child records.',
-            style: AppTextStyles.caption(fontSize: 12),
           ),
-          const SizedBox(height: 12),
-          Text('Try a starter', style: AppTextStyles.bodyMedium(fontSize: 14)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final starter in feature.starterPrompts)
-                SuggestionChip(
-                  label: starter,
-                  accent: feature.accent,
-                  onTap: () {
-                    _prompt.text = starter;
-                    _controller.clearValidationError();
-                    setState(() {});
-                  },
+          const SizedBox(height: 20),
+          AISectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AIPromptInput(
+                  controller: _prompt,
+                  focusNode: _focus,
+                  errorText: validationError,
+                  onChanged: (_) => _controller.clearValidationError(),
                 ),
-            ],
+                const SizedBox(height: 14),
+                for (final group in feature.parameterGroups) ...[
+                  Text(
+                    group.label,
+                    style: AppTextStyles.bodyMedium(fontSize: 14),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final choice in group.choices)
+                        SuggestionChip(
+                          label: choice,
+                          selected: _parameters[group.key] == choice,
+                          accent: feature.accent,
+                          onTap: () =>
+                              setState(() => _parameters[group.key] = choice),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text(
+                  'Choose options for a general educational idea. These options do not update child records.',
+                  style: AppTextStyles.caption(fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Try a starter',
+                  style: AppTextStyles.bodyMedium(fontSize: 14),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final starter in feature.starterPrompts)
+                      SuggestionChip(
+                        label: starter,
+                        accent: feature.accent,
+                        onTap: () {
+                          _prompt.text = starter;
+                          _controller.clearValidationError();
+                          setState(() {});
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           FilledButton(
             key: const Key('ai-generate-button'),
             onPressed: _controller.isBusy ? null : _generate,

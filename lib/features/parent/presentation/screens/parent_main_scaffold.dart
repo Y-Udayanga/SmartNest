@@ -110,7 +110,12 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
         role: UserRole.parent,
         title: titles[_currentIndex],
       ),
-      body: _buildContent(context),
+      body: Padding(
+        padding: EdgeInsets.only(
+          bottom: 72 + MediaQuery.textScalerOf(context).scale(16),
+        ),
+        child: _buildContent(context),
+      ),
       bottomNavigationBar: DashboardFooter(navigation: _navigationBar(l10n)),
     );
   }
@@ -125,7 +130,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
           if (_currentIndex == 4) return const ParentProfileScreen();
           final state = _repository.state;
           if (state.isLoading) {
-            return  Scaffold(
+            return Scaffold(
               backgroundColor: context.palette.background,
               body: AppLoadingIndicator(
                 key: Key('parent_children_loading'),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../data/models/ai_result.dart';
@@ -42,11 +41,11 @@ class AIParentAnswerCard extends StatelessWidget {
     final note = _section('Please note');
 
     return Card(
-      color: context.palette.background,
+      color: context.palette.card,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: AppColors.lavender),
+        side: BorderSide(color: context.palette.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),

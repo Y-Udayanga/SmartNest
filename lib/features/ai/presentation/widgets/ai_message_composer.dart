@@ -51,11 +51,11 @@ class AIMessageComposer extends StatelessWidget {
                   fillColor: context.palette.card,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide:  BorderSide(color: context.palette.border),
+                    borderSide: BorderSide(color: context.palette.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide:  BorderSide(color: context.palette.border),
+                    borderSide: BorderSide(color: context.palette.border),
                   ),
                 ),
               ),
@@ -82,7 +82,10 @@ class AIMessageComposer extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             errorText!,
-            style: const TextStyle(color: AppColors.error, fontSize: 13),
+            style: TextStyle(
+              color: context.palette.accentFor(AppColors.error),
+              fontSize: 13,
+            ),
           ),
         ],
       ],
