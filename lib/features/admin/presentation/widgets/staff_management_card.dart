@@ -88,20 +88,6 @@ class StaffManagementCard extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: context.palette.skyTint,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  staff.staffDisplayId,
-                                  style: AdminTextStyles.badge(
-                                    color: AppColors.skyBlueDark,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
                               const Spacer(),
                               StatusChip(
                                 label: staff.employmentStatus.label,
