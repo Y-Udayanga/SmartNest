@@ -47,7 +47,7 @@ class DefaultFirebaseOptions {
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: String.fromEnvironment(
       'FIREBASE_WEB_API_KEY',
-      defaultValue: 'AIzaSyDemoDummyApiKeyForSmartNestWebPlaceholder',
+      defaultValue: 'AIzaSyC_DP1qkDnRWv2gJRNlGY2m2mgo-PjP7UE',
     ),
     appId: '1:824257366019:web:27fbba2fbc5f6aba83e636',
     messagingSenderId: '824257366019',
@@ -60,7 +60,7 @@ class DefaultFirebaseOptions {
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: String.fromEnvironment(
       'FIREBASE_ANDROID_API_KEY',
-      defaultValue: 'AIzaSyDemoDummyApiKeyForSmartNestAndroidPlaceholder',
+      defaultValue: 'AIzaSyCm-CPXGIjEuKCyf0RSUpO-wNXCwI8kx98',
     ),
     appId: '1:824257366019:android:c86d01de926e8b0083e636',
     messagingSenderId: '824257366019',

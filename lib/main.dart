@@ -11,6 +11,7 @@ import 'features/ai/data/services/firebase_ai_account_binder.dart';
 import 'features/auth/presentation/screens/splash_screen.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/data/repositories/firebase_auth_repository.dart';
+import 'features/auth/data/repositories/mock_auth_repository.dart';
 import 'l10n/app_localizations.dart';
 
 void main() async {
@@ -23,30 +24,16 @@ void main() async {
     AuthRepositoryProvider.setInstance(FirebaseAuthRepository.instance);
     AuthRepositoryProvider.useFirebase = true;
     DashboardDataSession(AuthRepositoryProvider.instance).start();
+  } else {
+    AuthRepositoryProvider.setInstance(MockAuthRepository.instance);
+    AuthRepositoryProvider.useFirebase = false;
   }
   await FirebaseAiAccountBinder.attach();
   ThemeController.instance.start();
   SmartNestSystemOverlay.apply(
     WidgetsBinding.instance.platformDispatcher.platformBrightness,
   );
-  runApp(
-    SmartNestApp(
-      home: FirebaseService.isInitialized
-          ? null
-          : const Scaffold(
-              body: SafeArea(
-                child: Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'Unable to connect to authentication. Please restart the app and try again.',
-                    ),
-                  ),
-                ),
-              ),
-            ),
-    ),
-  );
+  runApp(const SmartNestApp());
 }
 
 class SmartNestApp extends StatelessWidget {
