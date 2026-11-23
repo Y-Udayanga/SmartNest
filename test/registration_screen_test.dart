@@ -241,7 +241,7 @@ void main() {
       await tester.enterText(phoneField, '123'); // too short
 
       await tester.ensureVisible(passwordField);
-      await tester.enterText(passwordField, 'ValidPass123!');
+      await tester.enterText(passwordField, 'MockTestVal123!');
 
       await tester.ensureVisible(confirmField);
       await tester.enterText(confirmField, 'ValidPass123!');
@@ -290,7 +290,7 @@ void main() {
       await tester.enterText(phoneField, '+94 77 123 4567');
 
       await tester.ensureVisible(passwordField);
-      await tester.enterText(passwordField, 'ValidPass123!');
+      await tester.enterText(passwordField, 'MockTestVal123!');
 
       await tester.ensureVisible(confirmField);
       await tester.enterText(confirmField, 'ValidPass123!');
@@ -341,7 +341,7 @@ void main() {
       await tester.enterText(phoneField, '+94 77 999 8888');
 
       await tester.ensureVisible(passwordField);
-      await tester.enterText(passwordField, 'ValidPass123!');
+      await tester.enterText(passwordField, 'MockTestVal123!');
 
       await tester.ensureVisible(confirmField);
       await tester.enterText(confirmField, 'ValidPass123!');
@@ -401,7 +401,7 @@ void main() {
       await tester.enterText(childField, 'Sahan Fernando');
 
       await tester.ensureVisible(passwordField);
-      await tester.enterText(passwordField, 'SecureNest2026!');
+      await tester.enterText(passwordField, 'MockTestVal123!');
 
       await tester.ensureVisible(confirmField);
       await tester.enterText(confirmField, 'SecureNest2026!');
@@ -480,7 +480,7 @@ void main() {
       await tester.enterText(schoolField, 'Sunshine Preschool');
 
       await tester.ensureVisible(passwordField);
-      await tester.enterText(passwordField, 'TeacherSecret99!');
+      await tester.enterText(passwordField, 'MockTestVal123!');
 
       await tester.ensureVisible(confirmField);
       await tester.enterText(confirmField, 'TeacherSecret99!');
