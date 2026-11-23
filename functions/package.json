@@ -1,0 +1,22 @@
+{
+  "name": "smartnest-functions",
+  "private": true,
+  "main": "dist/dashboard.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts src/dashboard.ts --bundle --platform=node --target=node22 --format=cjs --packages=external --outdir=dist",
+    "build:ai": "esbuild src/ai.ts --bundle --platform=node --target=node22 --format=cjs --packages=external --outfile=ai/dist/index.js",
+    "build:notifications": "esbuild src/notifications.ts --bundle --platform=node --target=node22 --format=cjs --packages=external --outfile=notifications/dist/index.js"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "tsx": "^4.23.15"
+  }
+}
