@@ -45,7 +45,10 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyC_DP1qkDnRWv2gJRNlGY2m2mgo-PjP7UE',
+    apiKey: String.fromEnvironment(
+      'FIREBASE_WEB_API_KEY',
+      defaultValue: 'AIzaSyDemoDummyApiKeyForSmartNestWebPlaceholder',
+    ),
     appId: '1:824257366019:web:27fbba2fbc5f6aba83e636',
     messagingSenderId: '824257366019',
     projectId: 'poetic-nova-514015-q5',
@@ -55,7 +58,10 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCm-CPXGIjEuKCyf0RSUpO-wNXCwI8kx98',
+    apiKey: String.fromEnvironment(
+      'FIREBASE_ANDROID_API_KEY',
+      defaultValue: 'AIzaSyDemoDummyApiKeyForSmartNestAndroidPlaceholder',
+    ),
     appId: '1:824257366019:android:c86d01de926e8b0083e636',
     messagingSenderId: '824257366019',
     projectId: projectId,
