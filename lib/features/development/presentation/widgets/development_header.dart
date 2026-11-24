@@ -66,11 +66,6 @@ class DevelopmentHeader extends StatelessWidget {
             child: _buildPlayfulDecor('🌿', 20, -0.15),
           ),
           Positioned(
-            top: 24,
-            left: 120,
-            child: _buildPlayfulDecor('📚', 16, 0.1),
-          ),
-          Positioned(
             bottom: 16,
             right: 32,
             child: _buildPlayfulDecor('🎨', 18, 0.25),
@@ -122,7 +117,7 @@ class DevelopmentHeader extends StatelessWidget {
                                   Text(
                                     'My Learning Journey',
                                     style: AppTextStyles.screenTitle(
-                                      fontSize: 18,
+                                      fontSize: 16.5,
                                       fontWeight: FontWeight.w800,
                                       color: context.palette.textPrimary,
                                     ),
@@ -152,8 +147,8 @@ class DevelopmentHeader extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
+                            horizontal: 8,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
                             color: isEducatorView
@@ -203,7 +198,10 @@ class DevelopmentHeader extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: context.palette.card.withValues(alpha: 0.95),
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: Colors.white, width: 1.5),
+                        border: Border.all(
+                          color: context.palette.border,
+                          width: 1.2,
+                        ),
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x0E273449),
@@ -270,6 +268,7 @@ class DevelopmentHeader extends StatelessWidget {
                                         style: AppTextStyles.cardTitle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w800,
+                                          color: context.palette.textPrimary,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -289,7 +288,7 @@ class DevelopmentHeader extends StatelessWidget {
                                         ),
                                       ),
                                       child: Text(
-                                        '${child.age} yrs',
+                                        child.formattedAge,
                                         style: AppTextStyles.caption(
                                           color: SmartNestPalette.active
                                               .accentFor(AppColors.peachDark),
@@ -308,10 +307,12 @@ class DevelopmentHeader extends StatelessWidget {
                                       size: 12,
                                       color: context.palette.textMuted,
                                     ),
-                                    const SizedBox(width: 3),
+                                    const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
-                                        child.className,
+                                        child.className.isNotEmpty
+                                            ? child.className
+                                            : 'Grade Nursery',
                                         style: AppTextStyles.caption(
                                           color: context.palette.textSecondary,
                                           fontWeight: FontWeight.w600,
@@ -320,25 +321,27 @@ class DevelopmentHeader extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      '•',
-                                      style: TextStyle(
-                                        color: context.palette.textMuted,
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Flexible(
-                                      child: Text(
-                                        child.teacherName,
-                                        style: AppTextStyles.caption(
-                                          color: context.palette.textSecondary,
-                                          fontSize: 11,
+                                    if (child.teacherName.trim().isNotEmpty) ...[
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        '•',
+                                        style: TextStyle(
+                                          color: context.palette.textMuted,
+                                          fontSize: 10,
                                         ),
-                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          child.teacherName,
+                                          style: AppTextStyles.caption(
+                                            color: context.palette.textSecondary,
+                                            fontSize: 11,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],

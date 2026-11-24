@@ -275,7 +275,7 @@ class _DevelopmentCategoryDetailScreenState
                 ],
               ),
               selectedColor: cat.accentColor,
-              backgroundColor: cat.pastelColor,
+              backgroundColor: isSelected ? cat.accentColor : context.palette.card,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
                 side: BorderSide(
@@ -324,7 +324,7 @@ class _DevelopmentCategoryDetailScreenState
                 width: 54,
                 height: 54,
                 decoration: BoxDecoration(
-                  color: _selectedCategory.pastelColor,
+                  color: SmartNestPalette.active.surfaceFor(_selectedCategory.pastelColor),
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: _selectedCategory.accentColor.withValues(alpha: 0.3),
@@ -371,7 +371,7 @@ class _DevelopmentCategoryDetailScreenState
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              '${child.name} • ${child.age} yrs • ${child.className}',
+                              '${child.name} • ${child.formattedAge} • ${child.className.isNotEmpty ? child.className : 'Grade Nursery'}',
                               style: AppTextStyles.caption(
                                 color: context.palette.textSecondary,
                                 fontWeight: FontWeight.w600,
@@ -393,8 +393,11 @@ class _DevelopmentCategoryDetailScreenState
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _selectedCategory.pastelColor.withValues(alpha: 0.5),
+              color: SmartNestPalette.active.surfaceFor(_selectedCategory.pastelColor),
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _selectedCategory.accentColor.withValues(alpha: 0.25),
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -529,7 +532,7 @@ class _DevelopmentCategoryDetailScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: _selectedCategory.pastelColor,
+                  color: SmartNestPalette.active.surfaceFor(_selectedCategory.pastelColor),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -588,10 +591,10 @@ class _DevelopmentCategoryDetailScreenState
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: latestIndicator.backgroundColor,
+                    color: SmartNestPalette.active.surfaceFor(latestIndicator.backgroundColor),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: latestIndicator.color.withValues(alpha: 0.25),
+                      color: latestIndicator.color.withValues(alpha: 0.35),
                     ),
                   ),
                   child: Column(
@@ -604,7 +607,7 @@ class _DevelopmentCategoryDetailScreenState
                           Text(
                             'Latest Indicator',
                             style: AppTextStyles.caption(
-                              color: context.palette.textMuted,
+                              color: context.palette.textSecondary,
                               fontSize: 11,
                             ),
                           ),
@@ -974,7 +977,7 @@ class _DevelopmentCategoryDetailScreenState
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: _selectedCategory.pastelColor,
+                    color: SmartNestPalette.active.surfaceFor(_selectedCategory.pastelColor),
                     shape: BoxShape.circle,
                   ),
                   child: Center(
@@ -1304,7 +1307,7 @@ class _DevelopmentCategoryDetailScreenState
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: _selectedCategory.pastelColor,
+                  color: SmartNestPalette.active.surfaceFor(_selectedCategory.pastelColor),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -1361,14 +1364,7 @@ class _DevelopmentCategoryDetailScreenState
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                _selectedCategory.pastelColor,
-                Colors.white,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: context.palette.card,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: _selectedCategory.accentColor.withValues(alpha: 0.3),
