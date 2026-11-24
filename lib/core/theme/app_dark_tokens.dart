@@ -86,10 +86,11 @@ class AppTypography {
     Color color = AppColorsDark.textPrimary,
     double? fontSize,
     double? height,
+    FontWeight? fontWeight,
   }) =>
       GoogleFonts.poppins(
         fontSize: fontSize ?? 22,
-        fontWeight: FontWeight.w700,
+        fontWeight: fontWeight ?? FontWeight.w700,
         color: color,
         letterSpacing: -0.3,
         height: height ?? 1.25,
@@ -100,10 +101,11 @@ class AppTypography {
     Color color = AppColorsDark.textPrimary,
     double? fontSize,
     double? height,
+    FontWeight? fontWeight,
   }) =>
       GoogleFonts.poppins(
         fontSize: fontSize ?? 16,
-        fontWeight: FontWeight.w600,
+        fontWeight: fontWeight ?? FontWeight.w600,
         color: color,
         letterSpacing: -0.2,
         height: height ?? 1.3,
@@ -114,10 +116,11 @@ class AppTypography {
     Color color = AppColorsDark.textPrimary,
     double? fontSize,
     double? height,
+    FontWeight? fontWeight,
   }) =>
       GoogleFonts.inter(
         fontSize: fontSize ?? 14,
-        fontWeight: FontWeight.w400,
+        fontWeight: fontWeight ?? FontWeight.w400,
         color: color,
         letterSpacing: 0.0,
         height: height ?? 1.45,
