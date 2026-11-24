@@ -3,14 +3,20 @@ import '../../theme/app_dark_tokens.dart';
 
 /// Single option in a SegmentedChoice bar.
 class SegmentedOption<T> {
+  final Key? key;
   final T value;
   final String label;
   final IconData? icon;
+  final Color? selectedColor;
+  final Color? selectedTextColor;
 
   const SegmentedOption({
+    this.key,
     required this.value,
     required this.label,
     this.icon,
+    this.selectedColor,
+    this.selectedTextColor,
   });
 }
 
@@ -18,7 +24,7 @@ class SegmentedOption<T> {
 /// Specifications:
 /// - Equal-width options (Expanded)
 /// - Consistent height (44)
-/// - Selected state: filled primary (#4C8DFF)
+/// - Selected state: filled primary (#4C8DFF) or custom option.selectedColor
 /// - Unselected state: surface / surfaceElevated with border
 /// - Used for:
 ///   * Attendance: Present / Late / Absent
@@ -52,9 +58,12 @@ class SegmentedChoice<T> extends StatelessWidget {
       child: Row(
         children: options.map((option) {
           final isSelected = option.value == selectedValue;
+          final activeFillColor = option.selectedColor ?? AppColorsDark.primary;
+          final activeTextColor = option.selectedTextColor ?? AppColorsDark.textPrimary;
 
           return Expanded(
             child: GestureDetector(
+              key: option.key,
               onTap: () => onSelected(option.value),
               behavior: HitTestBehavior.opaque,
               child: AnimatedContainer(
@@ -62,14 +71,12 @@ class SegmentedChoice<T> extends StatelessWidget {
                 curve: Curves.easeInOut,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColorsDark.primary
-                      : Colors.transparent,
+                  color: isSelected ? activeFillColor : Colors.transparent,
                   borderRadius: BorderRadius.circular(AppRadius.input - 3),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: AppColorsDark.primary.withValues(alpha: 0.35),
+                            color: activeFillColor.withValues(alpha: 0.35),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
@@ -86,7 +93,7 @@ class SegmentedChoice<T> extends StatelessWidget {
                         option.icon,
                         size: 14,
                         color: isSelected
-                            ? AppColorsDark.textPrimary
+                            ? activeTextColor
                             : AppColorsDark.textSecondary,
                       ),
                       const SizedBox(width: 4),
@@ -99,7 +106,7 @@ class SegmentedChoice<T> extends StatelessWidget {
                           maxLines: 1,
                           style: AppTypography.caption(
                             color: isSelected
-                                ? AppColorsDark.textPrimary
+                                ? activeTextColor
                                 : AppColorsDark.textSecondary,
                             fontWeight: isSelected
                                 ? FontWeight.w600

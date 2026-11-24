@@ -84,10 +84,11 @@ class AppTypography {
   /// Title: Poppins Bold 22sp (700)
   static TextStyle title({
     Color color = AppColorsDark.textPrimary,
+    double? fontSize,
     double? height,
   }) =>
       GoogleFonts.poppins(
-        fontSize: 22,
+        fontSize: fontSize ?? 22,
         fontWeight: FontWeight.w700,
         color: color,
         letterSpacing: -0.3,
@@ -97,10 +98,11 @@ class AppTypography {
   /// Section: Poppins SemiBold 16sp (600)
   static TextStyle section({
     Color color = AppColorsDark.textPrimary,
+    double? fontSize,
     double? height,
   }) =>
       GoogleFonts.poppins(
-        fontSize: 16,
+        fontSize: fontSize ?? 16,
         fontWeight: FontWeight.w600,
         color: color,
         letterSpacing: -0.2,
@@ -110,10 +112,11 @@ class AppTypography {
   /// Body: Inter Regular 14sp (400)
   static TextStyle body({
     Color color = AppColorsDark.textPrimary,
+    double? fontSize,
     double? height,
   }) =>
       GoogleFonts.inter(
-        fontSize: 14,
+        fontSize: fontSize ?? 14,
         fontWeight: FontWeight.w400,
         color: color,
         letterSpacing: 0.0,
@@ -123,11 +126,12 @@ class AppTypography {
   /// Caption: Inter Regular 12sp (400)
   static TextStyle caption({
     Color color = AppColorsDark.textSecondary,
+    double? fontSize,
     double? height,
     FontWeight fontWeight = FontWeight.w400,
   }) =>
       GoogleFonts.inter(
-        fontSize: 12,
+        fontSize: fontSize ?? 12,
         fontWeight: fontWeight,
         color: color,
         letterSpacing: 0.1,
