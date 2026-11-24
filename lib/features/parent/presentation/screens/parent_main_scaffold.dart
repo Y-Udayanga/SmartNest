@@ -110,12 +110,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
         role: UserRole.parent,
         title: titles[_currentIndex],
       ),
-      body: Padding(
-        padding: EdgeInsets.only(
-          bottom: 72 + MediaQuery.textScalerOf(context).scale(16),
-        ),
-        child: _buildContent(context),
-      ),
+      body: _buildContent(context),
       bottomNavigationBar: DashboardFooter(navigation: _navigationBar(l10n)),
     );
   }

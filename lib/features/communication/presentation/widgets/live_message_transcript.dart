@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../data/models/message_model.dart';
@@ -46,7 +47,7 @@ class LiveMessageTranscript extends StatelessWidget {
                   ),
                 ),
               ),
-            Expanded(child: _body(state)),
+            Expanded(child: _body(context, state)),
             if (state.sendError != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -84,7 +85,7 @@ class LiveMessageTranscript extends StatelessWidget {
     );
   }
 
-  Widget _body(MessageFeedState state) {
+  Widget _body(BuildContext context, MessageFeedState state) {
     if (state.phase == MessageFeedPhase.loading) {
       return const Center(
         child: CircularProgressIndicator(key: Key('live_message_loading')),
@@ -94,21 +95,67 @@ class LiveMessageTranscript extends StatelessWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            state.errorMessage ?? 'Messages could not be loaded.',
-            key: const Key('live_message_error'),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.body(fontSize: 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline_rounded,
+                size: 40,
+                color: context.palette.peach,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                state.errorMessage ?? 'Messages could not be loaded.',
+                key: const Key('live_message_error'),
+                textAlign: TextAlign.center,
+                style: AppTextStyles.body(fontSize: 14),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                key: const Key('live_message_retry'),
+                onPressed: () {
+                  final convId = feed.state.messages.isNotEmpty
+                      ? feed.state.messages.first.conversationId
+                      : null;
+                  // Retry load
+                  feed.loadOlder();
+                },
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Retry'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.skyBlueDark,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
     }
     if (state.messages.isEmpty) {
       return Center(
-        child: Text(
-          'No messages yet',
-          key: const Key('live_message_empty'),
-          style: AppTextStyles.body(fontSize: 14),
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 44,
+                color: context.palette.textMuted,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'No messages yet. Say hello to your teacher!',
+                key: const Key('live_message_empty'),
+                textAlign: TextAlign.center,
+                style: AppTextStyles.body(fontSize: 14),
+              ),
+            ],
+          ),
         ),
       );
     }

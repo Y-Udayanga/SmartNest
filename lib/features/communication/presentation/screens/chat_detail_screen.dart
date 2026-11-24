@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/dashboard_data_policy.dart';
@@ -70,9 +71,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   void initState() {
     super.initState();
+    final hasFirebaseUser = FirebaseAuth.instance.currentUser != null;
     _liveFeed =
         widget.liveFeed ??
-        (DashboardDataPolicy.useFixtures ? null : liveDashboardMessageFeed());
+        (DashboardDataPolicy.useFixtures || !hasFirebaseUser
+            ? null
+            : liveDashboardMessageFeed());
     if (_liveFeed != null) {
       _liveFeed.addListener(_onRepoChanged);
       Future<void>.microtask(() {
@@ -410,12 +414,35 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
           // Message history list
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              itemCount:
-                  conversation.messages.length + (_isSimulatingReply ? 1 : 0),
-              itemBuilder: (context, index) {
+            child: conversation.messages.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 44,
+                            color: context.palette.textMuted,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No messages yet. Say hello to your teacher!',
+                            key: const Key('chat_empty_messages_state'),
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.body(fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    itemCount:
+                        conversation.messages.length + (_isSimulatingReply ? 1 : 0),
+                    itemBuilder: (context, index) {
                 // Show typing indicator at the end if simulating
                 if (_isSimulatingReply &&
                     index == conversation.messages.length) {

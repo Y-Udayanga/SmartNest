@@ -174,7 +174,7 @@ class _MessageComposerState extends State<MessageComposer> {
 
             // Input Row
             Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Working Mock Attachment Button (Requirement 7)
                 IconButton(
@@ -213,7 +213,7 @@ class _MessageComposerState extends State<MessageComposer> {
                       textCapitalization: TextCapitalization.sentences,
                       style: AppTextStyles.body(fontSize: 14),
                       decoration: InputDecoration(
-                        hintText: 'Type a message to teacher/parent...',
+                        hintText: 'Type a message to teacher...',
                         hintStyle: AppTextStyles.caption(
                           fontSize: 13,
                           color: context.palette.textMuted,
@@ -251,35 +251,24 @@ class _MessageComposerState extends State<MessageComposer> {
 
             // Character limit feedback (Requirement 6)
             Padding(
-              padding: const EdgeInsets.only(top: 4, left: 52, right: 12),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 12,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    'Simulated in-memory delivery only',
-                    style: AppTextStyles.caption(
-                      fontSize: 10.5,
-                      color: context.palette.textMuted,
-                    ),
+              padding: const EdgeInsets.only(top: 4, right: 14),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  '$_charCount/${widget.maxCharacters}',
+                  key: const Key('message_composer_char_count'),
+                  style: AppTextStyles.caption(
+                    fontSize: 10.5,
+                    fontWeight: isNearLimit
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: isOverLimit
+                        ? AppColors.error
+                        : (isNearLimit
+                              ? context.palette.accentFor(AppColors.warning)
+                              : context.palette.textMuted),
                   ),
-                  Text(
-                    '$_charCount/${widget.maxCharacters}',
-                    key: const Key('message_composer_char_count'),
-                    style: AppTextStyles.caption(
-                      fontSize: 10.5,
-                      fontWeight: isNearLimit
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                      color: isOverLimit
-                          ? AppColors.error
-                          : (isNearLimit
-                                ? context.palette.accentFor(AppColors.warning)
-                                : context.palette.textMuted),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
