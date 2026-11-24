@@ -171,7 +171,7 @@ class _SmartNestDashboardAppBarState extends State<SmartNestDashboardAppBar> {
     final palette = context.palette;
     final canPop = ModalRoute.of(context)?.canPop ?? false;
     final hasLeading = widget.leading != null || canPop;
-    final showBranding = widget.showBranding && !canPop;
+    final showBranding = widget.showBranding && !hasLeading;
 
     return AppBar(
       backgroundColor: widget.backgroundColor ?? palette.card,

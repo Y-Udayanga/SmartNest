@@ -275,10 +275,28 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 const SizedBox(height: 20),
               ],
               if (live != null && !isFuture) ...[
-                Text(
-                  publishedNote ??
-                      'No teacher highlight has been published for this day.',
-                  key: const Key('parent_activity_highlight'),
+                CustomCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.lightbulb_outline_rounded,
+                        size: 20,
+                        color: SmartNestPalette.active.accentFor(
+                          AppColors.skyBlueDark,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          publishedNote ??
+                              'No teacher highlight has been published for this day.',
+                          key: const Key('parent_activity_highlight'),
+                          style: AppTextStyles.body(fontSize: 13.5),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 20),
               ],
@@ -359,33 +377,13 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               child: CustomPaint(painter: _HeaderPlayfulDoodlePainter()),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      if (widget.showAppBarBackButton ||
-                          Navigator.canPop(context)) ...[
-                        InkWell(
-                          onTap: () => Navigator.pop(context),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: context.palette.card,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: context.palette.border),
-                            ),
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 16,
-                              color: context.palette.textPrimary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,7 +395,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 3),
                             Text(
                               'Every little moment matters! ✨',
                               style: AppTextStyles.dashboardLabel(
@@ -409,6 +407,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                           ],
                         ),
                       ),
+                      const SizedBox(width: 12),
                       ChildAvatar(
                         emoji: child.avatarEmoji,
                         radius: 22,
@@ -416,11 +415,11 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
+                      horizontal: 14,
+                      vertical: 8,
                     ),
                     decoration: BoxDecoration(
                       color: context.palette.card.withValues(alpha: 0.9),
@@ -571,20 +570,19 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                 padding: const EdgeInsets.only(right: 8),
                 child: InkWell(
                   onTap: () => _onDateSelected(dayDate),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
+                    width: 52,
+                    height: 64,
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppColors.skyBlueDark
                           : isToday
                           ? context.palette.skyTint
                           : context.palette.card,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isSelected
                             ? AppColors.skyBlueDark
@@ -595,9 +593,12 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                       ),
                     ),
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
                           DateFormat('E').format(dayDate).toUpperCase(),
+                          textAlign: TextAlign.center,
                           style: AppTextStyles.dashboardLabel(
                             color: isSelected
                                 ? Colors.white
@@ -606,30 +607,31 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 3),
                         Text(
                           '${dayDate.day}',
+                          textAlign: TextAlign.center,
                           style: AppTextStyles.dataLabel(
                             color: isSelected
                                 ? Colors.white
                                 : context.palette.textPrimary,
-                            fontSize: 16,
+                            fontSize: 15.5,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        if (isToday) ...[
-                          const SizedBox(height: 2),
-                          Container(
-                            width: 4,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.skyBlueDark,
-                              shape: BoxShape.circle,
-                            ),
+                        const SizedBox(height: 3),
+                        Container(
+                          width: 4,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: isToday
+                                ? (isSelected
+                                    ? Colors.white
+                                    : AppColors.skyBlueDark)
+                                : Colors.transparent,
+                            shape: BoxShape.circle,
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
@@ -926,25 +928,30 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
           final isSelected = _selectedCategory == category;
           return Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: FilterChip(
-              selected: isSelected,
-              label: Text(category),
-              labelStyle: AppTextStyles.dashboardLabel(
-                color: isSelected ? Colors.white : context.palette.textPrimary,
-                fontSize: 12.5,
-              ),
-              backgroundColor: context.palette.card,
-              selectedColor: AppColors.skyBlueDark,
-              checkmarkColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(
-                  color: isSelected
-                      ? AppColors.skyBlueDark
-                      : context.palette.border,
+            child: SizedBox(
+              height: 36,
+              child: FilterChip(
+                selected: isSelected,
+                label: Text(category),
+                showCheckmark: false,
+                labelStyle: AppTextStyles.dashboardLabel(
+                  color: isSelected ? Colors.white : context.palette.textPrimary,
+                  fontSize: 12.5,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                backgroundColor: context.palette.card,
+                selectedColor: AppColors.skyBlueDark,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(
+                    color: isSelected
+                        ? AppColors.skyBlueDark
+                        : context.palette.border,
+                  ),
+                ),
+                onSelected: (_) => _onCategorySelected(category),
               ),
-              onSelected: (_) => _onCategorySelected(category),
             ),
           );
         }).toList(),
