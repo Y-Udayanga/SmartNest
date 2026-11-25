@@ -4,6 +4,14 @@ import '../../../../core/widgets/design_system/design_system.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
+import '../../data/firebase_teacher_attendance_repository.dart';
+
+typedef LiveTeacherRegister = ({
+  FirebaseTeacherAttendanceRepository repository,
+  String classroomId,
+  String classroomName,
+  List<ChildModel> students,
+});
 
 /// Complete Student Attendance Marking Screen (Redesigned with SmartNest Design System).
 /// Enables nursery teachers to mark and edit attendance records for all students
@@ -12,10 +20,16 @@ import '../../../../data/models/child_model.dart';
 /// and save records locally to the shared repository.
 class TeacherAttendanceMarkingScreen extends StatefulWidget {
   final DateTime? initialDate;
+  final bool showAppBarBackButton;
+  final VoidCallback? onBack;
+  final LiveTeacherRegister? liveRegister;
 
   const TeacherAttendanceMarkingScreen({
     super.key,
     this.initialDate,
+    this.showAppBarBackButton = false,
+    this.onBack,
+    this.liveRegister,
   });
 
   @override
@@ -39,6 +53,11 @@ class _TeacherAttendanceMarkingScreenState
   // Set of child IDs with unsaved local modifications
   final Set<String> _unsavedStudentIds = {};
 
+  List<ChildModel> get _students =>
+      widget.liveRegister?.students ?? repo.currentStudents;
+  String get _classroomId =>
+      widget.liveRegister?.classroomId ?? repo.selectedClassId;
+
   @override
   void initState() {
     super.initState();
@@ -57,12 +76,39 @@ class _TeacherAttendanceMarkingScreenState
   }
 
   void _onRepoUpdated() {
-    if (mounted && _unsavedStudentIds.isEmpty) {
+    if (mounted && _unsavedStudentIds.isEmpty && widget.liveRegister == null) {
       _loadAttendanceForSelectedDate();
     }
   }
 
   void _loadAttendanceForSelectedDate() {
+    final live = widget.liveRegister;
+    if (live != null) {
+      live.repository.load(live.classroomId, _selectedDate).then((records) {
+        if (!mounted) return;
+        setState(() {
+          _workingAttendance.clear();
+          _savedAttendance.clear();
+          _unsavedStudentIds.clear();
+
+          for (final s in _students) {
+            final existing = records[s.id];
+            final record = existing ??
+                AttendanceRecord(
+                  id: 'att_${_formatDateKey(_selectedDate)}_${s.id}',
+                  childId: s.id,
+                  classroomId: _classroomId,
+                  date: _selectedDate,
+                  status: AttendanceStatus.unmarked,
+                );
+            _workingAttendance[s.id] = record;
+            _savedAttendance[s.id] = record;
+          }
+        });
+      });
+      return;
+    }
+
     final hasSaved = repo.hasSavedAttendanceForDate(_selectedDate);
     final records = hasSaved
         ? repo.getAttendanceForDate(_selectedDate)
@@ -73,14 +119,14 @@ class _TeacherAttendanceMarkingScreenState
       _savedAttendance.clear();
       _unsavedStudentIds.clear();
 
-      for (final s in repo.currentStudents) {
+      for (final s in _students) {
         final existing = records[s.id];
         // Do NOT pre-mark students as Present automatically; unmarked is default state
         final record = existing ??
             AttendanceRecord(
               id: 'att_${_formatDateKey(_selectedDate)}_${s.id}',
               childId: s.id,
-              classroomId: repo.selectedClassId,
+              classroomId: _classroomId,
               date: _selectedDate,
               status: AttendanceStatus.unmarked,
             );

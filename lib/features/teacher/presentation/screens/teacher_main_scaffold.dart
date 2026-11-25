@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_dark_tokens.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../data/firebase_classroom_operations.dart';
 import '../../data/firebase_daily_activity_repository.dart';
@@ -182,64 +183,82 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   }
 
   Widget _navigationBar() => Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        decoration: const BoxDecoration(
+          color: AppColorsDark.surface,
+          border: Border(
+            top: BorderSide(color: AppColorsDark.border, width: 1.0),
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0x12273449),
-              blurRadius: 18,
-              offset: const Offset(0, -4),
+              color: Color(0x1A000000),
+              blurRadius: 12,
+              offset: Offset(0, -2),
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: BottomNavigationBar(
-            currentIndex: _currentIndex,
-            onTap: _onTabTapped,
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.white,
-            selectedItemColor: AppColors.skyBlueDark,
-            unselectedItemColor: AppColors.textMuted,
-            selectedLabelStyle: TeacherTextStyles.caption(
-              color: AppColors.skyBlueDark,
-              fontWeight: FontWeight.w700,
-              fontSize: 11.5,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s4,
+              vertical: AppSpacing.s4,
             ),
-            unselectedLabelStyle: TeacherTextStyles.caption(
-              color: AppColors.textMuted,
-              fontWeight: FontWeight.w500,
-              fontSize: 11.5,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, 'Home'),
+                _buildNavItem(1, Icons.groups_rounded, Icons.groups_outlined, 'Students'),
+                _buildNavItem(2, Icons.palette_rounded, Icons.palette_outlined, 'Activities'),
+                _buildNavItem(3, Icons.menu_book_rounded, Icons.menu_book_outlined, 'Lessons'),
+                _buildNavItem(4, Icons.analytics_rounded, Icons.analytics_outlined, 'Reports'),
+              ],
             ),
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                activeIcon: Icon(Icons.home_rounded),
-                label: 'Home',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.groups_outlined),
-                activeIcon: Icon(Icons.groups_rounded),
-                label: 'Students',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.palette_outlined),
-                activeIcon: Icon(Icons.palette_rounded),
-                label: 'Activities',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.menu_book_outlined),
-                activeIcon: Icon(Icons.menu_book_rounded),
-                label: 'Plans',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.analytics_outlined),
-                activeIcon: Icon(Icons.analytics_rounded),
-                label: 'Reports',
-              ),
-            ],
           ),
         ),
       );
+
+  Widget _buildNavItem(
+    int index,
+    IconData activeIcon,
+    IconData inactiveIcon,
+    String label,
+  ) {
+    final isSelected = _currentIndex == index;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.chip),
+      onTap: () => _onTabTapped(index),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColorsDark.primaryContainer
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.chip),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? activeIcon : inactiveIcon,
+              color: isSelected
+                  ? AppColorsDark.primary
+                  : AppColorsDark.textSecondary,
+              size: 22,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: AppTypography.caption(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected
+                    ? AppColorsDark.textPrimary
+                    : AppColorsDark.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

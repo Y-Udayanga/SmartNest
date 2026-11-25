@@ -2794,8 +2794,9 @@ class _TeacherAddDailyActivityScreenState
                       const SizedBox(width: AppSpacing.s8),
                       Text(
                         _saving ? 'Saving…' : publishLabel,
-                        style: AppTypography.button.copyWith(
+                        style: AppTypography.body(
                           color: const Color(0xFF0B1220),
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],

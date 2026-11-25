@@ -8,10 +8,18 @@ import '../../../../data/models/lesson_plan_model.dart';
 /// Redesigned Teacher Lesson Plans Screen using SmartNest Dark Theme Design System.
 class TeacherLessonPlansScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final VoidCallback? onBack;
+  final dynamic livePlans;
+  final ClassroomModel? liveClassroom;
+  final dynamic draftPrefill;
 
   const TeacherLessonPlansScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.onBack,
+    this.livePlans,
+    this.liveClassroom,
+    this.draftPrefill,
   });
 
   @override
