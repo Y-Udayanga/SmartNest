@@ -1,17 +1,28 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/ai_badge.dart';
+import '../../../../core/widgets/child_avatar.dart';
+import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/mock/mock_parent_data.dart';
+import '../../../../data/models/ai_insight_model.dart';
+import '../../../../data/models/child_model.dart';
+import '../widgets/child_switcher_sheet.dart';
 
 class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
 
+  /// Optional demo title from the activity generator.
+  ///
+  /// Showing it does not add, complete, or assign an activity.
+  final String? demoIdeaTitle;
+
   const ParentHomeActivitySuggestionsScreen({
     super.key,
     this.showAppBarBackButton = true,
+    this.demoIdeaTitle,
   });
 
   @override
@@ -20,167 +31,1406 @@ class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
 }
 
 class _ParentHomeActivitySuggestionsScreenState
-    extends State<ParentHomeActivitySuggestionsScreen> {
-  final Set<String> _completedIds = {};
+    extends State<ParentHomeActivitySuggestionsScreen>
+    with SingleTickerProviderStateMixin {
+  String _selectedCategory = 'All';
+  final Set<String> _completedIds = {
+    'ha_1',
+  }; // Default 1 completed for immediate visual progress
+  final Set<String> _favoriteIds = {'ha_1', 'ha_5'};
+
+  late AnimationController _animController;
+  late Animation<double> _fadeAnimation;
+
+  final List<String> _categories = [
+    'All',
+    'Creativity',
+    'Language',
+    'Mathematics',
+    'Motor Skills',
+    'Nature',
+    'Music',
+    'Social Skills',
+  ];
 
   @override
-  Widget build(BuildContext context) {
-    final repo = MockParentRepository.instance;
-    final activities = repo.homeActivities;
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeInOut,
+    );
+    _animController.forward();
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Home Activities', style: AppTextStyles.cardTitle().copyWith(fontSize: 20)),
-        centerTitle: true,
-        leading: widget.showAppBarBackButton
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-                onPressed: () => Navigator.pop(context),
-              )
-            : null,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CustomCard(
-                padding: const EdgeInsets.all(20),
-                gradient: const LinearGradient(
-                  colors: [AppColors.lavenderLight, AppColors.skyBlueLight],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AiBadge(label: 'SmartNest AI Home Learning (Simulated)'),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Preschool-Aligned Home Play',
-                      style: AppTextStyles.cardTitle().copyWith(fontSize: 18),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Fun, simple 15-20 min micro-activities to reinforce what Amaya explores in preschool.',
-                      style: AppTextStyles.caption(),
-                    ),
-                  ],
-                ),
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _onCategorySelected(String category) {
+    if (_selectedCategory == category) return;
+    setState(() {
+      _selectedCategory = category;
+    });
+    _animController.reset();
+    _animController.forward();
+  }
+
+  void _toggleCompleted(String id, String title) {
+    setState(() {
+      if (_completedIds.contains(id)) {
+        _completedIds.remove(id);
+      } else {
+        _completedIds.add(id);
+      }
+    });
+
+    final isDone = _completedIds.contains(id);
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: isDone
+            ? const Color(0xFF2E7D32)
+            : AppColors.primaryText,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        content: Row(
+          children: [
+            Icon(
+              isDone ? Icons.celebration_rounded : Icons.info_outline_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                isDone
+                    ? 'Great job! "$title" logged as completed 🎉'
+                    : 'Marked "$title" as uncompleted',
+                style: AppTextStyles.caption(color: Colors.white)
+                    .copyWith(fontWeight: FontWeight.w600),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-              const SizedBox(height: 20),
-              Text('Recommended for This Week', style: AppTextStyles.sectionHeading()),
-              const SizedBox(height: 12),
+  void _toggleFavorite(String id) {
+    setState(() {
+      if (_favoriteIds.contains(id)) {
+        _favoriteIds.remove(id);
+      } else {
+        _favoriteIds.add(id);
+      }
+    });
+  }
 
-              ...activities.map((act) {
-                final isDone = _completedIds.contains(act.id);
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: CustomCard(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            StatusPill(
-                              label: act.category,
-                              backgroundColor: AppColors.peachLight,
-                              textColor: AppColors.peachDark,
-                            ),
-                            const Spacer(),
-                            StatusPill(
-                              label: act.timeToComplete,
-                              backgroundColor: AppColors.backgroundCream,
-                              textColor: AppColors.textSecondary,
-                              icon: Icons.timer_outlined,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(act.title, style: AppTextStyles.cardTitle()),
-                        const SizedBox(height: 6),
-                        Text(act.description, style: AppTextStyles.body(color: AppColors.textSecondary)),
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.mintGreenLight,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.secondaryMintGreen),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+  void _openChildSwitcher(BuildContext context) {
+    final repo = MockParentRepository.instance;
+    ChildSwitcherSheet.show(
+      context,
+      selectedChildId: repo.currentChild.id,
+      onSelect: (newId) {
+        setState(() {
+          repo.selectChild(newId);
+        });
+      },
+    );
+  }
+
+  void _openActivityDetailsModal(
+    BuildContext context,
+    HomeActivitySuggestion activity,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (modalCtx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final modalIsDone = _completedIds.contains(activity.id);
+            final modalIsFav = _favoriteIds.contains(activity.id);
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.88,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                children: [
+                  // Handle bar
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 44,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBorder,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Modal content scrollable
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 12,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Header illustration & title
+                          Row(
                             children: [
-                              const Icon(Icons.star_rounded, color: AppColors.mintGreenDark, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Developmental Benefit: ${act.developmentalBenefit}',
-                                  style: AppTextStyles.caption(color: AppColors.primaryText),
+                              Container(
+                                width: 56,
+                                height: 56,
+                                decoration: BoxDecoration(
+                                  color: AppColors.lavenderLight,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: AppColors.lavender),
                                 ),
+                                child: Center(
+                                  child: Text(
+                                    activity.illustrationEmoji,
+                                    style: const TextStyle(fontSize: 30),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      activity.title,
+                                      style: AppTextStyles.cardTitle(
+                                        fontSize: 18,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        StatusPill(
+                                          label: activity.category,
+                                          backgroundColor: AppColors.peachLight,
+                                          textColor: AppColors.peachDark,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '• ${activity.duration} • ${activity.difficulty}',
+                                          style: AppTextStyles.caption(),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  modalIsFav
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                  color: modalIsFav
+                                      ? const Color(0xFFE55353)
+                                      : AppColors.textMuted,
+                                  size: 24,
+                                ),
+                                onPressed: () {
+                                  _toggleFavorite(activity.id);
+                                  setModalState(() {});
+                                },
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () {
-                                  setState(() {
-                                    if (isDone) {
-                                      _completedIds.remove(act.id);
-                                    } else {
-                                      _completedIds.add(act.id);
-                                    }
-                                  });
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      behavior: SnackBarBehavior.floating,
-                                      backgroundColor: AppColors.primaryText,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                      content: Text(
-                                        isDone
-                                            ? 'Marked as uncompleted'
-                                            : 'Celebrations! Activity logged as completed 🎉',
-                                        style: AppTextStyles.caption(color: Colors.white),
+
+                          const SizedBox(height: 16),
+                          Text(
+                            activity.description,
+                            style: AppTextStyles.body(
+                              color: AppColors.primaryText,
+                            ),
+                          ),
+
+                          const SizedBox(height: 16),
+                          const Divider(height: 1, color: AppColors.cardBorder),
+                          const SizedBox(height: 16),
+
+                          // Learning Objectives
+                          Text(
+                            'Learning Outcomes',
+                            style: AppTextStyles.cardTitle(fontSize: 15),
+                          ),
+                          const SizedBox(height: 8),
+                          ...activity.learningObjectives.map((obj) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: 16,
+                                    color: AppColors.mintGreenDark,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      obj,
+                                      style: AppTextStyles.caption(
+                                        color: AppColors.primaryText,
                                       ),
                                     ),
-                                  );
-                                },
-                                icon: Icon(
-                                  isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                                  color: isDone ? AppColors.success : AppColors.skyBlueDark,
-                                  size: 18,
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+
+                          const SizedBox(height: 16),
+
+                          // Required Materials
+                          Text(
+                            'Materials Needed',
+                            style: AppTextStyles.cardTitle(fontSize: 15),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: activity.materials.map((mat) {
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
                                 ),
-                                label: Text(
-                                  isDone ? 'Completed' : 'Mark Completed',
-                                  style: AppTextStyles.button(
-                                    color: isDone ? AppColors.success : AppColors.skyBlueDark,
+                                decoration: BoxDecoration(
+                                  color: AppColors.yellowLight,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColors.softYellow,
                                   ),
                                 ),
-                                style: OutlinedButton.styleFrom(
-                                  side: BorderSide(
-                                    color: isDone ? AppColors.success : AppColors.skyBlueDark,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                child: Text(
+                                  '📦 $mat',
+                                  style:
+                                      AppTextStyles.caption(
+                                        color: AppColors.yellowDark,
+                                      ).copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                      ),
                                 ),
+                              );
+                            }).toList(),
+                          ),
+
+                          const SizedBox(height: 18),
+
+                          // Step-by-Step Instructions
+                          Text(
+                            'Step-by-Step Instructions',
+                            style: AppTextStyles.cardTitle(fontSize: 15),
+                          ),
+                          const SizedBox(height: 10),
+                          ...List.generate(activity.instructions.length, (idx) {
+                            final step = activity.instructions[idx];
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFAFAFA),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.cardBorder),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.skyBlueLight,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        '${idx + 1}',
+                                        style: AppTextStyles.badge(
+                                          color: AppColors.skyBlueDark,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      step,
+                                      style: AppTextStyles.caption(
+                                        color: AppColors.primaryText,
+                                      ).copyWith(fontSize: 12.5, height: 1.35),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+
+                          const SizedBox(height: 14),
+
+                          // Parent Guidance & Safety Card
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.mintGreenLight,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: AppColors.secondaryMintGreen,
                               ),
                             ),
-                          ],
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.tips_and_updates_rounded,
+                                      size: 16,
+                                      color: AppColors.mintGreenDark,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Parent Guidance',
+                                      style: AppTextStyles.cardTitle(
+                                        color: AppColors.mintGreenDark,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  activity.parentGuidance,
+                                  style: AppTextStyles.caption(
+                                    color: AppColors.primaryText,
+                                  ).copyWith(fontSize: 11.5, height: 1.3),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  '🛡️ Safety Precaution: ${activity.safetyNotes}',
+                                  style:
+                                      AppTextStyles.caption(
+                                        color: AppColors.textSecondary,
+                                      ).copyWith(
+                                        fontSize: 11,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 24),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // Bottom Action Bar
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 14,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(
+                        top: BorderSide(color: AppColors.cardBorder),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              _toggleCompleted(activity.id, activity.title);
+                              setModalState(() {});
+                            },
+                            icon: Icon(
+                              modalIsDone
+                                  ? Icons.check_circle_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                            label: Text(
+                              modalIsDone
+                                  ? 'Completed (Tap to undo)'
+                                  : 'Mark as Completed',
+                              style: const TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: modalIsDone
+                                  ? const Color(0xFF2E7D32)
+                                  : AppColors.skyBlueDark,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.textSecondary,
+                          ),
+                          onPressed: () => Navigator.pop(modalCtx),
                         ),
                       ],
                     ),
                   ),
-                );
-              }),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = MockParentRepository.instance;
+    final child = repo.currentChild;
+    final allActivities = repo.homeActivities;
+    final featuredActivity = repo.getFeaturedAiRecommendation(child.id);
+
+    // Filter activities by selected category
+    final filteredActivities = _selectedCategory == 'All'
+        ? allActivities
+        : allActivities.where((a) => a.category == _selectedCategory).toList();
+
+    final completedCount = allActivities
+        .where((a) => _completedIds.contains(a.id))
+        .length;
+    final totalCount = allActivities.length;
+    final progressFraction = totalCount > 0 ? completedCount / totalCount : 0.0;
+
+    return Scaffold(
+      backgroundColor: AppColors.backgroundCream,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Illustrated Header
+              _buildIllustratedHeader(context, child),
+
+              if (widget.demoIdeaTitle != null) ...[
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3E6),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.accentPeach),
+                  ),
+                  child: Text(
+                    'Demo idea to try: ${widget.demoIdeaTitle}. Nothing is added to this list until you choose an activity yourself.',
+                    style: AppTextStyles.body(fontSize: 14),
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 18),
+
+              // 2. Personalized AI Recommendations Section ("Recommended for Amaya")
+              _buildPersonalizedRecommendationCard(
+                context,
+                child,
+                featuredActivity,
+              ),
+
+              const SizedBox(height: 18),
+
+              // 6. Activity Progress & Stats Banner
+              _buildActivityProgressBanner(
+                completedCount,
+                totalCount,
+                progressFraction,
+              ),
+
+              const SizedBox(height: 18),
+
+              // 3. Category Filter Chips (Creativity, Language, Mathematics, etc.)
+              _buildCategoryFilterChips(),
+
+              const SizedBox(height: 16),
+
+              // 4. Recommendation Activity Cards List
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Activity Suggestions',
+                    style: AppTextStyles.sectionHeading(),
+                  ),
+                  Text(
+                    '${filteredActivities.length} available',
+                    style: AppTextStyles.caption().copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              FadeTransition(
+                opacity: _fadeAnimation,
+                child: filteredActivities.isEmpty
+                    ? _buildEmptyCategoryState()
+                    : Column(
+                        children: filteredActivities.map((act) {
+                          return _buildActivityCard(context, act);
+                        }).toList(),
+                      ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // 7. SmartNest AI Concept Card ("Why this activity?")
+              _buildAiAssistantConceptCard(child),
+
+              const SizedBox(height: 24),
             ],
           ),
         ),
       ),
     );
   }
+
+  // ===========================================================================
+  // 1. ILLUSTRATED SCREEN HEADER
+  // ===========================================================================
+  Widget _buildIllustratedHeader(BuildContext context, ChildModel child) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFFEDE7F6), // Soft lavender
+            Color(0xFFE8F4FD), // Soft sky blue
+            Color(0xFFFFF9F2), // Cream
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.lavender.withValues(alpha: 0.6),
+          width: 1.2,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A273449),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // Playful learning doodles CustomPainter (books, toys, stars, puzzles)
+            Positioned.fill(
+              child: CustomPaint(painter: _LearningPlayHeaderDoodlePainter()),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (widget.showAppBarBackButton ||
+                          Navigator.canPop(context)) ...[
+                        InkWell(
+                          onTap: () => Navigator.pop(context),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.cardBorder),
+                            ),
+                            child: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 16,
+                              color: AppColors.primaryText,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Learn & Play at Home',
+                              style: AppTextStyles.screenTitle(fontSize: 22),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Little activities, big discoveries! 🌟',
+                              style: AppTextStyles.caption(
+                                color: AppColors.lavenderDark,
+                              ).copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Child Avatar with switch trigger
+                      Tooltip(
+                        message: 'Switch Child Profile',
+                        child: InkWell(
+                          onTap: () => _openChildSwitcher(context),
+                          borderRadius: BorderRadius.circular(30),
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.lavenderDark,
+                                width: 2,
+                              ),
+                            ),
+                            child: ChildAvatar(
+                              emoji: child.avatarEmoji,
+                              radius: 20,
+                              isPresent: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  // Child info pill
+                  InkWell(
+                    onTap: () => _openChildSwitcher(context),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.cardBorder.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.auto_stories_rounded,
+                            size: 15,
+                            color: AppColors.lavenderDark,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            child.name,
+                            style: AppTextStyles.badge(
+                              color: AppColors.primaryText,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '• ${child.age} yrs • ${child.className}',
+                            style: AppTextStyles.caption(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 14,
+                            color: AppColors.lavenderDark,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 2. PERSONALIZED RECOMMENDATIONS ("Recommended for Amaya")
+  // ===========================================================================
+  Widget _buildPersonalizedRecommendationCard(
+    BuildContext context,
+    ChildModel child,
+    HomeActivitySuggestion featured,
+  ) {
+    return CustomCard(
+      padding: const EdgeInsets.all(18),
+      gradient: const LinearGradient(
+        colors: [
+          Color(0xFFFFF3E6), // Soft peach
+          Color(0xFFEDE7F6), // Soft lavender
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderColor: const Color(0xFFFFCC80),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const AiBadge(label: 'SmartNest AI Suggestion'),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'Preschool Aligned',
+                  style: AppTextStyles.badge(color: AppColors.peachDark)
+                      .copyWith(fontSize: 10),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Recommended for ${child.name}',
+            style: AppTextStyles.cardTitle(fontSize: 17),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            featured.recommendationReason,
+            style: AppTextStyles.caption(color: AppColors.primaryText)
+                .copyWith(height: 1.35, fontSize: 12.5),
+          ),
+          const SizedBox(height: 12),
+          // Featured activity mini card
+          InkWell(
+            onTap: () => _openActivityDetailsModal(context, featured),
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.cardBorder),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x06273449),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.yellowLight,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Center(
+                      child: Text(
+                        featured.illustrationEmoji,
+                        style: const TextStyle(fontSize: 24),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          featured.title,
+                          style: AppTextStyles.cardTitle(fontSize: 14),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${featured.duration} • ${featured.category}',
+                          style: AppTextStyles.caption(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: AppColors.peachDark,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 6. ACTIVITY PROGRESS & STATS BANNER
+  // ===========================================================================
+  Widget _buildActivityProgressBanner(
+    int completedCount,
+    int totalCount,
+    double progressFraction,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.track_changes_rounded,
+                    size: 16,
+                    color: AppColors.mintGreenDark,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Home Play Progress',
+                    style: AppTextStyles.cardTitle().copyWith(fontSize: 13.5),
+                  ),
+                ],
+              ),
+              Text(
+                '$completedCount of $totalCount Completed (${(progressFraction * 100).toInt()}%)',
+                style: AppTextStyles.caption().copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.mintGreenDark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: progressFraction),
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.easeOutCubic,
+              builder: (context, val, _) {
+                return LinearProgressIndicator(
+                  value: val,
+                  minHeight: 8,
+                  backgroundColor: const Color(0xFFF0F0F0),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.mintGreenDark,
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${_favoriteIds.length} Saved Favorites ❤️',
+                style: AppTextStyles.caption().copyWith(fontSize: 11),
+              ),
+              Text(
+                'Sessions tracked locally',
+                style: AppTextStyles.caption(color: AppColors.textMuted)
+                    .copyWith(fontSize: 10.5),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 3. HORIZONTALLY SCROLLABLE CATEGORY CHIPS
+  // ===========================================================================
+  Widget _buildCategoryFilterChips() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: _categories.map((category) {
+          final isSelected = _selectedCategory == category;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InkWell(
+              key: ValueKey('home_play_category_$category'),
+              onTap: () => _onCategorySelected(category),
+              borderRadius: BorderRadius.circular(16),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected ? AppColors.lavenderDark : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.lavenderDark
+                        : AppColors.cardBorder,
+                  ),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: AppColors.lavenderDark.withValues(
+                              alpha: 0.25,
+                            ),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Text(
+                  category,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 12.5,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected ? Colors.white : AppColors.primaryText,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 4. ACTIVITY RECOMMENDATION CARDS
+  // ===========================================================================
+  Widget _buildActivityCard(
+    BuildContext context,
+    HomeActivitySuggestion activity,
+  ) {
+    final isDone = _completedIds.contains(activity.id);
+    final isFav = _favoriteIds.contains(activity.id);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: CustomCard(
+        padding: const EdgeInsets.all(16),
+        borderColor: isDone ? const Color(0xFFA5D6A7) : AppColors.cardBorder,
+        onTap: () => _openActivityDetailsModal(context, activity),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                // Illustration Badge
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.lavenderLight,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppColors.lavender.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      activity.illustrationEmoji,
+                      style: const TextStyle(fontSize: 26),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              activity.title,
+                              style: AppTextStyles.cardTitle(fontSize: 15),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          // Heart favorite button
+                          InkWell(
+                            onTap: () => _toggleFavorite(activity.id),
+                            borderRadius: BorderRadius.circular(20),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(
+                                isFav
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                color: isFav
+                                    ? const Color(0xFFE55353)
+                                    : AppColors.textMuted,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          StatusPill(
+                            label: activity.category,
+                            backgroundColor: AppColors.peachLight,
+                            textColor: AppColors.peachDark,
+                          ),
+                          StatusPill(
+                            label: activity.duration,
+                            backgroundColor: AppColors.backgroundCream,
+                            textColor: AppColors.textSecondary,
+                            icon: Icons.timer_outlined,
+                          ),
+                          StatusPill(
+                            label: activity.difficulty,
+                            backgroundColor: AppColors.skyBlueLight,
+                            textColor: AppColors.skyBlueDark,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+            Text(
+              activity.description,
+              style: AppTextStyles.caption(color: AppColors.primaryText)
+                  .copyWith(height: 1.35, fontSize: 12),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+
+            const SizedBox(height: 8),
+
+            // Materials snippet
+            Row(
+              children: [
+                const Icon(
+                  Icons.inventory_2_outlined,
+                  size: 13,
+                  color: AppColors.textMuted,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Materials: ${activity.materials.take(2).join(', ')}...',
+                    style: AppTextStyles.caption(color: AppColors.textSecondary)
+                        .copyWith(fontSize: 11),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+            const Divider(height: 1, color: AppColors.cardBorder),
+            const SizedBox(height: 10),
+
+            // Action row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                InkWell(
+                  onTap: () => _toggleCompleted(activity.id, activity.title),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDone
+                          ? const Color(0xFFE8F5E9)
+                          : const Color(0xFFF5F5F5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDone
+                            ? const Color(0xFFA5D6A7)
+                            : AppColors.cardBorder,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isDone
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          size: 15,
+                          color: isDone
+                              ? const Color(0xFF2E7D32)
+                              : AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          isDone ? 'Completed' : 'Mark Completed',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: isDone
+                                ? const Color(0xFF2E7D32)
+                                : AppColors.primaryText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => _openActivityDetailsModal(context, activity),
+                  icon: const Icon(
+                    Icons.menu_book_rounded,
+                    size: 14,
+                    color: AppColors.skyBlueDark,
+                  ),
+                  label: Text(
+                    'View Steps',
+                    style: AppTextStyles.badge(color: AppColors.skyBlueDark),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyCategoryState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(
+              color: AppColors.lavenderLight,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.search_off_rounded,
+              size: 32,
+              color: AppColors.lavenderDark,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'No Activities in "$_selectedCategory"',
+            style: AppTextStyles.cardTitle().copyWith(fontSize: 15),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Try selecting "All" to browse all 12 recommended preschool activities.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // 7. SMARTNEST AI RECOMMENDATION CONCEPT CARD ("Why this activity?")
+  // ===========================================================================
+  Widget _buildAiAssistantConceptCard(ChildModel child) {
+    return CustomCard(
+      padding: const EdgeInsets.all(18),
+      gradient: const LinearGradient(
+        colors: [Color(0xFFEDE7F6), Color(0xFFE8F4FD)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 18,
+                  color: AppColors.lavenderDark,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'How Recommendations Work',
+                      style: AppTextStyles.cardTitle(fontSize: 15),
+                    ),
+                    Text(
+                      'AI-inspired classroom skill continuity',
+                      style: AppTextStyles.caption().copyWith(fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Activities adapt to ${child.name}’s age (${child.age} yrs) and mirror daily nursery themes—such as story predicting, color discovery, and nature walks. Suggestions are designed for easy household setups without specialized kits.',
+            style: AppTextStyles.caption(color: AppColors.primaryText)
+                .copyWith(height: 1.4, fontSize: 12),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.8),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 14,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Demonstration simulated suggestions based on curriculum mock records.',
+                    style: AppTextStyles.caption(color: AppColors.textSecondary)
+                        .copyWith(fontSize: 10.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// HEADER DOODLE CUSTOM PAINTER (Crayons, Books, Toys, Stars)
+// =============================================================================
+class _LearningPlayHeaderDoodlePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final strokePaint = Paint()
+      ..color = const Color(0xFFAB47BC).withValues(alpha: 0.18)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+
+    final fillPaint = Paint()
+      ..color = const Color(0xFFFFD54F).withValues(alpha: 0.14)
+      ..style = PaintingStyle.fill;
+
+    // Mini cute open book doodle at top right
+    final bookPath = Path();
+    bookPath.moveTo(size.width - 65, 18);
+    bookPath.quadraticBezierTo(size.width - 50, 24, size.width - 35, 18);
+    bookPath.lineTo(size.width - 35, 34);
+    bookPath.quadraticBezierTo(size.width - 50, 40, size.width - 65, 34);
+    bookPath.close();
+    canvas.drawPath(bookPath, fillPaint);
+    canvas.drawPath(bookPath, strokePaint);
+
+    // Decorative star
+    canvas.drawCircle(
+      Offset(size.width - 90, 30),
+      3.5,
+      Paint()..color = const Color(0xFFFFB74D).withValues(alpha: 0.35),
+    );
+
+    // Mini puzzle loop doodle at bottom right
+    final puzzlePath = Path();
+    puzzlePath.addRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(size.width - 45, size.height - 24, 18, 14),
+        const Radius.circular(4),
+      ),
+    );
+    canvas.drawPath(
+      puzzlePath,
+      strokePaint..color = const Color(0xFF42A5F5).withValues(alpha: 0.2),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

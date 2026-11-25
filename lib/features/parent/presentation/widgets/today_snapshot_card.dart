@@ -6,6 +6,7 @@ import '../../../../core/widgets/child_avatar.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import 'child_switcher_sheet.dart';
+import '../screens/child_attendance_history_screen.dart';
 
 class TodaySnapshotCard extends StatelessWidget {
   final ChildModel child;
@@ -241,6 +242,14 @@ class TodaySnapshotCard extends StatelessWidget {
                   iconBg: AppColors.primarySkyBlue.withValues(alpha: 0.4),
                   label: 'Attendance',
                   value: '$attendanceRate% Rate',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ChildAttendanceHistoryScreen(showAppBarBackButton: true),
+                      ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
@@ -266,14 +275,18 @@ class TodaySnapshotCard extends StatelessWidget {
     required Color iconBg,
     required String label,
     required String value,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.cardBorder),
+        ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -307,7 +320,7 @@ class TodaySnapshotCard extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ),);
   }
 
   void _showAttendanceDetailsModal(BuildContext context) {

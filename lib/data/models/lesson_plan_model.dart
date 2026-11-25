@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 
 /// Status of a lesson plan.
@@ -185,7 +186,12 @@ class LessonPlanTemplate {
       emoji: '🔤',
       theme: 'Phonics & Emergent Literacy',
       objective: 'Recognize letters A, B, and C through tactile sandpaper cards and matching games.',
-      materials: ['Sandpaper letters', 'Finger paint cards', 'Alphabet shakers', 'Picture flashcards'],
+      materials: [
+        'Sandpaper letters',
+        'Finger paint cards',
+        'Alphabet shakers',
+        'Picture flashcards',
+      ],
       teachingMethod: 'Interactive Phonics Circle & Guided Tactile Tracing',
       stepActivities: [
         'Gather in morning circle and sing alphabet welcome rhyme',
@@ -203,7 +209,11 @@ class LessonPlanTemplate {
       emoji: '🔢',
       theme: 'Counting & One-to-One Correspondence',
       objective: 'Count 1 to 10 with confidence using textured felt starfish counters.',
-      materials: ['Starfish felt counters', 'Number matching mats', 'Wooden tally blocks'],
+      materials: [
+        'Starfish felt counters',
+        'Number matching mats',
+        'Wooden tally blocks',
+      ],
       teachingMethod: 'Hands-on Manipulatives & Rhythmic Counting Rhyme',
       stepActivities: [
         'Clap and count together aloud from 1 to 10',
@@ -221,7 +231,11 @@ class LessonPlanTemplate {
       emoji: '🔺',
       theme: 'Geometric Shapes in Real Life',
       objective: 'Identify circles, squares, and triangles in everyday classroom objects.',
-      materials: ['Geometric shape cards', 'Color-coded sorting bins', 'Foam cutout shapes'],
+      materials: [
+        'Geometric shape cards',
+        'Color-coded sorting bins',
+        'Foam cutout shapes',
+      ],
       teachingMethod: 'Active Guided Classroom Exploration & Categorization',
       stepActivities: [
         'Introduce circle, square, and triangle shape cards in circle',
@@ -230,7 +244,8 @@ class LessonPlanTemplate {
         'Recap discovered shapes and display findings on shelf',
       ],
       durationMinutes: 40,
-      teacherNotes: 'Demonstrate how wheels are circles and window panes are squares.',
+      teacherNotes:
+          'Demonstrate how wheels are circles and window panes are squares.',
     ),
     LessonPlanTemplate(
       templateName: 'Nature Exploration',
@@ -238,8 +253,13 @@ class LessonPlanTemplate {
       category: 'Nature',
       emoji: '🌿',
       theme: 'Botanical Observation & Seasonal Textures',
-      objective: 'Discover natural leaf shapes and textures in the preschool garden.',
-      materials: ['Magnifying glasses', 'Leaf collection buckets', 'Brown paper bags'],
+      objective:
+          'Discover natural leaf shapes and textures in the preschool garden.',
+      materials: [
+        'Magnifying glasses',
+        'Leaf collection buckets',
+        'Brown paper bags',
+      ],
       teachingMethod: 'Outdoor Sensory Nature Walk & Botanical Observation',
       stepActivities: [
         'Discuss garden safety boundaries and gentle plant care',
@@ -248,7 +268,8 @@ class LessonPlanTemplate {
         'Assemble classroom leaf collage on kraft roll paper',
       ],
       durationMinutes: 45,
-      teacherNotes: 'Remind children not to pull fresh leaves from living branches.',
+      teacherNotes:
+          'Remind children not to pull fresh leaves from living branches.',
     ),
     LessonPlanTemplate(
       templateName: 'Storytelling Session',
@@ -257,7 +278,11 @@ class LessonPlanTemplate {
       emoji: '📚',
       theme: 'Emotional Expression & Story Sequencing',
       objective: 'Listen attentively, express emotions, and retell the story sequence.',
-      materials: ['Big picture book', 'Caterpillar felt puppet', 'Emotion cards'],
+      materials: [
+        'Big picture book',
+        'Caterpillar felt puppet',
+        'Emotion cards',
+      ],
       teachingMethod: 'Animated Story Circle with Puppet & Open-Ended Inquiry',
       stepActivities: [
         'Welcoming song and settling on the cozy story rug',
@@ -266,7 +291,8 @@ class LessonPlanTemplate {
         'Draw favorite story scene with pastel markers',
       ],
       durationMinutes: 35,
-      teacherNotes: 'Encourage children to name feelings like hungry, tired, and joyful.',
+      teacherNotes:
+          'Encourage children to name feelings like hungry, tired, and joyful.',
     ),
     LessonPlanTemplate(
       templateName: 'Creative Painting',
@@ -275,7 +301,12 @@ class LessonPlanTemplate {
       emoji: '🎨',
       theme: 'Primary Colors & Tactile Blending',
       objective: 'Recognize common primary colors and mix new secondary shades through play.',
-      materials: ['Non-toxic washable tempera paint', 'Textured sea sponges', 'Kraft paper', 'Aprons'],
+      materials: [
+        'Non-toxic washable tempera paint',
+        'Textured sea sponges',
+        'Kraft paper',
+        'Aprons',
+      ],
       teachingMethod: 'Tactile Creative Art & Guided Color Mixing',
       stepActivities: [
         'Introduce red, yellow, and blue tempera paint tubs',
@@ -284,7 +315,8 @@ class LessonPlanTemplate {
         'Display damp artwork on the classroom drying rack',
       ],
       durationMinutes: 45,
-      teacherNotes: 'Ensure children wear painting smocks and have water basins ready.',
+      teacherNotes:
+          'Ensure children wear painting smocks and have water basins ready.',
     ),
   ];
 }
@@ -312,7 +344,8 @@ class LessonPlanModel {
 
   // Backwards compatibility getters
   String get status => planStatus.label;
-  int get activitiesCount => stepActivities.isNotEmpty ? stepActivities.length : objectives.length;
+  int get activitiesCount =>
+      stepActivities.isNotEmpty ? stepActivities.length : objectives.length;
   double get durationHours => estimatedDurationMinutes / 60.0;
 
   LessonPlanModel({
@@ -337,10 +370,11 @@ class LessonPlanModel {
     this.iconEmoji = '🌿',
     int? activitiesCount,
     double? durationHours,
-  }) : planStatus = planStatus ??
-            (status != null
-                ? LessonPlanStatus.fromString(status)
-                : LessonPlanStatus.planned);
+  }) : planStatus =
+           planStatus ??
+           (status != null
+               ? LessonPlanStatus.fromString(status)
+               : LessonPlanStatus.planned);
 
   LessonPlanModel copyWith({
     String? id,
@@ -376,11 +410,39 @@ class LessonPlanModel {
       materials: materials ?? this.materials,
       teachingMethod: teachingMethod ?? this.teachingMethod,
       stepActivities: stepActivities ?? this.stepActivities,
-      estimatedDurationMinutes: estimatedDurationMinutes ?? this.estimatedDurationMinutes,
+      estimatedDurationMinutes:
+          estimatedDurationMinutes ?? this.estimatedDurationMinutes,
       teacherNotes: teacherNotes ?? this.teacherNotes,
       planStatus: planStatus ?? this.planStatus,
       aiRecommendationHint: aiRecommendationHint ?? this.aiRecommendationHint,
       iconEmoji: iconEmoji ?? this.iconEmoji,
     );
   }
+}
+
+/// Editable lesson fields opened from the demo teacher copilot.
+///
+/// Opening a prefill does not save or publish a lesson.
+class LessonPlanDraftPrefill {
+  final String title;
+  final String theme;
+  final String objective;
+  final String category;
+  final String materials;
+  final String activities;
+  final String notes;
+  final int durationMinutes;
+  final String classroomName;
+
+  const LessonPlanDraftPrefill({
+    required this.title,
+    required this.theme,
+    required this.objective,
+    required this.category,
+    required this.materials,
+    required this.activities,
+    required this.notes,
+    required this.durationMinutes,
+    required this.classroomName,
+  });
 }

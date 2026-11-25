@@ -11,6 +11,9 @@ class ChildModel {
   final List<String> allergies;
   final String emergencyContact;
   final String parentName;
+  final String enrollmentDate;
+  final List<String> interests;
+  final List<String> favoriteActivities;
 
   final String? studentId;
 
@@ -28,6 +31,9 @@ class ChildModel {
     required this.emergencyContact,
     required this.parentName,
     this.studentId,
+    this.enrollmentDate = 'January 12, 2025',
+    this.interests = const ['Storybooks', 'Finger Painting', 'Color Sorting', 'Nature Walks'],
+    this.favoriteActivities = const ['Rainbow Color Sorting', 'Rhyme & Clap Parade', 'Sensory Water Play'],
   });
 
   String get studentDisplayId =>

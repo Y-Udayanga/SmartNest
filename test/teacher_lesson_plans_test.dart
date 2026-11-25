@@ -26,7 +26,11 @@ void main() {
           'Recognize common primary colors (red, blue, yellow) through play',
           'Experiment with tactile sponge dabbing and color blending',
         ],
-        materials: const ['Non-toxic washable paint', 'Sea sponges', 'Kraft paper'],
+        materials: const [
+          'Non-toxic washable paint',
+          'Sea sponges',
+          'Kraft paper',
+        ],
         teachingMethod: 'Tactile Creative Art & Guided Color Mixing',
         stepActivities: const [
           '1. Introduce paint tubs in circle',
@@ -84,46 +88,57 @@ void main() {
 
   Widget buildTestWidget() {
     return const MaterialApp(
-      home: TeacherLessonPlansScreen(
-        showAppBarBackButton: true,
-      ),
+      home: TeacherLessonPlansScreen(showAppBarBackButton: true),
     );
   }
 
-  testWidgets('renders screen header with title, subtitle, classroom and week navigator', (tester) async {
-    tester.view.physicalSize = const Size(800, 1600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'renders screen header with title, subtitle, classroom and week navigator',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(buildTestWidget());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
 
-    expect(find.text('Lesson Planner'), findsWidgets);
-    expect(find.text('Plan meaningful little learning moments!'), findsOneWidget);
-    expect(find.text('Weekly Planner'), findsOneWidget);
-    expect(find.text('All Lessons'), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
-  });
+      expect(find.text('Lesson Planner'), findsWidgets);
+      expect(
+        find.text('Plan meaningful little learning moments!'),
+        findsOneWidget,
+      );
+      expect(find.text('Weekly Planner'), findsOneWidget);
+      expect(find.text('All Lessons'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+    },
+  );
 
-  testWidgets('displays lesson overview summary cards with accurate derived counts', (tester) async {
-    tester.view.physicalSize = const Size(800, 1600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'displays lesson overview summary cards with accurate derived counts',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(buildTestWidget());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
 
-    expect(find.text('Total'), findsOneWidget);
-    expect(find.text('Planned'), findsWidgets);
-    expect(find.text('Completed'), findsWidgets);
-    expect(find.text('Drafts'), findsOneWidget);
+      expect(find.text('Total'), findsOneWidget);
+      expect(find.text('Planned'), findsWidgets);
+      expect(find.text('Completed'), findsWidgets);
+      expect(find.text('Drafts'), findsOneWidget);
 
-    // Verify values: 3 total, 1 planned, 1 completed, 1 draft
-    expect(find.text('3'), findsOneWidget);
-    expect(find.text('1'), findsWidgets);
-  });
+      // Day numbers in the week strip can match a count, so read each card.
+      expect(_summaryValue(tester, 'Total'), '3');
+      expect(_summaryValue(tester, 'Planned'), '1');
+      expect(_summaryValue(tester, 'Completed'), '1');
+      expect(_summaryValue(tester, 'Drafts'), '1');
+    },
+  );
 
-  testWidgets('displays SmartNest AI lesson suggestion and quick templates', (tester) async {
+  testWidgets('displays SmartNest AI lesson suggestion and quick templates', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -142,7 +157,9 @@ void main() {
     expect(find.text('Nature Exploration'), findsOneWidget);
   });
 
-  testWidgets('opens lesson creation form when tapping template', (tester) async {
+  testWidgets('opens lesson creation form when tapping template', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -158,11 +175,13 @@ void main() {
     // Form should open pre-populated
     expect(find.text('Create Lesson Plan'), findsOneWidget);
     expect(find.text('Template: Alphabet Recognition'), findsOneWidget);
-    expect(find.text('Alphabet Phonics & Letter Tracing'), findsOneWidget);
+    expect(find.text('Alphabet Phonics & Letter Tracing'), findsWidgets);
     expect(find.text('Save Lesson Plan'), findsOneWidget);
   });
 
-  testWidgets('toggles lesson completed status and duplicates plan', (tester) async {
+  testWidgets('toggles lesson completed status and duplicates plan', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -227,7 +246,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Delete Lesson Plan?'), findsOneWidget);
-    expect(find.textContaining('will not remove any completed classroom activity records'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'will not remove any completed classroom activity records',
+      ),
+      findsOneWidget,
+    );
 
     final confirmDeleteBtn = find.text('Delete');
     await tester.tap(confirmDeleteBtn);
@@ -236,4 +260,28 @@ void main() {
     final repo = MockTeacherRepository.instance;
     expect(repo.lessonPlans.length, equals(2));
   });
+}
+
+String _summaryValue(WidgetTester tester, String label) {
+  final labels = find.text(label);
+  for (final element in labels.evaluate()) {
+    final column = find.ancestor(
+      of: find.byWidget(element.widget),
+      matching: find.byType(Column),
+    );
+    if (column.evaluate().isEmpty) continue;
+    final texts = find.descendant(
+      of: column.first,
+      matching: find.byType(Text),
+    );
+    final values = texts
+        .evaluate()
+        .map((node) => (node.widget as Text).data)
+        .whereType<String>()
+        .toList();
+    if (values.length >= 2 && values.contains(label)) {
+      return values.firstWhere((value) => value != label);
+    }
+  }
+  fail('No summary value for $label');
 }

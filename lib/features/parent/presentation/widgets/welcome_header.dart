@@ -5,6 +5,8 @@ import '../../../../core/theme/app_text_styles.dart';
 
 class WelcomeHeader extends StatefulWidget {
   final String childName;
+  final String? guardianName;
+  final String? avatarEmoji;
   final int unreadCount;
   final VoidCallback onNotificationTap;
   final VoidCallback onProfileTap;
@@ -12,6 +14,8 @@ class WelcomeHeader extends StatefulWidget {
   const WelcomeHeader({
     super.key,
     required this.childName,
+    this.guardianName,
+    this.avatarEmoji,
     this.unreadCount = 2,
     required this.onNotificationTap,
     required this.onProfileTap,
@@ -187,8 +191,11 @@ class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProvider
                                   ),
                                 ],
                               ),
-                              child: const Center(
-                                child: Text('👩', style: TextStyle(fontSize: 18)),
+                              child: Center(
+                                child: Text(
+                                  widget.avatarEmoji ?? '👩',
+                                  style: const TextStyle(fontSize: 18),
+                                ),
                               ),
                             ),
                           ),
@@ -201,7 +208,7 @@ class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProvider
 
                   // Greeting & Date
                   Text(
-                    'Good Morning, $firstName’s Mom! ☀️',
+                    'Good Morning, ${widget.guardianName != null && widget.guardianName!.trim().isNotEmpty ? widget.guardianName! : "$firstName’s Mom"}! ☀️',
                     style: AppTextStyles.screenTitle(
                       color: AppColors.primaryText,
                       fontSize: 23,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
+import '../../../auth/data/models/user_role.dart';
+import '../../../communication/presentation/screens/chat_detail_screen.dart';
 
 class TeacherNotificationSheet extends StatelessWidget {
   const TeacherNotificationSheet({super.key});
@@ -95,9 +97,23 @@ class TeacherNotificationSheet extends StatelessWidget {
               separatorBuilder: (context, index) => const Divider(height: 1, color: AppColors.cardBorder),
               itemBuilder: (ctx, index) {
                 final notif = notifications[index];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Row(
+                return InkWell(
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ChatDetailScreen(
+                          conversationId: 'conv_amaya_nethmi',
+                          forcedViewerRole: UserRole.teacher,
+                        ),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                    child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
@@ -147,8 +163,9 @@ class TeacherNotificationSheet extends StatelessWidget {
                       ),
                     ],
                   ),
-                );
-              },
+                ),
+              );
+            },
             ),
           ),
         ],
