@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_dark_tokens.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../../../core/widgets/design_system/design_system.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
@@ -13,7 +15,6 @@ import '../../../../data/models/classroom_activity_model.dart';
 import '../../../../data/models/classroom_model.dart';
 
 import '../../data/firebase_daily_activity_repository.dart';
-import '../../../../core/theme/smart_nest_palette.dart';
 
 typedef LiveDailyActivities = ({
   FirebaseDailyActivityRepository repository,
@@ -105,62 +106,62 @@ class _TeacherAddDailyActivityScreenState
   bool _isFormDirty = false;
 
   // The 8 Activity Categories required
-  static List<Map<String, dynamic>> get _categories => [
+  static const List<Map<String, dynamic>> _categories = [
     {
       'name': 'Learning',
       'icon': Icons.lightbulb_rounded,
       'emoji': '🧠',
       'color': AppColors.lavenderDark,
-      'bg': SmartNestPalette.active.lavenderTint,
+      'bg': AppColors.lavenderLight,
     },
     {
       'name': 'Creative Arts',
       'icon': Icons.palette_rounded,
       'emoji': '🎨',
       'color': AppColors.peachDark,
-      'bg': SmartNestPalette.active.peachTint,
+      'bg': AppColors.peachLight,
     },
     {
       'name': 'Outdoor Play',
       'icon': Icons.nature_people_rounded,
       'emoji': '🌳',
       'color': AppColors.mintGreenDark,
-      'bg': SmartNestPalette.active.mintTint,
+      'bg': AppColors.mintGreenLight,
     },
     {
       'name': 'Music',
       'icon': Icons.music_note_rounded,
       'emoji': '🎵',
       'color': AppColors.skyBlueDark,
-      'bg': SmartNestPalette.active.skyTint,
+      'bg': AppColors.skyBlueLight,
     },
     {
       'name': 'Storytelling',
       'icon': Icons.auto_stories_rounded,
       'emoji': '📚',
       'color': AppColors.yellowDark,
-      'bg': SmartNestPalette.active.yellowTint,
+      'bg': AppColors.yellowLight,
     },
     {
       'name': 'Physical Activity',
       'icon': Icons.sports_gymnastics_rounded,
       'emoji': '🏃',
       'color': AppColors.peachDark,
-      'bg': SmartNestPalette.active.peachTint,
+      'bg': AppColors.peachLight,
     },
     {
       'name': 'Social Skills',
       'icon': Icons.handshake_rounded,
       'emoji': '🤝',
       'color': AppColors.lavenderDark,
-      'bg': SmartNestPalette.active.lavenderTint,
+      'bg': AppColors.lavenderLight,
     },
     {
       'name': 'Rest',
       'icon': Icons.bedtime_rounded,
       'emoji': '💤',
       'color': AppColors.skyBlueDark,
-      'bg': SmartNestPalette.active.skyTint,
+      'bg': AppColors.skyBlueLight,
     },
   ];
 
@@ -591,7 +592,7 @@ class _TeacherAddDailyActivityScreenState
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: SmartNestPalette.active.mintTint,
+                  color: AppColors.mintGreenLight,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
@@ -616,7 +617,7 @@ class _TeacherAddDailyActivityScreenState
               Text(
                 _demo == null ? 'Parent Timeline' : 'Publishing Simulation:',
                 style: TeacherTextStyles.formLabel(
-                  color: SmartNestPalette.active.textPrimary,
+                  color: AppColors.primaryText,
                   fontSize: 13,
                 ),
               ),
@@ -627,7 +628,7 @@ class _TeacherAddDailyActivityScreenState
                     : 'This activity will be published to the local mock Parent Daily Activity Feed. Parents will see this learning activity along with their child\'s individual participation status ($participatedCount of $trackedCount marked participated).',
                 style: TeacherTextStyles.bodyText(
                   fontSize: 13,
-                  color: SmartNestPalette.active.textMuted,
+                  color: AppColors.textMuted,
                 ),
               ),
               if (_demo != null) const SizedBox(height: 12),
@@ -635,7 +636,7 @@ class _TeacherAddDailyActivityScreenState
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: SmartNestPalette.active.skyTint.withValues(alpha: 0.5),
+                    color: AppColors.skyBlueLight.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -665,7 +666,7 @@ class _TeacherAddDailyActivityScreenState
               onPressed: () => Navigator.pop(ctx),
               child: Text(
                 'Cancel',
-                style: TeacherTextStyles.button(color: SmartNestPalette.active.textMuted),
+                style: TeacherTextStyles.button(color: AppColors.textMuted),
               ),
             ),
             ElevatedButton(
@@ -863,7 +864,7 @@ class _TeacherAddDailyActivityScreenState
         }
       },
       child: Scaffold(
-        backgroundColor: SmartNestPalette.active.background,
+        backgroundColor: AppColorsDark.background,
         body: SafeArea(
           child: Column(
             children: [
@@ -872,14 +873,15 @@ class _TeacherAddDailyActivityScreenState
 
               // Tab Bar (New Activity Form / Recent Activities)
               Container(
-                color: SmartNestPalette.active.card,
+                color: AppColorsDark.surface,
                 child: TabBar(
                   controller: _tabController,
-                  labelColor: AppColors.skyBlueDark,
-                  unselectedLabelColor: SmartNestPalette.active.textMuted,
-                  indicatorColor: AppColors.skyBlueDark,
+                  labelColor: AppColorsDark.primary,
+                  unselectedLabelColor: AppColorsDark.textSecondary,
+                  indicatorColor: AppColorsDark.primary,
                   indicatorWeight: 3,
-                  labelStyle: TeacherTextStyles.button(fontSize: 13),
+                  labelStyle: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w700),
+                  unselectedLabelStyle: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w500),
                   tabs: [
                     Tab(
                       icon: const Icon(Icons.edit_note_rounded, size: 19),
@@ -889,7 +891,9 @@ class _TeacherAddDailyActivityScreenState
                     ),
                     Tab(
                       icon: const Icon(Icons.history_rounded, size: 19),
-                      text: 'Recent (${_recent.length})',
+                      text: _recentError != null
+                          ? 'Recent'
+                          : 'Recent (${_recent.length})',
                     ),
                   ],
                 ),
@@ -919,13 +923,13 @@ class _TeacherAddDailyActivityScreenState
   // 1. SCREEN HEADER
   // ===========================================================================
   Widget _buildScreenHeader() {
-    final formattedDate = DateFormat('EEEE, MMM d, y').format(_selectedDate);
+    final formattedDate = DateFormat('EEE, d MMM').format(_selectedDate);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      decoration:  BoxDecoration(
-        color: SmartNestPalette.active.card,
-        border: Border(bottom: BorderSide(color: SmartNestPalette.active.border)),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      decoration: const BoxDecoration(
+        color: AppColorsDark.surface,
+        border: Border(bottom: BorderSide(color: AppColorsDark.border, width: 1.0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -934,10 +938,10 @@ class _TeacherAddDailyActivityScreenState
             children: [
               if (widget.showAppBarBackButton)
                 IconButton(
-                  icon:  Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    size: 18,
-                    color: SmartNestPalette.active.textPrimary,
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    size: 20,
+                    color: AppColorsDark.textPrimary,
                   ),
                   onPressed: () async {
                     if (await _onWillPop() && mounted) {
@@ -953,16 +957,13 @@ class _TeacherAddDailyActivityScreenState
                       _editingActivityId != null
                           ? 'Edit Daily Activity'
                           : 'Add Daily Activity',
-                      style: TeacherTextStyles.pageTitle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: AppTypography.title(fontSize: 20),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       "Capture today's learning moments!",
-                      style: TeacherTextStyles.caption(
-                        fontSize: 12,
-                        color: SmartNestPalette.active.textMuted,
+                      style: AppTypography.caption(
+                        color: AppColorsDark.textSecondary,
                       ),
                     ),
                   ],
@@ -971,59 +972,54 @@ class _TeacherAddDailyActivityScreenState
 
               // Friendly school/learning illustration
               Container(
-                width: 48,
-                height: 48,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  gradient:  LinearGradient(
-                    colors: [SmartNestPalette.active.lavenderTint, SmartNestPalette.active.peachTint],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
+                  color: AppColorsDark.surfaceElevated,
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: AppColors.lavenderDark.withValues(alpha: 0.2),
+                    color: AppColorsDark.border,
+                    width: 1.0,
                   ),
                 ),
                 child: const Center(
-                  child: Text('🎨', style: TextStyle(fontSize: 24)),
+                  child: Text('🎨', style: TextStyle(fontSize: 22)),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
 
-          // Classroom & Date Info Pills
+          // Classroom & Date Info Pills - Non-truncating single row
           Row(
             children: [
               // Classroom Selector Pill
-              Expanded(
-                flex: 3,
+              Flexible(
                 child: Container(
+                  height: 36,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: SmartNestPalette.active.skyTint.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppColors.skyBlueDark.withValues(alpha: 0.2),
-                    ),
+                    color: AppColorsDark.surfaceElevated,
+                    borderRadius: AppRadius.pillRadius,
+                    border: Border.all(color: AppColorsDark.border),
                   ),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(
                         Icons.school_rounded,
-                        size: 15,
-                        color: AppColors.skyBlueDark,
+                        size: 14,
+                        color: AppColorsDark.primary,
                       ),
                       const SizedBox(width: 6),
-                      Expanded(
+                      Flexible(
                         child: Text(
                           _selectedClassroom.name,
-                          style: TeacherTextStyles.caption(
-                            color: AppColors.skyBlueDark,
-                            fontWeight: FontWeight.w700,
+                          style: AppTypography.caption(
+                            color: AppColorsDark.textPrimary,
+                            fontWeight: FontWeight.w600,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1032,43 +1028,39 @@ class _TeacherAddDailyActivityScreenState
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
 
               // Date Picker Pill
-              Expanded(
-                flex: 4,
-                child: InkWell(
-                  onTap: _pickActivityDate,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: SmartNestPalette.active.background,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: SmartNestPalette.active.border),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_rounded,
-                          size: 14,
-                          color: AppColors.yellowDark,
+              InkWell(
+                onTap: _pickActivityDate,
+                borderRadius: AppRadius.pillRadius,
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColorsDark.surfaceElevated,
+                    borderRadius: AppRadius.pillRadius,
+                    border: Border.all(color: AppColorsDark.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 14,
+                        color: AppColorsDark.warning,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        formattedDate,
+                        style: AppTypography.caption(
+                          color: AppColorsDark.textPrimary,
+                          fontWeight: FontWeight.w600,
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            formattedDate,
-                            style: TeacherTextStyles.caption(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -1086,6 +1078,18 @@ class _TeacherAddDailyActivityScreenState
       initialDate: _selectedDate,
       firstDate: DateTime.now().subtract(const Duration(days: 60)),
       lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: AppColorsDark.primary,
+              surface: AppColorsDark.surface,
+              onSurface: AppColorsDark.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
 
     if (picked != null) {
@@ -1108,7 +1112,7 @@ class _TeacherAddDailyActivityScreenState
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: SmartNestPalette.active.peachTint,
+            color: AppColors.peachLight,
             child: Row(
               children: [
                 const Icon(
@@ -1188,13 +1192,7 @@ class _TeacherAddDailyActivityScreenState
   // 7. ACTIVITY TEMPLATES SECTION
   // ===========================================================================
   Widget _buildTemplateSection() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: SmartNestPalette.active.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SmartNestPalette.active.border),
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1203,30 +1201,30 @@ class _TeacherAddDailyActivityScreenState
               const Icon(
                 Icons.auto_awesome_rounded,
                 size: 18,
-                color: AppColors.yellowDark,
+                color: AppColorsDark.warning,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   'Quick Activity Templates',
-                  style: TeacherTextStyles.cardTitle(
+                  style: AppTypography.section(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 'Auto-fills fields',
-                style: TeacherTextStyles.caption(
+                style: AppTypography.caption(
                   fontSize: 11,
-                  color: SmartNestPalette.active.textMuted,
+                  color: AppColorsDark.textSecondary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -1239,14 +1237,14 @@ class _TeacherAddDailyActivityScreenState
                       style: const TextStyle(fontSize: 15),
                     ),
                     label: Text(tmpl.templateName),
-                    labelStyle: TeacherTextStyles.caption(
-                      color: SmartNestPalette.active.textPrimary,
+                    labelStyle: AppTypography.caption(
+                      color: AppColorsDark.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
-                    backgroundColor: SmartNestPalette.active.background,
-                    side:  BorderSide(color: SmartNestPalette.active.border),
+                    backgroundColor: AppColorsDark.surfaceElevated,
+                    side: const BorderSide(color: AppColorsDark.border),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppRadius.pillRadius,
                     ),
                     onPressed: () => _applyTemplate(tmpl),
                   ),
@@ -1263,13 +1261,7 @@ class _TeacherAddDailyActivityScreenState
   // BASIC DETAILS CARD (Title, Category, Time Range)
   // ===========================================================================
   Widget _buildBasicDetailsCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: SmartNestPalette.active.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SmartNestPalette.active.border),
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1278,56 +1270,53 @@ class _TeacherAddDailyActivityScreenState
               const Icon(
                 Icons.edit_calendar_rounded,
                 size: 18,
-                color: AppColors.skyBlueDark,
+                color: AppColorsDark.primary,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   'Activity Details',
-                  style: TeacherTextStyles.cardTitle(
+                  style: AppTypography.section(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: SmartNestPalette.active.peachTint,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Required *',
-                  style: TeacherTextStyles.caption(
-                    color: AppColors.peachDark,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+              const SizedBox(width: AppSpacing.s8),
+              StatusChip.warning(
+                label: 'Required *',
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s12),
 
           // Title
           Text(
             'Activity Title *',
-            style: TeacherTextStyles.formLabel(fontSize: 13),
+            style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           TextField(
             controller: _titleController,
             onChanged: (_) => setState(() => _isFormDirty = true),
-            style: TeacherTextStyles.bodyText(fontSize: 14),
+            style: AppTypography.body(fontSize: 14),
             decoration: InputDecoration(
               hintText: 'e.g. Alphabet Phonics & Letter Tracing',
+              hintStyle: const TextStyle(color: AppColorsDark.textSecondary, fontSize: 14),
               filled: true,
-              fillColor: SmartNestPalette.active.background,
+              fillColor: AppColorsDark.surfaceElevated,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.primary),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -1335,12 +1324,12 @@ class _TeacherAddDailyActivityScreenState
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
 
           // 3. Activity Categories
           Text(
             'Activity Category *',
-            style: TeacherTextStyles.formLabel(fontSize: 13),
+            style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -1356,7 +1345,7 @@ class _TeacherAddDailyActivityScreenState
                     _isFormDirty = true;
                   });
                 },
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadius.pillRadius,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.symmetric(
@@ -1366,11 +1355,11 @@ class _TeacherAddDailyActivityScreenState
                   decoration: BoxDecoration(
                     color: isSel
                         ? color
-                        : (cat['bg'] as Color).withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(12),
+                        : AppColorsDark.surfaceElevated,
+                    borderRadius: AppRadius.pillRadius,
                     border: Border.all(
-                      color: isSel ? color : SmartNestPalette.active.border,
-                      width: isSel ? 1.5 : 1,
+                      color: isSel ? color : AppColorsDark.border,
+                      width: 1,
                     ),
                   ),
                   child: Row(
@@ -1383,8 +1372,8 @@ class _TeacherAddDailyActivityScreenState
                       const SizedBox(width: 6),
                       Text(
                         cat['name'] as String,
-                        style: TeacherTextStyles.caption(
-                          color: isSel ? Colors.white : SmartNestPalette.active.textPrimary,
+                        style: AppTypography.caption(
+                          color: isSel ? Colors.white : AppColorsDark.textPrimary,
                           fontWeight: isSel ? FontWeight.w700 : FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -1395,12 +1384,12 @@ class _TeacherAddDailyActivityScreenState
               );
             }).toList(),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.s16),
 
           // Start & End Time Controls
           Text(
             'Time Schedule *',
-            style: TeacherTextStyles.formLabel(fontSize: 13),
+            style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Row(
@@ -1409,20 +1398,23 @@ class _TeacherAddDailyActivityScreenState
               Expanded(
                 child: InkWell(
                   onTap: () => _pickTime(isStart: true),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppRadius.inputRadius,
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: SmartNestPalette.active.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: SmartNestPalette.active.border),
+                      color: AppColorsDark.surfaceElevated,
+                      borderRadius: AppRadius.inputRadius,
+                      border: Border.all(color: AppColorsDark.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Start Time',
-                          style: TeacherTextStyles.caption(fontSize: 11),
+                          style: AppTypography.caption(
+                            fontSize: 11,
+                            color: AppColorsDark.textSecondary,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -1430,12 +1422,12 @@ class _TeacherAddDailyActivityScreenState
                             const Icon(
                               Icons.access_time_rounded,
                               size: 16,
-                              color: AppColors.skyBlueDark,
+                              color: AppColorsDark.primary,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               _formatTimeOfDay(_startTime),
-                              style: TeacherTextStyles.bodyText(
+                              style: AppTypography.body(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
@@ -1447,12 +1439,12 @@ class _TeacherAddDailyActivityScreenState
                   ),
                 ),
               ),
-               Padding(
+              const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
                   '—',
                   style: TextStyle(
-                    color: SmartNestPalette.active.textMuted,
+                    color: AppColorsDark.textSecondary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -1461,20 +1453,23 @@ class _TeacherAddDailyActivityScreenState
               Expanded(
                 child: InkWell(
                   onTap: () => _pickTime(isStart: false),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppRadius.inputRadius,
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: SmartNestPalette.active.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: SmartNestPalette.active.border),
+                      color: AppColorsDark.surfaceElevated,
+                      borderRadius: AppRadius.inputRadius,
+                      border: Border.all(color: AppColorsDark.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'End Time',
-                          style: TeacherTextStyles.caption(fontSize: 11),
+                          style: AppTypography.caption(
+                            fontSize: 11,
+                            color: AppColorsDark.textSecondary,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -1482,12 +1477,12 @@ class _TeacherAddDailyActivityScreenState
                             const Icon(
                               Icons.schedule_rounded,
                               size: 16,
-                              color: AppColors.peachDark,
+                              color: AppColorsDark.warning,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               _formatTimeOfDay(_endTime),
-                              style: TeacherTextStyles.bodyText(
+                              style: AppTypography.body(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
@@ -1512,6 +1507,18 @@ class _TeacherAddDailyActivityScreenState
       context: context,
       useRootNavigator: false,
       initialTime: initial,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: AppColorsDark.primary,
+              surface: AppColorsDark.surface,
+              onSurface: AppColorsDark.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
 
     if (picked != null) {
@@ -1530,13 +1537,7 @@ class _TeacherAddDailyActivityScreenState
   // LEARNING OBJECTIVES & DESCRIPTION CARD
   // ===========================================================================
   Widget _buildLearningObjectivesCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: SmartNestPalette.active.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SmartNestPalette.active.border),
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1545,43 +1546,52 @@ class _TeacherAddDailyActivityScreenState
               const Icon(
                 Icons.psychology_rounded,
                 size: 18,
-                color: AppColors.lavenderDark,
+                color: AppColorsDark.primary,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 'Learning Goals & Description',
-                style: TeacherTextStyles.cardTitle(
+                style: AppTypography.section(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s12),
 
           // Description
           Text(
             'Activity Description *',
-            style: TeacherTextStyles.formLabel(fontSize: 13),
+            style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           TextField(
             controller: _descController,
             maxLines: 3,
             onChanged: (_) => setState(() => _isFormDirty = true),
-            style: TeacherTextStyles.bodyText(fontSize: 13),
+            style: AppTypography.body(fontSize: 13),
             decoration: InputDecoration(
               hintText: 'Describe learning experiences, interactive prompts, and child engagement...',
+              hintStyle: const TextStyle(color: AppColorsDark.textSecondary, fontSize: 13),
               filled: true,
-              fillColor: SmartNestPalette.active.background,
+              fillColor: AppColorsDark.surfaceElevated,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.primary),
               ),
               contentPadding: const EdgeInsets.all(14),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
 
           // 6. Learning Objectives (Multi-select)
           Row(
@@ -1589,12 +1599,12 @@ class _TeacherAddDailyActivityScreenState
             children: [
               Text(
                 'Learning Objectives',
-                style: TeacherTextStyles.formLabel(fontSize: 13),
+                style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               Text(
                 '${_selectedObjectives.length} selected',
-                style: TeacherTextStyles.caption(
-                  color: AppColors.skyBlueDark,
+                style: AppTypography.caption(
+                  color: AppColorsDark.primary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1619,18 +1629,19 @@ class _TeacherAddDailyActivityScreenState
                     _isFormDirty = true;
                   });
                 },
-                selectedColor: SmartNestPalette.active.lavenderTint,
-                checkmarkColor: AppColors.lavenderDark,
-                labelStyle: TeacherTextStyles.caption(
-                  color: isSel ? AppColors.lavenderDark : SmartNestPalette.active.textPrimary,
+                selectedColor: AppColorsDark.primary.withValues(alpha: 0.2),
+                backgroundColor: AppColorsDark.surfaceElevated,
+                checkmarkColor: AppColorsDark.primary,
+                labelStyle: AppTypography.caption(
+                  color: isSel ? AppColorsDark.primary : AppColorsDark.textPrimary,
                   fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                   fontSize: 12,
                 ),
                 side: BorderSide(
-                  color: isSel ? AppColors.lavenderDark : SmartNestPalette.active.border,
+                  color: isSel ? AppColorsDark.primary : AppColorsDark.border,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppRadius.pillRadius,
                 ),
               );
             }).toList(),
@@ -1644,13 +1655,7 @@ class _TeacherAddDailyActivityScreenState
   // MATERIALS & TEACHER NOTES (OPTIONAL)
   // ===========================================================================
   Widget _buildMaterialsAndNotesCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: SmartNestPalette.active.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SmartNestPalette.active.border),
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1659,43 +1664,43 @@ class _TeacherAddDailyActivityScreenState
               const Icon(
                 Icons.note_alt_rounded,
                 size: 18,
-                color: AppColors.mintGreenDark,
+                color: AppColorsDark.success,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   'Materials & Observations',
-                  style: TeacherTextStyles.cardTitle(
+                  style: AppTypography.section(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 'Optional',
-                style: TeacherTextStyles.caption(
-                  color: SmartNestPalette.active.textMuted,
+                style: AppTypography.caption(
+                  color: AppColorsDark.textSecondary,
                   fontSize: 11,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s12),
 
           // Materials Used
           Row(
             children: [
               Text(
                 'Materials Used',
-                style: TeacherTextStyles.formLabel(fontSize: 13),
+                style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(width: 6),
               Text(
                 '(Optional)',
-                style: TeacherTextStyles.caption(
-                  color: SmartNestPalette.active.textMuted,
+                style: AppTypography.caption(
+                  color: AppColorsDark.textSecondary,
                   fontSize: 11,
                 ),
               ),
@@ -1705,14 +1710,23 @@ class _TeacherAddDailyActivityScreenState
           TextField(
             controller: _materialsController,
             onChanged: (_) => setState(() => _isFormDirty = true),
-            style: TeacherTextStyles.bodyText(fontSize: 13),
+            style: AppTypography.body(fontSize: 13),
             decoration: InputDecoration(
               hintText: 'e.g. Washable paints, textured sponges, safety smocks',
+              hintStyle: const TextStyle(color: AppColorsDark.textSecondary, fontSize: 13),
               filled: true,
-              fillColor: SmartNestPalette.active.background,
+              fillColor: AppColorsDark.surfaceElevated,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.primary),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -1720,20 +1734,20 @@ class _TeacherAddDailyActivityScreenState
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.s12),
 
           // Teacher Notes
           Row(
             children: [
               Text(
                 'Teacher Notes / Highlights',
-                style: TeacherTextStyles.formLabel(fontSize: 13),
+                style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(width: 6),
               Text(
                 '(Optional)',
-                style: TeacherTextStyles.caption(
-                  color: SmartNestPalette.active.textMuted,
+                style: AppTypography.caption(
+                  color: AppColorsDark.textSecondary,
                   fontSize: 11,
                 ),
               ),
@@ -1744,14 +1758,23 @@ class _TeacherAddDailyActivityScreenState
             controller: _notesController,
             maxLines: 2,
             onChanged: (_) => setState(() => _isFormDirty = true),
-            style: TeacherTextStyles.bodyText(fontSize: 13),
+            style: AppTypography.body(fontSize: 13),
             decoration: InputDecoration(
               hintText: 'e.g. Children showed exceptional teamwork sharing art trays.',
+              hintStyle: const TextStyle(color: AppColorsDark.textSecondary, fontSize: 13),
               filled: true,
-              fillColor: SmartNestPalette.active.background,
+              fillColor: AppColorsDark.surfaceElevated,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: AppRadius.inputRadius,
+                borderSide: const BorderSide(color: AppColorsDark.primary),
               ),
               contentPadding: const EdgeInsets.all(14),
             ),
@@ -1765,13 +1788,7 @@ class _TeacherAddDailyActivityScreenState
   // 5. ACTIVITY PHOTOS
   // ===========================================================================
   Widget _buildActivityPhotosCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: SmartNestPalette.active.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SmartNestPalette.active.border),
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1780,30 +1797,30 @@ class _TeacherAddDailyActivityScreenState
               const Icon(
                 Icons.photo_library_rounded,
                 size: 18,
-                color: AppColors.peachDark,
+                color: AppColorsDark.warning,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   'Activity Photos',
-                  style: TeacherTextStyles.cardTitle(
+                  style: AppTypography.section(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Text(
                 '${_attachedPhotos.length}/4 Photos (Optional)',
-                style: TeacherTextStyles.caption(
-                  color: SmartNestPalette.active.textMuted,
+                style: AppTypography.caption(
+                  color: AppColorsDark.textSecondary,
                   fontSize: 11,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
 
           // Attached Photos List or Empty State
           if (_attachedPhotos.isNotEmpty) ...[
@@ -1814,27 +1831,27 @@ class _TeacherAddDailyActivityScreenState
                 itemCount:
                     _attachedPhotos.length +
                     (_attachedPhotos.length < 4 ? 1 : 0),
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s12),
                 itemBuilder: (ctx, i) {
                   if (i == _attachedPhotos.length) {
                     // Add more button
                     return InkWell(
                       onTap: _showPhotoSelectionModal,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: AppRadius.cardRadius,
                       child: Container(
                         width: 90,
                         decoration: BoxDecoration(
-                          color: SmartNestPalette.active.background,
-                          borderRadius: BorderRadius.circular(14),
+                          color: AppColorsDark.surfaceElevated,
+                          borderRadius: AppRadius.cardRadius,
                           border: Border.all(
-                            color: SmartNestPalette.active.border,
+                            color: AppColorsDark.border,
                             style: BorderStyle.solid,
                           ),
                         ),
                         child: const Center(
                           child: Icon(
                             Icons.add_photo_alternate_rounded,
-                            color: AppColors.skyBlueDark,
+                            color: AppColorsDark.primary,
                             size: 28,
                           ),
                         ),
@@ -1849,17 +1866,10 @@ class _TeacherAddDailyActivityScreenState
                         width: 120,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              photo.accentColor.withValues(alpha: 0.15),
-                              Colors.white,
-                            ],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
+                          color: AppColorsDark.surfaceElevated,
+                          borderRadius: AppRadius.cardRadius,
                           border: Border.all(
-                            color: photo.accentColor.withValues(alpha: 0.3),
+                            color: photo.accentColor.withValues(alpha: 0.35),
                           ),
                         ),
                         child: Column(
@@ -1875,7 +1885,7 @@ class _TeacherAddDailyActivityScreenState
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TeacherTextStyles.caption(
+                              style: AppTypography.caption(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1896,13 +1906,13 @@ class _TeacherAddDailyActivityScreenState
                           child: Container(
                             padding: const EdgeInsets.all(3),
                             decoration: const BoxDecoration(
-                              color: AppColors.error,
+                              color: AppColorsDark.surface,
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.close_rounded,
-                              size: 13,
-                              color: Colors.white,
+                              size: 14,
+                              color: AppColorsDark.danger,
                             ),
                           ),
                         ),
@@ -1916,7 +1926,7 @@ class _TeacherAddDailyActivityScreenState
             // Empty State
             InkWell(
               onTap: _showPhotoSelectionModal,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppRadius.cardRadius,
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -1924,10 +1934,10 @@ class _TeacherAddDailyActivityScreenState
                   horizontal: 16,
                 ),
                 decoration: BoxDecoration(
-                  color: SmartNestPalette.active.background,
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppColorsDark.surfaceElevated,
+                  borderRadius: AppRadius.cardRadius,
                   border: Border.all(
-                    color: SmartNestPalette.active.border,
+                    color: AppColorsDark.border,
                     style: BorderStyle.solid,
                   ),
                 ),
@@ -1935,20 +1945,20 @@ class _TeacherAddDailyActivityScreenState
                   children: [
                     Container(
                       padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: SmartNestPalette.active.skyTint,
-                        borderRadius: BorderRadius.circular(12),
+                      decoration: const BoxDecoration(
+                        color: AppColorsDark.primaryContainer,
+                        shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.add_a_photo_rounded,
-                        color: AppColors.skyBlueDark,
+                        color: AppColorsDark.primary,
                         size: 26,
                       ),
                     ),
                     const SizedBox(height: 10),
                     Text(
                       'Attach Classroom Activity Photos',
-                      style: TeacherTextStyles.cardTitle(
+                      style: AppTypography.section(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1957,9 +1967,9 @@ class _TeacherAddDailyActivityScreenState
                     Text(
                       'Select authorized preset activity moments to share with parents',
                       textAlign: TextAlign.center,
-                      style: TeacherTextStyles.caption(
+                      style: AppTypography.caption(
                         fontSize: 11,
-                        color: SmartNestPalette.active.textMuted,
+                        color: AppColorsDark.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -1968,17 +1978,21 @@ class _TeacherAddDailyActivityScreenState
                       icon: const Icon(Icons.image_search_rounded, size: 16),
                       label: Text(
                         'Browse Preset Photos',
-                        style: TeacherTextStyles.button(fontSize: 12),
+                        style: AppTypography.caption(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.skyBlueDark,
+                        backgroundColor: AppColorsDark.primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 8,
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: AppRadius.pillRadius,
                         ),
                       ),
                     ),
@@ -2002,8 +2016,8 @@ class _TeacherAddDailyActivityScreenState
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(ctx).size.height * 0.75,
           ),
-          decoration:  BoxDecoration(
-            color: SmartNestPalette.active.card,
+          decoration: const BoxDecoration(
+            color: AppColorsDark.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -2015,7 +2029,7 @@ class _TeacherAddDailyActivityScreenState
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: SmartNestPalette.active.border,
+                    color: AppColorsDark.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -2025,22 +2039,22 @@ class _TeacherAddDailyActivityScreenState
                 children: [
                   const Icon(
                     Icons.photo_library_rounded,
-                    color: AppColors.skyBlueDark,
+                    color: AppColorsDark.primary,
                     size: 20,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     'Select Activity Photo',
-                    style: TeacherTextStyles.sectionHeading(fontSize: 17),
+                    style: AppTypography.title(fontSize: 17),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
                 'Choose from authorized classroom moments to attach to this activity record:',
-                style: TeacherTextStyles.caption(
+                style: AppTypography.caption(
                   fontSize: 12,
-                  color: SmartNestPalette.active.textMuted,
+                  color: AppColorsDark.textSecondary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -2083,18 +2097,18 @@ class _TeacherAddDailyActivityScreenState
                         }
                         Navigator.pop(ctx);
                       },
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: AppRadius.cardRadius,
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: isAlreadyAdded
-                              ? SmartNestPalette.active.mintTint
-                              : SmartNestPalette.active.background,
-                          borderRadius: BorderRadius.circular(14),
+                              ? AppColorsDark.primary.withValues(alpha: 0.15)
+                              : AppColorsDark.surfaceElevated,
+                          borderRadius: AppRadius.cardRadius,
                           border: Border.all(
                             color: isAlreadyAdded
-                                ? AppColors.mintGreenDark
-                                : SmartNestPalette.active.border,
+                                ? AppColorsDark.primary
+                                : AppColorsDark.border,
                             width: isAlreadyAdded ? 2 : 1,
                           ),
                         ),
@@ -2111,7 +2125,7 @@ class _TeacherAddDailyActivityScreenState
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TeacherTextStyles.cardTitle(
+                              style: AppTypography.section(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -2119,7 +2133,7 @@ class _TeacherAddDailyActivityScreenState
                             const SizedBox(height: 4),
                             Text(
                               photo.category,
-                              style: TeacherTextStyles.caption(
+                              style: AppTypography.caption(
                                 fontSize: 10,
                                 color: photo.accentColor,
                                 fontWeight: FontWeight.w700,
@@ -2183,200 +2197,197 @@ class _TeacherAddDailyActivityScreenState
         .where((p) => p.status == StudentParticipationStatus.notRecorded)
         .length;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: SmartNestPalette.active.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SmartNestPalette.active.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.groups_rounded,
-                size: 20,
-                color: AppColors.skyBlueDark,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.groups_rounded,
+              size: 20,
+              color: AppColorsDark.primary,
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            Expanded(
+              child: Text(
+                'Student Participation (${students.length} Total)',
+                style: AppTypography.section(fontSize: 16, fontWeight: FontWeight.w700),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Student Participation (${students.length} Total)',
-                  style: TeacherTextStyles.cardTitle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s4),
+        Text(
+          'Mark individual participation or bulk select. Absence notes are preserved.',
+          style: AppTypography.caption(color: AppColorsDark.textSecondary),
+        ),
+        const SizedBox(height: AppSpacing.s12),
+
+        // Stat Pills
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _buildParticipationStatChip(
+                'Participated',
+                participatedCount,
+                AppColorsDark.success,
+                AppColorsDark.success.withValues(alpha: 0.15),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              _buildParticipationStatChip(
+                'Partial',
+                partialCount,
+                AppColorsDark.warning,
+                AppColorsDark.warning.withValues(alpha: 0.15),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              _buildParticipationStatChip(
+                'Did Not Join',
+                didNotJoinCount,
+                AppColorsDark.danger,
+                AppColorsDark.danger.withValues(alpha: 0.15),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              _buildParticipationStatChip(
+                'Not Marked',
+                notMarkedCount,
+                AppColorsDark.textSecondary,
+                AppColorsDark.surfaceElevated,
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Mark individual participation or bulk select. Absence notes are preserved.',
-            style: TeacherTextStyles.caption(
-              fontSize: 12,
-              color: SmartNestPalette.active.textMuted,
-            ),
-          ),
-          const SizedBox(height: 12),
+        ),
+        const SizedBox(height: AppSpacing.s12),
 
-          // Stat Pills
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildParticipationStatChip(
-                  'Participated',
-                  participatedCount,
-                  AppColors.mintGreenDark,
-                  SmartNestPalette.active.mintTint,
+        // Search Bar & Top Shortcut: "All Participated"
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColorsDark.surface,
+                  borderRadius: AppRadius.pillRadius,
+                  border: Border.all(color: AppColorsDark.border),
                 ),
-                const SizedBox(width: 8),
-                _buildParticipationStatChip(
-                  'Partial',
-                  partialCount,
-                  AppColors.skyBlueDark,
-                  SmartNestPalette.active.skyTint,
-                ),
-                const SizedBox(width: 8),
-                _buildParticipationStatChip(
-                  'Did Not Join',
-                  didNotJoinCount,
-                  AppColors.peachDark,
-                  SmartNestPalette.active.peachTint,
-                ),
-                const SizedBox(width: 8),
-                _buildParticipationStatChip(
-                  'Not Marked',
-                  notMarkedCount,
-                  SmartNestPalette.active.textMuted,
-                  SmartNestPalette.active.background,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Search Bar & Bulk Actions
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _searchStudentController,
-                  onChanged: (val) => setState(() => _studentSearchQuery = val),
-                  style: TeacherTextStyles.bodyText(fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: 'Search student name or ID...',
-                    prefixIcon:  Icon(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    const Icon(
                       Icons.search_rounded,
                       size: 18,
-                      color: SmartNestPalette.active.textMuted,
+                      color: AppColorsDark.textSecondary,
                     ),
-                    filled: true,
-                    fillColor: SmartNestPalette.active.background,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton(
-                onPressed: _markAllParticipated,
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.mintGreenDark),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: Text(
-                  'All Participated',
-                  style: TeacherTextStyles.caption(
-                    color: AppColors.mintGreenDark,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Filter Chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children:
-                  [
-                    'All',
-                    'Participated',
-                    'Partial',
-                    'Did Not Join',
-                    'Not Marked',
-                  ].map((f) {
-                    final isSel = _studentFilter == f;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
-                        label: Text(f),
-                        selected: isSel,
-                        onSelected: (_) => setState(() => _studentFilter = f),
-                        selectedColor: SmartNestPalette.active.skyTint,
-                        labelStyle: TeacherTextStyles.caption(
-                          color: isSel
-                              ? AppColors.skyBlueDark
-                              : SmartNestPalette.active.textPrimary,
-                          fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                        ),
-                        side: BorderSide(
-                          color: isSel
-                              ? AppColors.skyBlueDark
-                              : SmartNestPalette.active.border,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                    const SizedBox(width: AppSpacing.s8),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchStudentController,
+                        onChanged: (val) => setState(() => _studentSearchQuery = val),
+                        style: AppTypography.body(fontSize: 13),
+                        decoration: const InputDecoration(
+                          hintText: 'Search student name or ID...',
+                          hintStyle: TextStyle(
+                            fontSize: 13,
+                            color: AppColorsDark.textSecondary,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
                         ),
                       ),
-                    );
-                  }).toList(),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
+            const SizedBox(width: AppSpacing.s8),
+            Tooltip(
+              message: 'Mark all participated',
+              child: SizedBox(
+                height: 42,
+                child: OutlinedButton.icon(
+                  onPressed: _markAllParticipated,
+                  icon: const Icon(Icons.done_all_rounded, size: 16, color: AppColorsDark.success),
+                  label: Text(
+                    'All Participated',
+                    style: AppTypography.caption(
+                      color: AppColorsDark.success,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColorsDark.success),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.pillRadius,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s12),
 
-          // Student List
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: filteredStudents.length,
-            separatorBuilder: (_, _) =>
-                 Divider(height: 1, color: SmartNestPalette.active.border),
-            itemBuilder: (ctx, i) {
-              final student = filteredStudents[i];
-              final part =
-                  _participations[student.id] ??
-                  StudentParticipationEntry(
-                    studentId: student.id,
-                    studentName: student.name,
-                    status: StudentParticipationStatus.notRecorded,
-                  );
-              final isAbsent = _isStudentAbsentToday(student.id);
-
-              return _buildStudentParticipationTile(student, part, isAbsent);
-            },
+        // Filter Chips
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              'All',
+              'Participated',
+              'Partial',
+              'Did Not Join',
+              'Not Marked',
+            ].map((f) {
+              final isSel = _studentFilter == f;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(
+                  label: Text(f),
+                  selected: isSel,
+                  onSelected: (_) => setState(() => _studentFilter = f),
+                  selectedColor: AppColorsDark.primary,
+                  backgroundColor: AppColorsDark.surfaceElevated,
+                  labelStyle: AppTypography.caption(
+                    color: isSel ? Colors.white : AppColorsDark.textPrimary,
+                    fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                  side: BorderSide(
+                    color: isSel ? AppColorsDark.primary : AppColorsDark.border,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppRadius.pillRadius,
+                  ),
+                ),
+              );
+            }).toList(),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.s16),
+
+        // Student List (No inner bordered container - scrolls smoothly at full width)
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: filteredStudents.length,
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s12),
+          itemBuilder: (ctx, i) {
+            final student = filteredStudents[i];
+            final part =
+                _participations[student.id] ??
+                StudentParticipationEntry(
+                  studentId: student.id,
+                  studentName: student.name,
+                  status: StudentParticipationStatus.notRecorded,
+                );
+            final isAbsent = _isStudentAbsentToday(student.id);
+
+            return _buildStudentParticipationTile(student, part, isAbsent);
+          },
+        ),
+      ],
     );
   }
 
@@ -2397,7 +2408,7 @@ class _TeacherAddDailyActivityScreenState
         children: [
           Text(
             '$count',
-            style: TeacherTextStyles.caption(
+            style: AppTypography.caption(
               color: color,
               fontWeight: FontWeight.w800,
               fontSize: 13,
@@ -2406,7 +2417,7 @@ class _TeacherAddDailyActivityScreenState
           const SizedBox(width: 4),
           Text(
             label,
-            style: TeacherTextStyles.caption(
+            style: AppTypography.caption(
               color: color,
               fontWeight: FontWeight.w600,
               fontSize: 11,
@@ -2422,31 +2433,32 @@ class _TeacherAddDailyActivityScreenState
     StudentParticipationEntry entry,
     bool isAbsentToday,
   ) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              // Avatar
+              // Avatar circle with emoji or initials
               Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: SmartNestPalette.active.skyTint,
-                  borderRadius: BorderRadius.circular(10),
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: AppColorsDark.primaryContainer,
+                  shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: Text(
-                    student.avatarEmoji,
-                    style: const TextStyle(fontSize: 20),
+                    student.avatarEmoji.isNotEmpty
+                        ? student.avatarEmoji
+                        : (student.name.isNotEmpty ? student.name[0].toUpperCase() : 'S'),
+                    style: const TextStyle(fontSize: 18),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.s12),
 
-              // Name & Absence Info
+              // Name & Absence Info - HIDE RAW DATABASE IDs! Only "Age 4"
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2456,120 +2468,121 @@ class _TeacherAddDailyActivityScreenState
                         Flexible(
                           child: Text(
                             student.name,
-                            style: TeacherTextStyles.cardTitle(
-                              fontSize: 13.5,
+                            style: AppTypography.section(
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (isAbsentToday) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: SmartNestPalette.active.peachTint,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'Absent Today',
-                              style: TeacherTextStyles.caption(
-                                color: AppColors.peachDark,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                          const SizedBox(width: AppSpacing.s8),
+                          const StatusChip(
+                            label: 'Absent Today',
+                            color: AppColorsDark.danger,
                           ),
                         ],
                       ],
                     ),
+                    const SizedBox(height: 2),
                     Text(
-                      '${student.studentDisplayId} • Age ${student.age}',
-                      style: TeacherTextStyles.caption(
-                        fontSize: 11,
-                        color: SmartNestPalette.active.textMuted,
+                      'Age ${student.age}',
+                      style: AppTypography.caption(
+                        color: AppColorsDark.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
 
-              // Individual Note Edit Button
+              // Individual Note Edit Button with Tooltip
               IconButton(
                 icon: Icon(
                   entry.notes?.isNotEmpty == true
                       ? Icons.comment_rounded
                       : Icons.add_comment_outlined,
-                  size: 18,
+                  size: 20,
                   color: entry.notes?.isNotEmpty == true
-                      ? AppColors.skyBlueDark
-                      : SmartNestPalette.active.textMuted,
+                      ? AppColorsDark.primary
+                      : AppColorsDark.textSecondary,
                 ),
                 tooltip: 'Student observation note',
                 onPressed: () => _editStudentNote(student, entry),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s12),
 
-          // 4 Status Segmented Buttons
-          Row(
-            children: [
-              _buildStatusButton(
-                student.id,
-                '✓ Participated',
-                StudentParticipationStatus.participated,
-                entry.status,
-              ),
-              const SizedBox(width: 4),
-              _buildStatusButton(
-                student.id,
-                '⏱ Partial',
-                StudentParticipationStatus.partiallyParticipated,
-                entry.status,
-              ),
-              const SizedBox(width: 4),
-              _buildStatusButton(
-                student.id,
-                '✕ No Join',
-                StudentParticipationStatus.didNotParticipate,
-                entry.status,
-              ),
-              const SizedBox(width: 4),
-              _buildStatusButton(
-                student.id,
-                '— Skip',
-                StudentParticipationStatus.notRecorded,
-                entry.status,
-              ),
-            ],
+          // 4 Status Segmented Buttons (equal width, height 40, no line-wrapping)
+          Container(
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColorsDark.surfaceElevated,
+              borderRadius: AppRadius.pillRadius,
+              border: Border.all(color: AppColorsDark.border, width: 1.0),
+            ),
+            padding: const EdgeInsets.all(2),
+            child: Row(
+              children: [
+                _buildStatusButton(
+                  student.id,
+                  'Joined',
+                  StudentParticipationStatus.participated,
+                  entry.status,
+                  AppColorsDark.success,
+                  Icons.check_rounded,
+                ),
+                _buildStatusButton(
+                  student.id,
+                  'Partial',
+                  StudentParticipationStatus.partiallyParticipated,
+                  entry.status,
+                  AppColorsDark.warning,
+                  Icons.access_time_rounded,
+                ),
+                _buildStatusButton(
+                  student.id,
+                  'No Join',
+                  StudentParticipationStatus.didNotParticipate,
+                  entry.status,
+                  AppColorsDark.danger,
+                  Icons.close_rounded,
+                ),
+                _buildStatusButton(
+                  student.id,
+                  'Skip',
+                  StudentParticipationStatus.notRecorded,
+                  entry.status,
+                  AppColorsDark.textDisabled,
+                  Icons.remove_rounded,
+                ),
+              ],
+            ),
           ),
 
           // Note preview if present
           if (entry.notes?.isNotEmpty == true) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: SmartNestPalette.active.skyTint.withValues(alpha: 0.4),
+                color: AppColorsDark.surfaceElevated,
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColorsDark.border),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.sticky_note_2_rounded,
                     size: 14,
-                    color: AppColors.skyBlueDark,
+                    color: AppColorsDark.primary,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       entry.notes!,
-                      style: TeacherTextStyles.caption(
-                        color: SmartNestPalette.active.textPrimary,
+                      style: AppTypography.caption(
+                        color: AppColorsDark.textPrimary,
                         fontSize: 11,
                       ),
                       maxLines: 2,
@@ -2590,8 +2603,14 @@ class _TeacherAddDailyActivityScreenState
     String label,
     StudentParticipationStatus status,
     StudentParticipationStatus current,
+    Color activeColor,
+    IconData icon,
   ) {
     final isSelected = status == current;
+    final fgColor = isSelected
+        ? (activeColor == AppColorsDark.textDisabled ? Colors.white : const Color(0xFF0B1220))
+        : AppColorsDark.textSecondary;
+
     return Expanded(
       child: InkWell(
         key: Key('btn_status_${status.name}_$studentId'),
@@ -2602,26 +2621,32 @@ class _TeacherAddDailyActivityScreenState
             _isFormDirty = true;
           });
         },
-        borderRadius: BorderRadius.circular(8),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(vertical: 7),
+        borderRadius: AppRadius.pillRadius,
+        child: Container(
+          height: 36,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isSelected ? status.color : SmartNestPalette.active.background,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isSelected ? status.color : SmartNestPalette.active.border,
-            ),
+            color: isSelected ? activeColor : Colors.transparent,
+            borderRadius: AppRadius.pillRadius,
           ),
-          child: Center(
-            child: Text(
-              label,
-              style: TeacherTextStyles.caption(
-                color: isSelected ? Colors.white : SmartNestPalette.active.textPrimary,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                fontSize: 10.5,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 13, color: fgColor),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTypography.caption(
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: fgColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -2707,79 +2732,80 @@ class _TeacherAddDailyActivityScreenState
   // 9. STICKY BOTTOM SAVE ACTION BAR
   // ===========================================================================
   Widget _buildStickyBottomBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: SmartNestPalette.active.card,
-        border:  Border(top: BorderSide(color: SmartNestPalette.active.border)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Save Draft Button
-          Expanded(
-            flex: 2,
-            child: OutlinedButton.icon(
-              onPressed: _saving || _loadingRecent
-                  ? null
-                  : () => _saveActivity(isPublished: false),
-              icon: const Icon(Icons.bookmark_border_rounded, size: 18),
-              label: Text(
-                'Save Draft',
-                style: TeacherTextStyles.button(
-                  color: AppColors.skyBlueDark,
-                  fontSize: 13,
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.skyBlueDark),
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
+    final publishLabel = _editingActivityId != null
+        ? 'Update & Publish'
+        : (_demo == null ? 'Publish' : 'Publish (Demo)');
 
-          // Publish to Parents (Simulation)
-          Expanded(
-            flex: 3,
-            child: ElevatedButton.icon(
-              onPressed: _saving || _loadingRecent
-                  ? null
-                  : _showPublishConfirmDialog,
-              icon: const Icon(
-                Icons.send_rounded,
-                size: 18,
-                color: Colors.white,
-              ),
-              label: Text(
-                _saving
-                    ? 'Saving…'
-                    : (_demo == null ? 'Publish' : 'Publish (Demo)'),
-                style: TeacherTextStyles.button(
-                  color: Colors.white,
-                  fontSize: 13,
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: const BoxDecoration(
+          color: AppColorsDark.surface,
+          border: Border(top: BorderSide(color: AppColorsDark.border, width: 1.0)),
+        ),
+        child: Row(
+          children: [
+            // Save Draft Button
+            Expanded(
+              child: SizedBox(
+                height: 48,
+                child: AppSecondaryButton(
+                  onPressed: _saving || _loadingRecent
+                      ? null
+                      : () => _saveActivity(isPublished: false),
+                  icon: const Icon(Icons.bookmark_border_rounded, size: 18),
+                  text: 'Save Draft',
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.mintGreenDark,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 2,
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.s12),
+
+            // Publish Button (Green Primary)
+            Expanded(
+              child: SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _saving || _loadingRecent
+                      ? null
+                      : _showPublishConfirmDialog,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColorsDark.success,
+                    disabledBackgroundColor:
+                        AppColorsDark.success.withValues(alpha: 0.3),
+                    foregroundColor: const Color(0xFF0B1220),
+                    disabledForegroundColor: AppColorsDark.textDisabled,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.buttonRadius,
+                    ),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.send_rounded,
+                        size: 18,
+                        color: Color(0xFF0B1220),
+                      ),
+                      const SizedBox(width: AppSpacing.s8),
+                      Text(
+                        _saving ? 'Saving…' : publishLabel,
+                        style: AppTypography.body(
+                          color: const Color(0xFF0B1220),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2789,64 +2815,43 @@ class _TeacherAddDailyActivityScreenState
   // ===========================================================================
   Widget _buildRecentActivitiesTabView() {
     final activities = _recent;
-    if (_loadingRecent) return const Center(child: CircularProgressIndicator());
+    if (_loadingRecent) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColorsDark.primary),
+      );
+    }
     if (_recentError != null) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_recentError!),
-            TextButton(onPressed: _loadRecent, child: const Text('Retry')),
-          ],
+        child: ErrorState(
+          icon: Icons.cloud_off_rounded,
+          message: "Couldn't load recent activities",
+          retryText: 'Retry',
+          onRetry: _loadRecent,
         ),
       );
     }
 
     if (activities.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: SmartNestPalette.active.skyTint,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.history_toggle_off_rounded,
-                size: 40,
-                color: AppColors.skyBlueDark,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'No Recorded Activities Yet',
-              style: TeacherTextStyles.cardTitle(fontSize: 16),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Switch back to the form tab to log your first daily activity.',
-              style: TeacherTextStyles.caption(color: SmartNestPalette.active.textMuted),
-            ),
-            if (_demo == null)
-              TextButton(onPressed: _loadRecent, child: const Text('Refresh')),
-          ],
+      return const Center(
+        child: EmptyState(
+          icon: Icons.history_toggle_off_rounded,
+          title: 'No Recorded Activities Yet',
+          hint: 'Switch back to the form tab to log your first daily activity.',
         ),
       );
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       itemCount: activities.length + (_demo == null ? 1 : 0),
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s12),
       itemBuilder: (ctx, i) {
         if (_demo == null && i == 0) {
           return Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
+            child: AppTextButton(
               onPressed: _saving ? null : _loadRecent,
-              child: const Text('Refresh'),
+              text: 'Refresh',
             ),
           );
         }
@@ -2864,20 +2869,7 @@ class _TeacherAddDailyActivityScreenState
       _ => act.isPublished ? 'Published' : 'Draft',
     };
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: SmartNestPalette.active.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SmartNestPalette.active.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2887,89 +2879,61 @@ class _TeacherAddDailyActivityScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: SmartNestPalette.active.lavenderTint,
+                  color: AppColorsDark.primary.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   act.category,
-                  style: TeacherTextStyles.caption(
-                    color: AppColors.lavenderDark,
+                  style: AppTypography.caption(
+                    color: AppColorsDark.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
               Expanded(
                 child: Text(
                   '• $formattedDate • ${act.startTime}–${act.endTime}',
-                  style: TeacherTextStyles.caption(
+                  style: AppTypography.caption(
                     fontSize: 11,
-                    color: SmartNestPalette.active.textMuted,
+                    color: AppColorsDark.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.s8),
 
               // Visibility Status Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: act.isPublished
-                      ? SmartNestPalette.active.mintTint
-                      : SmartNestPalette.active.peachTint,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      act.isPublished
-                          ? Icons.visibility_rounded
-                          : Icons.lock_outline_rounded,
-                      size: 12,
-                      color: act.isPublished
-                          ? AppColors.mintGreenDark
-                          : AppColors.peachDark,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      statusLabel,
-                      style: TeacherTextStyles.caption(
-                        color: act.isPublished
-                            ? AppColors.mintGreenDark
-                            : AppColors.peachDark,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 10.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              if (act.isPublished)
+                StatusChip.success(label: statusLabel)
+              else if (statusLabel == 'Retracted')
+                const StatusChip(label: 'Retracted', color: AppColorsDark.danger)
+              else
+                StatusChip.warning(label: statusLabel),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s8),
 
           // Title & Description
           Text(
             act.title,
-            style: TeacherTextStyles.cardTitle(
+            style: AppTypography.section(
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             act.description,
-            style: TeacherTextStyles.bodyText(
-              fontSize: 12.5,
-              color: SmartNestPalette.active.textPrimary.withValues(alpha: 0.8),
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColorsDark.textSecondary,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s12),
 
           // Participation Summary & Action Buttons
           Row(
@@ -2977,14 +2941,15 @@ class _TeacherAddDailyActivityScreenState
               const Icon(
                 Icons.people_outline_rounded,
                 size: 16,
-                color: AppColors.skyBlueDark,
+                color: AppColorsDark.primary,
               ),
               const SizedBox(width: 6),
               Text(
                 '${act.participatedCount} Participated  •  ${act.didNotParticipateCount} Absent/No Join',
-                style: TeacherTextStyles.caption(
+                style: AppTypography.caption(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
+                  color: AppColorsDark.textSecondary,
                 ),
               ),
               const Spacer(),
@@ -2994,7 +2959,7 @@ class _TeacherAddDailyActivityScreenState
                 icon: const Icon(
                   Icons.info_outline_rounded,
                   size: 20,
-                  color: AppColors.skyBlueDark,
+                  color: AppColorsDark.primary,
                 ),
                 tooltip: 'View Activity Details',
                 onPressed: () => _showActivityDetailSheet(act),
@@ -3005,7 +2970,7 @@ class _TeacherAddDailyActivityScreenState
                 IconButton(
                   icon: const Icon(
                     Icons.visibility_off_outlined,
-                    color: AppColors.error,
+                    color: AppColorsDark.danger,
                   ),
                   tooltip: 'Retract Activity',
                   onPressed: _saving ? null : () => _confirmRetract(version),
@@ -3015,7 +2980,7 @@ class _TeacherAddDailyActivityScreenState
                   icon: const Icon(
                     Icons.edit_outlined,
                     size: 20,
-                    color: AppColors.peachDark,
+                    color: AppColorsDark.warning,
                   ),
                   tooltip: 'Edit Activity',
                   onPressed: _saving
@@ -3045,8 +3010,8 @@ class _TeacherAddDailyActivityScreenState
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(ctx).size.height * 0.85,
           ),
-          decoration:  BoxDecoration(
-            color: SmartNestPalette.active.card,
+          decoration: const BoxDecoration(
+            color: AppColorsDark.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -3059,7 +3024,7 @@ class _TeacherAddDailyActivityScreenState
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: SmartNestPalette.active.border,
+                      color: AppColors.cardBorder,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -3082,8 +3047,8 @@ class _TeacherAddDailyActivityScreenState
                       ),
                       decoration: BoxDecoration(
                         color: act.isPublished
-                            ? SmartNestPalette.active.mintTint
-                            : SmartNestPalette.active.peachTint,
+                            ? AppColors.mintGreenLight
+                            : AppColors.peachLight,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -3105,7 +3070,7 @@ class _TeacherAddDailyActivityScreenState
                   '${act.category} • ${act.classroomName} • ${DateFormat('EEEE, MMM d, y').format(act.date)}',
                   style: TeacherTextStyles.caption(
                     fontSize: 12,
-                    color: SmartNestPalette.active.textMuted,
+                    color: AppColors.textMuted,
                   ),
                 ),
                 Text(
@@ -3117,7 +3082,7 @@ class _TeacherAddDailyActivityScreenState
                   ),
                 ),
                 const SizedBox(height: 14),
-                 Divider(height: 1, color: SmartNestPalette.active.border),
+                const Divider(height: 1, color: AppColors.cardBorder),
                 const SizedBox(height: 14),
 
                 // Description
@@ -3149,7 +3114,7 @@ class _TeacherAddDailyActivityScreenState
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: SmartNestPalette.active.lavenderTint,
+                          color: AppColors.lavenderLight,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -3212,9 +3177,9 @@ class _TeacherAddDailyActivityScreenState
                           width: 110,
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: SmartNestPalette.active.background,
+                            color: AppColors.backgroundCream,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: SmartNestPalette.active.border),
+                            border: Border.all(color: AppColors.cardBorder),
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -3249,7 +3214,7 @@ class _TeacherAddDailyActivityScreenState
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: SmartNestPalette.active.background,
+                    color: AppColors.backgroundCream,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(
@@ -3302,19 +3267,9 @@ class _TeacherAddDailyActivityScreenState
                 // Close Button
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
+                  child: AppPrimaryButton(
                     onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.skyBlueDark,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    child: Text(
-                      'Close Details',
-                      style: TeacherTextStyles.button(color: Colors.white),
-                    ),
+                    text: 'Close Details',
                   ),
                 ),
               ],

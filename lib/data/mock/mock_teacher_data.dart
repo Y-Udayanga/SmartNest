@@ -745,6 +745,9 @@ class MockTeacherRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool hasSavedAttendanceForDate(DateTime date) =>
+      _attendanceByDate.containsKey(_formatDateKey(date));
+
   // Attendance metrics
   int get totalStudentsCount => currentStudents.length;
 

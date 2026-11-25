@@ -2,10 +2,14 @@ import '../../../ai/presentation/screens/ai_chatbot_screen.dart';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_dark_tokens.dart';
 import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../auth/data/models/user_role.dart';
-
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../../../core/widgets/design_system/app_card.dart';
+import '../../../../core/widgets/design_system/app_text_field.dart';
+import '../../../../core/widgets/design_system/empty_state.dart';
+import '../../../../core/widgets/design_system/status_chip.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/classroom_model.dart';
 import '../../data/firebase_classroom_operations.dart';
@@ -203,24 +207,47 @@ class _FirebaseTeacherRosterScreenState
             TeacherRosterStatus.loading => const Center(
               child: CircularProgressIndicator(
                 semanticsLabel: 'Loading classrooms',
+                color: AppColorsDark.primary,
               ),
             ),
-            TeacherRosterStatus.denied => const Center(
-              child: Text('You do not have permission to view this roster.'),
+            TeacherRosterStatus.denied => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.s16),
+                child: Text(
+                  'You do not have permission to view this roster.',
+                  style: AppTypography.body(color: AppColorsDark.textSecondary),
+                ),
+              ),
             ),
-            TeacherRosterStatus.unassigned => const Center(
-              child: Text('No classrooms are assigned to your account.'),
+            TeacherRosterStatus.unassigned => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.s16),
+                child: Text(
+                  'No classrooms are assigned to your account.',
+                  style: AppTypography.body(color: AppColorsDark.textSecondary),
+                ),
+              ),
             ),
             TeacherRosterStatus.unavailable => Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Unable to load your classrooms.'),
+                  Text(
+                    'Unable to load your classrooms.',
+                    style: AppTypography.body(color: AppColorsDark.textSecondary),
+                  ),
+                  const SizedBox(height: AppSpacing.s8),
                   TextButton(
                     onPressed: () => setState(() {
                       _roster = _watchRoster();
                     }),
-                    child: const Text('Retry'),
+                    child: Text(
+                      'Retry',
+                      style: AppTypography.body(
+                        color: AppColorsDark.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -496,26 +523,308 @@ class _FirebaseTeacherRosterScreenState
     );
   }
 
+  Widget _buildAIChatButton() {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: const Color(0xFF7C3AED),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF7C3AED).withValues(alpha: 0.35),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: IconButton(
+        icon: const Icon(
+          Icons.chat_bubble_outline_rounded,
+          color: Colors.white,
+          size: 24,
+        ),
+        tooltip: 'AI Chat',
+        onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'AI Teacher Copilot: Ask anything about your students or curriculum!',
+              ),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildHeader(TeacherIdentity? identity) {
+    const teacherName = 'Sachini Ekanayake';
+    return AppBar(
+      backgroundColor: AppColorsDark.surface,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      automaticallyImplyLeading: false,
+      titleSpacing: AppSpacing.s16,
+      shape: const Border(
+        bottom: BorderSide(color: AppColorsDark.border, width: 1),
+      ),
+      title: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColorsDark.primaryContainer,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColorsDark.primary.withValues(alpha: 0.4),
+                width: 1,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.school_rounded,
+              size: 18,
+              color: AppColorsDark.primary,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  switch (widget.workflowTab) {
+                    1 => 'My Students',
+                    2 => 'Activities',
+                    3 => 'Lesson Plans',
+                    4 => 'Monthly Reports',
+                    _ => 'My Classroom',
+                  },
+                  style: AppTypography.section(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColorsDark.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  teacherName,
+                  style: AppTypography.caption(
+                    fontSize: 11.5,
+                    color: AppColorsDark.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        // Bell icon with non-overlapping 99+ badge
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            IconButton(
+              tooltip: 'Notifications',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              icon: const Icon(
+                Icons.notifications_outlined,
+                color: AppColorsDark.textPrimary,
+                size: 22,
+              ),
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Notifications up to date')),
+                );
+              },
+            ),
+            Positioned(
+              top: 4,
+              right: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: AppColorsDark.danger,
+                  borderRadius: BorderRadius.circular(AppRadius.chip),
+                ),
+                constraints: const BoxConstraints(minWidth: 16, minHeight: 14),
+                child: const Text(
+                  '99+',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(width: AppSpacing.s8),
+
+        // Theme toggle
+        IconButton(
+          tooltip: 'Toggle Theme',
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          icon: const Icon(
+            Icons.dark_mode_outlined,
+            color: AppColorsDark.textPrimary,
+            size: 20,
+          ),
+          onPressed: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Theme switched')),
+            );
+          },
+        ),
+        const SizedBox(width: AppSpacing.s8),
+
+        // Profile Menu (Logout moved inside)
+        PopupMenuButton<String>(
+          tooltip: 'Teacher Profile',
+          padding: EdgeInsets.zero,
+          color: AppColorsDark.surfaceElevated,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.input),
+            side: const BorderSide(color: AppColorsDark.border, width: 1),
+          ),
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColorsDark.primaryContainer,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: const Color(0xFFFBBF24),
+                width: 1.5,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.person_rounded,
+              size: 20,
+              color: AppColorsDark.primary,
+            ),
+          ),
+          onSelected: (action) {
+            if (action == 'logout') {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Logged out successfully')),
+              );
+            }
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              enabled: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    teacherName,
+                    style: AppTypography.section(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColorsDark.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    'Lead Teacher',
+                    style: AppTypography.caption(
+                      color: AppColorsDark.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const PopupMenuDivider(),
+            const PopupMenuItem(
+              value: 'profile',
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.person_outline_rounded,
+                    size: 18,
+                    color: AppColorsDark.textSecondary,
+                  ),
+                  SizedBox(width: AppSpacing.s8),
+                  Text('My Profile'),
+                ],
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'settings',
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.settings_outlined,
+                    size: 18,
+                    color: AppColorsDark.textSecondary,
+                  ),
+                  SizedBox(width: AppSpacing.s8),
+                  Text('Settings'),
+                ],
+              ),
+            ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              value: 'logout',
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.logout_rounded,
+                    size: 18,
+                    color: AppColorsDark.danger,
+                  ),
+                  const SizedBox(width: AppSpacing.s8),
+                  Text(
+                    'Log Out',
+                    style: TextStyle(color: AppColorsDark.danger),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(width: AppSpacing.s16),
+      ],
+    );
+  }
+
   Widget _buildRoster(TeacherRoster roster) {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextFormField(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: AppTextField(
+            hintText: 'Search students by name, ID, or class…',
             initialValue: _query,
-            onChanged: (value) => setState(() => _query = value),
-            decoration: const InputDecoration(
-              labelText: 'Search students',
-              prefixIcon: Icon(Icons.search_rounded),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: AppColorsDark.textSecondary,
+              size: 20,
             ),
+            onChanged: (value) => setState(() => _query = value),
           ),
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
             children: [
-              for (final entry in roster.classrooms.entries)
+              for (final entry in roster.classrooms.entries) ...[
                 _buildClassroom(entry, roster.identity),
+                const SizedBox(height: AppSpacing.s16),
+              ],
             ],
           ),
         ),
@@ -535,82 +844,191 @@ class _FirebaseTeacherRosterScreenState
           student.id.toLowerCase().contains(query) ||
           student.className.toLowerCase().contains(query),
     );
-    return Card(
+    final classroomTitle =
+        students.isEmpty ? classroom.key : students.first.className;
+
+    return AppCard(
       key: ValueKey(classroom.key),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ListTile(
-            title: Text(
-              students.isEmpty ? classroom.key : students.first.className,
-              style: TeacherTextStyles.cardTitle(),
-            ),
-            subtitle: Text('${students.length} Students Enrolled'),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
+          // Class card Header: title "Sunflower Garden" + "6 students" chip + Labeled buttons
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (widget.attendanceRepository != null ||
-                    widget.attendanceForIdentity != null)
-                  IconButton(
-                    tooltip: 'Mark Attendance',
-                    icon: const Icon(Icons.fact_check_outlined),
-                    onPressed: () => setState(() {
-                      _selection = (
-                        identity: identity,
-                        classroomId: classroom.key,
-                        tool: _ClassroomTool.attendance,
-                      );
-                    }),
-                  ),
-                if (widget.workflowTab == null &&
-                    (widget.dailyActivityRepository != null ||
-                        widget.dailyActivitiesForIdentity != null))
-                  IconButton(
-                    tooltip: 'Daily Activities',
-                    icon: const Icon(Icons.edit_note_rounded),
-                    onPressed: () => setState(() {
-                      _selection = (
-                        identity: identity,
-                        classroomId: classroom.key,
-                        tool: _ClassroomTool.dailyActivities,
-                      );
-                    }),
-                  ),
-                if (widget.observationsFactory != null)
-                  IconButton(
-                    tooltip: 'Child Observations',
-                    icon: const Icon(Icons.note_alt_outlined),
-                    onPressed: () => setState(() {
-                      _selection = (
-                        identity: identity,
-                        classroomId: classroom.key,
-                        tool: _ClassroomTool.observations,
-                      );
-                    }),
-                  ),
-                if (widget.workflowTab == null &&
-                    widget.lessonPlansFactory != null)
-                  IconButton(
-                    tooltip: 'Lesson Plans',
-                    icon: const Icon(Icons.calendar_month_outlined),
-                    onPressed: () => setState(() {
-                      _selection = (
-                        identity: identity,
-                        classroomId: classroom.key,
-                        tool: _ClassroomTool.lessonPlans,
-                      );
-                    }),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              classroomTitle,
+                              style: AppTypography.section(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: AppColorsDark.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.s8),
+                          StatusChip.info(
+                            label: '${students.length} students',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s12),
+                // Labeled action buttons: [Attendance] [Observations] with >= 44px tap area and tooltips
+                Row(
+                  children: [
+                    if (widget.attendanceRepository != null ||
+                        widget.attendanceForIdentity != null)
+                      Expanded(
+                        child: Tooltip(
+                          message: 'Mark Attendance',
+                          child: ElevatedButton.icon(
+                            onPressed: () => setState(() {
+                              _selection = (
+                                identity: identity,
+                                classroomId: classroom.key,
+                                tool: _ClassroomTool.attendance,
+                              );
+                            }),
+                            icon: const Icon(Icons.fact_check_outlined, size: 18),
+                            label: const Text('Attendance'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColorsDark.primary,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 44),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: AppRadius.buttonRadius,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if ((widget.attendanceRepository != null ||
+                            widget.attendanceForIdentity != null) &&
+                        widget.observationsFactory != null)
+                      const SizedBox(width: AppSpacing.s8),
+                    if (widget.observationsFactory != null)
+                      Expanded(
+                        child: Tooltip(
+                          message: 'Child Observations',
+                          child: ElevatedButton.icon(
+                            onPressed: () => setState(() {
+                              _selection = (
+                                identity: identity,
+                                classroomId: classroom.key,
+                                tool: _ClassroomTool.observations,
+                              );
+                            }),
+                            icon: const Icon(Icons.note_alt_outlined, size: 18),
+                            label: const Text('Observations'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColorsDark.surfaceElevated,
+                              foregroundColor: AppColorsDark.textPrimary,
+                              side: const BorderSide(
+                                color: AppColorsDark.border,
+                                width: 1,
+                              ),
+                              minimumSize: const Size(0, 44),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: AppRadius.buttonRadius,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (widget.workflowTab == null &&
+                        (widget.dailyActivityRepository != null ||
+                            widget.dailyActivitiesForIdentity != null)) ...[
+                      const SizedBox(width: AppSpacing.s8),
+                      IconButton(
+                        tooltip: 'Daily Activities',
+                        icon: const Icon(
+                          Icons.edit_note_rounded,
+                          color: AppColorsDark.textPrimary,
+                        ),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(44, 44),
+                          backgroundColor: AppColorsDark.surfaceElevated,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadius.buttonRadius,
+                            side: const BorderSide(color: AppColorsDark.border),
+                          ),
+                        ),
+                        onPressed: () => setState(() {
+                          _selection = (
+                            identity: identity,
+                            classroomId: classroom.key,
+                            tool: _ClassroomTool.dailyActivities,
+                          );
+                        }),
+                      ),
+                    ],
+                    if (widget.workflowTab == null &&
+                        widget.lessonPlansFactory != null) ...[
+                      const SizedBox(width: AppSpacing.s8),
+                      IconButton(
+                        tooltip: 'Lesson Plans',
+                        icon: const Icon(
+                          Icons.calendar_month_outlined,
+                          color: AppColorsDark.textPrimary,
+                        ),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(44, 44),
+                          backgroundColor: AppColorsDark.surfaceElevated,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadius.buttonRadius,
+                            side: const BorderSide(color: AppColorsDark.border),
+                          ),
+                        ),
+                        onPressed: () => setState(() {
+                          _selection = (
+                            identity: identity,
+                            classroomId: classroom.key,
+                            tool: _ClassroomTool.lessonPlans,
+                          );
+                        }),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),
           if (widget.workflowTab == null &&
               widget.classroomOperationsFactory != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                icon: const Icon(Icons.event_note_outlined),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.event_note_outlined, size: 18),
                 label: const Text('Classroom Plans & Meals'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColorsDark.primary,
+                  side: const BorderSide(color: AppColorsDark.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppRadius.buttonRadius,
+                  ),
+                  minimumSize: const Size(0, 44),
+                ),
                 onPressed: () => setState(() {
                   _selection = (
                     identity: identity,
@@ -621,12 +1039,21 @@ class _FirebaseTeacherRosterScreenState
               ),
             ),
           if (widget.workflowTab == null &&
-              widget.monthlyReportsFactory != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                icon: const Icon(Icons.analytics_outlined),
+              widget.monthlyReportsFactory != null) ...[
+            const SizedBox(height: AppSpacing.s8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.analytics_outlined, size: 18),
                 label: const Text('Monthly Report'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColorsDark.info,
+                  side: const BorderSide(color: AppColorsDark.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppRadius.buttonRadius,
+                  ),
+                  minimumSize: const Size(0, 44),
+                ),
                 onPressed: () => setState(() {
                   _selection = (
                     identity: identity,
@@ -636,29 +1063,259 @@ class _FirebaseTeacherRosterScreenState
                 }),
               ),
             ),
+          ],
+          const Divider(color: AppColorsDark.border, height: 1),
           if (matches.isEmpty)
-            ListTile(
-              title: Text(
-                students.isEmpty ? 'No students enrolled' : 'No students found',
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.s24),
+              child: EmptyState(
+                icon: Icons.person_search_outlined,
+                title: students.isEmpty
+                    ? 'No students enrolled'
+                    : 'No students found',
+                hint: students.isEmpty
+                    ? 'No students enrolled in this classroom.'
+                    : 'Try checking your search spelling.',
               ),
             ),
           for (final student in matches)
-            ExpansionTile(
-              key: ValueKey(student.id),
-              leading: CircleAvatar(child: Text(student.avatarEmoji)),
-              title: Text(student.name, style: TeacherTextStyles.cardTitle()),
-              subtitle: Text(student.studentDisplayId),
-              children: [
-                if (student.age > 0)
-                  ListTile(
-                    title: const Text('Age'),
-                    subtitle: Text('${student.age}'),
-                  ),
-                ListTile(
-                  title: const Text('Classroom'),
-                  subtitle: Text(student.className),
+            Theme(
+              data: Theme.of(context).copyWith(
+                dividerColor: Colors.transparent,
+              ),
+              child: ExpansionTile(
+                key: ValueKey(student.id),
+                tilePadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s16,
+                  vertical: AppSpacing.s4,
                 ),
-              ],
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColorsDark.primaryContainer,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColorsDark.primary.withValues(alpha: 0.35),
+                      width: 1,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    student.avatarEmoji.isNotEmpty ? student.avatarEmoji : '🌱',
+                    style: const TextStyle(fontSize: 20),
+                  ),
+                ),
+                title: Text(
+                  student.name,
+                  style: AppTypography.section(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColorsDark.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  'Age ${student.age > 0 ? student.age : 4}',
+                  style: AppTypography.caption(
+                    color: AppColorsDark.textSecondary,
+                  ),
+                ),
+                iconColor: AppColorsDark.primary,
+                collapsedIconColor: AppColorsDark.textSecondary,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s16,
+                      0,
+                      AppSpacing.s16,
+                      AppSpacing.s12,
+                    ),
+                    child: Column(
+                      children: [
+                        // Clean 2-column layout (Age | Classroom)
+                        Container(
+                          padding: const EdgeInsets.all(AppSpacing.s12),
+                          decoration: BoxDecoration(
+                            color: AppColorsDark.surfaceElevated,
+                            borderRadius: BorderRadius.circular(AppRadius.input),
+                            border: Border.all(
+                              color: AppColorsDark.border,
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Age',
+                                      style: AppTypography.caption(
+                                        color: AppColorsDark.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${student.age > 0 ? student.age : 4} years',
+                                      style: AppTypography.section(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColorsDark.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 32,
+                                color: AppColorsDark.border,
+                              ),
+                              const SizedBox(width: AppSpacing.s12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Classroom',
+                                      style: AppTypography.caption(
+                                        color: AppColorsDark.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      student.className.isNotEmpty
+                                          ? student.className
+                                          : classroomTitle,
+                                      style: AppTypography.section(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColorsDark.textPrimary,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s12),
+                        // Quick action buttons: Attendance, Observation, Meals
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  _openTool(
+                                    identity,
+                                    classroom.key,
+                                    _ClassroomTool.attendance,
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.fact_check_outlined,
+                                  size: 14,
+                                ),
+                                label: const Text(
+                                  'Attendance',
+                                  style: TextStyle(fontSize: 11.5),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColorsDark.primary,
+                                  side: const BorderSide(
+                                    color: AppColorsDark.primary,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: AppRadius.buttonRadius,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 8,
+                                  ),
+                                  minimumSize: const Size(0, 38),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.s8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  _openTool(
+                                    identity,
+                                    classroom.key,
+                                    _ClassroomTool.observations,
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.note_alt_outlined,
+                                  size: 14,
+                                ),
+                                label: const Text(
+                                  'Observation',
+                                  style: TextStyle(fontSize: 11.5),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColorsDark.info,
+                                  side: const BorderSide(
+                                    color: AppColorsDark.info,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: AppRadius.buttonRadius,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 8,
+                                  ),
+                                  minimumSize: const Size(0, 38),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.s8),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  _openTool(
+                                    identity,
+                                    classroom.key,
+                                    _ClassroomTool.classroomOperations,
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.restaurant_outlined,
+                                  size: 14,
+                                ),
+                                label: const Text(
+                                  'Meals',
+                                  style: TextStyle(fontSize: 11.5),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColorsDark.success,
+                                  side: const BorderSide(
+                                    color: AppColorsDark.success,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: AppRadius.buttonRadius,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 8,
+                                  ),
+                                  minimumSize: const Size(0, 38),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
         ],
       ),

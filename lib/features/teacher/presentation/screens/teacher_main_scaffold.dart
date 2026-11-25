@@ -10,6 +10,7 @@ import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../auth/data/models/user_role.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_dark_tokens.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../data/firebase_classroom_operations.dart';
 import '../../data/firebase_daily_activity_repository.dart';
@@ -246,9 +247,9 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0x12273449),
-              blurRadius: 18,
-              offset: const Offset(0, -4),
+              color: Color(0x1A000000),
+              blurRadius: 12,
+              offset: Offset(0, -2),
             ),
           ],
         ),

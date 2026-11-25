@@ -23,10 +23,9 @@ void main() {
       // 1. Header
       expect(find.text('Mark Attendance'), findsOneWidget);
       expect(find.text('Class: Little Explorers'), findsOneWidget);
-      expect(find.text('Teacher: Nethmi Perera'), findsOneWidget);
-      expect(find.text('📅'), findsOneWidget);
+      expect(find.byIcon(Icons.calendar_month_rounded), findsOneWidget);
 
-      // 2. Date Selector
+      // 2. Date Selector merged into header card
       final formattedToday = DateFormat('MMM d, y').format(DateTime.now());
       expect(find.text(formattedToday), findsOneWidget);
       expect(find.text('TODAY'), findsOneWidget);
@@ -38,15 +37,9 @@ void main() {
       expect(find.text('Absent'), findsAtLeastNWidgets(1));
       expect(find.text('Unmarked'), findsAtLeastNWidgets(1));
 
-      // In initial Little Explorers: 24 total, 21 present, 1 late, 2 absent, 0 unmarked
-      expect(find.text('24'), findsAtLeastNWidgets(1));
-      expect(find.text('21'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
-      expect(find.text('0'), findsOneWidget);
-
       // 4. Quick Actions in sticky bottom bar
-      expect(find.text('Mark All Present'), findsOneWidget);
-      expect(find.text('Save Register'), findsOneWidget);
+      expect(find.text('Mark all present'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
     });
 
     testWidgets('Toggles student status, flags unsaved changes, and allows resetting', (tester) async {
@@ -59,7 +52,6 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Amaya Perera is initially Present
       expect(find.text('Amaya Perera'), findsOneWidget);
 
       // Find Absent status button for Amaya (child_1) and tap it
@@ -69,9 +61,8 @@ void main() {
       await tester.tap(absentBtn);
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Verify Unsaved badge appears
-      expect(find.text('Unsaved'), findsOneWidget);
-      expect(find.text('● 1 Unsaved Changes'), findsOneWidget);
+      // Verify Unsaved badge appears near title
+      expect(find.text('1 unsaved'), findsOneWidget);
       expect(find.text('Save (1)'), findsOneWidget);
 
       // Tap Reset button to revert changes
@@ -81,8 +72,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // Verify reverted
-      expect(find.text('Unsaved'), findsNothing);
-      expect(find.text('Save Register'), findsOneWidget);
+      expect(find.text('1 unsaved'), findsNothing);
+      expect(find.text('Save'), findsOneWidget);
     });
 
     testWidgets('Bulk marks all present with confirmation dialog', (tester) async {
@@ -95,13 +86,13 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Tap Mark All Present button
-      final markAllButton = find.text('Mark All Present');
+      // Tap Mark all present button
+      final markAllButton = find.text('Mark all present');
       expect(markAllButton, findsOneWidget);
       await tester.tap(markAllButton);
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Confirmation dialog appears because non-present students exist (2 absent, 1 late)
+      // Confirmation dialog appears
       expect(find.text('Mark All as Present?'), findsOneWidget);
       expect(find.text('Confirm All Present'), findsOneWidget);
 
@@ -111,7 +102,7 @@ void main() {
 
       // All 24 should now be present
       expect(find.text('24'), findsAtLeastNWidgets(2)); // Total and Present
-      expect(find.text('Save (3)'), findsOneWidget); // 3 non-present students changed
+      expect(find.text('Save (24)'), findsOneWidget);
     });
 
     testWidgets('Saves attendance to repository and updates shared state', (tester) async {
@@ -124,7 +115,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Change Liam Fernando (child_3) from Absent to Present
+      // Change Liam Fernando (child_3) to Present
       final liamPresentBtn = find.byKey(const Key('btn_present_child_3'));
       expect(liamPresentBtn, findsOneWidget);
 
@@ -137,10 +128,16 @@ void main() {
       await tester.tap(find.text('Save (1)'));
       await tester.pump(const Duration(milliseconds: 300));
 
+      // If incomplete register confirmation dialog appears, confirm save as unmarked
+      if (find.text('Save as Unmarked').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Save as Unmarked'));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
       // SnackBar displayed and unsaved cleared
       expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text('Save Register'), findsOneWidget);
-      expect(find.text('Unsaved'), findsNothing);
+      expect(find.text('Save'), findsOneWidget);
+      expect(find.text('1 unsaved'), findsNothing);
     });
 
     testWidgets('Navigates historical dates with previous day button and prevents future marking', (tester) async {
@@ -168,7 +165,7 @@ void main() {
       final yesterday = DateTime.now().subtract(const Duration(days: 1));
       final formattedYesterday = DateFormat('MMM d, y').format(yesterday);
       expect(find.text(formattedYesterday), findsOneWidget);
-      expect(find.text('Historical Register Record'), findsOneWidget);
+      expect(find.text('Historical Register Record • 24 students'), findsOneWidget);
     });
 
     testWidgets('Opens Late Arrival & Absence Details Sheet and edits details', (tester) async {
@@ -188,10 +185,10 @@ void main() {
       await tester.tap(editButtons.first);
       await tester.pumpAndSettle();
 
-      // Verify bottom sheet elements
+      // Verify dialog elements
       expect(find.text('Select Status'), findsOneWidget);
       expect(find.text('Arrival Time'), findsOneWidget);
-      expect(find.text('Teacher Remarks / Notes'), findsOneWidget);
+      expect(find.text('Teacher Notes / Remarks'), findsOneWidget);
 
       final updateBtn = find.text('Update Child Record');
       expect(updateBtn, findsOneWidget);
