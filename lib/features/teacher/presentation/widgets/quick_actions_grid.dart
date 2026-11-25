@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -176,7 +177,7 @@ class _QuickActionTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  action.title,
+                  action.title.tr(context),
                   style: TeacherTextStyles.caption(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,

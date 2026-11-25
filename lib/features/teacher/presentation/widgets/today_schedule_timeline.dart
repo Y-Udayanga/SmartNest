@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/classroom_schedule_model.dart';
@@ -115,7 +116,7 @@ class TodayScheduleTimeline extends StatelessWidget {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    item.title,
+                                    item.title.tr(context),
                                     style: TeacherTextStyles.cardTitle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
@@ -129,7 +130,7 @@ class TodayScheduleTimeline extends StatelessWidget {
 
                             // Description
                             Text(
-                              item.description,
+                              item.description.tr(context),
                               style: TeacherTextStyles.caption(
                                 fontSize: 12,
                                 color: SmartNestPalette.active.textSecondary,
@@ -149,7 +150,7 @@ class TodayScheduleTimeline extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    item.category,
+                                    item.category.tr(context),
                                     style: TeacherTextStyles.caption(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -304,7 +305,7 @@ class TodayScheduleTimeline extends StatelessWidget {
           Icon(icon, size: 11, color: text),
           const SizedBox(width: 4),
           Text(
-            label,
+            label.tr(),
             style: TeacherTextStyles.caption(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
