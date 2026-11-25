@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_dark_tokens.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../../../core/widgets/design_system/design_system.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/classroom_activity_model.dart';
 import '../../../../data/models/meal_model.dart';
@@ -144,15 +146,27 @@ class _ClassroomOperationsState
   Widget build(BuildContext context) => DefaultTabController(
     length: 2,
     child: Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: AppColorsDark.background,
       appBar: AppBar(
-        leading: BackButton(onPressed: widget.onBack),
+        backgroundColor: AppColorsDark.surface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: AppColorsDark.textPrimary),
+          onPressed: widget.onBack,
+        ),
         title: Text(
           widget.classroomName,
-          style: TeacherTextStyles.sectionHeading(),
+          style: AppTypography.title(fontSize: 18),
         ),
-        bottom: const TabBar(
-          tabs: [
+        bottom: TabBar(
+          indicatorColor: AppColorsDark.primary,
+          indicatorWeight: 3.0,
+          labelColor: AppColorsDark.primary,
+          unselectedLabelColor: AppColorsDark.textSecondary,
+          labelStyle: AppTypography.section(fontSize: 14, fontWeight: FontWeight.w700),
+          unselectedLabelStyle: AppTypography.section(fontSize: 14, fontWeight: FontWeight.w400),
+          tabs: const [
             Tab(text: 'Classroom Plans'),
             Tab(text: 'Meals'),
           ],
@@ -171,22 +185,32 @@ class _ClassroomOperationsState
     stream: _plans,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return const Center(child: Text('Unable to load classroom plans.'));
+        return Center(
+          child: ErrorState(
+            message: 'Unable to load classroom plans.',
+            onRetry: () => setState(() {}),
+          ),
+        );
       }
       final plans = snapshot.data;
       if (plans == null) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: CircularProgressIndicator(color: AppColorsDark.primary));
       }
       return ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.s16),
         children: [
-          FilledButton.icon(
+          AppPrimaryButton(
             onPressed: _busy ? null : () => _editPlan(),
-            icon: const Icon(Icons.add),
-            label: const Text('Plan Activity'),
+            icon: const Icon(Icons.add_rounded, size: 20),
+            text: 'Plan Activity',
           ),
+          const SizedBox(height: AppSpacing.s16),
           if (plans.isEmpty)
-            const ListTile(title: Text('No classroom activities planned.')),
+            const EmptyState(
+              icon: Icons.assignment_outlined,
+              title: 'No classroom activities planned',
+              hint: 'Tap "Plan Activity" above to create an activity for this classroom.',
+            ),
           for (final entry in plans) _planCard(entry),
         ],
       );
@@ -201,21 +225,50 @@ class _ClassroomOperationsState
         : planned
         ? 'Planned'
         : 'Cancelled';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(plan.title, style: TeacherTextStyles.cardTitle()),
-            Text(
-              '${classroomMealDate(plan.scheduledDate)} · ${plan.startTime}–${plan.endTime} · $status',
-            ),
-            Text(plan.description),
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: AppSpacing.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  plan.title,
+                  style: AppTypography.section(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+              ),
+              StatusChip(
+                label: status,
+                color: planned ? AppColorsDark.primary : AppColorsDark.textSecondary,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s4),
+          Text(
+            '${classroomMealDate(plan.scheduledDate)} • ${plan.startTime}–${plan.endTime}',
+            style: AppTypography.caption(color: AppColorsDark.textSecondary),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          Text(
+            plan.description,
+            style: AppTypography.body(fontSize: 13),
+          ),
+          if (plan.preparationChecklist.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s8),
+            const Divider(height: 1, color: AppColorsDark.border),
             for (final item in plan.preparationChecklist)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(item.label),
+                activeColor: AppColorsDark.primary,
+                checkColor: AppColorsDark.textPrimary,
+                title: Text(
+                  item.label,
+                  style: AppTypography.body(
+                    fontSize: 13,
+                    color: item.isCompleted ? AppColorsDark.textSecondary : AppColorsDark.textPrimary,
+                  ),
+                ),
                 value: item.isCompleted,
                 onChanged: !planned || _busy
                     ? null
@@ -223,45 +276,57 @@ class _ClassroomOperationsState
                         () => widget.repository.checkItem(entry, item, value!),
                       ),
               ),
-            Wrap(
-              children: [
-                if (planned)
-                  TextButton(
-                    onPressed: _busy ? null : () => _editPlan(entry),
-                    child: const Text('Edit'),
-                  ),
-                if (planned)
-                  TextButton(
-                    onPressed: _busy ? null : () => _cancel(entry),
-                    child: const Text('Cancel Plan'),
-                  ),
-                if (widget.openDailyActivity != null &&
-                    (planned || entry.dailyActivityId != null))
-                  TextButton(
-                    onPressed: _busy ? null : () => _openDaily(entry),
-                    child: Text(
-                      planned ? 'Create Daily Draft' : 'Open Daily Record',
-                    ),
-                  ),
-              ],
-            ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.s8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (planned) ...[
+                AppTextButton(
+                  text: 'Edit',
+                  onPressed: _busy ? null : () => _editPlan(entry),
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                AppTextButton(
+                  text: 'Cancel Plan',
+                  textColor: AppColorsDark.danger,
+                  onPressed: _busy ? null : () => _cancel(entry),
+                ),
+              ],
+              if (widget.openDailyActivity != null &&
+                  (planned || entry.dailyActivityId != null)) ...[
+                const SizedBox(width: AppSpacing.s8),
+                AppSecondaryButton(
+                  width: 160,
+                  text: planned ? 'Create Daily Draft' : 'Open Daily Record',
+                  onPressed: _busy ? null : () => _openDaily(entry),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildMeals() {
     if (_studentId == null) {
-      return const Center(child: Text('No students enrolled.'));
+      return const Center(
+        child: EmptyState(
+          icon: Icons.people_outline,
+          title: 'No students enrolled',
+          hint: 'Select or enroll students to view their meal logs.',
+        ),
+      );
     }
     if (_meals == null) _reloadMeals();
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       children: [
-        DropdownButtonFormField<String>(
-          initialValue: _studentId,
-          decoration: const InputDecoration(labelText: 'Student'),
+        AppDropdownField<String>(
+          value: _studentId,
+          label: 'Student',
+          margin: EdgeInsets.zero,
           items: [
             for (final student in widget.students)
               DropdownMenuItem(value: student.id, child: Text(student.name)),
@@ -273,10 +338,9 @@ class _ClassroomOperationsState
                   _reloadMeals();
                 }),
         ),
-        TextButton.icon(
-          icon: const Icon(Icons.calendar_today_outlined),
-          label: Text(classroomMealDate(_date)),
-          onPressed: _busy
+        const SizedBox(height: AppSpacing.s12),
+        InkWell(
+          onTap: _busy
               ? null
               : () async {
                   final selected = await showDatePicker(
@@ -293,17 +357,45 @@ class _ClassroomOperationsState
                     });
                   }
                 },
+          borderRadius: AppRadius.inputRadius,
+          child: Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            decoration: BoxDecoration(
+              color: AppColorsDark.surface,
+              borderRadius: AppRadius.inputRadius,
+              border: Border.all(color: AppColorsDark.border, width: 1.0),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.calendar_today_rounded, size: 18, color: AppColorsDark.primary),
+                const SizedBox(width: AppSpacing.s12),
+                Text(
+                  classroomMealDate(_date),
+                  style: AppTypography.body(fontWeight: FontWeight.w600),
+                ),
+                const Spacer(),
+                const Icon(Icons.arrow_drop_down, color: AppColorsDark.textSecondary),
+              ],
+            ),
+          ),
         ),
+        const SizedBox(height: AppSpacing.s16),
         FutureBuilder<List<ClassroomMeal>>(
           future: _meals,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: Padding(
+                padding: EdgeInsets.all(24.0),
+                child: CircularProgressIndicator(color: AppColorsDark.primary),
+              ));
             }
             if (snapshot.hasError) {
-              return TextButton(
-                onPressed: () => setState(_reloadMeals),
-                child: const Text('Unable to load meals. Retry'),
+              return Center(
+                child: ErrorState(
+                  message: 'Unable to load meals.',
+                  onRetry: () => setState(_reloadMeals),
+                ),
               );
             }
             final meals = {
@@ -313,16 +405,60 @@ class _ClassroomOperationsState
             return Column(
               children: [
                 for (final type in MealType.values)
-                  Card(
-                    child: ListTile(
-                      title: Text(_mealLabel(type)),
-                      subtitle: Text(switch (meals[type]) {
-                        final entry? =>
-                          '${entry.meal.consumptionLabel} · ${entry.published ? 'Published' : 'Draft'}',
-                        null => 'No meal recorded',
-                      }),
-                      trailing: const Icon(Icons.edit_outlined),
+                  AppCard(
+                    margin: const EdgeInsets.only(bottom: AppSpacing.s12),
+                    child: InkWell(
                       onTap: _busy ? null : () => _editMeal(type, meals[type]),
+                      borderRadius: AppRadius.cardRadius,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppColorsDark.surfaceElevated,
+                              borderRadius: AppRadius.inputRadius,
+                              border: Border.all(color: AppColorsDark.border, width: 1.0),
+                            ),
+                            child: Icon(
+                              type == MealType.breakfast
+                                  ? Icons.wb_sunny_outlined
+                                  : type == MealType.lunch
+                                      ? Icons.restaurant_rounded
+                                      : Icons.local_cafe_outlined,
+                              color: AppColorsDark.primary,
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.s12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _mealLabel(type),
+                                  style: AppTypography.section(fontSize: 15, fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  switch (meals[type]) {
+                                    final entry? =>
+                                      '${entry.meal.consumptionLabel} • ${entry.published ? 'Published' : 'Draft'}',
+                                    null => 'No meal recorded',
+                                  },
+                                  style: AppTypography.caption(
+                                    color: meals[type] == null
+                                        ? AppColorsDark.textDisabled
+                                        : AppColorsDark.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.edit_outlined, size: 20, color: AppColorsDark.textSecondary),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -346,6 +482,32 @@ List<String> _lines(String text) => text
     .map((line) => line.trim())
     .where((line) => line.isNotEmpty)
     .toList();
+
+Widget _buildSectionHeader(String title) {
+  return Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.s16, bottom: AppSpacing.s12),
+    child: Row(
+      children: [
+        Text(
+          title,
+          style: AppTypography.section(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColorsDark.textPrimary,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        const Expanded(
+          child: Divider(
+            color: AppColorsDark.border,
+            thickness: 1.0,
+            height: 1.0,
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 class _PlanEditor extends StatefulWidget {
   const _PlanEditor({
@@ -377,6 +539,7 @@ class _PlanEditorState extends State<_PlanEditor> {
   late final _checklist = TextEditingController(
     text: _plan?.preparationChecklist.map((item) => item.label).join('\n'),
   );
+  final _scrollController = ScrollController();
   final _itemIds = <String, String>{};
   late String? _lessonId = widget.lessons.containsKey(_plan?.lessonPlanId)
       ? _plan?.lessonPlanId
@@ -387,6 +550,10 @@ class _PlanEditorState extends State<_PlanEditor> {
   late TimeOfDay _end = _parseClock(_plan?.endTime ?? '09:45 AM');
   bool _saving = false;
   String? _failure;
+  String? _titleError;
+  String? _descriptionError;
+  String? _timeError;
+  String? _checklistError;
 
   TimeOfDay _parseClock(String time) =>
       TimeOfDay.fromDateTime(DateFormat('hh:mm a', 'en_US').parse(time));
@@ -395,8 +562,29 @@ class _PlanEditorState extends State<_PlanEditor> {
     'en_US',
   ).format(DateTime(2000, 1, 1, time.hour, time.minute));
 
+  bool get _isValid {
+    final duration =
+        (_end.hour - _start.hour) * 60 + _end.minute - _start.minute;
+    return _title.text.trim().isNotEmpty &&
+        _description.text.trim().isNotEmpty &&
+        duration > 0;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _title.addListener(_onFieldChanged);
+    _description.addListener(_onFieldChanged);
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _title.removeListener(_onFieldChanged);
+    _description.removeListener(_onFieldChanged);
     for (final controller in [
       _title,
       _description,
@@ -406,6 +594,7 @@ class _PlanEditorState extends State<_PlanEditor> {
     ]) {
       controller.dispose();
     }
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -413,19 +602,61 @@ class _PlanEditorState extends State<_PlanEditor> {
     final labels = _lines(_checklist.text);
     final duration =
         (_end.hour - _start.hour) * 60 + _end.minute - _start.minute;
-    if (_title.text.trim().isEmpty ||
-        _description.text.trim().isEmpty ||
-        duration <= 0 ||
-        labels.toSet().length != labels.length) {
-      setState(
-        () => _failure = 'Enter a title, description, valid time range and distinct checklist items.',
+
+    if (_title.text.trim().isEmpty) {
+      setState(() {
+        _titleError = 'Please enter an activity title.';
+      });
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
       );
       return;
     }
+    if (_description.text.trim().isEmpty) {
+      setState(() {
+        _descriptionError = 'Please enter an activity description.';
+      });
+      _scrollController.animateTo(
+        80,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+      return;
+    }
+    if (duration <= 0) {
+      setState(() {
+        _timeError = 'End time must be after start time.';
+      });
+      _scrollController.animateTo(
+        260,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+      return;
+    }
+    if (labels.toSet().length != labels.length) {
+      setState(() {
+        _checklistError = 'Checklist items must be distinct.';
+      });
+      _scrollController.animateTo(
+        500,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+      return;
+    }
+
     setState(() {
       _saving = true;
       _failure = null;
+      _titleError = null;
+      _descriptionError = null;
+      _timeError = null;
+      _checklistError = null;
     });
+
     final oldItems = {
       for (final item
           in _plan?.preparationChecklist ?? <ActivityChecklistItem>[])
@@ -438,15 +669,15 @@ class _PlanEditorState extends State<_PlanEditor> {
           classroomId: widget.classroomId,
           classroomName: widget.classroomName,
           lessonPlanId: _lessonId,
-          title: _title.text,
-          description: _description.text,
+          title: _title.text.trim(),
+          description: _description.text.trim(),
           category: _category,
           scheduledDate: _date,
           startTime: _formatClock(_start),
           endTime: _formatClock(_end),
           durationMinutes: duration,
           learningObjectives: _lines(_goals.text),
-          materialsRequired: _materials.text,
+          materialsRequired: _materials.text.trim(),
           preparationChecklist: [
             for (final label in labels)
               oldItems[label] ??
@@ -472,109 +703,411 @@ class _PlanEditorState extends State<_PlanEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => _RecordDialog(
-    title: _plan == null ? 'Plan Activity' : 'Edit Activity Plan',
-    busy: _saving,
-    error: _failure,
-    actions: [
-      FilledButton(
-        onPressed: _saving ? null : _save,
-        child: const Text('Save Plan'),
-      ),
-    ],
-    fields: [
-      _input('Activity Title', _title, 120),
-      _input('Description', _description, 2000),
-      DropdownButtonFormField<String>(
-        initialValue: _category,
-        decoration: const InputDecoration(labelText: 'Category'),
-        items: [
-          for (final label in [
-            'Learning',
-            'Creative Arts',
-            'Outdoor Play',
-            'Music',
-            'Storytelling',
-            'Physical Activity',
-            'Social Skills',
-            'Rest',
-          ])
-            DropdownMenuItem(value: label, child: Text(label)),
-        ],
-        onChanged: _saving
-            ? null
-            : (value) => setState(() => _category = value!),
-      ),
-      DropdownButtonFormField<String>(
-        initialValue: _lessonId ?? '',
-        isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Linked Lesson'),
-        items: [
-          const DropdownMenuItem(value: '', child: Text('No linked lesson')),
-          for (final entry in widget.lessons.entries)
-            DropdownMenuItem(
-              value: entry.key,
-              child: Text(entry.value, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: _saving
-            ? null
-            : (value) => setState(() => _lessonId = value == '' ? null : value),
-      ),
-      Wrap(
-        children: [
-          TextButton(
-            onPressed: _saving
-                ? null
-                : () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      useRootNavigator: false,
-                      initialDate: _date,
-                      firstDate: DateTime(1970),
-                      lastDate: DateTime(9999, 12, 31),
-                    );
-                    if (date != null && mounted) setState(() => _date = date);
-                  },
-            child: Text(classroomMealDate(_date)),
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: AppDialog(
+        title: _plan == null ? 'Plan Activity' : 'Edit Activity Plan',
+        onBack: _saving ? null : () => Navigator.pop(context),
+        customActions: [
+          AppTextButton(
+            text: 'Back',
+            onPressed: _saving ? null : () => Navigator.pop(context),
           ),
-          for (final start in [true, false])
-            TextButton(
-              onPressed: _saving
+          const SizedBox(width: AppSpacing.s12),
+          AppPrimaryButton(
+            text: 'Save Plan',
+            isLoading: _saving,
+            onPressed: (_isValid && !_saving) ? _save : null,
+          ),
+        ],
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Error banner if failure
+            if (_failure != null) ...[
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.s12),
+                margin: const EdgeInsets.only(bottom: AppSpacing.s16),
+                decoration: BoxDecoration(
+                  color: AppColorsDark.danger.withValues(alpha: 0.15),
+                  borderRadius: AppRadius.inputRadius,
+                  border: Border.all(
+                    color: AppColorsDark.danger.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 18,
+                      color: AppColorsDark.danger,
+                    ),
+                    const SizedBox(width: AppSpacing.s8),
+                    Expanded(
+                      child: Text(
+                        _failure!,
+                        style: AppTypography.caption(
+                          color: AppColorsDark.danger,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            // SECTION: Basics
+            _buildSectionHeader('Basics'),
+
+            // Activity Title
+            AppTextField(
+              controller: _title,
+              label: 'Activity Title *',
+              hintText: 'e.g. Exploring Shapes & Colors',
+              maxLength: 120,
+              errorText: _titleError,
+              onChanged: (val) {
+                if (_titleError != null && val.trim().isNotEmpty) {
+                  setState(() => _titleError = null);
+                }
+              },
+            ),
+            const SizedBox(height: AppSpacing.s16),
+
+            // Description
+            AppTextField(
+              controller: _description,
+              label: 'Description *',
+              hintText:
+                  'Recognize common shapes and colors through interactive play.',
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 2000,
+              errorText: _descriptionError,
+              onChanged: (val) {
+                if (_descriptionError != null && val.trim().isNotEmpty) {
+                  setState(() => _descriptionError = null);
+                }
+              },
+            ),
+            const SizedBox(height: AppSpacing.s16),
+
+            // Category Dropdown
+            AppDropdownField<String>(
+              value: _category,
+              label: 'Category',
+              margin: EdgeInsets.zero,
+              items: [
+                for (final label in [
+                  'Learning',
+                  'Creative Arts',
+                  'Outdoor Play',
+                  'Music',
+                  'Storytelling',
+                  'Physical Activity',
+                  'Social Skills',
+                  'Rest',
+                ])
+                  DropdownMenuItem(value: label, child: Text(label)),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _category = value!),
+            ),
+            const SizedBox(height: AppSpacing.s16),
+
+            // Linked Lesson Dropdown
+            AppDropdownField<String>(
+              value: _lessonId ?? '',
+              label: 'Linked Lesson',
+              margin: EdgeInsets.zero,
+              items: [
+                const DropdownMenuItem(
+                  value: '',
+                  child: Text('No linked lesson'),
+                ),
+                for (final entry in widget.lessons.entries)
+                  DropdownMenuItem(
+                    value: entry.key,
+                    child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(
+                        () => _lessonId = value == '' ? null : value,
+                      ),
+            ),
+
+            // SECTION: Schedule
+            _buildSectionHeader('Schedule'),
+
+            // Date Tile (full width tappable tile)
+            InkWell(
+              onTap: _saving
                   ? null
                   : () async {
-                      final time = await showTimePicker(
+                      final date = await showDatePicker(
                         context: context,
                         useRootNavigator: false,
-                        initialTime: start ? _start : _end,
+                        initialDate: _date,
+                        firstDate: DateTime(1970),
+                        lastDate: DateTime(9999, 12, 31),
                       );
-                      if (time == null || !mounted) return;
-                      setState(() {
-                        if (start) {
-                          _start = time;
-                        } else {
-                          _end = time;
-                        }
-                      });
+                      if (date != null && mounted) {
+                        setState(() => _date = date);
+                      }
                     },
-              child: Text(
-                start
-                    ? 'Start: ${_formatClock(_start)}'
-                    : 'End: ${_formatClock(_end)}',
+              borderRadius: AppRadius.inputRadius,
+              child: Container(
+                height: 56,
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s16),
+                decoration: BoxDecoration(
+                  color: AppColorsDark.surface,
+                  borderRadius: AppRadius.inputRadius,
+                  border: Border.all(
+                      color: AppColorsDark.border, width: 1.0),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.calendar_today_rounded,
+                      size: 20,
+                      color: AppColorsDark.primary,
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Scheduled Date',
+                          style: AppTypography.caption(
+                            color: AppColorsDark.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                        Text(
+                          classroomMealDate(_date),
+                          style: AppTypography.body(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColorsDark.textSecondary,
+                    ),
+                  ],
+                ),
               ),
             ),
-        ],
+            const SizedBox(height: AppSpacing.s16),
+
+            // Start & End Tiles in a row
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: _saving
+                        ? null
+                        : () async {
+                            final time = await showTimePicker(
+                              context: context,
+                              useRootNavigator: false,
+                              initialTime: _start,
+                            );
+                            if (time == null || !mounted) return;
+                            setState(() {
+                              _start = time;
+                              _timeError = null;
+                            });
+                          },
+                    borderRadius: AppRadius.inputRadius,
+                    child: Container(
+                      height: 56,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s12),
+                      decoration: BoxDecoration(
+                        color: AppColorsDark.surface,
+                        borderRadius: AppRadius.inputRadius,
+                        border: Border.all(
+                          color: _timeError != null
+                              ? AppColorsDark.danger
+                              : AppColorsDark.border,
+                          width: 1.0,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 18,
+                            color: AppColorsDark.info,
+                          ),
+                          const SizedBox(width: AppSpacing.s8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Start Time',
+                                  style: AppTypography.caption(
+                                    color: AppColorsDark.textSecondary,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                                Text(
+                                  _formatClock(_start),
+                                  style: AppTypography.body(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s16),
+                Expanded(
+                  child: InkWell(
+                    onTap: _saving
+                        ? null
+                        : () async {
+                            final time = await showTimePicker(
+                              context: context,
+                              useRootNavigator: false,
+                              initialTime: _end,
+                            );
+                            if (time == null || !mounted) return;
+                            setState(() {
+                              _end = time;
+                              _timeError = null;
+                            });
+                          },
+                    borderRadius: AppRadius.inputRadius,
+                    child: Container(
+                      height: 56,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s12),
+                      decoration: BoxDecoration(
+                        color: AppColorsDark.surface,
+                        borderRadius: AppRadius.inputRadius,
+                        border: Border.all(
+                          color: _timeError != null
+                              ? AppColorsDark.danger
+                              : AppColorsDark.border,
+                          width: 1.0,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 18,
+                            color: AppColorsDark.warning,
+                          ),
+                          const SizedBox(width: AppSpacing.s8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'End Time',
+                                  style: AppTypography.caption(
+                                    color: AppColorsDark.textSecondary,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                                Text(
+                                  _formatClock(_end),
+                                  style: AppTypography.body(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_timeError != null) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 4, top: 4),
+                child: Text(
+                  _timeError!,
+                  style: AppTypography.caption(color: AppColorsDark.danger),
+                ),
+              ),
+            ],
+
+            // SECTION: Materials & Method
+            _buildSectionHeader('Materials & Method'),
+
+            // Learning Goals
+            AppTextField(
+              controller: _goals,
+              label: 'Learning Goals (one per line)',
+              hintText: 'e.g. Identify primary colors\nCount to 10',
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 500,
+            ),
+            const SizedBox(height: AppSpacing.s16),
+
+            // Materials
+            AppTextField(
+              controller: _materials,
+              label: 'Materials',
+              hintText: 'e.g. Felt cutouts, sorting baskets',
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 500,
+            ),
+            const SizedBox(height: AppSpacing.s16),
+
+            // Preparation Checklist
+            AppTextField(
+              controller: _checklist,
+              label: 'Preparation Checklist (one per line)',
+              hintText: 'e.g. Set up circle rug\nPrepare materials table',
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 4000,
+              errorText: _checklistError,
+              onChanged: (val) {
+                if (_checklistError != null) {
+                  setState(() => _checklistError = null);
+                }
+              },
+            ),
+          ],
+        ),
       ),
-      _input('Learning Goals (one per line)', _goals, 500, lines: 2),
-      _input('Materials', _materials, 500, lines: 2),
-      _input(
-        'Preparation Checklist (one per line)',
-        _checklist,
-        4000,
-        lines: 3,
-      ),
-    ],
-  );
+    );
+  }
 }
 
 class _MealEditor extends StatefulWidget {
@@ -597,7 +1130,7 @@ class _MealEditor extends StatefulWidget {
 
 class _MealEditorState extends State<_MealEditor> {
   late final _meal = widget.current?.meal;
-  late final _time = TextEditingController(text: _meal?.time);
+  late final _time = TextEditingController(text: _meal?.time ?? '08:30');
   late final _foods = TextEditingController(text: _meal?.foodItems.join('\n'));
   late final _private = TextEditingController(text: widget.current?.dietNotes);
   late final _parent = TextEditingController(text: _meal?.teacherNote);
@@ -605,6 +1138,7 @@ class _MealEditorState extends State<_MealEditor> {
       _meal?.consumptionStatus ?? MealConsumptionStatus.notRecorded;
   bool _saving = false;
   String? _failure;
+  String? _timeError;
 
   @override
   void dispose() {
@@ -614,19 +1148,48 @@ class _MealEditorState extends State<_MealEditor> {
     super.dispose();
   }
 
+  Future<void> _pickTime() async {
+    final parts = _time.text.trim().split(':');
+    final initialHour = parts.length == 2 ? int.tryParse(parts[0]) ?? 8 : 8;
+    final initialMinute = parts.length == 2 ? int.tryParse(parts[1]) ?? 30 : 30;
+
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: initialHour, minute: initialMinute),
+    );
+
+    if (picked != null) {
+      final formatted =
+          '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+      setState(() {
+        _time.text = formatted;
+        _timeError = null;
+      });
+    }
+  }
+
   Future<void> _save(bool publish) async {
     final time = _time.text.trim();
-    if (!RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(time) ||
-        (publish && _consumption == MealConsumptionStatus.notRecorded)) {
-      setState(
-        () => _failure = 'Enter a valid serving time and record consumption before publishing.',
-      );
+    if (!RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(time)) {
+      setState(() {
+        _timeError = 'Enter or select a valid serving time (HH:mm).';
+        _failure = 'Please select a valid serving time.';
+      });
       return;
     }
+    if (publish && _consumption == MealConsumptionStatus.notRecorded) {
+      setState(() {
+        _failure = 'Please record consumption before publishing.';
+      });
+      return;
+    }
+
     setState(() {
       _saving = true;
       _failure = null;
+      _timeError = null;
     });
+
     try {
       await widget.repository.saveMeal(
         MealRecord(
@@ -637,9 +1200,9 @@ class _MealEditorState extends State<_MealEditor> {
           time: time,
           foodItems: _lines(_foods.text),
           consumptionStatus: _consumption,
-          teacherNote: _parent.text,
+          teacherNote: _parent.text.trim(),
         ),
-        _private.text,
+        _private.text.trim(),
         publish,
         widget.current?.revision ?? 0,
       );
@@ -655,96 +1218,200 @@ class _MealEditorState extends State<_MealEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => _RecordDialog(
-    title: _mealLabel(widget.type),
-    busy: _saving,
-    error: _failure,
-    actions: [
-      TextButton(
-        onPressed: _saving ? null : () => _save(false),
-        child: Text(
-          widget.current?.published == true ? 'Make Private' : 'Save Draft',
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: AppDialog(
+        title: _mealLabel(widget.type),
+        onBack: _saving ? null : () => Navigator.pop(context),
+        customActions: [
+          AppTextButton(
+            text: 'Back',
+            onPressed: _saving ? null : () => Navigator.pop(context),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          AppSecondaryButton(
+            text: widget.current?.published == true
+                ? 'Make Private'
+                : 'Save Draft',
+            isLoading: _saving,
+            onPressed: _saving ? null : () => _save(false),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          AppPrimaryButton(
+            text: 'Publish',
+            isLoading: _saving,
+            onPressed: _saving ? null : () => _save(true),
+          ),
+        ],
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Error banner if failure
+            if (_failure != null) ...[
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.s12),
+                margin: const EdgeInsets.only(bottom: AppSpacing.s16),
+                decoration: BoxDecoration(
+                  color: AppColorsDark.danger.withValues(alpha: 0.15),
+                  borderRadius: AppRadius.inputRadius,
+                  border: Border.all(
+                    color: AppColorsDark.danger.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 18,
+                      color: AppColorsDark.danger,
+                    ),
+                    const SizedBox(width: AppSpacing.s8),
+                    Expanded(
+                      child: Text(
+                        _failure!,
+                        style: AppTypography.caption(
+                          color: AppColorsDark.danger,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            // Serving Time (Tappable time picker field with clock icon)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 6),
+              child: Text(
+                'Serving Time *',
+                style: AppTypography.caption(
+                  color: _timeError != null
+                      ? AppColorsDark.danger
+                      : AppColorsDark.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            InkWell(
+              onTap: _saving ? null : _pickTime,
+              borderRadius: AppRadius.inputRadius,
+              child: Container(
+                height: 56,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: AppColorsDark.surface,
+                  borderRadius: AppRadius.inputRadius,
+                  border: Border.all(
+                    color: _timeError != null
+                        ? AppColorsDark.danger
+                        : AppColorsDark.border,
+                    width: 1.0,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.access_time_rounded,
+                      size: 20,
+                      color: AppColorsDark.info,
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Text(
+                      _time.text.isNotEmpty ? _time.text : 'Select time',
+                      style: AppTypography.body(fontWeight: FontWeight.w600),
+                    ),
+                    const Spacer(),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColorsDark.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_timeError != null) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 4, top: 4),
+                child: Text(
+                  _timeError!,
+                  style: AppTypography.caption(color: AppColorsDark.danger),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.s16),
+
+            // Food served
+            AppTextField(
+              controller: _foods,
+              label: 'Food served (one item per line)',
+              hintText: 'e.g. Oatmeal with blueberries\nWarm milk',
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 2000,
+            ),
+            const SizedBox(height: AppSpacing.s16),
+
+            // Observed Consumption Dropdown
+            AppDropdownField<MealConsumptionStatus>(
+              value: _consumption,
+              label: 'Observed Consumption',
+              margin: EdgeInsets.zero,
+              items: [
+                for (final status in MealConsumptionStatus.values)
+                  DropdownMenuItem(
+                    value: status,
+                    child: Text(switch (status) {
+                      MealConsumptionStatus.all => 'Ate All',
+                      MealConsumptionStatus.most => 'Ate Most',
+                      MealConsumptionStatus.some => 'Ate Some',
+                      MealConsumptionStatus.none => 'Ate None',
+                      MealConsumptionStatus.notRecorded => 'Not Recorded',
+                    }),
+                  ),
+              ],
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _consumption = value!),
+            ),
+            const SizedBox(height: AppSpacing.s16),
+
+            // Private Diet Notes (Lock icon, hint: 'Only teachers can see this')
+            AppTextField(
+              controller: _private,
+              label: 'Private Diet Notes',
+              hintText: 'Only teachers can see this',
+              prefixIcon: const Icon(
+                Icons.lock_outline_rounded,
+                color: AppColorsDark.warning,
+                size: 20,
+              ),
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 2000,
+            ),
+            const SizedBox(height: AppSpacing.s16),
+
+            // Note for Parents (Eye icon, hint: 'Visible to parents')
+            AppTextField(
+              controller: _parent,
+              label: 'Note for Parents',
+              hintText: 'Visible to parents',
+              prefixIcon: const Icon(
+                Icons.visibility_outlined,
+                color: AppColorsDark.info,
+                size: 20,
+              ),
+              minLines: 3,
+              maxLines: 5,
+              maxLength: 1000,
+            ),
+          ],
         ),
       ),
-      FilledButton(
-        onPressed: _saving ? null : () => _save(true),
-        child: const Text('Publish'),
-      ),
-    ],
-    fields: [
-      _input('Serving time (HH:mm)', _time, 5),
-      _input('Food served (one item per line)', _foods, 2000, lines: 3),
-      DropdownButtonFormField<MealConsumptionStatus>(
-        initialValue: _consumption,
-        decoration: const InputDecoration(labelText: 'Observed Consumption'),
-        items: [
-          for (final status in MealConsumptionStatus.values)
-            DropdownMenuItem(
-              value: status,
-              child: Text(switch (status) {
-                MealConsumptionStatus.all => 'Ate All',
-                MealConsumptionStatus.most => 'Ate Most',
-                MealConsumptionStatus.some => 'Ate Some',
-                MealConsumptionStatus.none => 'Ate None',
-                MealConsumptionStatus.notRecorded => 'Not Recorded',
-              }),
-            ),
-        ],
-        onChanged: _saving
-            ? null
-            : (value) => setState(() => _consumption = value!),
-      ),
-      _input('Private Diet Notes', _private, 2000, lines: 3),
-      _input('Note for Parents', _parent, 1000, lines: 3),
-    ],
-  );
-}
-
-Widget _input(
-  String label,
-  TextEditingController controller,
-  int limit, {
-  int lines = 1,
-}) => TextField(
-  controller: controller,
-  maxLength: limit,
-  maxLines: lines,
-  decoration: InputDecoration(labelText: label),
-);
-
-class _RecordDialog extends StatelessWidget {
-  const _RecordDialog({
-    required this.title,
-    required this.busy,
-    required this.error,
-    required this.fields,
-    required this.actions,
-  });
-  final String title;
-  final bool busy;
-  final String? error;
-  final List<Widget> fields;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(title),
-    content: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ...fields,
-          if (error != null)
-            Text(error!, style: const TextStyle(color: AppColors.error)),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: busy ? null : () => Navigator.pop(context),
-        child: const Text('Back'),
-      ),
-      ...actions,
-    ],
-  );
+    );
+  }
 }

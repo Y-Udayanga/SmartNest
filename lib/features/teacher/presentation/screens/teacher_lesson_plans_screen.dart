@@ -154,6 +154,9 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         45;
     LessonPlanStatus planStatus =
         existingPlan?.planStatus ?? LessonPlanStatus.planned;
+    String? titleError;
+    String? objectiveError;
+    final formScrollController = ScrollController();
 
     showModalBottomSheet(
       context: context,
@@ -170,6 +173,35 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 p.startTime == startTime &&
                 p.id != existingPlan?.id);
 
+            Widget buildFormSectionHeader(String sectionTitle) {
+              return Padding(
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.s20,
+                  bottom: AppSpacing.s12,
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      sectionTitle,
+                      style: AppTypography.section(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColorsDark.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s8),
+                    const Expanded(
+                      child: Divider(
+                        color: AppColorsDark.border,
+                        thickness: 1.0,
+                        height: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
             return Container(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(modalCtx).size.height * 0.90,
@@ -183,104 +215,98 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   top: BorderSide(color: AppColorsDark.border, width: 1.0),
                 ),
               ),
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.screenHorizontal,
-                AppSpacing.s16,
-                AppSpacing.screenHorizontal,
-                MediaQuery.of(modalCtx).viewInsets.bottom + AppSpacing.s24,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 44,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColorsDark.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Top Drag Handle & Fixed Header
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenHorizontal,
+                      AppSpacing.s16,
+                      AppSpacing.screenHorizontal,
+                      AppSpacing.s8,
                     ),
-                    const SizedBox(height: AppSpacing.s16),
-
-                    // Sheet Title & Description
-                    Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            isEditing
-                                ? 'Edit Lesson Plan'
-                                : 'Create Lesson Plan',
-                            style: AppTypography.title(fontSize: 20),
-                          ),
-                        ),
-                        if (template != null)
-                          StatusChip.info(
-                            label: 'Template: ${template.templateName}',
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Preschool curriculum planning for meaningful early childhood learning.',
-                      style: AppTypography.caption(),
-                    ),
-                    const SizedBox(height: AppSpacing.s16),
-
-                    // Conflict Warning Banner
-                    if (hasConflict) ...[
-                      Container(
-                        padding: const EdgeInsets.all(AppSpacing.s12),
-                        decoration: BoxDecoration(
-                          color: AppColorsDark.warning.withValues(alpha: 0.15),
-                          borderRadius: AppRadius.inputRadius,
-                          border: Border.all(
-                            color: AppColorsDark.warning
-                                .withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.warning_amber_rounded,
-                              size: 18,
-                              color: AppColorsDark.warning,
+                        Center(
+                          child: Container(
+                            width: 44,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: AppColorsDark.border,
+                              borderRadius: BorderRadius.circular(2),
                             ),
-                            const SizedBox(width: AppSpacing.s8),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.s16),
+                        Row(
+                          children: [
                             Expanded(
                               child: Text(
-                                'Schedule Warning: Another lesson is already scheduled at $startTime on this date.',
-                                style: AppTypography.caption(
-                                  color: AppColorsDark.warning,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                isEditing
+                                    ? 'Edit Lesson Plan'
+                                    : 'Create Lesson Plan',
+                                style: AppTypography.title(fontSize: 20),
                               ),
                             ),
+                            if (template != null)
+                              StatusChip.info(
+                                label: 'Template: ${template.templateName}',
+                              ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.s12),
-                    ],
-
-                    // Lesson Title
-                    AppTextField(
-                      controller: titleController,
-                      label: 'Lesson Title *',
-                      hintText:
-                          'e.g. Exploring Colors & Sponge Dabber Art',
+                        const SizedBox(height: 4),
+                        Text(
+                          'Preschool curriculum planning for meaningful early childhood learning.',
+                          style: AppTypography.caption(),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.s12),
+                  ),
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColorsDark.border,
+                  ),
 
-                    // Classroom & Category Row
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppDropdownField<ClassroomModel>(
+                  // Scrollable Body
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: formScrollController,
+                      padding: EdgeInsets.fromLTRB(
+                        AppSpacing.screenHorizontal,
+                        AppSpacing.s12,
+                        AppSpacing.screenHorizontal,
+                        AppSpacing.s24,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // SECTION: Basics
+                          buildFormSectionHeader('Basics'),
+
+                          // Lesson Title
+                          AppTextField(
+                            controller: titleController,
+                            label: 'Lesson Title *',
+                            hintText:
+                                'e.g. Exploring Colors & Sponge Dabber Art',
+                            maxLength: 120,
+                            errorText: titleError,
+                            onChanged: (val) {
+                              if (titleError != null && val.trim().isNotEmpty) {
+                                setModalState(() => titleError = null);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.s16),
+
+                          // Classroom
+                          AppDropdownField<ClassroomModel>(
                             label: 'Classroom *',
                             value: formClassroom,
+                            margin: EdgeInsets.zero,
                             items: repo.assignedClassrooms.map((c) {
                               return DropdownMenuItem<ClassroomModel>(
                                 value: c,
@@ -293,12 +319,13 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                               }
                             },
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.s12),
-                        Expanded(
-                          child: AppDropdownField<String>(
+                          const SizedBox(height: AppSpacing.s16),
+
+                          // Category
+                          AppDropdownField<String>(
                             label: 'Category *',
                             value: selectedCategory,
+                            margin: EdgeInsets.zero,
                             items: LessonPlanCategoryInfo.allCategories
                                 .map((cat) {
                               return DropdownMenuItem<String>(
@@ -312,113 +339,389 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                               }
                             },
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.s12),
+                          const SizedBox(height: AppSpacing.s16),
 
-                    // Theme
-                    AppTextField(
-                      controller: themeController,
-                      label: 'Curriculum Theme',
-                      hintText: 'e.g. Primary Colors & Tactile Blending',
-                    ),
-                    const SizedBox(height: AppSpacing.s12),
+                          // Theme
+                          AppTextField(
+                            controller: themeController,
+                            label: 'Curriculum Theme',
+                            hintText: 'e.g. Primary Colors & Tactile Blending',
+                            maxLength: 200,
+                          ),
 
-                    // Learning Objectives
-                    AppTextField(
-                      controller: objectiveController,
-                      label: 'Learning Objectives *',
-                      hintText:
-                          'e.g. Recognize common colors through interactive play.',
-                      maxLines: 2,
-                    ),
-                    const SizedBox(height: AppSpacing.s12),
+                          // SECTION: Schedule
+                          buildFormSectionHeader('Schedule'),
 
-                    // Required Materials
-                    AppTextField(
-                      controller: materialsController,
-                      label: 'Required Materials',
-                      hintText: 'e.g. Colored paper, toys, crayons, smocks',
-                    ),
-                    const SizedBox(height: AppSpacing.s12),
+                          // Conflict Warning Banner
+                          if (hasConflict) ...[
+                            Container(
+                              padding: const EdgeInsets.all(AppSpacing.s12),
+                              margin: const EdgeInsets.only(
+                                  bottom: AppSpacing.s12),
+                              decoration: BoxDecoration(
+                                color: AppColorsDark.warning
+                                    .withValues(alpha: 0.15),
+                                borderRadius: AppRadius.inputRadius,
+                                border: Border.all(
+                                  color: AppColorsDark.warning
+                                      .withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.warning_amber_rounded,
+                                    size: 18,
+                                    color: AppColorsDark.warning,
+                                  ),
+                                  const SizedBox(width: AppSpacing.s8),
+                                  Expanded(
+                                    child: Text(
+                                      'Schedule Warning: Another lesson is scheduled at $startTime on this date.',
+                                      style: AppTypography.caption(
+                                        color: AppColorsDark.warning,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
 
-                    // Teaching Method
-                    AppTextField(
-                      controller: methodController,
-                      label: 'Teaching Method',
-                      hintText:
-                          'e.g. Tactile Creative Art & Guided Color Mixing',
-                    ),
-                    const SizedBox(height: AppSpacing.s12),
+                          // Date Tile (Tappable field tile)
+                          InkWell(
+                            onTap: () async {
+                              final picked = await showDatePicker(
+                                context: modalCtx,
+                                initialDate: selectedDate,
+                                firstDate: DateTime(2020),
+                                lastDate: DateTime(2030),
+                              );
+                              if (picked != null) {
+                                setModalState(() => selectedDate = picked);
+                              }
+                            },
+                            borderRadius: AppRadius.inputRadius,
+                            child: Container(
+                              height: 56,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.s16),
+                              decoration: BoxDecoration(
+                                color: AppColorsDark.surface,
+                                borderRadius: AppRadius.inputRadius,
+                                border: Border.all(
+                                    color: AppColorsDark.border, width: 1.0),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.calendar_today_rounded,
+                                      size: 18, color: AppColorsDark.primary),
+                                  const SizedBox(width: AppSpacing.s12),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Scheduled Date',
+                                        style: AppTypography.caption(
+                                          color: AppColorsDark.textSecondary,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                      Text(
+                                        DateFormat('EEEE, MMM d, yyyy')
+                                            .format(selectedDate),
+                                        style: AppTypography.body(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const Spacer(),
+                                  const Icon(Icons.keyboard_arrow_down_rounded,
+                                      color: AppColorsDark.textSecondary),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.s12),
 
-                    // Step-by-Step Activities
-                    AppTextField(
-                      controller: activitiesController,
-                      label: 'Step-by-Step Activities (one per line)',
-                      hintText:
-                          '1. Introduce colors.\n2. Show matching objects.\n3. Group activity.',
-                      maxLines: 3,
-                    ),
-                    const SizedBox(height: AppSpacing.s12),
+                          // Start & End Time Tiles
+                          Row(
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () async {
+                                    final picked = await showTimePicker(
+                                      context: modalCtx,
+                                      initialTime: const TimeOfDay(
+                                          hour: 9, minute: 30),
+                                    );
+                                    if (picked != null) {
+                                      setModalState(() {
+                                        startTime = picked.format(modalCtx);
+                                      });
+                                    }
+                                  },
+                                  borderRadius: AppRadius.inputRadius,
+                                  child: Container(
+                                    height: 56,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.s12),
+                                    decoration: BoxDecoration(
+                                      color: AppColorsDark.surface,
+                                      borderRadius: AppRadius.inputRadius,
+                                      border: Border.all(
+                                          color: AppColorsDark.border,
+                                          width: 1.0),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.schedule_rounded,
+                                            size: 18,
+                                            color: AppColorsDark.info),
+                                        const SizedBox(width: AppSpacing.s8),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                'Start Time',
+                                                style: AppTypography.caption(
+                                                  color: AppColorsDark
+                                                      .textSecondary,
+                                                  fontSize: 10,
+                                                ),
+                                              ),
+                                              Text(
+                                                startTime,
+                                                style: AppTypography.body(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.s12),
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () async {
+                                    final picked = await showTimePicker(
+                                      context: modalCtx,
+                                      initialTime: const TimeOfDay(
+                                          hour: 10, minute: 15),
+                                    );
+                                    if (picked != null) {
+                                      setModalState(() {
+                                        endTime = picked.format(modalCtx);
+                                      });
+                                    }
+                                  },
+                                  borderRadius: AppRadius.inputRadius,
+                                  child: Container(
+                                    height: 56,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.s12),
+                                    decoration: BoxDecoration(
+                                      color: AppColorsDark.surface,
+                                      borderRadius: AppRadius.inputRadius,
+                                      border: Border.all(
+                                          color: AppColorsDark.border,
+                                          width: 1.0),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.schedule_rounded,
+                                            size: 18,
+                                            color: AppColorsDark.warning),
+                                        const SizedBox(width: AppSpacing.s8),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                'End Time',
+                                                style: AppTypography.caption(
+                                                  color: AppColorsDark
+                                                      .textSecondary,
+                                                  fontSize: 10,
+                                                ),
+                                              ),
+                                              Text(
+                                                endTime,
+                                                style: AppTypography.body(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.s16),
 
-                    // Teacher Notes
-                    AppTextField(
-                      controller: notesController,
-                      label: 'Teacher Notes',
-                      hintText:
-                          'Safety precautions, center reminders, or notes...',
-                      maxLines: 2,
-                    ),
-                    const SizedBox(height: AppSpacing.s12),
+                          // Plan Status
+                          Text(
+                            'Plan Status',
+                            style: AppTypography.caption(
+                              color: AppColorsDark.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.s8),
+                          SegmentedChoice<LessonPlanStatus>(
+                            height: 44,
+                            options: const [
+                              SegmentedOption(
+                                value: LessonPlanStatus.draft,
+                                label: 'Draft',
+                                icon: Icons.edit_note_rounded,
+                                selectedColor: AppColorsDark.warning,
+                                selectedTextColor: Color(0xFF0B1220),
+                              ),
+                              SegmentedOption(
+                                value: LessonPlanStatus.planned,
+                                label: 'Planned',
+                                icon: Icons.calendar_today_rounded,
+                                selectedColor: AppColorsDark.primary,
+                              ),
+                            ],
+                            selectedValue: planStatus,
+                            onSelected: (st) =>
+                                setModalState(() => planStatus = st),
+                          ),
 
-                    // Plan Status Selector: SegmentedChoice (Draft, Planned)
-                    Text(
-                      'Plan Status',
-                      style: AppTypography.caption(
-                        color: AppColorsDark.textSecondary,
-                        fontWeight: FontWeight.w600,
+                          // SECTION: Materials & Method
+                          buildFormSectionHeader('Materials & Method'),
+
+                          // Learning Objectives
+                          AppTextField(
+                            controller: objectiveController,
+                            label: 'Learning Objectives *',
+                            hintText:
+                                'e.g. Recognize common colors through interactive play.',
+                            minLines: 3,
+                            maxLines: 5,
+                            maxLength: 500,
+                            errorText: objectiveError,
+                            onChanged: (val) {
+                              if (objectiveError != null &&
+                                  val.trim().isNotEmpty) {
+                                setModalState(() => objectiveError = null);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.s16),
+
+                          // Required Materials
+                          AppTextField(
+                            controller: materialsController,
+                            label: 'Required Materials',
+                            hintText:
+                                'e.g. Colored paper, toys, crayons, smocks',
+                            minLines: 3,
+                            maxLines: 5,
+                            maxLength: 500,
+                          ),
+                          const SizedBox(height: AppSpacing.s16),
+
+                          // Teaching Method
+                          AppTextField(
+                            controller: methodController,
+                            label: 'Teaching Method',
+                            hintText:
+                                'e.g. Tactile Creative Art & Guided Color Mixing',
+                            minLines: 3,
+                            maxLines: 5,
+                          ),
+                          const SizedBox(height: AppSpacing.s16),
+
+                          // Step-by-Step Activities
+                          AppTextField(
+                            controller: activitiesController,
+                            label: 'Step-by-Step Activities (one per line)',
+                            hintText:
+                                '1. Introduce colors.\n2. Show matching objects.\n3. Group activity.',
+                            minLines: 3,
+                            maxLines: 6,
+                            maxLength: 2000,
+                          ),
+
+                          // SECTION: Notes
+                          buildFormSectionHeader('Notes'),
+
+                          // Teacher Notes
+                          AppTextField(
+                            controller: notesController,
+                            label: 'Teacher Notes',
+                            hintText:
+                                'Safety precautions, center reminders, or notes...',
+                            minLines: 3,
+                            maxLines: 5,
+                            maxLength: 2000,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.s8),
-                    SegmentedChoice<LessonPlanStatus>(
-                      height: 44,
-                      options: const [
-                        SegmentedOption(
-                          value: LessonPlanStatus.draft,
-                          label: 'Draft',
-                          icon: Icons.edit_note_rounded,
-                          selectedColor: AppColorsDark.warning,
-                          selectedTextColor: Color(0xFF0B1220),
-                        ),
-                        SegmentedOption(
-                          value: LessonPlanStatus.planned,
-                          label: 'Planned',
-                          icon: Icons.calendar_today_rounded,
-                          selectedColor: AppColorsDark.primary,
-                        ),
-                      ],
-                      selectedValue: planStatus,
-                      onSelected: (st) =>
-                          setModalState(() => planStatus = st),
+                  ),
+
+                  // Sticky Footer with side-by-side buttons
+                  Container(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.screenHorizontal,
+                      AppSpacing.s12,
+                      AppSpacing.screenHorizontal,
+                      MediaQuery.of(modalCtx).viewInsets.bottom +
+                          AppSpacing.s16,
                     ),
-
-                    const SizedBox(height: AppSpacing.s20),
-
-                    // Submit Buttons
-                    Row(
+                    decoration: const BoxDecoration(
+                      color: AppColorsDark.surface,
+                      border: Border(
+                        top: BorderSide(
+                            color: AppColorsDark.border, width: 1.0),
+                      ),
+                    ),
+                    child: Row(
                       children: [
                         Expanded(
-                          flex: 4,
                           child: AppSecondaryButton(
                             text: 'Save Draft',
                             onPressed: () {
                               if (titleController.text.trim().isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content:
-                                        Text('Please enter a lesson title.'),
-                                  ),
+                                setModalState(() {
+                                  titleError =
+                                      'Please enter a lesson title.';
+                                });
+                                formScrollController.animateTo(
+                                  0,
+                                  duration:
+                                      const Duration(milliseconds: 300),
+                                  curve: Curves.easeInOut,
                                 );
                                 return;
                               }
@@ -431,8 +734,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                 endTime: endTime,
                                 category: selectedCategory,
                                 theme: themeController.text.trim(),
-                                objectiveText: objectiveController.text.trim(),
-                                materialsText: materialsController.text.trim(),
+                                objectiveText:
+                                    objectiveController.text.trim(),
+                                materialsText:
+                                    materialsController.text.trim(),
                                 method: methodController.text.trim(),
                                 activitiesText:
                                     activitiesController.text.trim(),
@@ -446,28 +751,34 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         ),
                         const SizedBox(width: AppSpacing.s12),
                         Expanded(
-                          flex: 6,
                           child: AppPrimaryButton(
                             text: isEditing
                                 ? 'Update Lesson'
                                 : 'Save Lesson Plan',
                             onPressed: () {
                               if (titleController.text.trim().isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content:
-                                        Text('Please enter a lesson title.'),
-                                  ),
+                                setModalState(() {
+                                  titleError =
+                                      'Please enter a lesson title.';
+                                });
+                                formScrollController.animateTo(
+                                  0,
+                                  duration:
+                                      const Duration(milliseconds: 300),
+                                  curve: Curves.easeInOut,
                                 );
                                 return;
                               }
                               if (objectiveController.text.trim().isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Please enter at least one learning objective.',
-                                    ),
-                                  ),
+                                setModalState(() {
+                                  objectiveError =
+                                      'Please enter at least one learning objective.';
+                                });
+                                formScrollController.animateTo(
+                                  380,
+                                  duration:
+                                      const Duration(milliseconds: 300),
+                                  curve: Curves.easeInOut,
                                 );
                                 return;
                               }
@@ -480,8 +791,10 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                 endTime: endTime,
                                 category: selectedCategory,
                                 theme: themeController.text.trim(),
-                                objectiveText: objectiveController.text.trim(),
-                                materialsText: materialsController.text.trim(),
+                                objectiveText:
+                                    objectiveController.text.trim(),
+                                materialsText:
+                                    materialsController.text.trim(),
                                 method: methodController.text.trim(),
                                 activitiesText:
                                     activitiesController.text.trim(),
@@ -495,8 +808,8 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           },

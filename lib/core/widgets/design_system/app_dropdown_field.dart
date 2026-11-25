@@ -16,6 +16,7 @@ class AppDropdownField<T> extends StatelessWidget {
   final Widget? prefixIcon;
   final bool enabled;
   final String? errorText;
+  final EdgeInsetsGeometry? margin;
 
   const AppDropdownField({
     super.key,
@@ -27,6 +28,7 @@ class AppDropdownField<T> extends StatelessWidget {
     this.prefixIcon,
     this.enabled = true,
     this.errorText,
+    this.margin,
   });
 
   @override
@@ -34,7 +36,7 @@ class AppDropdownField<T> extends StatelessWidget {
     final hasError = errorText != null && errorText!.isNotEmpty;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+      padding: margin ?? const EdgeInsets.symmetric(vertical: AppSpacing.s12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
