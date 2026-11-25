@@ -9,6 +9,7 @@ import '../../../auth/data/models/user_role.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../../../communication/data/repositories/firestore_announcement_repository.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Announcement Feed Screen displaying role- and classroom-scoped nursery notices.
 class AnnouncementFeedScreen extends StatefulWidget {
   final FirestoreAnnouncementRepository? liveRepository;
@@ -73,7 +74,7 @@ class _AnnouncementFeedScreenState extends State<AnnouncementFeedScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nursery Announcements'),
+        title: Text('Nursery Announcements'.tr()),
         leading: const BackButton(),
         actions: [
           if (widget.liveRepository != null)
@@ -138,7 +139,7 @@ class _AnnouncementFeedScreenState extends State<AnnouncementFeedScreen> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _loadLiveAnnouncements,
-                  child: const Text('Retry'),
+                  child: Text('Retry'.tr()),
                 ),
               ],
             ),

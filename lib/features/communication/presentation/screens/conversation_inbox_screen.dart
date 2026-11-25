@@ -15,6 +15,7 @@ import '../widgets/conversation_card.dart';
 import 'chat_detail_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Conversation Inbox Screen titled "Messages" (Requirements 1, 2, 3, 11, 13).
 /// Displays role-filtered conversation cards, real-time search across contact names,
 /// child names, and message contents, and active filter tabs (All, Unread, Recent).
@@ -200,7 +201,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Messages', style: AppTextStyles.screenTitle(fontSize: 20)),
+            Text('Messages'.tr(), style: AppTextStyles.screenTitle(fontSize: 20)),
             if (totalUnread > 0)
               Text(
                 '$totalUnread New',
@@ -504,7 +505,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
                   });
                 },
                 icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: const Text('Reset Search & Filters'),
+                label: Text('Reset Search & Filters'.tr()),
               ),
             ],
           ],

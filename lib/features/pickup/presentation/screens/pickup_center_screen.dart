@@ -9,6 +9,7 @@ import '../../../auth/data/models/user_profile_model.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class PickupCenterScreen extends StatefulWidget {
   final FirestorePickupRepository? liveRepository;
   final UserRole? forcedRole;
@@ -142,7 +143,7 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
               value: children.contains(_selectedChildId)
                   ? _selectedChildId
                   : children.firstOrNull,
-              hint: const Text('Select child'),
+              hint: Text('Select child'.tr()),
               items: children
                   .map(
                     (id) =>
@@ -181,7 +182,7 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
               const SizedBox(height: 8),
               FilledButton(
                 onPressed: _loadLiveContacts,
-                child: const Text('Retry'),
+                child: Text('Retry'.tr()),
               ),
             ],
           ),
@@ -297,7 +298,7 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
         }
       },
       icon: const Icon(Icons.add),
-      label: const Text('Add Contact'),
+      label: Text('Add Contact'.tr()),
     );
   }
 
@@ -310,7 +311,7 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
     return showDialog<PickupContactModel>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Add Pickup Contact'),
+        title: Text('Add Pickup Contact'.tr()),
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
@@ -318,13 +319,13 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextFormField(
-                  decoration: const InputDecoration(labelText: 'Full name'),
+                  decoration: InputDecoration(labelText: 'Full name'.tr()),
                   onSaved: (value) => name = value!.trim(),
                   validator: (value) =>
                       value!.trim().isEmpty ? 'Enter a name' : null,
                 ),
                 TextFormField(
-                  decoration: const InputDecoration(labelText: 'Phone number'),
+                  decoration: InputDecoration(labelText: 'Phone number'.tr()),
                   keyboardType: TextInputType.phone,
                   onSaved: (value) => phone = value!.trim(),
                   validator: (value) =>
@@ -350,7 +351,7 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr()),
           ),
           FilledButton(
             onPressed: () {
@@ -371,7 +372,7 @@ class _PickupCenterScreenState extends State<PickupCenterScreen> {
                 ),
               );
             },
-            child: const Text('Add Contact'),
+            child: Text('Add Contact'.tr()),
           ),
         ],
       ),
