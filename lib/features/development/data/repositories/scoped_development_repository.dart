@@ -2,6 +2,7 @@ import '../../../../core/config/live_record_policy.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
@@ -430,19 +431,85 @@ class ScopedDevelopmentRepository {
     final profile = _map(record['profile']);
     final studentId = _string(record['id']);
     final name = _string(
-      profile['fullName'] ?? record['fullName'],
+      profile['fullName'] ?? record['fullName'] ?? record['name'],
       fallback: 'Student',
     );
+
+    final rawDob = profile['dateOfBirth'] ??
+        record['dateOfBirth'] ??
+        profile['birthDate'] ??
+        record['birthDate'] ??
+        profile['dob'] ??
+        record['dob'];
+
+    DateTime? dob;
+    if (rawDob is Timestamp) {
+      dob = rawDob.toDate();
+    } else if (rawDob is DateTime) {
+      dob = rawDob;
+    } else if (rawDob is String && rawDob.trim().isNotEmpty) {
+      dob = DateTime.tryParse(rawDob);
+      if (dob == null) {
+        try {
+          dob = DateFormat('MMMM d, y').parse(rawDob);
+        } catch (_) {
+          try {
+            dob = DateFormat('MMM d, yyyy').parse(rawDob);
+          } catch (_) {}
+        }
+      }
+    }
+
+    int age = _int(profile['age'] ?? record['age']);
+    if (age <= 0 && dob != null) {
+      final now = DateTime.now();
+      var calculatedAge = now.year - dob.year;
+      final birthday = DateTime(now.year, dob.month, dob.day);
+      if (now.isBefore(birthday)) calculatedAge -= 1;
+      if (calculatedAge >= 0) age = calculatedAge;
+    }
+
+    final birthDateStr = dob != null
+        ? DateFormat('MMMM d, y').format(dob)
+        : _dateText(rawDob);
+
+    final rawClass = _string(
+      profile['className'] ??
+          record['className'] ??
+          record['classroomName'] ??
+          profile['classroom'] ??
+          record['classId'],
+    );
+    final className = rawClass.isNotEmpty ? rawClass : 'Grade Nursery';
+
+    final teacherName = _string(
+      profile['teacherName'] ??
+          record['teacherName'] ??
+          record['teacher'],
+    );
+
+    final nurseryName = _string(
+      profile['nurseryName'] ??
+          record['nurseryName'] ??
+          record['nurseryId'],
+      fallback: 'Sunflower Garden',
+    );
+
+    final avatarEmoji = _string(
+      profile['avatarEmoji'] ?? record['avatarEmoji'],
+      fallback: '🧒',
+    );
+
     return ChildModel(
       id: studentId,
       studentId: studentId,
       name: name,
-      age: _int(profile['age'] ?? record['age']),
-      birthDate: _dateText(profile['birthDate'] ?? record['birthDate']),
-      className: _string(record['classroomName'] ?? record['classId']),
-      teacherName: _string(record['teacherName']),
-      nurseryName: _string(record['nurseryName'] ?? record['nurseryId']),
-      avatarEmoji: _string(profile['avatarEmoji'], fallback: '👧'),
+      age: age,
+      birthDate: birthDateStr,
+      className: className,
+      teacherName: teacherName,
+      nurseryName: nurseryName,
+      avatarEmoji: avatarEmoji,
       bloodGroup: _string(profile['bloodGroup']),
       allergies: _stringList(profile['allergies']),
       emergencyContact: _string(profile['emergencyContact']),

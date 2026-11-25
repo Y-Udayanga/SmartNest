@@ -1102,12 +1102,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
               const SizedBox(height: 20),
 
               // 3. Current Fee Breakdown Card with Pay Now Action
-              if (currentInvoice == null)
-                const Text(
-                  'No invoice has been published for this child.',
-                  key: Key('parent_fees_empty'),
-                )
-              else
+              if (currentInvoice != null)
                 _buildCurrentFeeBreakdownCard(
                   context,
                   currentInvoice,
@@ -1155,9 +1150,9 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: SmartNestPalette.active.surfaceColors([
-            Color(0xFFE8F5E9), // Soft Mint Green
-            Color(0xFFE8F4FD), // Soft Sky Blue
-            Color(0xFFFFF9F2), // Soft Cream
+            const Color(0xFFE8F5E9), // Soft Mint Green
+            const Color(0xFFE8F4FD), // Soft Sky Blue
+            const Color(0xFFFFF9F2), // Soft Cream
           ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -1174,144 +1169,129 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          children: [
-            // Doodles CustomPainter (Receipts, Coins, Rupee, Shield)
-            Positioned.fill(
-              child: CustomPaint(painter: _FeesHeaderDoodlePainter()),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Row(
-                    children: [
-                      if (widget.showAppBarBackButton ||
-                          Navigator.canPop(context)) ...[
-                        InkWell(
-                          onTap: () => Navigator.pop(context),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: context.palette.card,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: context.palette.border),
-                            ),
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 16,
-                              color: context.palette.textPrimary,
-                            ),
-                          ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Fees & Payments',
+                          style: AppTextStyles.screenTitle(fontSize: 22),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Your nursery payments, made simple! 🧾🔒',
+                          style: AppTextStyles.caption(
+                            color: SmartNestPalette.active.accentFor(
+                              const Color(0xFF2E7D32),
+                            ),
+                          ).copyWith(fontWeight: FontWeight.w700),
+                        ),
                       ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Fees & Payments',
-                              style: AppTextStyles.screenTitle(fontSize: 22),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Your nursery payments, made simple! 🧾🔒',
-                              style: AppTextStyles.caption(
-                                color: SmartNestPalette.active.accentFor(
-                                  const Color(0xFF2E7D32),
-                                ),
-                              ).copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Child Avatar
-                      Tooltip(
-                        message: 'Switch Child Profile',
-                        child: InkWell(
-                          onTap: () => _openChildSwitcher(context),
-                          borderRadius: BorderRadius.circular(30),
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: SmartNestPalette.active.accentFor(
-                                  const Color(0xFF2E7D32),
-                                ),
-                                width: 2,
-                              ),
-                            ),
-                            child: ChildAvatar(
-                              emoji: child.avatarEmoji,
-                              radius: 20,
-                              isPresent: true,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  // Child Info Pill
-                  InkWell(
-                    onTap: () => _openChildSwitcher(context),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.palette.card.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: context.palette.border),
-                      ),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.face_rounded,
-                            size: 15,
+                  const SizedBox(width: 12),
+                  // Child Avatar
+                  Tooltip(
+                    message: 'Switch Child Profile',
+                    child: InkWell(
+                      onTap: () => _openChildSwitcher(context),
+                      borderRadius: BorderRadius.circular(30),
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
                             color: SmartNestPalette.active.accentFor(
-                              Color(0xFF2E7D32),
+                              const Color(0xFF2E7D32),
                             ),
+                            width: 2,
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            child.name,
-                            style: AppTextStyles.badge(
-                              color: context.palette.textPrimary,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '• ${child.className} • Grade Nursery',
-                            style: AppTextStyles.caption(
-                              color: context.palette.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            Icons.swap_horiz_rounded,
-                            size: 14,
-                            color: SmartNestPalette.active.accentFor(
-                              Color(0xFF2E7D32),
-                            ),
-                          ),
-                        ],
+                        ),
+                        child: ChildAvatar(
+                          emoji: child.avatarEmoji,
+                          radius: 20,
+                          isPresent: true,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 14),
+              // Child Info Pill
+              InkWell(
+                onTap: () => _openChildSwitcher(context),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.palette.card.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: context.palette.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.face_rounded,
+                        size: 16,
+                        color: SmartNestPalette.active.accentFor(
+                          const Color(0xFF2E7D32),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                child.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.badge(
+                                  color: context.palette.textPrimary,
+                                ).copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                '• ${child.className} • Grade Nursery',
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.caption(
+                                  color: context.palette.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.swap_horiz_rounded,
+                        size: 16,
+                        color: SmartNestPalette.active.accentFor(
+                          const Color(0xFF2E7D32),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1327,7 +1307,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
   }) {
     if (!hasInvoices) {
       return const CustomCard(
-        padding: EdgeInsets.all(14),
+        padding: EdgeInsets.all(16),
         child: Text(
           'No invoice has been published for this child.',
           key: Key('parent_fees_none'),
@@ -1523,43 +1503,52 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
     required Color textColor,
     bool isDate = false,
   }) {
-    return CustomCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                title,
-                style: AppTextStyles.caption(
-                  color: context.palette.textSecondary,
-                ).copyWith(fontSize: 11),
-              ),
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: SmartNestPalette.active.surfaceFor(bgColor),
-                  borderRadius: BorderRadius.circular(8),
+    return SizedBox(
+      height: 96,
+      child: CustomCard(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption(
+                      color: context.palette.textSecondary,
+                    ).copyWith(fontSize: 11),
+                  ),
                 ),
-                child: Icon(icon, size: 15, color: iconColor),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            amount,
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: isDate ? 14.5 : 15.5,
-              fontWeight: FontWeight.w700,
-              color: SmartNestPalette.active.accentFor(textColor),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: SmartNestPalette.active.surfaceFor(bgColor),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, size: 15, color: iconColor),
+                ),
+              ],
             ),
-          ),
-        ],
+            Text(
+              amount,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: isDate ? 14.5 : 15.5,
+                fontWeight: FontWeight.w700,
+                color: SmartNestPalette.active.accentFor(textColor),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1575,7 +1564,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
     final hasOutstanding = invoice.outstandingAmount > 0;
 
     return CustomCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       borderColor: hasOutstanding
           ? SmartNestPalette.active.accentFor(const Color(0xFFFFCC80))
           : context.palette.mintTint,
@@ -1791,7 +1780,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
     double maxVal = 35000.0;
 
     return CustomCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

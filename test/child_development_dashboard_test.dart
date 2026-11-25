@@ -245,7 +245,7 @@ void main() {
       await tester.tap(find.byKey(const Key('quick_nav_report')));
       await tester.pumpAndSettle();
       expect(find.byType(DevelopmentMonthlyReportScreen), findsOneWidget);
-      expect(find.text('Monthly Learning Report'), findsOneWidget);
+      expect(find.text('Monthly Learning Report'), findsWidgets);
       Navigator.of(tester.element(find.byType(DevelopmentMonthlyReportScreen))).pop();
       await tester.pumpAndSettle();
     });

@@ -1193,7 +1193,7 @@ class _MealsNutritionOverviewScreenState
   // ===========================================================================
   Widget _buildDietaryInformationCard(DietaryProfile profile) {
     return CustomCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       borderColor: SmartNestPalette.active.accentFor(const Color(0xFFFFCC80)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1231,73 +1231,65 @@ class _MealsNutritionOverviewScreenState
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
-          // Allergies (Prominently styled)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: SmartNestPalette.active.surfaceFor(
-                const Color(0xFFFFEBEE),
-              ),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: SmartNestPalette.active.surfaceFor(
-                  const Color(0xFFFFCDD2),
-                ),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
+          // Reported Allergies
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 20,
+                child: Icon(
                   Icons.warning_amber_rounded,
                   size: 18,
-                  color: SmartNestPalette.active.accentFor(Color(0xFFD32F2F)),
+                  color: SmartNestPalette.active.accentFor(const Color(0xFFD32F2F)),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Reported Allergies:',
-                        style: AppTextStyles.caption(
-                          color: SmartNestPalette.active.accentFor(
-                            const Color(0xFFB71C1C),
-                          ),
-                        ).copyWith(fontWeight: FontWeight.w700, fontSize: 11.5),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        profile.allergies.join(', '),
-                        style: AppTextStyles.caption(
-                          color: SmartNestPalette.active.accentFor(
-                            const Color(0xFFB71C1C),
-                          ),
-                        ).copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Reported Allergies:',
+                      style: AppTextStyles.caption(
+                        color: SmartNestPalette.active.accentFor(
+                          const Color(0xFFB71C1C),
+                        ),
+                      ).copyWith(fontWeight: FontWeight.w700, fontSize: 11.5),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      profile.allergies.join(', '),
+                      style: AppTextStyles.caption(
+                        color: SmartNestPalette.active.accentFor(
+                          const Color(0xFFB71C1C),
+                        ),
+                      ).copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
           // Dietary Restrictions
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.check_box_outlined,
-                size: 16,
-                color: SmartNestPalette.active.accentFor(
-                  AppColors.mintGreenDark,
+              SizedBox(
+                width: 20,
+                child: Icon(
+                  Icons.check_box_outlined,
+                  size: 18,
+                  color: SmartNestPalette.active.accentFor(
+                    AppColors.mintGreenDark,
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1322,18 +1314,21 @@ class _MealsNutritionOverviewScreenState
             ],
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
 
           // Food Preferences
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.favorite_border_rounded,
-                size: 16,
-                color: SmartNestPalette.active.accentFor(AppColors.peachDark),
+              SizedBox(
+                width: 20,
+                child: Icon(
+                  Icons.favorite_border_rounded,
+                  size: 18,
+                  color: SmartNestPalette.active.accentFor(AppColors.peachDark),
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1358,7 +1353,7 @@ class _MealsNutritionOverviewScreenState
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(
             '⚠️ For acute medical changes or medication, please speak directly with the nursery admin.',
             style: AppTextStyles.caption(color: context.palette.textSecondary)
@@ -1389,6 +1384,7 @@ class _MealsNutritionOverviewScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: 40,
@@ -1407,14 +1403,16 @@ class _MealsNutritionOverviewScreenState
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${observation.teacherName} (${observation.teacherRole})',
+                      observation.teacherName,
                       style: AppTextStyles.cardTitle(fontSize: 14),
                     ),
+                    const SizedBox(height: 2),
                     Text(
-                      'Mealtime Educator Observation • $formattedDate',
+                      '${observation.teacherRole} • $formattedDate',
                       style: AppTextStyles.caption().copyWith(fontSize: 11),
                     ),
                   ],
@@ -1450,7 +1448,7 @@ class _MealsNutritionOverviewScreenState
   // ===========================================================================
   Widget _buildHomeTipsCard(List<HomeNutritionTip> tips) {
     return CustomCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       gradient: LinearGradient(
         colors: context.palette.surfaceColors(const [
           Color(0xFFF3E5F5), // Lavender soft
@@ -1462,10 +1460,14 @@ class _MealsNutritionOverviewScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(7),

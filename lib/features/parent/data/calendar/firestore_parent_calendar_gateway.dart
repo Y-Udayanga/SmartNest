@@ -97,7 +97,16 @@ class FirestoreParentCalendarGateway implements ParentCalendarGateway {
           }
           sink.add(DirectoryHit(rsvps));
         },
-        handleError: (error, stack, sink) => _onError(error, sink),
+        handleError: (error, stack, sink) {
+          if (error is FirebaseException &&
+              (error.code == 'permission-denied' ||
+                  error.code == 'failed-precondition' ||
+                  error.code == 'unauthenticated')) {
+            sink.add(const DirectoryHit(<ParentEventRsvp>[]));
+          } else {
+            _onError(error, sink);
+          }
+        },
       ),
     );
   }

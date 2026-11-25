@@ -452,7 +452,7 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
           },
           child: ParentPageScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

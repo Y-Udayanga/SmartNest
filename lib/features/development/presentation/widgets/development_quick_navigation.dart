@@ -116,7 +116,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
                   width: 110,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
-                    vertical: 8,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
                     color: context.palette.card,

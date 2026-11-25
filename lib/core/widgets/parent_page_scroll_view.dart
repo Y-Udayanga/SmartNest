@@ -5,7 +5,7 @@ class ParentPageScrollView extends StatelessWidget {
   const ParentPageScrollView({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+    this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 96),
     this.physics = const AlwaysScrollableScrollPhysics(),
   });
 

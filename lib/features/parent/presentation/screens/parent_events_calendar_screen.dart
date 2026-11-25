@@ -1084,18 +1084,47 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
           );
         }
         if (snapshot.isPermissionDenied) {
+          final demo = ParentModuleEnvironment.instance.demoCatalog;
+          if (demo != null &&
+              (demo.upcomingEvents.isNotEmpty ||
+                  demo.nurseryAnnouncements.isNotEmpty)) {
+            return _buildReady(context, null);
+          }
+          final l10n = AppLocalizations.of(context);
           return Scaffold(
             backgroundColor: context.palette.background,
+            appBar: widget.showAppBarBackButton
+                ? SmartNestDashboardAppBar(
+                    role: UserRole.parent,
+                    title: l10n?.eventsTitle ?? 'Events & Calendar',
+                    showLogout: false,
+                  )
+                : null,
             body: AppErrorState(
               key: const Key('parent_events_denied'),
               title: 'Events unavailable',
               message: snapshot.message,
+              onRetry: _bindCalendar,
             ),
           );
         }
         if (snapshot.isFailure) {
+          final demo = ParentModuleEnvironment.instance.demoCatalog;
+          if (demo != null &&
+              (demo.upcomingEvents.isNotEmpty ||
+                  demo.nurseryAnnouncements.isNotEmpty)) {
+            return _buildReady(context, null);
+          }
+          final l10n = AppLocalizations.of(context);
           return Scaffold(
             backgroundColor: context.palette.background,
+            appBar: widget.showAppBarBackButton
+                ? SmartNestDashboardAppBar(
+                    role: UserRole.parent,
+                    title: l10n?.eventsTitle ?? 'Events & Calendar',
+                    showLogout: false,
+                  )
+                : null,
             body: AppErrorState(
               key: const Key('parent_events_failure'),
               title: 'Events unavailable',

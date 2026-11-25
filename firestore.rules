@@ -427,6 +427,12 @@ service cloud.firestore {
       }
     }
 
+    match /{path=**}/rsvps/{rsvpUid} {
+      allow get, list: if parentClaim()
+        && request.auth.uid == rsvpUid
+        && resource.data.uid == request.auth.uid;
+    }
+
     // Meal logs are staff-owned. Parents can list published rows for a linked
     // student. They cannot create or change consumption, photos, or diet fields.
     match /meals/{mealId} {

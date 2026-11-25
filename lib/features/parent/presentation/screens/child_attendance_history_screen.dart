@@ -206,9 +206,13 @@ class _ChildAttendanceHistoryScreenState
       );
     }
     final child = ParentChildSelection.childOf(context);
-    final monthRecords = live == null
+    final rawMonthRecords = live == null
         ? demo!.getAttendanceForMonth(_selectedMonth, child.id)
         : parentAttendanceForMonth(live.attendance, _selectedMonth);
+    // Filter to confirmed marked records so the logs count matches marked stats
+    final monthRecords = rawMonthRecords
+        .where((r) => r.status != AttendanceStatus.unmarked)
+        .toList();
     final monthlyStats = live == null
         ? demo!.getMonthlyStats(_selectedMonth, child.id)
         : _liveStats(live.attendance);
@@ -225,9 +229,7 @@ class _ChildAttendanceHistoryScreenState
       monthRecords,
       _selectedFilter,
     );
-    final unmarked = live == null
-        ? 0
-        : parentAttendanceTotals(monthRecords).unmarked;
+    final unmarked = 0;
 
     final l10n = AppLocalizations.of(context);
     return Scaffold(
@@ -307,30 +309,28 @@ class _ChildAttendanceHistoryScreenState
     );
     final previousName = DateFormat('MMMM').format(previousMonth);
     final String comparison;
-    if (previous.total == 0) {
-      comparison = 'No $previousName records';
+    if (previous.markedDays == 0) {
+      comparison = 'First month of nursery tracking';
     } else {
       final diff = current.attendancePercentage - previous.attendancePercentage;
       if (diff.abs() < 0.5) {
-        comparison =
-            'Consistent with $previousName (${previous.attendancePercentage.toStringAsFixed(0)}%)';
+        comparison = 'Consistent vs last month';
       } else if (diff > 0) {
-        comparison =
-            '+${diff.toStringAsFixed(0)}% vs $previousName (${previous.attendancePercentage.toStringAsFixed(0)}%)';
+        comparison = '+${diff.toStringAsFixed(0)}% vs last month';
       } else {
-        comparison =
-            '${diff.toStringAsFixed(0)}% vs $previousName (${previous.attendancePercentage.toStringAsFixed(0)}%)';
+        comparison = '${diff.toStringAsFixed(0)}% vs last month';
       }
     }
+    final attended = current.present + current.lateArrivals;
     return MonthlyAttendanceStats(
-      totalScheduledDays: current.total,
+      totalScheduledDays: current.markedDays,
       daysPresent: current.present,
       daysAbsent: current.absent,
       lateArrivals: current.lateArrivals,
       attendancePercentage: current.attendancePercentage,
       comparisonToPreviousMonth: comparison,
       encouragementMessage:
-          '${current.present + current.lateArrivals} attended, ${current.absent} absent, ${current.unmarked} unmarked.',
+          '$attended attended, ${current.absent} absent.',
     );
   }
 
@@ -1367,9 +1367,14 @@ class _ChildAttendanceHistoryScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(7),
@@ -1392,58 +1397,59 @@ class _ChildAttendanceHistoryScreenState
                   ),
                 ],
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.palette.card,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: context.palette.border),
-                  ),
-                  child: Text(
-                    stats.comparisonToPreviousMonth,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.badge(color: context.palette.lavender),
-                  ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: context.palette.card,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: context.palette.border),
+                ),
+                child: Text(
+                  stats.comparisonToPreviousMonth,
+                  style: AppTextStyles.badge(color: context.palette.lavender),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Circular Progress Ring
+              // Circular Progress Ring (Fixed 80x80, centered, non-clipped)
               SizedBox(
-                width: 76,
-                height: 76,
+                width: 80,
+                height: 80,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween<double>(
-                        begin: 0,
-                        end: stats.attendancePercentage / 100.0,
+                    SizedBox(
+                      width: 74,
+                      height: 74,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(
+                          begin: 0,
+                          end: (stats.attendancePercentage / 100.0).clamp(0.0, 1.0),
+                        ),
+                        duration: const Duration(milliseconds: 900),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, progressVal, _) {
+                          return CircularProgressIndicator(
+                            value: progressVal,
+                            strokeWidth: 7,
+                            backgroundColor: context.palette.card,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              AppColors.mintGreenDark,
+                            ),
+                            strokeCap: StrokeCap.round,
+                          );
+                        },
                       ),
-                      duration: const Duration(milliseconds: 900),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, progressVal, _) {
-                        return CircularProgressIndicator(
-                          value: progressVal,
-                          strokeWidth: 8,
-                          backgroundColor: context.palette.card,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppColors.mintGreenDark,
-                          ),
-                          strokeCap: StrokeCap.round,
-                        );
-                      },
                     ),
                     Column(
+                      mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
@@ -1467,6 +1473,7 @@ class _ChildAttendanceHistoryScreenState
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       'Monthly Attendance Progress',
@@ -1580,15 +1587,20 @@ class _ChildAttendanceHistoryScreenState
                         onTap: () => _onDateSelected(record.date),
                         borderRadius: BorderRadius.circular(20),
                         child: CustomCard(
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           borderColor: isSelected
                               ? AppColors.skyBlueDark
                               : context.palette.border,
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              // Status icon circle
+                              // Status icon circle (Fixed 40x40)
                               Container(
-                                padding: const EdgeInsets.all(10),
+                                width: 40,
+                                height: 40,
                                 decoration: BoxDecoration(
                                   color: SmartNestPalette.active.surfaceFor(
                                     record.statusBgColor,
@@ -1604,9 +1616,10 @@ class _ChildAttendanceHistoryScreenState
                                 ),
                               ),
                               const SizedBox(width: 14),
-                              // Date, arrival time and departure
+                              // Date, arrival time and departure (Consistent 2-line layout)
                               Expanded(
                                 child: Column(
+                                  mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
@@ -1646,7 +1659,7 @@ class _ChildAttendanceHistoryScreenState
                                         ],
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: 3),
                                     Text(
                                       record.status == AttendanceStatus.absent
                                           ? (record.absenceReason ??
@@ -1656,19 +1669,6 @@ class _ChildAttendanceHistoryScreenState
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    if (record.remarks != null &&
-                                        record.status !=
-                                            AttendanceStatus.absent) ...[
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        record.remarks!,
-                                        style: AppTextStyles.caption(
-                                          color: context.palette.textSecondary,
-                                        ).copyWith(fontSize: 11),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
                                   ],
                                 ),
                               ),

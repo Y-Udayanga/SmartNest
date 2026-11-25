@@ -74,11 +74,13 @@ class ParentAttendanceTotals {
   final int unmarked;
 
   int get total => present + absent + lateArrivals + excused + unmarked;
+  int get markedDays => present + lateArrivals + absent;
+  int get attended => present + lateArrivals;
 
-  /// Late arrivals count as attended. Unmarked days are not counted as absent.
+  /// Formula: attended / total marked days (unmarked days are excluded)
   double get attendancePercentage {
-    if (total == 0) return 0;
-    return ((present + lateArrivals) / total) * 100;
+    if (markedDays == 0) return 0;
+    return (attended / markedDays) * 100;
   }
 }
 

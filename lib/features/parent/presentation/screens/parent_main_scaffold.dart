@@ -109,13 +109,16 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
       appBar: SmartNestDashboardAppBar(
         role: UserRole.parent,
         title: titles[_currentIndex],
+        showLogout: false,
+        leading: _currentIndex != 0
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                onPressed: () => _onTabTapped(0),
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              )
+            : null,
       ),
-      body: Padding(
-        padding: EdgeInsets.only(
-          bottom: 72 + MediaQuery.textScalerOf(context).scale(16),
-        ),
-        child: _buildContent(context),
-      ),
+      body: _buildContent(context),
       bottomNavigationBar: DashboardFooter(navigation: _navigationBar(l10n)),
     );
   }
@@ -245,7 +248,7 @@ class _ParentMainScaffoldState extends State<ParentMainScaffold> {
           BottomNavigationBarItem(
             icon: const Icon(Icons.assessment_outlined),
             activeIcon: const Icon(Icons.assessment_rounded),
-            label: l10n?.childOverview ?? 'Summary',
+            label: 'Overview',
           ),
           BottomNavigationBarItem(
             icon: const Icon(Icons.person_outline_rounded),

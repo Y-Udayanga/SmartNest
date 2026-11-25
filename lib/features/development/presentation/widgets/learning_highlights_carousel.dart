@@ -208,7 +208,7 @@ class _LearningHighlightsCarouselState
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            const Spacer(),
+            const SizedBox(height: 8),
 
             // Teacher observation note quote if present
             if (item.teacherComment != null)

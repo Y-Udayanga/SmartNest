@@ -364,11 +364,7 @@ class _DevelopmentObservationHistoryScreenState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF7ED), Color(0xFFF0FDF4)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: context.palette.border),
       ),
@@ -390,17 +386,19 @@ class _DevelopmentObservationHistoryScreenState
                       style: AppTextStyles.cardTitle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: context.palette.card,
+                        color: context.palette.background,
                         borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: context.palette.border),
                       ),
                       child: Text(
-                        '${child.age} yrs • ${child.className}',
+                        '${child.formattedAge} • ${child.className.isNotEmpty ? child.className : 'Grade Nursery'}',
                         style: AppTextStyles.caption(
                           color: context.palette.textSecondary,
                           fontSize: 10,
@@ -460,7 +458,7 @@ class _DevelopmentObservationHistoryScreenState
               )
             : null,
         filled: true,
-        fillColor: context.palette.background.withValues(alpha: 0.6),
+        fillColor: context.palette.card,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -568,7 +566,7 @@ class _DevelopmentObservationHistoryScreenState
                       ],
                     ),
                     selectedColor: indicator.color,
-                    backgroundColor: indicator.backgroundColor,
+                    backgroundColor: SmartNestPalette.active.surfaceFor(indicator.backgroundColor),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                       side: BorderSide(
@@ -633,7 +631,7 @@ class _DevelopmentObservationHistoryScreenState
           ),
         ),
         selectedColor: color,
-        backgroundColor: context.palette.background,
+        backgroundColor: context.palette.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(

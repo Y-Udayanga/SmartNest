@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../models/child_model.dart';
 import '../models/activity_model.dart';
 import '../models/attendance_model.dart';
@@ -100,9 +99,10 @@ class MockParentRepository {
     final late = records.where((r) => r.status == AttendanceStatus.lateArrival).length;
     final total = records.length;
 
-    // Policy: late arrivals are counted as attended days
+    // Policy: late arrivals are counted as attended days; rate = attended / marked days
     final attended = present + late;
-    final rate = total > 0 ? (attended / total) * 100.0 : 100.0;
+    final markedDays = attended + absent;
+    final rate = markedDays > 0 ? (attended / markedDays) * 100.0 : 100.0;
 
     // Comparison to previous month
     final prevMonth = DateTime(month.year, month.month - 1, 1);
@@ -111,15 +111,16 @@ class MockParentRepository {
     if (prevRecords.isNotEmpty) {
       final prevPresent = prevRecords.where((r) => r.status == AttendanceStatus.present).length;
       final prevLate = prevRecords.where((r) => r.status == AttendanceStatus.lateArrival).length;
-      final prevRate = (prevPresent + prevLate) / prevRecords.length * 100.0;
+      final prevAbsent = prevRecords.where((r) => r.status == AttendanceStatus.absent).length;
+      final prevMarked = prevPresent + prevLate + prevAbsent;
+      final prevRate = prevMarked > 0 ? (prevPresent + prevLate) / prevMarked * 100.0 : 100.0;
       final diff = rate - prevRate;
-      final prevMonthName = DateFormat('MMMM').format(prevMonth);
       if (diff.abs() < 0.5) {
-        comparison = 'Consistent with $prevMonthName (${prevRate.toStringAsFixed(0)}%)';
+        comparison = 'Consistent vs last month';
       } else if (diff > 0) {
-        comparison = '+${diff.toStringAsFixed(0)}% vs $prevMonthName (${prevRate.toStringAsFixed(0)}%)';
+        comparison = '+${diff.toStringAsFixed(0)}% vs last month';
       } else {
-        comparison = '${diff.toStringAsFixed(0)}% vs $prevMonthName (${prevRate.toStringAsFixed(0)}%)';
+        comparison = '${diff.toStringAsFixed(0)}% vs last month';
       }
     } else {
       comparison = 'First month of nursery tracking';

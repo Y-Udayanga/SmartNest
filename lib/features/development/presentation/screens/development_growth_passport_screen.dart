@@ -171,7 +171,36 @@ class _DevelopmentGrowthPassportScreenState
   }
 
   Widget _stat(String label, String value, IconData icon, Color background, Color color) {
-    return Expanded(child: Container(margin: const EdgeInsets.only(right: 7), padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5), decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)), child: Column(children: [Icon(icon, color: color, size: 20), const SizedBox(height: 4), Text(value, style: AppTextStyles.cardTitle(color: color, fontSize: 18, fontWeight: FontWeight.w800)), Text(label, textAlign: TextAlign.center, style: AppTextStyles.caption(fontSize: 10, color: color))])));
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.only(right: 7),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: AppTextStyles.cardTitle(
+                color: color,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.caption(fontSize: 10, color: color),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildSectionTitle(String title, String subtitle) => Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(title, style: AppTextStyles.sectionHeading(fontSize: 20)), Text(subtitle, style: AppTextStyles.caption())]);
@@ -237,8 +266,65 @@ class _DevelopmentGrowthPassportScreenState
   Widget _emptyState(String name) => Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: context.palette.card, borderRadius: BorderRadius.circular(18)), child: Center(child: Text('No memories match this view for $name.', style: AppTextStyles.body(color: context.palette.textSecondary))));
 
   Widget _buildStickers(List<GrowthPassportEntry> entries) {
-    final stickers = [('Creative Explorer', '🎨', DevelopmentCategoryType.creativityAndImagination), ('Little Storyteller', '📖', DevelopmentCategoryType.communicationAndLanguage), ('Nature Discoverer', '🌿', DevelopmentCategoryType.cognitiveExploration), ('Helpful Friend', '🤝', DevelopmentCategoryType.socialInteraction), ('Curious Thinker', '💡', DevelopmentCategoryType.earlyLiteracyAndNumeracy), ('Music Explorer', '🎵', DevelopmentCategoryType.creativityAndImagination)];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Celebration stickers', style: AppTextStyles.sectionHeading(fontSize: 20)), const SizedBox(height: 4), Text('A sticker marks a documented experience to remember.', style: AppTextStyles.caption()), const SizedBox(height: 10), SizedBox(height: 108, child: ListView(scrollDirection: Axis.horizontal, children: stickers.map((sticker) { final earned = entries.any((entry) => entry.category == sticker.$3); return Opacity(opacity: earned ? 1 : .42, child: Container(width: 105, margin: const EdgeInsets.only(right: 9), padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: context.palette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: earned ? sticker.$3.accentColor.withValues(alpha: .3) : context.palette.border)), child: Column(children: [Text(sticker.$2, style: const TextStyle(fontSize: 29)), Text(sticker.$1, textAlign: TextAlign.center, style: AppTextStyles.caption(fontSize: 11, fontWeight: FontWeight.w700, color: sticker.$3.accentColor))]))); }).toList()))]);
+    final stickers = [
+      ('Creative Explorer', '🎨', DevelopmentCategoryType.creativityAndImagination),
+      ('Little Storyteller', '📖', DevelopmentCategoryType.communicationAndLanguage),
+      ('Nature Discoverer', '🌿', DevelopmentCategoryType.cognitiveExploration),
+      ('Helpful Friend', '🤝', DevelopmentCategoryType.socialInteraction),
+      ('Curious Thinker', '💡', DevelopmentCategoryType.earlyLiteracyAndNumeracy),
+      ('Music Explorer', '🎵', DevelopmentCategoryType.creativityAndImagination),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Celebration stickers', style: AppTextStyles.sectionHeading(fontSize: 20)),
+        const SizedBox(height: 4),
+        Text('A sticker marks a documented experience to remember.', style: AppTextStyles.caption()),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 120,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: stickers.map((sticker) {
+              final earned = entries.any((entry) => entry.category == sticker.$3);
+              return Opacity(
+                opacity: earned ? 1 : .42,
+                child: Container(
+                  width: 105,
+                  margin: const EdgeInsets.only(right: 9),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: context.palette.card,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: earned ? sticker.$3.accentColor.withValues(alpha: .3) : context.palette.border,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(sticker.$2, style: const TextStyle(fontSize: 26)),
+                      const SizedBox(height: 4),
+                      Text(
+                        sticker.$1,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: sticker.$3.accentColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildGallery() {
