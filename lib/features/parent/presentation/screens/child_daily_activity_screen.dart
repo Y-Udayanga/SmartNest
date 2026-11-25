@@ -28,6 +28,7 @@ import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class ChildDailyActivityScreen extends StatefulWidget {
   final bool showAppBarBackButton;
   final ParentHistoryController? history;
@@ -478,7 +479,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               onPressed: () => _onDateSelected(
                 _selectedDate.subtract(const Duration(days: 1)),
               ),
-              tooltip: 'Previous Day',
+              tooltip: 'Previous Day'.tr(),
               style: IconButton.styleFrom(
                 backgroundColor: context.palette.card,
                 shape: RoundedRectangleBorder(
@@ -538,7 +539,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
               onPressed: () =>
                   _onDateSelected(_selectedDate.add(const Duration(days: 1))),
-              tooltip: 'Next Day',
+              tooltip: 'Next Day'.tr(),
               style: IconButton.styleFrom(
                 backgroundColor: context.palette.card,
                 shape: RoundedRectangleBorder(
@@ -1136,7 +1137,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
                             ),
                           ),
                         Text(
-                          'View Details',
+                          'View Details'.tr(),
                           style: AppTextStyles.dashboardLabel(
                             color: context.palette.sky,
                             fontSize: 12,
@@ -1238,7 +1239,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
             const SizedBox(height: 18),
             if (activity.description.trim().isNotEmpty) ...[
               Text(
-                'Activity Description',
+                'Activity Description'.tr(),
                 style: AppTextStyles.dashboardLabel(fontSize: 14),
               ),
               const SizedBox(height: 4),
@@ -1325,7 +1326,7 @@ class _ChildDailyActivityScreenState extends State<ChildDailyActivityScreen>
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('Close Details', style: AppTextStyles.button()),
+                child: Text('Close Details'.tr(), style: AppTextStyles.button()),
               ),
             ),
           ],

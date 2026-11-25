@@ -7,6 +7,7 @@ import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/models/activity_model.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class LiveActivityTimeline extends StatelessWidget {
   final List<ActivityModel> activities;
   final VoidCallback onViewAll;
@@ -133,7 +134,7 @@ class LiveActivityTimeline extends StatelessWidget {
                             ),
                             const Spacer(),
                             Text(
-                              'Details',
+                              'Details'.tr(),
                               style: AppTextStyles.dashboardLabel(
                                 color: AppColors.skyBlueDark,
                                 fontSize: 12,
@@ -161,7 +162,7 @@ class LiveActivityTimeline extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: onViewAll,
             icon: const Icon(Icons.history_edu_rounded, size: 18),
-            label: const Text('View All Activities & Observations'),
+            label: Text('View All Activities & Observations'.tr()),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.skyBlueDark,
               side: const BorderSide(color: AppColors.skyBlueDark, width: 1.2),
@@ -238,14 +239,14 @@ class LiveActivityTimeline extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'Activity Description',
+              'Activity Description'.tr(),
               style: AppTextStyles.dashboardLabel(fontSize: 14),
             ),
             const SizedBox(height: 6),
             Text(activity.description, style: AppTextStyles.body()),
             const SizedBox(height: 16),
             Text(
-              'Teacher Observations',
+              'Teacher Observations'.tr(),
               style: AppTextStyles.dashboardLabel(fontSize: 14),
             ),
             const SizedBox(height: 6),
@@ -298,7 +299,7 @@ class LiveActivityTimeline extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
+                child: Text('Close'.tr()),
               ),
             ),
           ],

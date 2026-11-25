@@ -41,6 +41,7 @@ import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Parent Child Summary Screen ("My Child's Journey")
 ///
 /// Comprehensive overview screen bringing together daily participation, attendance,
@@ -1541,7 +1542,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                             ),
                           ),
                           Text(
-                            'Rate',
+                            'Rate'.tr(),
                             style: AppTextStyles.caption(
                               color: context.palette.textSecondary,
                             ).copyWith(fontSize: 10),
@@ -2284,7 +2285,7 @@ class _ParentChildSummaryScreenState extends State<ParentChildSummaryScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'SmartNest Learning Insights',
+                        'SmartNest Learning Insights'.tr(),
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 14,

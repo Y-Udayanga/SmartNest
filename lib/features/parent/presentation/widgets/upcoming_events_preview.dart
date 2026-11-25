@@ -8,6 +8,7 @@ import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/models/event_model.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class UpcomingEventsPreview extends StatelessWidget {
   final List<PreschoolEvent> events;
   final VoidCallback onViewCalendar;
@@ -240,7 +241,7 @@ class UpcomingEventsPreview extends StatelessWidget {
                         ),
                       );
                     },
-                    child: const Text('Add Reminder'),
+                    child: Text('Add Reminder'.tr()),
                   ),
                 ),
               ],

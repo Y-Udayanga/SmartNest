@@ -29,6 +29,7 @@ import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class ParentHomeActivitySuggestionsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
 
@@ -794,7 +795,7 @@ class _ParentHomeActivitySuggestionsScreenState
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Activity Suggestions',
+                    'Activity Suggestions'.tr(),
                     style: AppTextStyles.sectionHeading(),
                   ),
                   Text(
