@@ -8,6 +8,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../widgets/forgot_password_illustration.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Polished Password Recovery Screen for SmartNest.
 /// Demonstrates a safe, complete password recovery workflow:
 /// - Screen Header with friendly illustration and title "Forgot Password?"
@@ -114,7 +115,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           key: const Key('forgot_password_back_button'),
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           color: context.palette.textPrimary,
-          tooltip: 'Back to Login',
+          tooltip: 'Back to Login'.tr(),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),

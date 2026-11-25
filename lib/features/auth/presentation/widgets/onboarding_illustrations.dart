@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Interactive, preschool-themed illustrations for all 4 onboarding pages.
 /// Built with Flutter shapes, gradients, and subtle floating animations.
 
@@ -806,7 +807,7 @@ class CommunityOnboardingIllustration extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'AI Growth Insights',
+                                      'AI Growth Insights'.tr(),
                                       style: AuthTextStyles.formLabel(
                                         fontSize: 11.5,
                                         color: AppColors.lavenderDark,
