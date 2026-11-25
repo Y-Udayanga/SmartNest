@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
 
 /// AppPrimaryButton: Filled primary button (#4C8DFF).
@@ -63,7 +64,7 @@ class AppPrimaryButton extends StatelessWidget {
                   ],
                   Flexible(
                     child: Text(
-                      text,
+                      text.tr(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.section(
@@ -147,7 +148,7 @@ class AppSecondaryButton extends StatelessWidget {
                   ],
                   Flexible(
                     child: Text(
-                      text,
+                      text.tr(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.section(
@@ -212,7 +213,7 @@ class AppTextButton extends StatelessWidget {
             ],
             Flexible(
               child: Text(
-                text,
+                text.tr(context),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.section(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
 
 /// AppScaffoldHeader: Standard header for all screens.
@@ -75,7 +76,7 @@ class AppScaffoldHeader extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    title,
+                    title.tr(context),
                     maxLines: 1,
                     style: AppTypography.title(),
                   ),
@@ -83,7 +84,7 @@ class AppScaffoldHeader extends StatelessWidget {
                 if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
-                    subtitle!,
+                    subtitle!.tr(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.caption(),

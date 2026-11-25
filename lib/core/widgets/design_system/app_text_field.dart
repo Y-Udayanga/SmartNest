@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
 
 /// AppTextField: Central text input field.
@@ -133,7 +134,7 @@ class _AppTextFieldState extends State<AppTextField> {
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 6),
             child: Text(
-              widget.label!,
+              widget.label!.tr(context),
               style: AppTypography.caption(
                 color: hasError
                     ? AppColorsDark.danger
@@ -185,7 +186,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 }) =>
                     null, // suppresses floating outer counter
                 decoration: InputDecoration(
-                  hintText: widget.hintText,
+                  hintText: widget.hintText?.tr(context),
                   hintStyle: AppTypography.body(
                     color: AppColorsDark.textDisabled,
                   ),
@@ -235,7 +236,7 @@ class _AppTextFieldState extends State<AppTextField> {
           Padding(
             padding: const EdgeInsets.only(top: 4, left: 6),
             child: Text(
-              widget.errorText!,
+              widget.errorText!.tr(context),
               style: AppTypography.caption(
                 color: AppColorsDark.danger,
                 fontWeight: FontWeight.w500,

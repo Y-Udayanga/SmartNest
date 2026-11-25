@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../localization/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/smart_nest_palette.dart';
@@ -39,10 +40,10 @@ class AppEmptyState extends StatelessWidget {
               child: Icon(icon, size: 40, color: AppColors.skyBlueDark),
             ),
             const SizedBox(height: 16),
-            Text(title, style: AppTextStyles.cardTitle(fontSize: 17), textAlign: TextAlign.center),
+            Text(title.tr(context), style: AppTextStyles.cardTitle(fontSize: 17), textAlign: TextAlign.center),
             const SizedBox(height: 6),
             Text(
-              message,
+              message.tr(context),
               style: AppTextStyles.caption(color: context.palette.textSecondary),
               textAlign: TextAlign.center,
             ),
@@ -56,7 +57,7 @@ class AppEmptyState extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                child: Text(actionLabel!, style: AppTextStyles.button(fontSize: 14)),
+                child: Text(actionLabel!.tr(context), style: AppTextStyles.button(fontSize: 14)),
               ),
             ],
           ],
@@ -126,10 +127,10 @@ class AppErrorState extends StatelessWidget {
               child: const Icon(Icons.error_outline_rounded, size: 38, color: AppColors.peachDark),
             ),
             const SizedBox(height: 16),
-            Text(title, style: AppTextStyles.cardTitle(fontSize: 17), textAlign: TextAlign.center),
+            Text(title.tr(context), style: AppTextStyles.cardTitle(fontSize: 17), textAlign: TextAlign.center),
             const SizedBox(height: 6),
             Text(
-              message,
+              message.tr(context),
               style: AppTextStyles.caption(color: context.palette.textSecondary),
               textAlign: TextAlign.center,
             ),
@@ -138,7 +139,7 @@ class AppErrorState extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try Again'),
+                label: Text('Try Again'.tr(context)),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.skyBlueDark),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

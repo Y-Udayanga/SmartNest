@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
 import 'app_buttons.dart';
 
@@ -53,7 +54,7 @@ class ErrorState extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s16),
             Text(
-              'Something went wrong',
+              'Something went wrong'.tr(context),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -61,7 +62,7 @@ class ErrorState extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s8),
             Text(
-              message,
+              message.tr(context),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

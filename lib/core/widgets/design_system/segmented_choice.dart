@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
 
 /// Single option in a SegmentedChoice bar.
@@ -102,7 +103,7 @@ class SegmentedChoice<T> extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          option.label,
+                          option.label.tr(context),
                           maxLines: 1,
                           style: AppTypography.caption(
                             color: isSelected
