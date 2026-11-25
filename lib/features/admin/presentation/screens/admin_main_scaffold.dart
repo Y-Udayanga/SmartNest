@@ -20,6 +20,7 @@ import 'staff_management_screen.dart';
 import 'student_management_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AdminMainScaffold extends StatefulWidget {
   final int initialIndex;
   final AdminRepository? repository;
@@ -118,7 +119,7 @@ class _AdminMainScaffoldState extends State<AdminMainScaffold> {
               : _getTitle(l10n),
           actions: [
             PopupMenuButton<String>(
-              tooltip: 'Admin tools',
+              tooltip: 'Admin tools'.tr(),
               icon: const Icon(Icons.more_vert_rounded),
               onSelected: (action) {
                 if (action == 'approve') {

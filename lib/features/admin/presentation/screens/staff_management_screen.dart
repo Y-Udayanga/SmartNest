@@ -15,6 +15,7 @@ import '../widgets/status_chip.dart';
 import '../widgets/staff_management_card.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class StaffManagementScreen extends StatefulWidget {
   final bool showAppBarBackButton;
 
@@ -550,7 +551,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Reset Filters',
+                  'Reset Filters'.tr(),
                   style: AdminTextStyles.caption(
                     color: AppColors.lavenderDark,
                     fontWeight: FontWeight.w600,
@@ -587,8 +588,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       onSelected: (val) => setState(() => _sortBy = val),
       itemBuilder: (ctx) => [
-        const PopupMenuItem(value: 'Name (A-Z)', child: Text('Name (A-Z)')),
-        const PopupMenuItem(value: 'Name (Z-A)', child: Text('Name (Z-A)')),
+        PopupMenuItem(value: 'Name (A-Z)', child: Text('Name (A-Z)'.tr())),
+        PopupMenuItem(value: 'Name (Z-A)', child: Text('Name (Z-A)'.tr())),
         const PopupMenuItem(value: 'Role', child: Text('Job Role')),
         const PopupMenuItem(
           value: 'Experience',
@@ -814,7 +815,7 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                 _openStaffForm(context, staff: staff);
                               },
                               icon: const Icon(Icons.edit_outlined, size: 18),
-                              label: const Text('Edit Details'),
+                              label: Text('Edit Details'.tr()),
                             ),
                           ),
                           const SizedBox(width: 12),

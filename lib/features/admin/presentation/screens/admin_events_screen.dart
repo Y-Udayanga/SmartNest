@@ -8,6 +8,7 @@ import '../widgets/admin_scope.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AdminEventsScreen extends StatefulWidget {
   const AdminEventsScreen({super.key, this.repository});
   final AdminEventsRepository? repository;
@@ -60,11 +61,11 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr()),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Archive'),
+            child: Text('Archive'.tr()),
           ),
         ],
       ),
@@ -79,7 +80,7 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.palette.background,
-    appBar: AppBar(title: const Text('Nursery Events')),
+    appBar: AppBar(title: Text('Nursery Events'.tr())),
     body: AnimatedBuilder(
       animation: changes,
       builder: (context, _) {
@@ -110,7 +111,7 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
               initialValue: filter,
               decoration: const InputDecoration(labelText: 'Show events'),
               items: [
-                const DropdownMenuItem(value: null, child: Text('All events')),
+                DropdownMenuItem(value: null, child: Text('All events'.tr())),
                 for (final status in AdminEventStatus.values)
                   DropdownMenuItem(value: status, child: Text(status.name)),
               ],
@@ -156,13 +157,13 @@ class _AdminEventsScreenState extends State<AdminEventsScreen> {
                               onPressed: repository.canManage
                                   ? () => _form(event)
                                   : null,
-                              child: const Text('Edit event'),
+                              child: Text('Edit event'.tr()),
                             ),
                             TextButton(
                               onPressed: repository.canManage
                                   ? () => _archive(event)
                                   : null,
-                              child: const Text('Archive'),
+                              child: Text('Archive'.tr()),
                             ),
                           ],
                         ),
@@ -355,7 +356,7 @@ class _AdminEventFormState extends State<AdminEventForm> {
             const Text('The admin session changed. Reopen this form.'),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
+              child: Text('Close'.tr()),
             ),
           ],
         ),
@@ -408,7 +409,7 @@ class _AdminEventFormState extends State<AdminEventForm> {
               TextFormField(
                 controller: title,
                 maxLength: 160,
-                decoration: const InputDecoration(labelText: 'Event title'),
+                decoration: InputDecoration(labelText: 'Event title'.tr()),
                 validator: (value) => value == null || value.trim().isEmpty
                     ? 'Enter a title.'
                     : null,
@@ -437,7 +438,7 @@ class _AdminEventFormState extends State<AdminEventForm> {
               DropdownButtonFormField<String>(
                 isExpanded: true,
                 initialValue: category,
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: 'Category'.tr()),
                 items: [
                   if (!AdminEventModel.categories.contains(category))
                     DropdownMenuItem(value: category, child: Text(category)),
@@ -492,7 +493,7 @@ class _AdminEventFormState extends State<AdminEventForm> {
               ],
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Accept RSVPs'),
+                title: Text('Accept RSVPs'.tr()),
                 value: rsvpEnabled,
                 onChanged: (value) => setState(() => rsvpEnabled = value),
               ),

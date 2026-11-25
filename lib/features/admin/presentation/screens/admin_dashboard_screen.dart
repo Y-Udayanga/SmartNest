@@ -17,6 +17,7 @@ import 'fee_management_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 import '../../../../l10n/app_localizations.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AdminDashboardScreen extends StatefulWidget {
   final ValueChanged<int>? onNavigateTab;
 
@@ -67,7 +68,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Administrative Notifications',
+                  'Administrative Notifications'.tr(),
                   style: AdminTextStyles.welcomeHeading(fontSize: 18),
                 ),
                 IconButton(
@@ -175,7 +176,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'SmartNest Preschool',
+                                  'SmartNest Preschool'.tr(),
                                   style: AdminTextStyles.sectionHeading(
                                     fontSize: 16,
                                   ),

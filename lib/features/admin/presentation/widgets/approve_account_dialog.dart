@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../data/repositories/admin_student_callable.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class ApproveAccountDialog extends StatefulWidget {
   const ApproveAccountDialog({super.key});
 
@@ -68,7 +69,7 @@ class _ApproveAccountDialogState extends State<ApproveAccountDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Approve registered account'),
+    title: Text('Approve registered account'.tr()),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -109,7 +110,7 @@ class _ApproveAccountDialogState extends State<ApproveAccountDialog> {
     actions: [
       TextButton(
         onPressed: _saving ? null : () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text('Cancel'.tr()),
       ),
       FilledButton(
         onPressed: _saving ? null : _approve,

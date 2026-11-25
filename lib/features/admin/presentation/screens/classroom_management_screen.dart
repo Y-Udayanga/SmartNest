@@ -14,6 +14,7 @@ import '../widgets/form_validation_message.dart';
 import '../widgets/search_filter_bar.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class ClassroomManagementScreen extends StatefulWidget {
   final bool showAppBarBackButton;
 
@@ -290,7 +291,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                       runSpacing: 4,
                       children: [
                         Text(
-                          'Classroom Management',
+                          'Classroom Management'.tr(),
                           style: AdminTextStyles.welcomeHeading(fontSize: 22),
                         ),
                         Container(
@@ -613,7 +614,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Reset Filters',
+                    'Reset Filters'.tr(),
                     style: AdminTextStyles.badge(
                       color: AppColors.skyBlueDark,
                       fontSize: 11,
@@ -1402,7 +1403,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogCtx),
-                child: const Text('Cancel'),
+                child: Text('Cancel'.tr()),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -1548,7 +1549,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogCtx),
-                child: const Text('Cancel'),
+                child: Text('Cancel'.tr()),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -2003,7 +2004,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                             const SizedBox(height: 14),
 
                             Text(
-                              'Age Group *',
+                              'Age Group *'.tr(),
                               style: AdminTextStyles.formLabel(fontSize: 13.5),
                             ),
                             const SizedBox(height: 6),
@@ -2249,7 +2250,7 @@ class _ClassroomManagementScreenState extends State<ClassroomManagementScreen> {
                 Navigator.pop(ctx);
                 _showClassroomRoster(context, classroom);
               },
-              child: const Text('View Enrolled Students'),
+              child: Text('View Enrolled Students'.tr()),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(

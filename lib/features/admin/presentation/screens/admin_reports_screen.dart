@@ -17,6 +17,7 @@ import 'fee_management_screen.dart';
 import 'admin_live_reports.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AdminReportsScreen extends StatefulWidget {
   final bool showAppBarBackButton;
   final ValueChanged<int>? onNavigateTab;
@@ -165,7 +166,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
                       OutlinedButton.icon(
                         onPressed: () => _preview(data),
                         icon: const Icon(Icons.preview_outlined),
-                        label: const Text('Report Preview'),
+                        label: Text('Report Preview'.tr()),
                       ),
                     ],
                   ),
