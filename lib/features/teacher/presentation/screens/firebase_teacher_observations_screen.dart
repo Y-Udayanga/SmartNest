@@ -14,6 +14,7 @@ import '../../../../data/models/child_observation_model.dart';
 import '../../data/firebase_teacher_observations.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class FirebaseTeacherObservationsScreen extends StatefulWidget {
   const FirebaseTeacherObservationsScreen({
     super.key,
@@ -165,7 +166,7 @@ class _FirebaseTeacherObservationsScreenState
                 borderRadius: AppRadius.buttonRadius,
               ),
             ),
-            child: const Text('Publish'),
+            child: Text('Publish'.tr()),
           ),
         ],
       ),
@@ -627,7 +628,7 @@ class _FirebaseTeacherObservationsScreenState
                             ),
                             const SizedBox(width: AppSpacing.s8),
                             Text(
-                              'Review for parents',
+                              'Review for parents'.tr(),
                               style: AppTypography.body(fontSize: 13),
                             ),
                           ],
@@ -754,7 +755,7 @@ class _ObservationEditorState extends State<_ObservationEditor> {
                 dropdownColor: AppColorsDark.surfaceElevated,
                 style: AppTypography.body(color: AppColorsDark.textPrimary),
                 decoration: InputDecoration(
-                  labelText: 'Student *',
+                  labelText: 'Student *'.tr(),
                   labelStyle: const TextStyle(color: AppColorsDark.textSecondary),
                   filled: true,
                   fillColor: AppColorsDark.surface,
@@ -835,7 +836,7 @@ class _ObservationEditorState extends State<_ObservationEditor> {
                 maxLength: 120,
                 style: AppTypography.body(color: AppColorsDark.textPrimary),
                 decoration: InputDecoration(
-                  labelText: 'Observation Title *',
+                  labelText: 'Observation Title *'.tr(),
                   labelStyle: const TextStyle(color: AppColorsDark.textSecondary),
                   filled: true,
                   fillColor: AppColorsDark.surface,
@@ -857,7 +858,7 @@ class _ObservationEditorState extends State<_ObservationEditor> {
               const SizedBox(height: AppSpacing.s8),
 
               Text(
-                'Observation Categories *',
+                'Observation Categories *'.tr(),
                 style: AppTypography.section(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

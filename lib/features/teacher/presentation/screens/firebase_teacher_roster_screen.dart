@@ -28,6 +28,7 @@ import 'teacher_reports_screen.dart';
 import 'firebase_teacher_home.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 enum _ClassroomTool {
   attendance,
   dailyActivities,
@@ -423,7 +424,7 @@ class _FirebaseTeacherRosterScreenState
         _openTool(identity, room.id, tool);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('This classroom tool is unavailable.')),
+          SnackBar(content: Text('This classroom tool is unavailable.'.tr())),
         );
       }
     }
@@ -495,7 +496,7 @@ class _FirebaseTeacherRosterScreenState
       _ => <(_ClassroomTool, String, IconData)>[],
     };
     if (actions.isEmpty)
-      return const Center(child: Text('This classroom tool is unavailable.'));
+      return Center(child: Text('This classroom tool is unavailable.'.tr()));
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -544,7 +545,7 @@ class _FirebaseTeacherRosterScreenState
           color: Colors.white,
           size: 24,
         ),
-        tooltip: 'AI Chat',
+        tooltip: 'AI Chat'.tr(),
         onPressed: () {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -632,7 +633,7 @@ class _FirebaseTeacherRosterScreenState
           clipBehavior: Clip.none,
           children: [
             IconButton(
-              tooltip: 'Notifications',
+              tooltip: 'Notifications'.tr(),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
               icon: const Icon(
@@ -739,7 +740,7 @@ class _FirebaseTeacherRosterScreenState
                     ),
                   ),
                   Text(
-                    'Lead Teacher',
+                    'Lead Teacher'.tr(),
                     style: AppTypography.caption(
                       color: AppColorsDark.textSecondary,
                     ),
@@ -788,7 +789,7 @@ class _FirebaseTeacherRosterScreenState
                   ),
                   const SizedBox(width: AppSpacing.s8),
                   Text(
-                    'Log Out',
+                    'Log Out'.tr(),
                     style: TextStyle(color: AppColorsDark.danger),
                   ),
                 ],
@@ -903,7 +904,7 @@ class _FirebaseTeacherRosterScreenState
                               );
                             }),
                             icon: const Icon(Icons.fact_check_outlined, size: 18),
-                            label: const Text('Attendance'),
+                            label: Text('Attendance'.tr()),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColorsDark.primary,
                               foregroundColor: Colors.white,
@@ -936,7 +937,7 @@ class _FirebaseTeacherRosterScreenState
                               );
                             }),
                             icon: const Icon(Icons.note_alt_outlined, size: 18),
-                            label: const Text('Observations'),
+                            label: Text('Observations'.tr()),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColorsDark.surfaceElevated,
                               foregroundColor: AppColorsDark.textPrimary,
@@ -961,7 +962,7 @@ class _FirebaseTeacherRosterScreenState
                             widget.dailyActivitiesForIdentity != null)) ...[
                       const SizedBox(width: AppSpacing.s8),
                       IconButton(
-                        tooltip: 'Daily Activities',
+                        tooltip: 'Daily Activities'.tr(),
                         icon: const Icon(
                           Icons.edit_note_rounded,
                           color: AppColorsDark.textPrimary,
@@ -987,7 +988,7 @@ class _FirebaseTeacherRosterScreenState
                         widget.lessonPlansFactory != null) ...[
                       const SizedBox(width: AppSpacing.s8),
                       IconButton(
-                        tooltip: 'Lesson Plans',
+                        tooltip: 'Lesson Plans'.tr(),
                         icon: const Icon(
                           Icons.calendar_month_outlined,
                           color: AppColorsDark.textPrimary,
@@ -1045,7 +1046,7 @@ class _FirebaseTeacherRosterScreenState
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.analytics_outlined, size: 18),
-                label: const Text('Monthly Report'),
+                label: Text('Monthly Report'.tr()),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColorsDark.info,
                   side: const BorderSide(color: AppColorsDark.border),
@@ -1152,7 +1153,7 @@ class _FirebaseTeacherRosterScreenState
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Age',
+                                      'Age'.tr(),
                                       style: AppTypography.caption(
                                         color: AppColorsDark.textSecondary,
                                       ),
@@ -1180,7 +1181,7 @@ class _FirebaseTeacherRosterScreenState
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Classroom',
+                                      'Classroom'.tr(),
                                       style: AppTypography.caption(
                                         color: AppColorsDark.textSecondary,
                                       ),

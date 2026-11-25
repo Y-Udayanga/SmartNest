@@ -14,6 +14,7 @@ import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Complete Teacher Monthly Classroom Report Screen.
 /// Provides a comprehensive overview of classroom attendance, learning activities,
 /// lesson completion, child observations, and teacher reflections for a selected month.
@@ -185,7 +186,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 Icons.preview_rounded,
                 color: AppColors.skyBlueDark,
               ),
-              tooltip: 'Report Preview',
+              tooltip: 'Report Preview'.tr(),
               onPressed: () => _openReportPreviewModal(report),
             ),
           if (_demo && report != null)
@@ -510,7 +511,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
         children: [
           IconButton(
             icon: const Icon(Icons.chevron_left_rounded, size: 24),
-            tooltip: 'Previous Month',
+            tooltip: 'Previous Month'.tr(),
             onPressed: _previousMonth,
           ),
 
@@ -571,7 +572,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                 ),
               IconButton(
                 icon: const Icon(Icons.chevron_right_rounded, size: 24),
-                tooltip: 'Next Month',
+                tooltip: 'Next Month'.tr(),
                 onPressed: _nextMonth,
               ),
             ],
@@ -659,7 +660,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Classroom Overview',
+          'Classroom Overview'.tr(),
           style: TeacherTextStyles.sectionHeading(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -1084,7 +1085,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
 
           const SizedBox(height: 14),
           Text(
-            'Activity Categories Logged',
+            'Activity Categories Logged'.tr(),
             style: TeacherTextStyles.formLabel(fontSize: 12.5),
           ),
           const SizedBox(height: 8),
@@ -2032,7 +2033,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'SmartNest Preschool',
+                                    'SmartNest Preschool'.tr(),
                                     style: TeacherTextStyles.cardTitle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
@@ -2096,7 +2097,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
 
                         // Attendance Summary
                         Text(
-                          'Attendance Overview',
+                          'Attendance Overview'.tr(),
                           style: TeacherTextStyles.formLabel(fontSize: 13),
                         ),
                         const SizedBox(height: 6),
@@ -2159,7 +2160,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                         child: OutlinedButton.icon(
                           onPressed: () => Navigator.pop(ctx),
                           icon: const Icon(Icons.close_rounded),
-                          label: const Text('Close'),
+                          label: Text('Close'.tr()),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -2177,7 +2178,7 @@ class _TeacherReportsScreenState extends State<TeacherReportsScreen> {
                             );
                           },
                           icon: const Icon(Icons.check_circle_rounded),
-                          label: const Text('Archive Report'),
+                          label: Text('Archive Report'.tr()),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.peachDark,
                             foregroundColor: Colors.white,

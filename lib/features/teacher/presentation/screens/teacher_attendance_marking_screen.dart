@@ -698,7 +698,7 @@ class _TeacherAttendanceMarkingScreenState
                   AppTextField(
                     controller: remarkController,
                     label: 'Teacher Notes / Remarks',
-                    hintText: 'Add parent notes or observations...',
+                    hintText: 'Add parent notes or observations...'.tr(),
                     maxLines: 2,
                   ),
                 ],
@@ -811,7 +811,7 @@ class _TeacherAttendanceMarkingScreenState
                 child: AppTextField(
                   controller: _searchController,
                   onChanged: (val) => setState(() => _searchQuery = val),
-                  hintText: 'Search student by name or ID...',
+                  hintText: 'Search student by name or ID...'.tr(),
                   prefixIcon: const Icon(
                     Icons.search_rounded,
                     color: AppColorsDark.textSecondary,
@@ -994,7 +994,7 @@ class _TeacherAttendanceMarkingScreenState
                     Icons.chevron_left_rounded,
                     color: AppColorsDark.textPrimary,
                   ),
-                  tooltip: 'Previous Day',
+                  tooltip: 'Previous Day'.tr(),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _changeDate(
                     _selectedDate.subtract(const Duration(days: 1)),
@@ -1371,7 +1371,7 @@ class _TeacherAttendanceMarkingScreenState
                   size: 18,
                   color: AppColorsDark.primary,
                 ),
-                tooltip: 'Edit Arrival & Remarks',
+                tooltip: 'Edit Arrival & Remarks'.tr(),
                 onPressed: () => _showStudentDetailEditSheet(student),
                 visualDensity: VisualDensity.compact,
               ),
