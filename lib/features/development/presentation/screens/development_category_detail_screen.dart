@@ -13,6 +13,7 @@ import 'development_progress_charts_screen.dart';
 import '../../../parent/presentation/screens/parent_home_activity_suggestions_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Reusable dynamic screen allowing parents and educators to explore
 /// a child's documented learning experiences across any of the 8 early-learning categories.
 class DevelopmentCategoryDetailScreen extends StatefulWidget {
@@ -523,7 +524,7 @@ class _DevelopmentCategoryDetailScreenState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Activity Overview',
+                'Activity Overview'.tr(),
                 style: AppTextStyles.cardTitle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -1528,7 +1529,7 @@ class _DevelopmentCategoryDetailScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Explore Module Views',
+            'Explore Module Views'.tr(),
             style: AppTextStyles.cardTitle(
               fontSize: 14,
               fontWeight: FontWeight.w700,

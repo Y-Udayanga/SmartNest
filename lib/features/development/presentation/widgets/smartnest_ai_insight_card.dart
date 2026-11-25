@@ -6,6 +6,7 @@ import '../../../../core/widgets/ai_badge.dart';
 import '../../data/models/development_models.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// SmartNest AI-inspired learning insight card with demo suggestion banner,
 /// observation context, and home follow-up activity.
 class SmartNestAiInsightCard extends StatelessWidget {
@@ -168,7 +169,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
                   child: Row(
                     children: [
                       Text(
-                        'Activity Guide',
+                        'Activity Guide'.tr(),
                         style: AppTextStyles.caption(
                           color: SmartNestPalette.active.accentFor(
                             AppColors.lavenderDark,
@@ -262,7 +263,7 @@ class SmartNestAiInsightCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: const Text('Got it!'),
+                child: Text('Got it!'.tr()),
               ),
             ),
           ],
