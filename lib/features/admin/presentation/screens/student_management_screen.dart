@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/admin_models.dart';
-import '../../data/repositories/admin_repository.dart';
 import '../widgets/admin_app_bar.dart';
+import '../widgets/admin_scope.dart';
 import '../widgets/confirmation_dialog.dart';
 import '../widgets/dashboard_summary_card.dart';
 import '../widgets/empty_state_widget.dart';
@@ -13,22 +14,22 @@ import '../widgets/search_filter_bar.dart';
 import '../widgets/status_chip.dart';
 import '../widgets/student_management_card.dart';
 import 'fee_management_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class StudentManagementScreen extends StatefulWidget {
   final bool showAppBarBackButton;
 
-  const StudentManagementScreen({
-    super.key,
-    this.showAppBarBackButton = false,
-  });
+  const StudentManagementScreen({super.key, this.showAppBarBackButton = false});
 
   @override
-  State<StudentManagementScreen> createState() => _StudentManagementScreenState();
+  State<StudentManagementScreen> createState() =>
+      _StudentManagementScreenState();
 }
 
 class _StudentManagementScreenState extends State<StudentManagementScreen> {
-  final repo = AdminRepository.instance;
+  late final repo = AdminScope.repositoryOf(context);
   final TextEditingController _searchController = TextEditingController();
+  final _resultsAnchor = GlobalKey();
   String _selectedFilterId = 'all';
   String _selectedClassroomId = 'all';
   String _sortBy = 'Name (A-Z)';
@@ -46,13 +47,32 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     super.dispose();
   }
 
+  void _openSummary(String filter) {
+    setState(() {
+      _selectedFilterId = filter;
+      _searchController.clear();
+      _selectedClassroomId = 'all';
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _resultsAnchor.currentContext;
+      if (mounted && target != null)
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 250),
+          alignment: 0.1,
+        );
+    });
+  }
+
   void _onRepoChanged() {
     if (mounted) setState(() {});
   }
 
   StudentEnrollmentStatus? get _currentStatusFilter {
     if (_selectedFilterId == 'active') return StudentEnrollmentStatus.active;
-    if (_selectedFilterId == 'inactive') return StudentEnrollmentStatus.inactive;
+    if (_selectedFilterId == 'inactive') {
+      return StudentEnrollmentStatus.inactive;
+    }
     return null;
   }
 
@@ -60,7 +80,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final students = repo.getFilteredStudents(
+    var students = repo.getFilteredStudents(
       query: _searchController.text,
       status: _currentStatusFilter,
       classroomId: _selectedClassroomId,
@@ -68,20 +88,43 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       sortBy: _sortBy,
     );
 
+    if (_selectedFilterId == 'thisMonth') {
+      final now = DateTime.now();
+      students = students
+          .where(
+            (student) =>
+                student.enrollmentDate.year == now.year &&
+                student.enrollmentDate.month == now.month,
+          )
+          .toList();
+    }
     final filterOptions = [
-      FilterOption(id: 'all', label: 'All Students', count: repo.totalStudentsCount),
-      FilterOption(id: 'active', label: 'Active', count: repo.activeStudentsCount),
-      FilterOption(id: 'recent', label: 'Recently Enrolled', count: repo.recentlyEnrolledCount),
-      FilterOption(id: 'inactive', label: 'Archived', count: repo.inactiveStudentsCount),
+      FilterOption(
+        id: 'all',
+        label: 'All Students',
+        count: repo.totalStudentsCount,
+      ),
+      FilterOption(
+        id: 'active',
+        label: 'Active',
+        count: repo.activeStudentsCount,
+      ),
+      FilterOption(
+        id: 'recent',
+        label: 'Recently Enrolled',
+        count: repo.recentlyEnrolledCount,
+      ),
+      FilterOption(
+        id: 'inactive',
+        label: 'Archived',
+        count: repo.inactiveStudentsCount,
+      ),
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: widget.showAppBarBackButton
-          ? const AdminAppBar(
-              title: 'Student Management',
-              showBackButton: true,
-            )
+          ? const AdminAppBar(title: 'Student Management', showBackButton: true)
           : null,
       body: SafeArea(
         child: SingleChildScrollView(
@@ -107,7 +150,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 onClearSearch: () => setState(() {}),
                 filterOptions: filterOptions,
                 selectedFilterId: _selectedFilterId,
-                onFilterSelected: (id) => setState(() => _selectedFilterId = id),
+                onFilterSelected: (id) =>
+                    setState(() => _selectedFilterId = id),
                 trailingAction: _buildSortMenu(),
               ),
 
@@ -119,6 +163,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               const SizedBox(height: 12),
 
               // 5. RESULTS COUNT & ACTIVE FILTER PILLS
+              SizedBox(key: _resultsAnchor, height: 1),
               _buildResultsCountHeader(students.length),
 
               const SizedBox(height: 10),
@@ -142,23 +187,42 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                     final student = students[i];
                     return StudentManagementCard(
                       student: student,
+                      archiveOnly: repo.usesVerifiedGuardians,
                       onTap: () => _showStudentDetails(context, student),
-                      onEdit: () => _openStudentForm(context, student: student),
+                      onEdit: student.isArchived || !repo.canManageStudents
+                          ? null
+                          : () => _openStudentForm(context, student: student),
                       onManageFees: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => FeeManagementScreen(
-                              showBackButton: true,
-                              initialStudentId: student.id,
-                            ),
+                        AdminScope.push(
+                          context,
+                          FeeManagementScreen(
+                            showBackButton: true,
+                            initialStudentId: student.id,
                           ),
                         );
                       },
-                      onToggleStatus: () {
-                        final error = repo.toggleStudentStatus(student.id);
-                        if (error != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-                      },
-                      onDelete: () => _confirmDeleteStudent(context, student),
+                      onToggleStatus:
+                          student.isArchived || !repo.canManageStudents
+                          ? null
+                          : () async {
+                              final nextStatus =
+                                  student.status ==
+                                      StudentEnrollmentStatus.active
+                                  ? StudentEnrollmentStatus.inactive
+                                  : StudentEnrollmentStatus.active;
+                              final error = await repo.setStudentStatus(
+                                student.id,
+                                nextStatus,
+                              );
+                              if (context.mounted && error != null) {
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(SnackBar(content: Text(error)));
+                              }
+                            },
+                      onDelete: student.isArchived || !repo.canManageStudents
+                          ? null
+                          : () => _confirmDeleteStudent(context, student),
                     );
                   },
                 ),
@@ -169,14 +233,19 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('register_student_fab'),
         heroTag: 'register_student_fab',
-        backgroundColor: AppColors.primarySkyBlue,
-        foregroundColor: AppColors.primaryText,
+        backgroundColor: context.palette.isDark ? AppColors.skyBlueDark : AppColors.primarySkyBlue,
+        foregroundColor: context.palette.isDark ? Colors.white : AppColors.primaryText,
         elevation: 3,
-        onPressed: () => _openStudentForm(context),
+        onPressed: repo.canManageStudents
+            ? () => _openStudentForm(context)
+            : null,
         icon: const Icon(Icons.person_add_rounded),
         label: Text(
           'Register Student',
-          style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 14),
+          style: AdminTextStyles.button(
+            color: context.palette.isDark ? Colors.white : AppColors.primaryText,
+            fontSize: 14,
+          ),
         ),
       ),
     );
@@ -190,17 +259,17 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.skyBlueLight.withValues(alpha: 0.9),
-            AppColors.lavenderLight.withValues(alpha: 0.8),
+            context.palette.skyTint.withValues(alpha: 0.9),
+            context.palette.lavenderTint.withValues(alpha: 0.8),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.2)),
-        boxShadow: const [
+        boxShadow:  [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: context.palette.shadow,
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
@@ -226,14 +295,20 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                           style: AdminTextStyles.welcomeHeading(fontSize: 22),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.skyBlueDark,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '${repo.totalStudentsCount} Total',
-                            style: AdminTextStyles.badge(color: Colors.white, fontSize: 11),
+                            style: AdminTextStyles.badge(
+                              color: Colors.white,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
@@ -243,7 +318,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       "Every child's journey starts here! Track registrations, classroom rosters, and nursery profiles.",
                       style: AdminTextStyles.bodyMedium(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],
@@ -255,12 +330,12 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.accentPeach, width: 2),
-                  boxShadow: const [
+                  boxShadow:  [
                     BoxShadow(
-                      color: AppColors.cardShadow,
+                      color: context.palette.shadow,
                       blurRadius: 6,
                       offset: Offset(0, 2),
                     ),
@@ -281,33 +356,48 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   backgroundColor: AppColors.skyBlueDark,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 onPressed: () => _openStudentForm(context),
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: Text(
                   'Add Student',
-                  style: AdminTextStyles.button(color: Colors.white, fontSize: 13),
+                  style: AdminTextStyles.button(
+                    color: Colors.white,
+                    fontSize: 13,
+                  ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: context.palette.card.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.meeting_room_outlined, size: 15, color: AppColors.mintGreenDark),
+                    const Icon(
+                      Icons.meeting_room_outlined,
+                      size: 15,
+                      color: AppColors.mintGreenDark,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       '${repo.availableClassroomPlaces} places available',
                       style: AdminTextStyles.caption(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ],
@@ -331,24 +421,28 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       childAspectRatio: 1.25,
       children: [
         DashboardSummaryCard(
+          onTap: () => _openSummary('all'),
           title: 'Total Students',
           value: '${repo.totalStudentsCount}',
           subtitle: 'Active & Registered',
           icon: Icons.groups_rounded,
           iconColor: AppColors.skyBlueDark,
-          accentBackground: AppColors.skyBlueLight,
+          accentBackground: context.palette.skyTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('active'),
           title: 'Active Enrollments',
           value: '${repo.activeStudentsCount}',
-          subtitle: '${((repo.activeStudentsCount / (repo.totalStudentsCount == 0 ? 1 : repo.totalStudentsCount)) * 100).toStringAsFixed(0)}% Retention',
+          subtitle:
+              '${((repo.activeStudentsCount / (repo.totalStudentsCount == 0 ? 1 : repo.totalStudentsCount)) * 100).toStringAsFixed(0)}% Retention',
           badgeText: 'Active',
           badgeColor: AppColors.mintGreenDark,
           icon: Icons.check_circle_outline_rounded,
           iconColor: AppColors.mintGreenDark,
-          accentBackground: AppColors.mintGreenLight,
+          accentBackground: context.palette.mintTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('thisMonth'),
           title: 'New This Month',
           value: '${repo.newEnrollmentsThisMonth}',
           subtitle: 'Recent Admissions',
@@ -356,9 +450,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           badgeColor: AppColors.lavenderDark,
           icon: Icons.cake_outlined,
           iconColor: AppColors.lavenderDark,
-          accentBackground: AppColors.lavenderLight,
+          accentBackground: context.palette.lavenderTint,
         ),
         DashboardSummaryCard(
+          onTap: () => _openSummary('inactive'),
           title: 'Inactive / Archived',
           value: '${repo.inactiveStudentsCount}',
           subtitle: 'Graduated or On Hold',
@@ -366,7 +461,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           badgeColor: AppColors.yellowDark,
           icon: Icons.archive_outlined,
           iconColor: AppColors.yellowDark,
-          accentBackground: AppColors.yellowLight,
+          accentBackground: context.palette.yellowTint,
         ),
       ],
     );
@@ -382,15 +477,19 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             label: Text(
               'All Rooms (${repo.totalStudentsCount})',
               style: AdminTextStyles.badge(
-                color: _selectedClassroomId == 'all' ? Colors.white : AppColors.textSecondary,
+                color: _selectedClassroomId == 'all'
+                    ? Colors.white
+                    : context.palette.textSecondary,
                 fontSize: 12,
               ),
             ),
             selected: _selectedClassroomId == 'all',
             onSelected: (_) => setState(() => _selectedClassroomId = 'all'),
             selectedColor: AppColors.skyBlueDark,
-            backgroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            backgroundColor: context.palette.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           ...repo.classrooms.map((cls) {
             final isSelected = _selectedClassroomId == cls.id;
@@ -401,15 +500,18 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 label: Text(
                   '${cls.emoji} ${cls.name} ($count/${cls.capacity})',
                   style: AdminTextStyles.badge(
-                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                    color: isSelected ? Colors.white : context.palette.textSecondary,
                     fontSize: 12,
                   ),
                 ),
                 selected: isSelected,
-                onSelected: (_) => setState(() => _selectedClassroomId = cls.id),
+                onSelected: (_) =>
+                    setState(() => _selectedClassroomId = cls.id),
                 selectedColor: AppColors.skyBlueDark,
-                backgroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                backgroundColor: context.palette.card,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             );
           }),
@@ -428,13 +530,15 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             'Showing $count student${count == 1 ? '' : 's'}',
             style: AdminTextStyles.caption(
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
             overflow: TextOverflow.ellipsis,
           ),
         ),
         const SizedBox(width: 8),
-        if (_searchController.text.isNotEmpty || _selectedFilterId != 'all' || _selectedClassroomId != 'all')
+        if (_searchController.text.isNotEmpty ||
+            _selectedFilterId != 'all' ||
+            _selectedClassroomId != 'all')
           InkWell(
             onTap: () {
               _searchController.clear();
@@ -445,7 +549,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             },
             child: Row(
               children: [
-                const Icon(Icons.refresh_rounded, size: 14, color: AppColors.skyBlueDark),
+                const Icon(
+                  Icons.refresh_rounded,
+                  size: 14,
+                  color: AppColors.skyBlueDark,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   'Reset Filters',
@@ -472,18 +580,25 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         height: 46,
         width: 46,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.cardBorder),
+          border: Border.all(color: context.palette.border),
         ),
-        child: const Icon(Icons.sort_rounded, color: AppColors.primaryText, size: 20),
+        child:  Icon(
+          Icons.sort_rounded,
+          color: context.palette.textPrimary,
+          size: 20,
+        ),
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       onSelected: (val) => setState(() => _sortBy = val),
       itemBuilder: (ctx) => [
         const PopupMenuItem(value: 'Name (A-Z)', child: Text('Name (A-Z)')),
         const PopupMenuItem(value: 'Name (Z-A)', child: Text('Name (Z-A)')),
-        const PopupMenuItem(value: 'Recent Enrollment', child: Text('Recent Enrollment')),
+        const PopupMenuItem(
+          value: 'Recent Enrollment',
+          child: Text('Recent Enrollment'),
+        ),
         const PopupMenuItem(value: 'Age', child: Text('Age (Youngest First)')),
       ],
     );
@@ -491,20 +606,22 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   // --- 5. VIEW STUDENT PROFILE MODAL ---
   void _showStudentDetails(BuildContext context, AdminStudentModel student) {
-    final studentInvoices = repo.fees.where((f) => f.studentId == student.id).toList();
+    final studentInvoices = repo.fees
+        .where((f) => f.studentId == student.id)
+        .toList();
     final totalInvoiced = studentInvoices.fold(0.0, (sum, f) => sum + f.amount);
     final totalPaid = studentInvoices.fold(0.0, (sum, f) => sum + f.paidAmount);
     final outstanding = totalInvoiced - totalPaid;
 
-    showModalBottomSheet(
+    showAdminBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
           height: MediaQuery.of(context).size.height * 0.88,
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration:  BoxDecoration(
+            color: context.palette.card,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
@@ -514,7 +631,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -532,10 +649,12 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               width: 80,
                               height: 80,
                               decoration: BoxDecoration(
-                                color: AppColors.peachLight,
+                                color: context.palette.peachTint,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: AppColors.accentPeach.withValues(alpha: 0.6),
+                                  color: AppColors.accentPeach.withValues(
+                                    alpha: 0.6,
+                                  ),
                                   width: 2.5,
                                 ),
                               ),
@@ -548,7 +667,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             const SizedBox(height: 10),
                             Text(
                               student.fullName,
-                              style: AdminTextStyles.welcomeHeading(fontSize: 22),
+                              style: AdminTextStyles.welcomeHeading(
+                                fontSize: 22,
+                              ),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 6),
@@ -556,24 +677,32 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.skyBlueLight,
+                                    color: context.palette.skyTint,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     student.studentDisplayId,
-                                    style: AdminTextStyles.badge(color: AppColors.skyBlueDark),
+                                    style: AdminTextStyles.badge(
+                                      color: AppColors.skyBlueDark,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 StatusChip(
                                   label: student.status.label,
-                                  type: student.status == StudentEnrollmentStatus.active
+                                  type:
+                                      student.status ==
+                                          StudentEnrollmentStatus.active
                                       ? StatusChipType.active
-                                      : student.status == StudentEnrollmentStatus.pending
-                                          ? StatusChipType.pending
-                                          : StatusChipType.inactive,
+                                      : student.status ==
+                                            StudentEnrollmentStatus.pending
+                                      ? StatusChipType.pending
+                                      : StatusChipType.inactive,
                                 ),
                               ],
                             ),
@@ -589,10 +718,19 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                         icon: Icons.school_outlined,
                         accentColor: AppColors.skyBlueDark,
                         children: [
-                          _buildDetailRow('Assigned Classroom', '${student.classroomName} (${student.classroomId})'),
-                          _buildDetailRow('Date of Birth', '${student.formattedDOB} (${student.age} years old)'),
+                          _buildDetailRow(
+                            'Assigned Classroom',
+                            '${student.classroomName} (${student.classroomId})',
+                          ),
+                          _buildDetailRow(
+                            'Date of Birth',
+                            '${student.formattedDOB} (${student.age} years old)',
+                          ),
                           _buildDetailRow('Gender', student.gender),
-                          _buildDetailRow('Enrollment Date', student.formattedEnrollmentDate),
+                          _buildDetailRow(
+                            'Enrollment Date',
+                            student.formattedEnrollmentDate,
+                          ),
                         ],
                       ),
 
@@ -604,15 +742,26 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                         icon: Icons.family_restroom_rounded,
                         accentColor: AppColors.mintGreenDark,
                         children: [
-                          _buildDetailRow('Parent / Guardian', '${student.parentName} (${student.relationship})'),
+                          _buildDetailRow(
+                            'Parent / Guardian',
+                            '${student.parentName} (${student.relationship})',
+                          ),
                           _buildDetailRow('Primary Phone', student.parentPhone),
                           _buildDetailRow(
                             'Email Address',
-                            student.parentEmail.isNotEmpty ? student.parentEmail : 'Not provided',
+                            student.parentEmail.isNotEmpty
+                                ? student.parentEmail
+                                : 'Not provided',
                           ),
-                          _buildDetailRow('Emergency Contact', student.emergencyContact),
+                          _buildDetailRow(
+                            'Emergency Contact',
+                            student.emergencyContact,
+                          ),
                           if (student.secondaryEmergencyContact.isNotEmpty)
-                            _buildDetailRow('Secondary Emergency', student.secondaryEmergencyContact),
+                            _buildDetailRow(
+                              'Secondary Emergency',
+                              student.secondaryEmergencyContact,
+                            ),
                         ],
                       ),
 
@@ -632,7 +781,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                 : 'None declared',
                           ),
                           if (student.emergencyNotes.isNotEmpty)
-                            _buildDetailRow('Emergency Medical Notes', student.emergencyNotes),
+                            _buildDetailRow(
+                              'Emergency Medical Notes',
+                              student.emergencyNotes,
+                            ),
                           if (student.notes.isNotEmpty)
                             _buildDetailRow('General Notes', student.notes),
                         ],
@@ -646,13 +798,24 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                         icon: Icons.receipt_long_rounded,
                         accentColor: AppColors.yellowDark,
                         children: [
-                          _buildDetailRow('Total Invoices', '${studentInvoices.length} billed cycle(s)'),
-                          _buildDetailRow('Total Invoiced', 'Rs. ${totalInvoiced.toStringAsFixed(2)}'),
-                          _buildDetailRow('Total Paid', 'Rs. ${totalPaid.toStringAsFixed(2)}'),
+                          _buildDetailRow(
+                            'Total Invoices',
+                            '${studentInvoices.length} billed cycle(s)',
+                          ),
+                          _buildDetailRow(
+                            'Total Invoiced',
+                            'Rs. ${totalInvoiced.toStringAsFixed(2)}',
+                          ),
+                          _buildDetailRow(
+                            'Total Paid',
+                            'Rs. ${totalPaid.toStringAsFixed(2)}',
+                          ),
                           _buildDetailRow(
                             'Outstanding Balance',
                             'Rs. ${outstanding.toStringAsFixed(2)}',
-                            valueColor: outstanding > 0 ? AppColors.error : AppColors.success,
+                            valueColor: outstanding > 0
+                                ? AppColors.error
+                                : AppColors.success,
                           ),
                         ],
                       ),
@@ -666,14 +829,26 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.skyBlueDark,
-                                side: const BorderSide(color: AppColors.skyBlueDark),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                side: const BorderSide(
+                                  color: AppColors.skyBlueDark,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
                               ),
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                _openStudentForm(context, student: student);
-                              },
+                              onPressed:
+                                  student.isArchived || !repo.canManageStudents
+                                  ? null
+                                  : () {
+                                      Navigator.pop(ctx);
+                                      _openStudentForm(
+                                        context,
+                                        student: student,
+                                      );
+                                    },
                               icon: const Icon(Icons.edit_outlined, size: 18),
                               label: const Text('Edit Student'),
                             ),
@@ -683,23 +858,29 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primarySkyBlue,
-                                foregroundColor: AppColors.primaryText,
+                                foregroundColor: context.palette.textPrimary,
                                 elevation: 0,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
                               ),
                               onPressed: () {
                                 Navigator.pop(ctx);
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => FeeManagementScreen(
-                                      showBackButton: true,
-                                      initialStudentId: student.id,
-                                    ),
+                                AdminScope.push(
+                                  context,
+                                  FeeManagementScreen(
+                                    showBackButton: true,
+                                    initialStudentId: student.id,
                                   ),
                                 );
                               },
-                              icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                              icon: const Icon(
+                                Icons.receipt_long_rounded,
+                                size: 18,
+                              ),
                               label: const Text('Fee Ledger'),
                             ),
                           ),
@@ -726,9 +907,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.backgroundCream,
+        color: context.palette.background,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -737,14 +918,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             children: [
               Icon(icon, size: 18, color: accentColor),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: AdminTextStyles.cardTitle(fontSize: 14.5),
-              ),
+              Text(title, style: AdminTextStyles.cardTitle(fontSize: 14.5)),
             ],
           ),
           const SizedBox(height: 8),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 6),
           ...children,
         ],
@@ -763,7 +941,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
             child: Text(
               label,
               style: AdminTextStyles.caption(
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -773,8 +951,10 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               value,
               style: AdminTextStyles.bodyMedium(
                 fontSize: 13.5,
-                color: valueColor ?? AppColors.primaryText,
-                fontWeight: valueColor != null ? FontWeight.w600 : FontWeight.w400,
+                color: valueColor ?? context.palette.textPrimary,
+                fontWeight: valueColor != null
+                    ? FontWeight.w600
+                    : FontWeight.w400,
               ),
             ),
           ),
@@ -785,35 +965,84 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
   // --- 6. REGISTER / EDIT STUDENT MODAL FORM ---
   void _openStudentForm(BuildContext context, {AdminStudentModel? student}) {
+    if (student?.isArchived == true || !repo.canManageStudents) return;
     final isEditing = student != null;
+    final verifiedGuardians = repo.usesVerifiedGuardians;
+    final nurseryId = repo.nursery.id;
+    var guardianUids = student?.guardianUids.join(', ') ?? '';
+    var enrollmentReference = student?.studentDisplayId ?? '';
+    var saving = false;
     final formKey = GlobalKey<FormState>();
 
     final nameController = TextEditingController(text: student?.fullName ?? '');
-    final parentNameController = TextEditingController(text: student?.parentName ?? '');
-    final parentPhoneController = TextEditingController(text: student?.parentPhone ?? '');
-    final parentEmailController = TextEditingController(text: student?.parentEmail ?? '');
-    final emergencyController = TextEditingController(text: student?.emergencyContact ?? '');
-    final secondaryEmergencyController = TextEditingController(text: student?.secondaryEmergencyContact ?? '');
-    final allergiesController = TextEditingController(text: student?.allergiesDietary.join(', ') ?? '');
-    final emergencyNotesController = TextEditingController(text: student?.emergencyNotes ?? '');
+    final parentNameController = TextEditingController(
+      text: student?.parentName ?? '',
+    );
+    final parentPhoneController = TextEditingController(
+      text: student?.parentPhone ?? '',
+    );
+    final parentEmailController = TextEditingController(
+      text: student?.parentEmail ?? '',
+    );
+    final emergencyController = TextEditingController(
+      text: student?.emergencyContact ?? '',
+    );
+    final secondaryEmergencyController = TextEditingController(
+      text: student?.secondaryEmergencyContact ?? '',
+    );
+    final allergiesController = TextEditingController(
+      text: student?.allergiesDietary.join(', ') ?? '',
+    );
+    final emergencyNotesController = TextEditingController(
+      text: student?.emergencyNotes ?? '',
+    );
     final notesController = TextEditingController(text: student?.notes ?? '');
 
-    DateTime selectedDOB = student?.dateOfBirth ?? DateTime.now().subtract(const Duration(days: 365 * 3));
+    DateTime selectedDOB =
+        student?.dateOfBirth ??
+        DateTime.now().subtract(const Duration(days: 365 * 3));
     DateTime selectedEnrollmentDate = student?.enrollmentDate ?? DateTime.now();
-    String selectedGender = student?.gender ?? 'Girl';
-    String selectedRelationship = student?.relationship ?? 'Mother';
-    String selectedBloodGroup = student?.bloodGroup ?? 'A+';
-    String selectedAvatarEmoji = student?.avatarEmoji ?? (selectedGender == 'Girl' ? '👧' : '👦');
+    String selectedGender =
+        const ['Girl', 'Boy', 'Other'].contains(student?.gender)
+        ? student!.gender
+        : 'Girl';
+    String selectedRelationship =
+        const [
+          'Mother',
+          'Father',
+          'Guardian',
+          'Grandparent',
+          'Other',
+        ].contains(student?.relationship)
+        ? student!.relationship
+        : 'Mother';
+    String selectedBloodGroup =
+        const [
+          'A+',
+          'A-',
+          'B+',
+          'B-',
+          'AB+',
+          'AB-',
+          'O+',
+          'O-',
+        ].contains(student?.bloodGroup)
+        ? student!.bloodGroup
+        : 'A+';
+    String selectedAvatarEmoji =
+        student?.avatarEmoji ?? (selectedGender == 'Girl' ? '👧' : '👦');
 
     // Default to first active classroom
-    String selectedClassroomId = student?.classroomId ??
+    String selectedClassroomId =
+        student?.classroomId ??
         (repo.classrooms.isNotEmpty ? repo.classrooms.first.id : '');
-    StudentEnrollmentStatus selectedStatus = student?.status ?? StudentEnrollmentStatus.active;
+    StudentEnrollmentStatus selectedStatus =
+        student?.status ?? StudentEnrollmentStatus.active;
     String? formError;
 
     final avatarOptions = ['👧', '👦', '🧒', '👶', '🌟', '🎨', '🧸', '🦁'];
 
-    showModalBottomSheet(
+    showAdminBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -821,11 +1050,113 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             final selectedClass = repo.getClassroomById(selectedClassroomId);
-            final enrolledInClass = repo.getStudentCountInClassroom(selectedClassroomId);
+            final enrolledInClass = repo.getStudentCountInClassroom(
+              selectedClassroomId,
+            );
             final capacity = selectedClass?.capacity ?? 0;
-            final isClassFull = enrolledInClass >= capacity &&
+            final isClassFull =
+                selectedClass != null &&
+                enrolledInClass >= capacity &&
                 (!isEditing || student.classroomId != selectedClassroomId);
             final availableSpots = capacity - enrolledInClass;
+
+            List<String> commaList(String value) => value
+                .split(',')
+                .map((item) => item.trim())
+                .where((item) => item.isNotEmpty)
+                .toList();
+
+            Future<void> submit() async {
+              if (saving || !formKey.currentState!.validate()) return;
+              if (repo.nursery.id != nurseryId || !repo.canManageStudents) {
+                setModalState(
+                  () => formError =
+                      'The admin session changed. Reopen this form.',
+                );
+                return;
+              }
+              final classroom = repo.getClassroomById(selectedClassroomId);
+              if (classroom == null &&
+                  (!verifiedGuardians || selectedClassroomId.isNotEmpty)) {
+                setModalState(() => formError = 'Invalid classroom selected.');
+                return;
+              }
+              if (!verifiedGuardians && isClassFull && classroom != null) {
+                setModalState(
+                  () => formError =
+                      'Classroom "${classroom.name}" is already at full capacity (${classroom.capacity}).',
+                );
+                return;
+              }
+
+              final linkedGuardians = verifiedGuardians
+                  ? commaList(guardianUids)
+                  : student?.guardianUids ?? const <String>[];
+              final draft = AdminStudentModel(
+                id:
+                    student?.id ??
+                    (verifiedGuardians
+                        ? ''
+                        : 'child_${DateTime.now().millisecondsSinceEpoch}'),
+                studentDisplayId: verifiedGuardians
+                    ? enrollmentReference.trim()
+                    : student?.studentDisplayId ??
+                          'SN-${(repo.totalStudentsCount + 1).toString().padLeft(3, '0')}',
+                fullName: nameController.text.trim(),
+                dateOfBirth: selectedDOB,
+                gender: selectedGender,
+                avatarEmoji: selectedAvatarEmoji,
+                bloodGroup: selectedBloodGroup,
+                parentGuardianId: verifiedGuardians
+                    ? linkedGuardians.first
+                    : student?.parentGuardianId ??
+                          'guardian_${DateTime.now().millisecondsSinceEpoch}',
+                guardianUids: linkedGuardians,
+                parentName: parentNameController.text.trim(),
+                relationship: selectedRelationship,
+                parentPhone: parentPhoneController.text.trim(),
+                parentEmail: parentEmailController.text.trim(),
+                classroomId: classroom?.id ?? '',
+                classroomName: classroom?.name ?? '',
+                enrollmentDate: selectedEnrollmentDate,
+                status: selectedStatus,
+                emergencyContact: emergencyController.text.trim(),
+                secondaryEmergencyContact: secondaryEmergencyController.text
+                    .trim(),
+                allergiesDietary: commaList(allergiesController.text),
+                emergencyNotes: emergencyNotesController.text.trim(),
+                notes: notesController.text.trim(),
+              );
+
+              setModalState(() {
+                saving = true;
+                formError = null;
+              });
+              final err = await repo.saveStudent(draft, creating: !isEditing);
+              if (!ctx.mounted ||
+                  !context.mounted ||
+                  ModalRoute.of(ctx)?.isCurrent != true) {
+                return;
+              }
+              if (err != null) {
+                setModalState(() {
+                  saving = false;
+                  formError = err;
+                });
+                return;
+              }
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isEditing
+                        ? 'Updated ${draft.fullName} successfully.'
+                        : 'Registered ${draft.fullName} successfully.',
+                  ),
+                  backgroundColor: AppColors.success,
+                ),
+              );
+            }
 
             // Live Nursery age calculation
             final now = DateTime.now();
@@ -839,8 +1170,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
             return Container(
               height: MediaQuery.of(context).size.height * 0.92,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration:  BoxDecoration(
+                color: context.palette.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -850,18 +1181,23 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.cardBorder,
+                      color: context.palette.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
                           child: Text(
-                            isEditing ? 'Edit Student Details' : 'Register New Student',
+                            isEditing
+                                ? 'Edit Student Details'
+                                : 'Register New Student',
                             style: AdminTextStyles.welcomeHeading(fontSize: 19),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -873,7 +1209,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.cardBorder),
+                   Divider(height: 1, color: context.palette.border),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.only(
@@ -890,37 +1226,55 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             if (formError != null)
                               FormValidationMessage(
                                 message: formError!,
-                                onDismiss: () => setModalState(() => formError = null),
+                                onDismiss: () =>
+                                    setModalState(() => formError = null),
                               ),
 
                             // ==================== SECTION 1: PERSONAL INFORMATION ====================
-                            _buildFormSectionHeader('1. Personal Information', Icons.face_rounded, AppColors.skyBlueDark),
+                            _buildFormSectionHeader(
+                              '1. Personal Information',
+                              Icons.face_rounded,
+                              AppColors.skyBlueDark,
+                            ),
                             const SizedBox(height: 10),
 
                             // Avatar selector
-                            Text('Child Avatar', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                            Text(
+                              'Child Avatar',
+                              style: AdminTextStyles.formLabel(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 6),
                             SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: Row(
                                 children: avatarOptions.map((emoji) {
-                                  final isSelected = selectedAvatarEmoji == emoji;
+                                  final isSelected =
+                                      selectedAvatarEmoji == emoji;
                                   return GestureDetector(
-                                    onTap: () => setModalState(() => selectedAvatarEmoji = emoji),
+                                    onTap: () => setModalState(
+                                      () => selectedAvatarEmoji = emoji,
+                                    ),
                                     child: Container(
                                       margin: const EdgeInsets.only(right: 8),
                                       width: 44,
                                       height: 44,
                                       decoration: BoxDecoration(
-                                        color: isSelected ? AppColors.skyBlueLight : AppColors.backgroundCream,
+                                        color: isSelected
+                                            ? context.palette.skyTint
+                                            : context.palette.background,
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                                          color: isSelected
+                                              ? AppColors.skyBlueDark
+                                              : context.palette.border,
                                           width: isSelected ? 2.5 : 1,
                                         ),
                                       ),
                                       alignment: Alignment.center,
-                                      child: Text(emoji, style: const TextStyle(fontSize: 22)),
+                                      child: Text(
+                                        emoji,
+                                        style: const TextStyle(fontSize: 22),
+                                      ),
                                     ),
                                   );
                                 }).toList(),
@@ -952,11 +1306,14 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Date of Birth *',
-                                        style: AdminTextStyles.formLabel(fontSize: 13.5),
+                                        style: AdminTextStyles.formLabel(
+                                          fontSize: 13.5,
+                                        ),
                                       ),
                                       const SizedBox(height: 6),
                                       InkWell(
@@ -968,23 +1325,42 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                             lastDate: DateTime.now(),
                                           );
                                           if (picked != null) {
-                                            setModalState(() => selectedDOB = picked);
+                                            setModalState(
+                                              () => selectedDOB = picked,
+                                            );
                                           }
                                         },
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 12,
+                                          ),
                                           decoration: BoxDecoration(
-                                            border: Border.all(color: AppColors.cardBorder),
-                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: context.palette.border,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                           ),
                                           child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(
-                                                '${selectedDOB.year}-${selectedDOB.month.toString().padLeft(2, '0')}-${selectedDOB.day.toString().padLeft(2, '0')} ($computedAge yrs)',
-                                                style: AdminTextStyles.formText(),
+                                              Expanded(
+                                                child: Text(
+                                                  '${selectedDOB.year}-${selectedDOB.month.toString().padLeft(2, '0')}-${selectedDOB.day.toString().padLeft(2, '0')} ($computedAge yrs)',
+                                                  style:
+                                                      AdminTextStyles.formText(),
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
                                               ),
-                                              const Icon(Icons.calendar_month_outlined, size: 18, color: AppColors.textSecondary),
+                                               Icon(
+                                                Icons.calendar_month_outlined,
+                                                size: 18,
+                                                color: context.palette.textSecondary,
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -995,34 +1371,56 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Gender',
-                                        style: AdminTextStyles.formLabel(fontSize: 13.5),
+                                        style: AdminTextStyles.formLabel(
+                                          fontSize: 13.5,
+                                        ),
                                       ),
                                       const SizedBox(height: 6),
                                       DropdownButtonFormField<String>(
+                                        isExpanded: true,
                                         initialValue: selectedGender,
                                         style: AdminTextStyles.formText(),
                                         decoration: InputDecoration(
-                                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 14,
+                                                vertical: 12,
+                                              ),
                                           border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(12),
-                                            borderSide: const BorderSide(color: AppColors.cardBorder),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            borderSide:  BorderSide(
+                                              color: context.palette.border,
+                                            ),
                                           ),
                                         ),
                                         items: const [
-                                          DropdownMenuItem(value: 'Girl', child: Text('Girl 👧')),
-                                          DropdownMenuItem(value: 'Boy', child: Text('Boy 👦')),
-                                          DropdownMenuItem(value: 'Other', child: Text('Other 🧒')),
+                                          DropdownMenuItem(
+                                            value: 'Girl',
+                                            child: Text('Girl 👧'),
+                                          ),
+                                          DropdownMenuItem(
+                                            value: 'Boy',
+                                            child: Text('Boy 👦'),
+                                          ),
+                                          DropdownMenuItem(
+                                            value: 'Other',
+                                            child: Text('Other 🧒'),
+                                          ),
                                         ],
                                         onChanged: (val) {
                                           if (val != null) {
                                             setModalState(() {
                                               selectedGender = val;
                                               if (!isEditing) {
-                                                selectedAvatarEmoji = val == 'Girl' ? '👧' : '👦';
+                                                selectedAvatarEmoji =
+                                                    val == 'Girl' ? '👧' : '👦';
                                               }
                                             });
                                           }
@@ -1041,7 +1439,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                   isUnderAge
                                       ? 'Notice: Child is under 1 year old (Infant care).'
                                       : 'Notice: Child is over 6 years old (Preschool graduation age).',
-                                  style: AdminTextStyles.caption(color: AppColors.yellowDark),
+                                  style: AdminTextStyles.caption(
+                                    color: AppColors.yellowDark,
+                                  ),
                                 ),
                               ),
 
@@ -1052,25 +1452,59 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text('Blood Group', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                                      Text(
+                                        'Blood Group',
+                                        style: AdminTextStyles.formLabel(
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
                                       const SizedBox(height: 6),
                                       DropdownButtonFormField<String>(
+                                        isExpanded: true,
                                         initialValue: selectedBloodGroup,
                                         style: AdminTextStyles.formText(),
                                         decoration: InputDecoration(
-                                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 14,
+                                                vertical: 12,
+                                              ),
                                           border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(12),
-                                            borderSide: const BorderSide(color: AppColors.cardBorder),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            borderSide:  BorderSide(
+                                              color: context.palette.border,
+                                            ),
                                           ),
                                         ),
-                                        items: const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
-                                            .map((bg) => DropdownMenuItem(value: bg, child: Text(bg)))
-                                            .toList(),
+                                        items:
+                                            const [
+                                                  'A+',
+                                                  'A-',
+                                                  'B+',
+                                                  'B-',
+                                                  'AB+',
+                                                  'AB-',
+                                                  'O+',
+                                                  'O-',
+                                                ]
+                                                .map(
+                                                  (bg) => DropdownMenuItem(
+                                                    value: bg,
+                                                    child: Text(bg),
+                                                  ),
+                                                )
+                                                .toList(),
                                         onChanged: (val) {
-                                          if (val != null) setModalState(() => selectedBloodGroup = val);
+                                          if (val != null) {
+                                            setModalState(
+                                              () => selectedBloodGroup = val,
+                                            );
+                                          }
                                         },
                                       ),
                                     ],
@@ -1082,8 +1516,43 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             const SizedBox(height: 20),
 
                             // ==================== SECTION 2: GUARDIAN INFORMATION ====================
-                            _buildFormSectionHeader('2. Guardian Information', Icons.family_restroom_rounded, AppColors.mintGreenDark),
+                            _buildFormSectionHeader(
+                              '2. Guardian Information',
+                              Icons.family_restroom_rounded,
+                              AppColors.mintGreenDark,
+                            ),
                             const SizedBox(height: 10),
+
+                            if (verifiedGuardians) ...[
+                              TextFormField(
+                                initialValue: guardianUids,
+                                decoration: const InputDecoration(
+                                  labelText: 'Guardian account UIDs',
+                                  helperText: 'Separate multiple Firebase account UIDs with commas.',
+                                ),
+                                onChanged: (value) => guardianUids = value,
+                                validator: (value) =>
+                                    (value ?? '')
+                                        .split(',')
+                                        .every((uid) => uid.trim().isEmpty)
+                                    ? 'Enter at least one guardian account UID.'
+                                    : null,
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                initialValue: enrollmentReference,
+                                decoration: const InputDecoration(
+                                  labelText: 'Enrollment reference',
+                                ),
+                                onChanged: (value) =>
+                                    enrollmentReference = value,
+                                validator: (value) =>
+                                    (value ?? '').trim().isEmpty
+                                    ? 'Enter a unique enrollment reference.'
+                                    : null,
+                              ),
+                              const SizedBox(height: 14),
+                            ],
 
                             FormTextField(
                               label: 'Parent or Guardian Full Name',
@@ -1104,25 +1573,56 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text('Relationship *', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                                      Text(
+                                        'Relationship *',
+                                        style: AdminTextStyles.formLabel(
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
                                       const SizedBox(height: 6),
                                       DropdownButtonFormField<String>(
+                                        isExpanded: true,
                                         initialValue: selectedRelationship,
                                         style: AdminTextStyles.formText(),
                                         decoration: InputDecoration(
-                                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 14,
+                                                vertical: 12,
+                                              ),
                                           border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(12),
-                                            borderSide: const BorderSide(color: AppColors.cardBorder),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            borderSide:  BorderSide(
+                                              color: context.palette.border,
+                                            ),
                                           ),
                                         ),
-                                        items: const ['Mother', 'Father', 'Guardian', 'Grandparent', 'Other']
-                                            .map((r) => DropdownMenuItem(value: r, child: Text(r)))
-                                            .toList(),
+                                        items:
+                                            const [
+                                                  'Mother',
+                                                  'Father',
+                                                  'Guardian',
+                                                  'Grandparent',
+                                                  'Other',
+                                                ]
+                                                .map(
+                                                  (r) => DropdownMenuItem(
+                                                    value: r,
+                                                    child: Text(r),
+                                                  ),
+                                                )
+                                                .toList(),
                                         onChanged: (val) {
-                                          if (val != null) setModalState(() => selectedRelationship = val);
+                                          if (val != null) {
+                                            setModalState(
+                                              () => selectedRelationship = val,
+                                            );
+                                          }
                                         },
                                       ),
                                     ],
@@ -1160,7 +1660,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               prefixIcon: Icons.email_outlined,
                               validator: (val) {
                                 if (val != null && val.trim().isNotEmpty) {
-                                  if (!val.contains('@') || !val.contains('.')) {
+                                  if (!val.contains('@') ||
+                                      !val.contains('.')) {
                                     return 'Please enter a valid email address.';
                                   }
                                 }
@@ -1203,33 +1704,61 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             const SizedBox(height: 20),
 
                             // ==================== SECTION 3: NURSERY INFORMATION ====================
-                            _buildFormSectionHeader('3. Nursery Information', Icons.meeting_room_outlined, AppColors.lavenderDark),
+                            _buildFormSectionHeader(
+                              '3. Nursery Information',
+                              Icons.meeting_room_outlined,
+                              AppColors.lavenderDark,
+                            ),
                             const SizedBox(height: 10),
 
                             // Assigned Classroom Dropdown
-                            Text('Assigned Classroom *', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                            Text(
+                              'Assigned Classroom *',
+                              style: AdminTextStyles.formLabel(fontSize: 13.5),
+                            ),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
-                              initialValue: selectedClassroomId,
+                              isExpanded: true,
+                              initialValue:
+                                  repo.getClassroomById(selectedClassroomId) !=
+                                          null ||
+                                      verifiedGuardians &&
+                                          selectedClassroomId.isEmpty
+                                  ? selectedClassroomId
+                                  : null,
                               style: AdminTextStyles.formText(),
                               decoration: InputDecoration(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                                  borderSide:  BorderSide(
+                                    color: context.palette.border,
+                                  ),
                                 ),
                               ),
-                              items: repo.classrooms.map((c) {
-                                final count = repo.getStudentCountInClassroom(c.id);
-                                final spots = c.capacity - count;
-                                return DropdownMenuItem(
-                                  value: c.id,
-                                  child: Text(
-                                    '${c.emoji} ${c.name} ($count/${c.capacity} • $spots places)',
-                                    overflow: TextOverflow.ellipsis,
+                              items: [
+                                if (verifiedGuardians)
+                                  const DropdownMenuItem(
+                                    value: '',
+                                    child: Text('Unassigned'),
                                   ),
-                                );
-                              }).toList(),
+                                ...repo.classrooms.map((c) {
+                                  final count = repo.getStudentCountInClassroom(
+                                    c.id,
+                                  );
+                                  final spots = c.capacity - count;
+                                  return DropdownMenuItem(
+                                    value: c.id,
+                                    child: Text(
+                                      '${c.emoji} ${c.name} ($count/${c.capacity} • $spots places)',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  );
+                                }),
+                              ],
                               onChanged: (val) {
                                 if (val != null) {
                                   setModalState(() {
@@ -1239,12 +1768,17 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                 }
                               },
                             ),
-                            if (isClassFull)
+                            if (isClassFull &&
+                                (!verifiedGuardians ||
+                                    selectedStatus ==
+                                        StudentEnrollmentStatus.active))
                               Padding(
                                 padding: const EdgeInsets.only(top: 4.0),
                                 child: Text(
                                   'Warning: Classroom is at max capacity ($capacity students). Cannot assign without expanding room capacity.',
-                                  style: AdminTextStyles.caption(color: AppColors.error),
+                                  style: AdminTextStyles.caption(
+                                    color: AppColors.error,
+                                  ),
                                 ),
                               )
                             else if (selectedClass != null)
@@ -1252,7 +1786,9 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                 padding: const EdgeInsets.only(top: 4.0),
                                 child: Text(
                                   'Room Capacity: $enrolledInClass / $capacity ($availableSpots places left)',
-                                  style: AdminTextStyles.caption(color: AppColors.mintGreenDark),
+                                  style: AdminTextStyles.caption(
+                                    color: AppColors.mintGreenDark,
+                                  ),
                                 ),
                               ),
 
@@ -1263,9 +1799,15 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text('Enrollment Date', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                                      Text(
+                                        'Enrollment Date',
+                                        style: AdminTextStyles.formLabel(
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
                                       const SizedBox(height: 6),
                                       InkWell(
                                         onTap: () async {
@@ -1273,26 +1815,48 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                             context: context,
                                             initialDate: selectedEnrollmentDate,
                                             firstDate: DateTime(2020),
-                                            lastDate: DateTime.now().add(const Duration(days: 365)),
+                                            lastDate: DateTime.now().add(
+                                              const Duration(days: 365),
+                                            ),
                                           );
                                           if (picked != null) {
-                                            setModalState(() => selectedEnrollmentDate = picked);
+                                            setModalState(
+                                              () => selectedEnrollmentDate =
+                                                  picked,
+                                            );
                                           }
                                         },
                                         child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 12,
+                                          ),
                                           decoration: BoxDecoration(
-                                            border: Border.all(color: AppColors.cardBorder),
-                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: context.palette.border,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                           ),
                                           child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(
-                                                '${selectedEnrollmentDate.year}-${selectedEnrollmentDate.month.toString().padLeft(2, '0')}-${selectedEnrollmentDate.day.toString().padLeft(2, '0')}',
-                                                style: AdminTextStyles.formText(),
+                                              Expanded(
+                                                child: Text(
+                                                  '${selectedEnrollmentDate.year}-${selectedEnrollmentDate.month.toString().padLeft(2, '0')}-${selectedEnrollmentDate.day.toString().padLeft(2, '0')}',
+                                                  style:
+                                                      AdminTextStyles.formText(),
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
                                               ),
-                                              const Icon(Icons.event_outlined, size: 18, color: AppColors.textSecondary),
+                                               Icon(
+                                                Icons.event_outlined,
+                                                size: 18,
+                                                color: context.palette.textSecondary,
+                                              ),
                                             ],
                                           ),
                                         ),
@@ -1303,36 +1867,60 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text('Enrollment Status', style: AdminTextStyles.formLabel(fontSize: 13.5)),
+                                      Text(
+                                        'Enrollment Status',
+                                        style: AdminTextStyles.formLabel(
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
                                       const SizedBox(height: 6),
-                                      DropdownButtonFormField<StudentEnrollmentStatus>(
+                                      DropdownButtonFormField<
+                                        StudentEnrollmentStatus
+                                      >(
+                                        isExpanded: true,
                                         initialValue: selectedStatus,
                                         style: AdminTextStyles.formText(),
                                         decoration: InputDecoration(
-                                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 14,
+                                                vertical: 12,
+                                              ),
                                           border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(12),
-                                            borderSide: const BorderSide(color: AppColors.cardBorder),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            borderSide:  BorderSide(
+                                              color: context.palette.border,
+                                            ),
                                           ),
                                         ),
                                         items: const [
                                           DropdownMenuItem(
-                                            value: StudentEnrollmentStatus.active,
+                                            value:
+                                                StudentEnrollmentStatus.active,
                                             child: Text('Active'),
                                           ),
                                           DropdownMenuItem(
-                                            value: StudentEnrollmentStatus.pending,
+                                            value:
+                                                StudentEnrollmentStatus.pending,
                                             child: Text('Pending'),
                                           ),
                                           DropdownMenuItem(
-                                            value: StudentEnrollmentStatus.inactive,
+                                            value: StudentEnrollmentStatus
+                                                .inactive,
                                             child: Text('Archived'),
                                           ),
                                         ],
                                         onChanged: (val) {
-                                          if (val != null) setModalState(() => selectedStatus = val);
+                                          if (val != null) {
+                                            setModalState(
+                                              () => selectedStatus = val,
+                                            );
+                                          }
                                         },
                                       ),
                                     ],
@@ -1344,7 +1932,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                             const SizedBox(height: 20),
 
                             // ==================== SECTION 4: ADDITIONAL INFORMATION ====================
-                            _buildFormSectionHeader('4. Health & Additional Notes', Icons.notes_rounded, AppColors.yellowDark),
+                            _buildFormSectionHeader(
+                              '4. Health & Additional Notes',
+                              Icons.notes_rounded,
+                              AppColors.yellowDark,
+                            ),
                             const SizedBox(height: 10),
 
                             FormTextField(
@@ -1379,110 +1971,30 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                               height: 52,
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primarySkyBlue,
-                                  foregroundColor: AppColors.primaryText,
+                                  backgroundColor: context.palette.isDark
+                                      ? AppColors.skyBlueDark
+                                      : AppColors.primarySkyBlue,
+                                  foregroundColor: context.palette.isDark
+                                      ? Colors.white
+                                      : AppColors.primaryText,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                   elevation: 0,
                                 ),
-                                onPressed: () {
-                                  if (!formKey.currentState!.validate()) return;
-
-                                  final classroom = repo.getClassroomById(selectedClassroomId);
-                                  if (classroom == null) {
-                                    setModalState(() => formError = 'Invalid classroom selected.');
-                                    return;
-                                  }
-
-                                  if (isClassFull) {
-                                    setModalState(() => formError =
-                                        'Classroom "${classroom.name}" is already at full capacity (${classroom.capacity}).');
-                                    return;
-                                  }
-
-                                  final allergies = allergiesController.text
-                                      .split(',')
-                                      .map((e) => e.trim())
-                                      .where((e) => e.isNotEmpty)
-                                      .toList();
-
-                                  if (isEditing) {
-                                    final updated = student.copyWith(
-                                      fullName: nameController.text.trim(),
-                                      dateOfBirth: selectedDOB,
-                                      gender: selectedGender,
-                                      avatarEmoji: selectedAvatarEmoji,
-                                      bloodGroup: selectedBloodGroup,
-                                      classroomId: classroom.id,
-                                      classroomName: classroom.name,
-                                      parentName: parentNameController.text.trim(),
-                                      relationship: selectedRelationship,
-                                      parentPhone: parentPhoneController.text.trim(),
-                                      parentEmail: parentEmailController.text.trim(),
-                                      emergencyContact: emergencyController.text.trim(),
-                                      secondaryEmergencyContact: secondaryEmergencyController.text.trim(),
-                                      enrollmentDate: selectedEnrollmentDate,
-                                      allergiesDietary: allergies,
-                                      status: selectedStatus,
-                                      emergencyNotes: emergencyNotesController.text.trim(),
-                                      notes: notesController.text.trim(),
-                                    );
-
-                                    final err = repo.updateStudent(updated);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  } else {
-                                    final newId = 'child_${DateTime.now().millisecondsSinceEpoch}';
-                                    final displayId = 'SN-${(repo.totalStudentsCount + 1).toString().padLeft(3, '0')}';
-                                    final newStudent = AdminStudentModel(
-                                      id: newId,
-                                      studentDisplayId: displayId,
-                                      fullName: nameController.text.trim(),
-                                      dateOfBirth: selectedDOB,
-                                      gender: selectedGender,
-                                      avatarEmoji: selectedAvatarEmoji,
-                                      bloodGroup: selectedBloodGroup,
-                                      parentGuardianId: 'guardian_${DateTime.now().millisecondsSinceEpoch}',
-                                      parentName: parentNameController.text.trim(),
-                                      relationship: selectedRelationship,
-                                      parentPhone: parentPhoneController.text.trim(),
-                                      parentEmail: parentEmailController.text.trim(),
-                                      classroomId: classroom.id,
-                                      classroomName: classroom.name,
-                                      enrollmentDate: selectedEnrollmentDate,
-                                      status: selectedStatus,
-                                      emergencyContact: emergencyController.text.trim(),
-                                      secondaryEmergencyContact: secondaryEmergencyController.text.trim(),
-                                      allergiesDietary: allergies,
-                                      emergencyNotes: emergencyNotesController.text.trim(),
-                                      notes: notesController.text.trim(),
-                                    );
-
-                                    final err = repo.addStudent(newStudent);
-                                    if (err != null) {
-                                      setModalState(() => formError = err);
-                                      return;
-                                    }
-                                  }
-
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        isEditing
-                                            ? 'Updated ${nameController.text} successfully.'
-                                            : 'Registered ${nameController.text} successfully.',
-                                      ),
-                                      backgroundColor: AppColors.success,
-                                    ),
-                                  );
-                                },
+                                onPressed: saving ? null : submit,
                                 child: Text(
-                                  isEditing ? 'Save Changes' : 'Complete Registration',
-                                  style: AdminTextStyles.button(color: AppColors.primaryText, fontSize: 15),
+                                  saving
+                                      ? 'Saving…'
+                                      : (isEditing
+                                            ? 'Save Changes'
+                                            : 'Complete Registration'),
+                                  style: AdminTextStyles.button(
+                                    color: context.palette.isDark
+                                        ? Colors.white
+                                        : AppColors.primaryText,
+                                    fontSize: 15,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1505,32 +2017,49 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       children: [
         Icon(icon, size: 18, color: color),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: AdminTextStyles.cardTitle(fontSize: 15),
+        Expanded(
+          child: Text(title, style: AdminTextStyles.cardTitle(fontSize: 15)),
         ),
       ],
     );
   }
 
   // --- 7. DELETE / ARCHIVE CONFIRMATION ---
-  void _confirmDeleteStudent(BuildContext context, AdminStudentModel student) async {
+  void _confirmDeleteStudent(
+    BuildContext context,
+    AdminStudentModel student,
+  ) async {
+    if (student.isArchived) return;
     final messenger = ScaffoldMessenger.of(context);
-    final activeInvoices = repo.fees.where((f) => f.studentId == student.id && f.outstandingAmount > 0).toList();
+    final alwaysArchive = repo.usesVerifiedGuardians;
+    final activeInvoices = repo.fees
+        .where((f) => f.studentId == student.id && f.outstandingAmount > 0)
+        .toList();
 
     final result = await ConfirmationDialog.show(
       context,
-      title: 'Remove Student Record?',
-      message: 'Are you sure you want to remove "${student.fullName}" from the nursery records?',
-      consequenceWarning: activeInvoices.isNotEmpty
+      title: alwaysArchive
+          ? 'Archive Student Record?'
+          : 'Remove Student Record?',
+      message: alwaysArchive
+          ? 'Archive "${student.fullName}" and retain their enrollment history?'
+          : 'Are you sure you want to remove "${student.fullName}" from the nursery records?',
+      consequenceWarning: alwaysArchive
+          ? 'The record and its linked attendance, invoices, and observations will be retained.'
+          : activeInvoices.isNotEmpty
           ? 'Notice: Student has ${activeInvoices.length} outstanding fee invoice(s). To maintain financial integrity and audit records, the record will be archived instead of deleted.'
           : 'This will remove the student from classroom "${student.classroomName}".',
-      confirmLabel: activeInvoices.isNotEmpty ? 'Archive Record' : 'Delete Student',
-      confirmColor: activeInvoices.isNotEmpty ? AppColors.yellowDark : AppColors.error,
+      confirmLabel: alwaysArchive || activeInvoices.isNotEmpty
+          ? 'Archive Record'
+          : 'Delete Student',
+      confirmColor: alwaysArchive || activeInvoices.isNotEmpty
+          ? AppColors.yellowDark
+          : AppColors.error,
     );
 
     if (result == true && mounted) {
-      final err = repo.deleteStudent(student.id);
+      final err = await repo.archiveStudent(student.id);
+      if (!mounted) return;
       if (err != null) {
         messenger.showSnackBar(
           SnackBar(content: Text(err), backgroundColor: AppColors.error),
@@ -1538,9 +2067,11 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       } else {
         messenger.showSnackBar(
           SnackBar(
-            content: Text(activeInvoices.isNotEmpty
-                ? 'Archived ${student.fullName} safely.'
-                : 'Deleted ${student.fullName}.'),
+            content: Text(
+              alwaysArchive || activeInvoices.isNotEmpty
+                  ? 'Archived ${student.fullName} safely.'
+                  : 'Deleted ${student.fullName}.',
+            ),
             backgroundColor: AppColors.success,
           ),
         );

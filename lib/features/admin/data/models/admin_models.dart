@@ -83,6 +83,7 @@ class AdminStudentModel {
   final DateTime dateOfBirth;
   final String gender;
   final String parentGuardianId;
+  final List<String> guardianUids;
   final String parentName;
   final String relationship;
   final String parentPhone;
@@ -91,6 +92,7 @@ class AdminStudentModel {
   final String classroomName;
   final DateTime enrollmentDate;
   final StudentEnrollmentStatus status;
+  final bool isArchived;
   final String emergencyContact;
   final String secondaryEmergencyContact;
   final String bloodGroup;
@@ -106,6 +108,7 @@ class AdminStudentModel {
     required this.dateOfBirth,
     this.gender = 'Girl',
     required this.parentGuardianId,
+    this.guardianUids = const [],
     required this.parentName,
     this.relationship = 'Mother',
     required this.parentPhone,
@@ -114,6 +117,7 @@ class AdminStudentModel {
     required this.classroomName,
     required this.enrollmentDate,
     this.status = StudentEnrollmentStatus.active,
+    this.isArchived = false,
     required this.emergencyContact,
     this.secondaryEmergencyContact = '',
     this.bloodGroup = 'A+',
@@ -163,6 +167,7 @@ class AdminStudentModel {
     DateTime? dateOfBirth,
     String? gender,
     String? parentGuardianId,
+    List<String>? guardianUids,
     String? parentName,
     String? relationship,
     String? parentPhone,
@@ -171,6 +176,7 @@ class AdminStudentModel {
     String? classroomName,
     DateTime? enrollmentDate,
     StudentEnrollmentStatus? status,
+    bool? isArchived,
     String? emergencyContact,
     String? secondaryEmergencyContact,
     String? bloodGroup,
@@ -186,6 +192,7 @@ class AdminStudentModel {
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       gender: gender ?? this.gender,
       parentGuardianId: parentGuardianId ?? this.parentGuardianId,
+      guardianUids: guardianUids ?? this.guardianUids,
       parentName: parentName ?? this.parentName,
       relationship: relationship ?? this.relationship,
       parentPhone: parentPhone ?? this.parentPhone,
@@ -194,6 +201,7 @@ class AdminStudentModel {
       classroomName: classroomName ?? this.classroomName,
       enrollmentDate: enrollmentDate ?? this.enrollmentDate,
       status: status ?? this.status,
+      isArchived: isArchived ?? this.isArchived,
       emergencyContact: emergencyContact ?? this.emergencyContact,
       secondaryEmergencyContact:
           secondaryEmergencyContact ?? this.secondaryEmergencyContact,
@@ -277,6 +285,12 @@ extension StaffEmploymentStatusExtension on StaffEmploymentStatus {
 class AdminStaffModel {
   final String id;
   final String staffDisplayId;
+  final String? authUid;
+  final String nurseryId;
+  final String jobTitle;
+  final bool provisioningPending;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
   final String fullName;
   final String title;
   final StaffJobRole jobRole;
@@ -295,6 +309,12 @@ class AdminStaffModel {
   const AdminStaffModel({
     required this.id,
     required this.staffDisplayId,
+    this.authUid,
+    this.nurseryId = '',
+    this.jobTitle = '',
+    this.provisioningPending = false,
+    this.createdAt,
+    this.updatedAt,
     required this.fullName,
     required this.title,
     required this.jobRole,
@@ -362,6 +382,12 @@ class AdminStaffModel {
     return AdminStaffModel(
       id: id ?? this.id,
       staffDisplayId: staffDisplayId ?? this.staffDisplayId,
+      authUid: authUid,
+      nurseryId: nurseryId,
+      jobTitle: jobTitle,
+      provisioningPending: provisioningPending,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
       fullName: fullName ?? this.fullName,
       title: title ?? this.title,
       jobRole: jobRole ?? this.jobRole,
@@ -408,6 +434,7 @@ class AdminClassroomModel {
   final String leadTeacherId;
   final String leadTeacherName;
   final String assistantTeacherName;
+  final String assistantTeacherId;
   final String schedule;
   final ClassroomStatus status;
   final String emoji;
@@ -423,6 +450,7 @@ class AdminClassroomModel {
     required this.leadTeacherId,
     required this.leadTeacherName,
     required this.assistantTeacherName,
+    this.assistantTeacherId = '',
     this.schedule = 'Mon - Fri, 8:00 AM - 1:00 PM',
     this.status = ClassroomStatus.active,
     this.emoji = '🌱',
@@ -454,6 +482,7 @@ class AdminClassroomModel {
     String? leadTeacherId,
     String? leadTeacherName,
     String? assistantTeacherName,
+    String? assistantTeacherId,
     String? schedule,
     ClassroomStatus? status,
     String? emoji,
@@ -469,6 +498,7 @@ class AdminClassroomModel {
       leadTeacherId: leadTeacherId ?? this.leadTeacherId,
       leadTeacherName: leadTeacherName ?? this.leadTeacherName,
       assistantTeacherName: assistantTeacherName ?? this.assistantTeacherName,
+      assistantTeacherId: assistantTeacherId ?? this.assistantTeacherId,
       schedule: schedule ?? this.schedule,
       status: status ?? this.status,
       emoji: emoji ?? this.emoji,

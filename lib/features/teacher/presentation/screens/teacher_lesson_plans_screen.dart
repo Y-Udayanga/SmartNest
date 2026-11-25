@@ -8,6 +8,7 @@ import '../../../../data/models/lesson_plan_model.dart';
 /// Redesigned Teacher Lesson Plans Screen using SmartNest Dark Theme Design System.
 class TeacherLessonPlansScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final bool showAppBar;
   final VoidCallback? onBack;
   final dynamic livePlans;
   final ClassroomModel? liveClassroom;
@@ -16,6 +17,7 @@ class TeacherLessonPlansScreen extends StatefulWidget {
   const TeacherLessonPlansScreen({
     super.key,
     this.showAppBarBackButton = false,
+    this.showAppBar = true,
     this.onBack,
     this.livePlans,
     this.liveClassroom,
@@ -915,11 +917,12 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         child: Column(
           children: [
             // 1. Compact AppScaffoldHeader (No duplicate + button)
-            AppScaffoldHeader(
-              title: 'Lesson Planner',
-              subtitle: 'Plan meaningful little learning moments!',
-              showBackButton: widget.showAppBarBackButton,
-            ),
+            if (widget.showAppBar)
+              AppScaffoldHeader(
+                title: 'Lesson Planner',
+                subtitle: 'Plan meaningful little learning moments!',
+                showBackButton: widget.showAppBarBackButton,
+              ),
 
             // 1b. Full-width Classroom Selector (AppDropdownField under title)
             Padding(

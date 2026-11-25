@@ -1,17 +1,21 @@
+import '../widgets/pending_accounts_panel.dart';
+import '../../../ai/data/models/ai_feature_type.dart';
+import '../../../ai/presentation/widgets/live_ai_panel.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
-import '../../../auth/presentation/screens/user_profile_screen.dart';
 import '../../../auth/presentation/widgets/smartnest_brand_widget.dart';
-import '../../../auth/services/role_navigation_service.dart';
-import '../../data/models/admin_models.dart';
-import '../../data/repositories/admin_repository.dart';
+import '../../data/repositories/admin_account_repository.dart';
+import '../widgets/admin_scope.dart';
+import 'admin_profile_screen.dart';
 import '../widgets/admin_section_header.dart';
 import '../widgets/dashboard_summary_card.dart';
 import 'fee_management_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   final ValueChanged<int>? onNavigateTab;
@@ -23,20 +27,20 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  final repo = AdminRepository.instance;
-  int _selectedAiInsightIndex = 0;
+  late final repo = AdminScope.repositoryOf(context);
+  late final account = AdminScope.accountOf(context);
 
   @override
   void initState() {
     super.initState();
     repo.addListener(_onRepoChanged);
-    MockAuthRepository.instance.addListener(_onRepoChanged);
+    account.addListener(_onRepoChanged);
   }
 
   @override
   void dispose() {
     repo.removeListener(_onRepoChanged);
-    MockAuthRepository.instance.removeListener(_onRepoChanged);
+    account.removeListener(_onRepoChanged);
     super.dispose();
   }
 
@@ -46,13 +50,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   void _showNotificationSheet(BuildContext context) {
     final alerts = repo.getImportantAlerts();
-    showModalBottomSheet(
+    showAdminBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration:  BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
@@ -72,13 +76,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
               ],
             ),
-            const Divider(color: AppColors.cardBorder),
+             Divider(color: context.palette.border),
             if (alerts.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Text(
                   'No critical alerts at this time.',
-                  style: AdminTextStyles.body(color: AppColors.textSecondary),
+                  style: AdminTextStyles.body(color: context.palette.textSecondary),
                 ),
               )
             else
@@ -88,17 +92,25 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   leading: CircleAvatar(
                     backgroundColor: a.urgency == 'High'
                         ? const Color(0xFFFFECEB)
-                        : AppColors.yellowLight,
+                        : context.palette.yellowTint,
                     child: Icon(
                       a.urgency == 'High'
                           ? Icons.warning_rounded
                           : Icons.notifications_active_outlined,
-                      color: a.urgency == 'High' ? AppColors.error : AppColors.yellowDark,
+                      color: a.urgency == 'High'
+                          ? AppColors.error
+                          : AppColors.yellowDark,
                       size: 20,
                     ),
                   ),
-                  title: Text(a.title, style: AdminTextStyles.cardTitle(fontSize: 14)),
-                  subtitle: Text(a.message, style: AdminTextStyles.caption(fontSize: 12)),
+                  title: Text(
+                    a.title,
+                    style: AdminTextStyles.cardTitle(fontSize: 14),
+                  ),
+                  subtitle: Text(
+                    a.message,
+                    style: AdminTextStyles.caption(fontSize: 12),
+                  ),
                 ),
               ),
           ],
@@ -109,8 +121,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = MockAuthRepository.instance.currentUser ?? MockAuthRepository.demoAdmin;
-    final aiInsights = repo.getAiInsights();
+    final l10n = AppLocalizations.of(context);
+    final user =
+        account.identity ??
+        const AdminIdentity(
+          uid: '',
+          fullName: 'Nursery Administrator',
+          email: '',
+        );
     final alerts = repo.getImportantAlerts();
     final todayDate = DateFormat('EEEE, MMMM d, yyyy').format(DateTime.now());
 
@@ -119,22 +137,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const PendingAccountsPanel(),
+          const SizedBox(height: 18),
           // 1. ADMIN WELCOME HEADER & NURSERY HERO BANNER
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFF7ED), Colors.white],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppColors.cardBorder),
-              boxShadow: const [
+              border: Border.all(color: context.palette.border),
+              boxShadow: [
                 BoxShadow(
-                  color: AppColors.cardShadow,
+                  color: context.palette.shadow,
                   blurRadius: 18,
-                  offset: Offset(0, 6),
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
@@ -160,14 +176,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               children: [
                                 Text(
                                   'SmartNest Preschool',
-                                  style: AdminTextStyles.sectionHeading(fontSize: 16),
+                                  style: AdminTextStyles.sectionHeading(
+                                    fontSize: 16,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 Text(
                                   todayDate,
                                   style: AdminTextStyles.caption(
                                     fontSize: 11.5,
-                                    color: AppColors.textSecondary,
+                                    color: context.palette.textSecondary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -184,16 +202,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.palette.background,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.cardBorder),
+                          border: Border.all(color: context.palette.border),
                         ),
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            const Icon(
+                             Icon(
                               Icons.notifications_none_rounded,
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                               size: 22,
                             ),
                             if (alerts.isNotEmpty)
@@ -226,7 +244,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       width: 54,
                       height: 54,
                       decoration: BoxDecoration(
-                        color: AppColors.peachLight,
+                        color: context.palette.peachTint,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: AppColors.accentPeach.withValues(alpha: 0.6),
@@ -235,7 +253,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        user.avatarEmoji.isNotEmpty ? user.avatarEmoji : '👩‍💼',
+                        user.avatarEmoji.isNotEmpty
+                            ? user.avatarEmoji
+                            : '👩‍💼',
                         style: const TextStyle(fontSize: 28),
                       ),
                     ),
@@ -245,13 +265,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
-                              color: AppColors.peachLight,
+                              color: context.palette.peachTint,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              'Good Morning, Admin!',
+                              'Good ${DateTime.now().hour < 12
+                                  ? 'morning'
+                                  : DateTime.now().hour < 17
+                                  ? 'afternoon'
+                                  : 'evening'}, Admin!',
                               style: AdminTextStyles.badge(
                                 color: AppColors.peachDark,
                                 fontSize: 11.5,
@@ -269,7 +296,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           Text(
                             'Nursery Administration & Core Management Hub',
                             style: AdminTextStyles.caption(
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                               fontSize: 12.5,
                             ),
                           ),
@@ -280,7 +307,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
 
                 const SizedBox(height: 14),
-                const Divider(height: 1, color: AppColors.cardBorder),
+                 Divider(height: 1, color: context.palette.border),
                 const SizedBox(height: 12),
 
                 // Profile action & Return to Login action
@@ -291,23 +318,28 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         key: const Key('admin_view_profile_button'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.peachDark,
-                          side: const BorderSide(color: AppColors.peachDark, width: 1.2),
+                          side: const BorderSide(
+                            color: AppColors.peachDark,
+                            width: 1.2,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 9),
                         ),
                         onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const UserProfileScreen(initialRole: UserRole.admin),
-                            ),
-                          );
+                          AdminScope.push(context, const AdminProfileScreen());
                         },
-                        icon: const Icon(Icons.person_outline_rounded, size: 17),
+                        icon: const Icon(
+                          Icons.person_outline_rounded,
+                          size: 17,
+                        ),
                         label: Text(
-                          'View & Edit Profile',
-                          style: AdminTextStyles.button(color: AppColors.peachDark, fontSize: 13),
+                          l10n?.navProfile ?? 'View Profile',
+                          style: AdminTextStyles.button(
+                            color: AppColors.peachDark,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ),
@@ -316,23 +348,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       child: TextButton.icon(
                         key: const Key('dashboard_logout_button'),
                         style: TextButton.styleFrom(
-                          foregroundColor: AppColors.textSecondary,
+                          foregroundColor: context.palette.textSecondary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 9),
                         ),
-                        onPressed: () async {
-                          await MockAuthRepository.instance.logout();
-                          if (context.mounted) {
-                            RoleNavigationService.navigateToLogin(context);
-                          }
-                        },
+                        onPressed: () => AdminScope.signOut(context),
                         icon: const Icon(Icons.logout_rounded, size: 17),
                         label: Text(
-                          'Return to Login',
+                          l10n?.signOut ?? 'Return to Login',
                           style: AdminTextStyles.bodyMedium(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                             fontSize: 13,
                           ),
                         ),
@@ -348,8 +375,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           // 2. NURSERY OVERVIEW CARDS (6 animated summary cards)
           AdminSectionHeader(
-            title: 'Nursery Overview',
-            subtitle: 'Real-time indicators across classrooms, staff, and finances',
+            title: l10n?.adminOverview ?? 'Nursery Overview',
+            subtitle:
+                'Real-time indicators across classrooms, staff, and finances',
           ),
           const SizedBox(height: 8),
 
@@ -362,69 +390,76 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             childAspectRatio: 1.15,
             children: [
               DashboardSummaryCard(
-                title: 'Total Students',
+                title: l10n?.students ?? 'Total Students',
                 value: '${repo.totalStudentsCount}',
-                subtitle: '${repo.activeStudentsCount} Active • ${repo.newEnrollmentsThisMonth} New',
+                subtitle:
+                    '${repo.activeStudentsCount} Active • ${repo.newEnrollmentsThisMonth} New',
                 badgeText: 'Active',
                 badgeColor: AppColors.mintGreenDark,
                 icon: Icons.groups_rounded,
                 iconColor: AppColors.skyBlueDark,
-                accentBackground: AppColors.skyBlueLight,
+                accentBackground: context.palette.skyTint,
                 onTap: () => widget.onNavigateTab?.call(1),
               ),
               DashboardSummaryCard(
-                title: 'Active Teachers & Staff',
+                title: l10n?.staff ?? 'Active Teachers & Staff',
                 value: '${repo.activeStaffCount}',
-                subtitle: 'Ratio ${repo.staffToChildRatio} • Compliant',
-                badgeText: 'Staffed',
+                subtitle: repo.activeStaffCount == 0
+                    ? 'No staff recorded'
+                    : 'Ratio ${repo.staffToChildRatio}',
+                badgeText: 'Staff',
                 badgeColor: AppColors.mintGreenDark,
                 icon: Icons.badge_rounded,
                 iconColor: AppColors.mintGreenDark,
-                accentBackground: AppColors.mintGreenLight,
+                accentBackground: context.palette.mintTint,
                 onTap: () => widget.onNavigateTab?.call(2),
               ),
               DashboardSummaryCard(
-                title: 'Active Classrooms',
+                title: l10n?.rooms ?? 'Active Classrooms',
                 value: '${repo.activeClassroomsCount}',
                 subtitle: '${repo.totalClassroomsCount} Total Rooms',
                 badgeText: 'Rooms',
                 badgeColor: AppColors.peachDark,
                 icon: Icons.meeting_room_rounded,
                 iconColor: AppColors.peachDark,
-                accentBackground: AppColors.peachLight,
+                accentBackground: context.palette.peachTint,
                 onTap: () => widget.onNavigateTab?.call(3),
               ),
               DashboardSummaryCard(
-                title: 'Pending Fees',
-                value: 'Rs. ${(repo.totalOutstandingAmount / 1000).toStringAsFixed(0)}k',
+                title: l10n?.feesTitle ?? 'Pending Fees',
+                value:
+                    'Rs. ${(repo.totalOutstandingAmount / 1000).toStringAsFixed(0)}k',
                 subtitle: '${repo.overdueInvoicesCount} Overdue Invoices',
                 badgeText: repo.overdueInvoicesCount > 0 ? 'Action' : 'Normal',
-                badgeColor: repo.overdueInvoicesCount > 0 ? AppColors.error : AppColors.yellowDark,
+                badgeColor: repo.overdueInvoicesCount > 0
+                    ? AppColors.error
+                    : AppColors.yellowDark,
                 icon: Icons.pending_actions_rounded,
                 iconColor: AppColors.yellowDark,
-                accentBackground: AppColors.yellowLight,
+                accentBackground: context.palette.yellowTint,
                 onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const FeeManagementScreen(showBackButton: true),
-                    ),
+                  AdminScope.push(
+                    context,
+                    const FeeManagementScreen(showBackButton: true),
                   );
                 },
               ),
               DashboardSummaryCard(
                 title: 'Collected Fees',
-                value: 'Rs. ${(repo.totalCollectedAmount / 1000).toStringAsFixed(0)}k',
-                subtitle: '${repo.collectionRatePercentage.toStringAsFixed(0)}% Collection Rate',
+                value:
+                    'Rs. ${(repo.totalCollectedAmount / 1000).toStringAsFixed(0)}k',
+                subtitle: repo.totalBilledAmount == 0
+                    ? 'No invoices recorded'
+                    : '${repo.collectionRatePercentage.toStringAsFixed(0)}% Collection Rate',
                 badgeText: 'Finance',
                 badgeColor: AppColors.mintGreenDark,
                 icon: Icons.payments_rounded,
                 iconColor: AppColors.mintGreenDark,
-                accentBackground: AppColors.mintGreenLight,
+                accentBackground: context.palette.mintTint,
                 onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const FeeManagementScreen(showBackButton: true),
-                    ),
+                  AdminScope.push(
+                    context,
+                    const FeeManagementScreen(showBackButton: true),
                   );
                 },
               ),
@@ -436,7 +471,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 badgeColor: AppColors.lavenderDark,
                 icon: Icons.event_seat_rounded,
                 iconColor: AppColors.lavenderDark,
-                accentBackground: AppColors.lavenderLight,
+                accentBackground: context.palette.lavenderTint,
                 onTap: () => widget.onNavigateTab?.call(3),
               ),
             ],
@@ -457,7 +492,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: isHigh ? const Color(0xFFFFF5F4) : AppColors.yellowLight,
+                  color: isHigh
+                      ? const Color(0xFFFFF5F4)
+                      : context.palette.yellowTint,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isHigh
@@ -469,7 +506,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      isHigh ? Icons.warning_amber_rounded : Icons.info_outline_rounded,
+                      isHigh
+                          ? Icons.warning_amber_rounded
+                          : Icons.info_outline_rounded,
                       color: isHigh ? AppColors.error : AppColors.yellowDark,
                       size: 20,
                     ),
@@ -482,7 +521,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             a.title,
                             style: AdminTextStyles.cardTitle(
                               fontSize: 13.5,
-                              color: isHigh ? AppColors.error : const Color(0xFF6B4800),
+                              color: isHigh
+                                  ? AppColors.error
+                                  : const Color(0xFF6B4800),
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -490,7 +531,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             a.message,
                             style: AdminTextStyles.caption(
                               fontSize: 12,
-                              color: isHigh ? AppColors.error : const Color(0xFF6B4800),
+                              color: isHigh
+                                  ? AppColors.error
+                                  : const Color(0xFF6B4800),
                             ),
                           ),
                         ],
@@ -503,27 +546,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             const SizedBox(height: 16),
           ],
 
-          // 4. SMARTNEST ADMIN INSIGHT (Simulated AI)
-          if (aiInsights.isNotEmpty) ...[
-            AdminSectionHeader(
-              title: 'SmartNest Admin Insight',
-              subtitle: 'Simulated AI predictions and planning recommendations',
-              actionLabel: '${_selectedAiInsightIndex + 1} of ${aiInsights.length}',
-              onAction: () {
-                setState(() {
-                  _selectedAiInsightIndex =
-                      (_selectedAiInsightIndex + 1) % aiInsights.length;
-                });
-              },
-            ),
-            const SizedBox(height: 8),
-            _buildAiInsightCard(aiInsights[_selectedAiInsightIndex]),
-            const SizedBox(height: 22),
-          ],
+          LiveAiPanel(
+            title: 'AI Nursery Insights',
+            type: AIFeatureType.adminInsights,
+            contextKey:
+                '${user.uid}:${repo.totalStudentsCount}:${repo.totalStaffCount}:${repo.totalClassroomsCount}:${repo.totalBilledAmount}:${repo.totalCollectedAmount}',
+            source: 'admin-nursery-insights',
+            parameters: const {'ageBand': '3–5 years'},
+            prompt: () =>
+                'Review these current anonymous nursery totals: enrolled students ${repo.totalStudentsCount}, staff ${repo.totalStaffCount}, classrooms ${repo.totalClassroomsCount}, billed amount ${repo.totalBilledAmount}, collected amount ${repo.totalCollectedAmount}. Give an overview, priorities and practical next steps. Do not invent trends, records or predictions. Identify missing information.',
+          ),
+          const SizedBox(height: 22),
 
           // 5. QUICK MANAGEMENT ACTIONS GRID
           AdminSectionHeader(
-            title: 'Quick Management Actions',
+            title: l10n?.quickActions ?? 'Quick Management Actions',
             subtitle: 'Immediate access to core administrative functions',
           ),
           const SizedBox(height: 8),
@@ -542,9 +579,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -578,8 +615,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
-                    value: (repo.overallOccupancyPercentage / 100).clamp(0.0, 1.0),
-                    backgroundColor: const Color(0xFFF0F3F7),
+                    value: (repo.overallOccupancyPercentage / 100).clamp(
+                      0.0,
+                      1.0,
+                    ),
+                    backgroundColor: context.palette.progressTrack,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       repo.overallOccupancyPercentage >= 85
                           ? AppColors.yellowDark
@@ -622,14 +662,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           // 7. CLASSROOM CAPACITY OVERVIEW
           AdminSectionHeader(
             title: 'Classroom Capacity Overview',
-            subtitle: 'Enrolled students, assigned educators, and capacity warnings',
+            subtitle:
+                'Enrolled students, assigned educators, and capacity warnings',
             actionLabel: 'Manage All',
             onAction: () => widget.onNavigateTab?.call(3),
           ),
           const SizedBox(height: 8),
           ...repo.classrooms.map((cls) {
             final enrolled = repo.getStudentCountInClassroom(cls.id);
-            final ratio = cls.capacity > 0 ? (enrolled / cls.capacity).clamp(0.0, 1.0) : 0.0;
+            final ratio = cls.capacity > 0
+                ? (enrolled / cls.capacity).clamp(0.0, 1.0)
+                : 0.0;
             final isNearCapacity = ratio >= 0.8;
             final isFull = ratio >= 1.0;
 
@@ -637,14 +680,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.card,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isFull
                       ? AppColors.error.withValues(alpha: 0.4)
                       : isNearCapacity
-                          ? AppColors.yellowDark.withValues(alpha: 0.3)
-                          : AppColors.cardBorder,
+                      ? AppColors.yellowDark.withValues(alpha: 0.3)
+                      : context.palette.border,
                 ),
               ),
               child: Column(
@@ -680,7 +723,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             '${cls.capacity - enrolled} spaces left',
                             style: AdminTextStyles.caption(
                               fontSize: 11.5,
-                              color: isNearCapacity ? AppColors.yellowDark : AppColors.textSecondary,
+                              color: isNearCapacity
+                                  ? AppColors.yellowDark
+                                  : context.palette.textSecondary,
                             ),
                           ),
                         ],
@@ -692,13 +737,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     borderRadius: BorderRadius.circular(6),
                     child: LinearProgressIndicator(
                       value: ratio,
-                      backgroundColor: const Color(0xFFF0F3F7),
+                      backgroundColor: context.palette.progressTrack,
                       valueColor: AlwaysStoppedAnimation<Color>(
                         isFull
                             ? AppColors.error
                             : isNearCapacity
-                                ? AppColors.yellowDark
-                                : AppColors.mintGreenDark,
+                            ? AppColors.yellowDark
+                            : AppColors.mintGreenDark,
                       ),
                       minHeight: 6,
                     ),
@@ -710,7 +755,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         Icon(
                           Icons.warning_amber_rounded,
                           size: 14,
-                          color: isFull ? AppColors.error : AppColors.yellowDark,
+                          color: isFull
+                              ? AppColors.error
+                              : AppColors.yellowDark,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -718,7 +765,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               ? 'Capacity Reached! No available spaces.'
                               : 'Nearly Full (${(ratio * 100).toInt()}% Occupied)',
                           style: AdminTextStyles.caption(
-                            color: isFull ? AppColors.error : AppColors.yellowDark,
+                            color: isFull
+                                ? AppColors.error
+                                : AppColors.yellowDark,
                             fontWeight: FontWeight.w600,
                             fontSize: 11,
                           ),
@@ -736,13 +785,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           // 8. FINANCIAL SNAPSHOT (Sri Lankan Rupees - LKR)
           AdminSectionHeader(
             title: 'Financial Snapshot (LKR)',
-            subtitle: 'Fee reconciliation, billing volume, and collected amounts',
+            subtitle:
+                'Fee reconciliation, billing volume, and collected amounts',
             actionLabel: 'Fee Ledger',
             onAction: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const FeeManagementScreen(showBackButton: true),
-                ),
+              AdminScope.push(
+                context,
+                const FeeManagementScreen(showBackButton: true),
               );
             },
           ),
@@ -750,16 +799,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Column(
               children: [
-                _buildFinanceRow('Total Invoiced Amount', 'Rs. ${repo.totalBilledAmount.toStringAsFixed(0)}'),
-                _buildFinanceRow('Total Collected Amount', 'Rs. ${repo.totalCollectedAmount.toStringAsFixed(0)}', color: AppColors.mintGreenDark),
-                _buildFinanceRow('Outstanding Balance', 'Rs. ${repo.totalOutstandingAmount.toStringAsFixed(0)}', color: AppColors.yellowDark),
-                _buildFinanceRow('Overdue Invoices', '${repo.overdueInvoicesCount} Accounts Flagged', color: repo.overdueInvoicesCount > 0 ? AppColors.error : AppColors.textSecondary),
+                _buildFinanceRow(
+                  'Total Invoiced Amount',
+                  'Rs. ${repo.totalBilledAmount.toStringAsFixed(0)}',
+                ),
+                _buildFinanceRow(
+                  'Total Collected Amount',
+                  'Rs. ${repo.totalCollectedAmount.toStringAsFixed(0)}',
+                  color: AppColors.mintGreenDark,
+                ),
+                _buildFinanceRow(
+                  'Outstanding Balance',
+                  'Rs. ${repo.totalOutstandingAmount.toStringAsFixed(0)}',
+                  color: AppColors.yellowDark,
+                ),
+                _buildFinanceRow(
+                  'Overdue Invoices',
+                  '${repo.overdueInvoicesCount} Accounts Flagged',
+                  color: repo.overdueInvoicesCount > 0
+                      ? AppColors.error
+                      : context.palette.textSecondary,
+                ),
               ],
             ),
           ),
@@ -768,22 +834,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           // 9. RECENT ADMINISTRATIVE ACTIVITY FEED
           AdminSectionHeader(
-            title: 'Recent Administrative Activity',
+            title: l10n?.recentActivities ?? 'Recent Administrative Activity',
             subtitle: 'Session operations and live audit logging',
           ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: repo.auditLogs.take(5).length,
-              separatorBuilder: (_, _) => const Divider(height: 16, color: AppColors.cardBorder),
+              separatorBuilder: (_, _) =>
+                   Divider(height: 16, color: context.palette.border),
               itemBuilder: (ctx, i) {
                 final log = repo.auditLogs[i];
                 return Row(
@@ -792,7 +859,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: AppColors.skyBlueLight,
+                        color: context.palette.skyTint,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
@@ -873,111 +940,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            value,
-            style: AdminTextStyles.financialAmount(
-              fontSize: 14,
-              color: color ?? AppColors.primaryText,
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: AdminTextStyles.financialAmount(
+                fontSize: 14,
+                color: color ?? context.palette.textPrimary,
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAiInsightCard(AdminAiInsight insight) {
-    Color badgeColor;
-    if (insight.urgency == 'High') {
-      badgeColor = AppColors.error;
-    } else if (insight.urgency == 'Moderate') {
-      badgeColor = AppColors.yellowDark;
-    } else {
-      badgeColor = AppColors.skyBlueDark;
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F8FF),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDDE3FF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F273449),
-            blurRadius: 12,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8EBFF),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.auto_awesome, size: 14, color: AppColors.lavenderDark),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          'AI Simulated Insight',
-                          style: AdminTextStyles.badge(color: AppColors.lavenderDark, fontSize: 11.5),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: badgeColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  insight.urgency,
-                  style: AdminTextStyles.badge(color: badgeColor, fontSize: 10.5),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            insight.title,
-            style: AdminTextStyles.cardTitle(fontSize: 15),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            insight.summary,
-            style: AdminTextStyles.body(color: AppColors.textSecondary, fontSize: 13),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(Icons.lightbulb_outline, size: 15, color: AppColors.yellowDark),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  insight.recommendedAction,
-                  style: AdminTextStyles.caption(
-                    color: AppColors.yellowDark,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -990,33 +961,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         label: 'Register\nStudent',
         icon: Icons.person_add_alt_1_rounded,
         color: AppColors.skyBlueDark,
-        bgColor: AppColors.skyBlueLight,
+        bgColor: context.palette.skyTint,
         onTap: () => widget.onNavigateTab?.call(1),
       ),
       _QuickActionItem(
         label: 'Add\nTeacher',
         icon: Icons.badge_rounded,
         color: AppColors.mintGreenDark,
-        bgColor: AppColors.mintGreenLight,
+        bgColor: context.palette.mintTint,
         onTap: () => widget.onNavigateTab?.call(2),
       ),
       _QuickActionItem(
         label: 'Create\nClassroom',
         icon: Icons.meeting_room_rounded,
         color: AppColors.peachDark,
-        bgColor: AppColors.peachLight,
+        bgColor: context.palette.peachTint,
         onTap: () => widget.onNavigateTab?.call(3),
       ),
       _QuickActionItem(
         label: 'Manage\nFees',
         icon: Icons.receipt_long_rounded,
         color: AppColors.yellowDark,
-        bgColor: AppColors.yellowLight,
+        bgColor: context.palette.yellowTint,
         onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const FeeManagementScreen(showBackButton: true),
-            ),
+          AdminScope.push(
+            context,
+            const FeeManagementScreen(showBackButton: true),
           );
         },
       ),
@@ -1024,14 +994,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         label: 'View\nReports',
         icon: Icons.analytics_rounded,
         color: AppColors.lavenderDark,
-        bgColor: AppColors.lavenderLight,
+        bgColor: context.palette.lavenderTint,
         onTap: () => widget.onNavigateTab?.call(4),
       ),
       _QuickActionItem(
         label: 'View All\nStudents',
         icon: Icons.groups_rounded,
         color: AppColors.skyBlueDark,
-        bgColor: AppColors.skyBlueLight,
+        bgColor: context.palette.skyTint,
         onTap: () => widget.onNavigateTab?.call(1),
       ),
     ];
@@ -1049,14 +1019,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
                   width: 98,
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.cardBorder),
-                    boxShadow: const [
+                    border: Border.all(color: context.palette.border),
+                    boxShadow:  [
                       BoxShadow(
-                        color: AppColors.cardShadow,
+                        color: context.palette.shadow,
                         blurRadius: 8,
                         offset: Offset(0, 2),
                       ),
@@ -1078,7 +1051,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         item.label,
                         textAlign: TextAlign.center,
                         style: AdminTextStyles.badge(
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                           fontSize: 11.5,
                         ),
                       ),

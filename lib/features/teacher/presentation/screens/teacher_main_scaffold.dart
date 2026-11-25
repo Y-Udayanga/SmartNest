@@ -1,7 +1,13 @@
+import '../../../ai/presentation/screens/ai_chatbot_screen.dart';
+import '../../../../core/widgets/dashboard_footer.dart';
+import '../../../../l10n/app_localizations.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../auth/data/models/user_role.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dark_tokens.dart';
@@ -23,6 +29,7 @@ import 'teacher_student_list_screen.dart';
 import 'teacher_daily_activities_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_reports_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherMainScaffold extends StatefulWidget {
   final int initialIndex;
@@ -53,8 +60,10 @@ class TeacherMainScaffold extends StatefulWidget {
 class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
   late int _currentIndex;
   FirebaseTeacherRepository? _defaultRosterRepository;
-  FirebaseTeacherAttendanceRepository Function(TeacherIdentity)? _attendanceForIdentity;
-  FirebaseDailyActivityRepository Function(TeacherIdentity)? _dailyActivitiesForIdentity;
+  FirebaseTeacherAttendanceRepository Function(TeacherIdentity)?
+  _attendanceForIdentity;
+  FirebaseDailyActivityRepository Function(TeacherIdentity)?
+  _dailyActivitiesForIdentity;
   TeacherObservationsFactory? _defaultObservationsFactory;
   TeacherLessonPlansFactory? _defaultLessonPlansFactory;
   ClassroomOperationsFactory? _defaultClassroomOperationsFactory;
@@ -89,9 +98,14 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
       _defaultRosterRepository = FirebaseTeacherRepository(
         FirestoreTeacherRosterSource(auth, firestore),
       );
-      _attendanceForIdentity = (identity) => FirebaseTeacherAttendanceRepository(
-        FirestoreTeacherAttendanceStore(auth, firestore, expectedUid: identity.uid),
-      );
+      _attendanceForIdentity = (identity) =>
+          FirebaseTeacherAttendanceRepository(
+            FirestoreTeacherAttendanceStore(
+              auth,
+              firestore,
+              expectedUid: identity.uid,
+            ),
+          );
       const origin = String.fromEnvironment(
         'SMARTNEST_TEACHER_CALLABLE_ORIGIN',
       );
@@ -119,14 +133,15 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
             classroomId,
             classroomName,
           );
-      _dailyActivitiesForIdentity = (identity) => FirebaseDailyActivityRepository(
-        FirestoreDailyActivityGateway(
-          auth,
-          firestore,
-          callable: Uri.parse('$base/mutateTeacherDailyActivity'),
-          expectedUid: identity.uid,
-        ),
-      );
+      _dailyActivitiesForIdentity = (identity) =>
+          FirebaseDailyActivityRepository(
+            FirestoreDailyActivityGateway(
+              auth,
+              firestore,
+              callable: Uri.parse('$base/mutateTeacherDailyActivity'),
+              expectedUid: identity.uid,
+            ),
+          );
     }
   }
 
@@ -145,11 +160,15 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
         repository: rosterRepository,
         attendanceRepository: widget.attendanceRepository,
         dailyActivityRepository: widget.dailyActivityRepository,
-        attendanceForIdentity: widget.attendanceRepository == null ? _attendanceForIdentity : null,
-        dailyActivitiesForIdentity: widget.dailyActivityRepository == null ? _dailyActivitiesForIdentity : null,
+        attendanceForIdentity: widget.attendanceRepository == null
+            ? _attendanceForIdentity
+            : null,
+        dailyActivitiesForIdentity: widget.dailyActivityRepository == null
+            ? _dailyActivitiesForIdentity
+            : null,
         workflowTab: _currentIndex,
         onShowStudents: () => _onTabTapped(1),
-        navigationBar: _navigationBar(),
+        navigationBar: DashboardFooter(navigation: _navigationBar()),
         observationsFactory:
             widget.observationsFactory ?? _defaultObservationsFactory,
         lessonPlansFactory:
@@ -163,31 +182,69 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
     }
     if (_firebaseMode) {
       return Scaffold(
-        appBar: AppBar(title: const Text('My Classroom')),
+        floatingActionButton: const AIChatbotButton(),
+        appBar: const SmartNestDashboardAppBar(
+          role: UserRole.teacher,
+          title: 'Teacher Portal',
+        ),
+        bottomNavigationBar: DashboardFooter(navigation: _navigationBar()),
         body: const Center(child: Text('Unable to connect to Firebase.')),
       );
     }
 
     final List<Widget> screens = [
       TeacherHomeDashboardScreen(onNavigateTab: _onTabTapped),
-      const TeacherStudentListScreen(showAppBarBackButton: false),
-      const TeacherDailyActivitiesScreen(showAppBarBackButton: false),
-      const TeacherLessonPlansScreen(showAppBarBackButton: false),
-      const TeacherReportsScreen(showAppBarBackButton: false),
+      const TeacherStudentListScreen(
+        showAppBarBackButton: false,
+        showAppBar: false,
+      ),
+      const TeacherDailyActivitiesScreen(
+        showAppBarBackButton: false,
+        showAppBar: false,
+      ),
+      const TeacherLessonPlansScreen(
+        showAppBarBackButton: false,
+        showAppBar: false,
+      ),
+      const TeacherReportsScreen(
+        showAppBarBackButton: false,
+        showAppBar: false,
+      ),
+    ];
+
+    final l10n = AppLocalizations.of(context);
+    final titles = [
+      l10n?.teacherDashboardTitle ?? 'Teacher Portal',
+      l10n?.classroomOverview ?? 'My Classroom',
+      l10n?.navActivities ?? 'Activities',
+      l10n?.lessonPlansTitle ?? 'Lesson Planner',
+      l10n?.monthlySummary ?? 'Monthly Classroom Report',
     ];
 
     return Scaffold(
+      floatingActionButton: const AIChatbotButton(),
+      appBar: SmartNestDashboardAppBar(
+        role: UserRole.teacher,
+        title: titles[_currentIndex],
+        subtitle: const [
+          'Teaching Dashboard',
+          'Student Profiles & Records',
+          'Classroom Activities & Schedule',
+          'Lesson Plan Management',
+          'Reports & Analytics',
+        ][_currentIndex],
+      ),
       body: IndexedStack(index: _currentIndex, children: screens),
-      bottomNavigationBar: _navigationBar(),
+      bottomNavigationBar: DashboardFooter(navigation: _navigationBar(l10n)),
     );
   }
 
-  Widget _navigationBar() => Container(
-        decoration: const BoxDecoration(
-          color: AppColorsDark.surface,
-          border: Border(
-            top: BorderSide(color: AppColorsDark.border, width: 1.0),
-          ),
+  Widget _navigationBar([AppLocalizations? l10n]) {
+    l10n ??= AppLocalizations.of(context);
+    return Container(
+        decoration: BoxDecoration(
+          color: context.palette.card,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           boxShadow: [
             BoxShadow(
               color: Color(0x1A000000),
@@ -196,69 +253,54 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
             ),
           ],
         ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s4,
-              vertical: AppSpacing.s4,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          child: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: _onTabTapped,
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: context.palette.card,
+            selectedItemColor: AppColors.skyBlueDark,
+            unselectedItemColor: context.palette.textMuted,
+            selectedLabelStyle: TeacherTextStyles.caption(
+              color: AppColors.skyBlueDark,
+              fontWeight: FontWeight.w700,
+              fontSize: 11.5,
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, 'Home'),
-                _buildNavItem(1, Icons.groups_rounded, Icons.groups_outlined, 'Students'),
-                _buildNavItem(2, Icons.palette_rounded, Icons.palette_outlined, 'Activities'),
-                _buildNavItem(3, Icons.menu_book_rounded, Icons.menu_book_outlined, 'Lessons'),
-                _buildNavItem(4, Icons.analytics_rounded, Icons.analytics_outlined, 'Reports'),
-              ],
+            unselectedLabelStyle: TeacherTextStyles.caption(
+              color: context.palette.textMuted,
+              fontWeight: FontWeight.w500,
+              fontSize: 11.5,
             ),
+            items: [
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.home_outlined),
+                activeIcon: const Icon(Icons.home_rounded),
+                label: l10n?.navHome ?? 'Home',
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.groups_outlined),
+                activeIcon: const Icon(Icons.groups_rounded),
+                label: l10n?.students ?? 'Students',
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.palette_outlined),
+                activeIcon: const Icon(Icons.palette_rounded),
+                label: l10n?.navActivities ?? 'Activities',
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.menu_book_outlined),
+                activeIcon: const Icon(Icons.menu_book_rounded),
+                label: l10n?.lessonPlansTitle ?? 'Plans',
+              ),
+              BottomNavigationBarItem(
+                icon: const Icon(Icons.analytics_outlined),
+                activeIcon: const Icon(Icons.analytics_rounded),
+                label: l10n?.reports ?? 'Reports',
+              ),
+            ],
           ),
         ),
       );
-
-  Widget _buildNavItem(
-    int index,
-    IconData activeIcon,
-    IconData inactiveIcon,
-    String label,
-  ) {
-    final isSelected = _currentIndex == index;
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.chip),
-      onTap: () => _onTabTapped(index),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColorsDark.primaryContainer
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.chip),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isSelected ? activeIcon : inactiveIcon,
-              color: isSelected
-                  ? AppColorsDark.primary
-                  : AppColorsDark.textSecondary,
-              size: 22,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: AppTypography.caption(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected
-                    ? AppColorsDark.textPrimary
-                    : AppColorsDark.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

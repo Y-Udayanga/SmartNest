@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class FilterOption {
   final String id;
@@ -47,12 +48,12 @@ class SearchFilterBar extends StatelessWidget {
               child: Container(
                 height: 46,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.cardBorder),
-                  boxShadow: const [
+                  border: Border.all(color: context.palette.border),
+                  boxShadow:  [
                     BoxShadow(
-                      color: AppColors.cardShadow,
+                      color: context.palette.shadow,
                       blurRadius: 10,
                       offset: Offset(0, 3),
                     ),
@@ -64,16 +65,16 @@ class SearchFilterBar extends StatelessWidget {
                   style: AdminTextStyles.body(fontSize: 14),
                   decoration: InputDecoration(
                     hintText: searchHint,
-                    hintStyle: AdminTextStyles.caption(color: AppColors.textMuted),
-                    prefixIcon: const Icon(
+                    hintStyle: AdminTextStyles.caption(color: context.palette.textMuted),
+                    prefixIcon:  Icon(
                       Icons.search_rounded,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                       size: 20,
                     ),
                     suffixIcon: searchController.text.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear_rounded, size: 18),
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                             onPressed: () {
                               searchController.clear();
                               if (onClearSearch != null) {
@@ -109,21 +110,21 @@ class SearchFilterBar extends StatelessWidget {
                     label: Text(
                       opt.count != null ? '${opt.label} (${opt.count})' : opt.label,
                       style: AdminTextStyles.badge(
-                        color: isSelected ? Colors.white : AppColors.textSecondary,
+                        color: isSelected ? Colors.white : context.palette.textSecondary,
                         fontSize: 12,
                       ),
                     ),
                     selected: isSelected,
                     onSelected: (_) => onFilterSelected?.call(opt.id),
-                    backgroundColor: Colors.white,
-                    selectedColor: AppColors.primaryText,
+                    backgroundColor: context.palette.card,
+                    selectedColor: AppColors.skyBlueDark,
                     checkmarkColor: Colors.white,
                     showCheckmark: false,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(
-                        color: isSelected ? AppColors.primaryText : AppColors.cardBorder,
+                        color: isSelected ? AppColors.skyBlueDark : context.palette.border,
                       ),
                     ),
                   ),

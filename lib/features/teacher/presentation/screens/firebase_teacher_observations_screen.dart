@@ -12,6 +12,7 @@ import '../../../../core/widgets/design_system/status_chip.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
 import '../../data/firebase_teacher_observations.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class FirebaseTeacherObservationsScreen extends StatefulWidget {
   const FirebaseTeacherObservationsScreen({
@@ -175,7 +176,7 @@ class _FirebaseTeacherObservationsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColorsDark.background,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: Column(
           children: [

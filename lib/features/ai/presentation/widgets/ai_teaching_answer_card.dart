@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../data/models/ai_result.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AITeachingAnswerCard extends StatefulWidget {
   final AIResult result;
@@ -36,11 +37,11 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
     final age =
         _sectionBody('Age group') ??
         result.parameters['ageBand'] ??
-        '4–5 years';
+        'Not specified';
     final duration =
         _sectionBody('Duration') ??
         result.parameters['duration'] ??
-        '15 minutes';
+        'Not specified';
     final details = result.sections.where(
       (section) =>
           section.heading != 'Age group' && section.heading != 'Duration',
@@ -52,14 +53,14 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.secondaryMintGreen),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AiBadge(label: 'Demo'),
+          const AiBadge(label: 'AI response'),
           const SizedBox(height: 8),
           Text(result.title, style: AppTextStyles.cardTitle(fontSize: 17)),
           const SizedBox(height: 8),
@@ -75,7 +76,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
           for (final section in details) _sectionTile(section),
           const SizedBox(height: 8),
           Text(
-            'Refine this demo',
+            'Refine this response',
             style: AppTextStyles.bodyMedium(fontSize: 13.5),
           ),
           const SizedBox(height: 6),
@@ -141,7 +142,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.mintGreenLight,
+        color: context.palette.mintTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -166,7 +167,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Material(
-        color: AppColors.backgroundCream,
+        color: context.palette.background,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -196,7 +197,7 @@ class _AITeachingAnswerCardState extends State<AITeachingAnswerCard> {
                       open
                           ? Icons.expand_less_rounded
                           : Icons.expand_more_rounded,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ],
                 ),

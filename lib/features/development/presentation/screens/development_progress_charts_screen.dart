@@ -12,6 +12,7 @@ import '../../data/repositories/development_repository.dart';
 import 'development_category_detail_screen.dart';
 import 'development_observation_history_screen.dart';
 import 'development_monthly_report_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Modern, interactive Child Progress Charts Screen illustrating patterns
 /// in children's documented learning experiences without unsupported numerical scores.
@@ -79,19 +80,6 @@ class _DevelopmentProgressChartsScreenState
             start: now.subtract(const Duration(days: 30)),
             end: now,
           ),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: AppColors.skyBlueDark,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: AppColors.primaryText,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (picked != null) {
@@ -123,18 +111,18 @@ class _DevelopmentProgressChartsScreenState
     final activitiesCount = aggregator.periodObservations.length + 3;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: Text(
           'Learning Progress',
-          style: AppTextStyles.sectionHeading(fontSize: 18, color: AppColors.primaryText),
+          style: AppTextStyles.sectionHeading(fontSize: 18, color: context.palette.textPrimary),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: context.palette.card,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
           key: const Key('progress_charts_back_button'),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.primaryText, size: 20),
+          icon:  Icon(Icons.arrow_back_ios_new_rounded, color: context.palette.textPrimary, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
@@ -149,7 +137,7 @@ class _DevelopmentProgressChartsScreenState
               margin: const EdgeInsets.only(right: 14),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: _repo.isEducatorView ? AppColors.peachLight : AppColors.skyBlueLight,
+                color: _repo.isEducatorView ? context.palette.peachTint : context.palette.skyTint,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: _repo.isEducatorView
@@ -184,7 +172,7 @@ class _DevelopmentProgressChartsScreenState
         children: [
           // 1. Header & Period Selector Container
           Container(
-            color: Colors.white,
+            color: context.palette.card,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Column(
               children: [
@@ -236,6 +224,7 @@ class _DevelopmentProgressChartsScreenState
                     const SizedBox(height: 16),
 
                     // 8. Simulated AI Learning Insight Card
+                    if (!_repo.isLiveMode)
                     _buildAiLearningInsightCard(aggregator.computeInsightText(child.name)),
                     const SizedBox(height: 20),
                   ],
@@ -266,7 +255,7 @@ class _DevelopmentProgressChartsScreenState
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         children: [
@@ -286,14 +275,14 @@ class _DevelopmentProgressChartsScreenState
                       style: AppTextStyles.cardTitle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.palette.card,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -311,7 +300,7 @@ class _DevelopmentProgressChartsScreenState
                 Text(
                   'Exploring every step of the learning journey!',
                   style: AppTextStyles.caption(
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     fontSize: 11,
                   ).copyWith(fontStyle: FontStyle.italic),
                 ),
@@ -322,9 +311,9 @@ class _DevelopmentProgressChartsScreenState
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: const Text('📊', style: TextStyle(fontSize: 18)),
           ),
@@ -352,17 +341,17 @@ class _DevelopmentProgressChartsScreenState
             label: Text(
               p.label,
               style: AppTextStyles.caption(
-                color: isSelected ? Colors.white : AppColors.primaryText,
+                color: isSelected ? Colors.white : context.palette.textPrimary,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 11.5,
               ),
             ),
             selectedColor: AppColors.skyBlueDark,
-            backgroundColor: AppColors.backgroundCream,
+            backgroundColor: context.palette.background,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
               side: BorderSide(
-                color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                color: isSelected ? AppColors.skyBlueDark : context.palette.border,
               ),
             ),
             onSelected: (selected) {
@@ -398,7 +387,7 @@ class _DevelopmentProgressChartsScreenState
             title: 'Observations',
             value: '$totalObs',
             color: AppColors.skyBlueDark,
-            bgColor: AppColors.skyBlueLight,
+            bgColor: context.palette.skyTint,
           ),
         ),
         const SizedBox(width: 8),
@@ -409,7 +398,7 @@ class _DevelopmentProgressChartsScreenState
             title: 'Categories',
             value: '$categoriesCount of 8',
             color: AppColors.mintGreenDark,
-            bgColor: AppColors.mintGreenLight,
+            bgColor: context.palette.mintTint,
           ),
         ),
         const SizedBox(width: 8),
@@ -420,7 +409,7 @@ class _DevelopmentProgressChartsScreenState
             title: 'Activities',
             value: '$activitiesCount',
             color: AppColors.yellowDark,
-            bgColor: AppColors.yellowLight,
+            bgColor: context.palette.yellowTint,
           ),
         ),
         const SizedBox(width: 8),
@@ -431,7 +420,7 @@ class _DevelopmentProgressChartsScreenState
             title: 'Milestones',
             value: '$milestonesCount',
             color: AppColors.lavenderDark,
-            bgColor: AppColors.lavenderLight,
+            bgColor: context.palette.lavenderTint,
           ),
         ),
       ],
@@ -450,9 +439,9 @@ class _DevelopmentProgressChartsScreenState
       key: key,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x04273449),
@@ -475,13 +464,13 @@ class _DevelopmentProgressChartsScreenState
             style: AppTextStyles.cardTitle(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: AppColors.primaryText,
+              color: context.palette.textPrimary,
             ),
           ),
           Text(
             title,
             style: AppTextStyles.caption(
-              color: AppColors.textMuted,
+              color: context.palette.textMuted,
               fontSize: 9.5,
             ),
             overflow: TextOverflow.ellipsis,
@@ -499,9 +488,9 @@ class _DevelopmentProgressChartsScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(color: Color(0x06273449), blurRadius: 10, offset: Offset(0, 3)),
         ],
@@ -531,7 +520,7 @@ class _DevelopmentProgressChartsScreenState
                   const SizedBox(width: 4),
                   Text(
                     'Recorded Observations',
-                    style: AppTextStyles.caption(color: AppColors.textMuted, fontSize: 10.5),
+                    style: AppTextStyles.caption(color: context.palette.textMuted, fontSize: 10.5),
                   ),
                 ],
               ),
@@ -547,7 +536,7 @@ class _DevelopmentProgressChartsScreenState
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               margin: const EdgeInsets.only(bottom: 10),
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppColors.skyBlueDark.withValues(alpha: 0.3)),
               ),
@@ -595,7 +584,7 @@ class _DevelopmentProgressChartsScreenState
                           Text(
                             '${point.count}',
                             style: AppTextStyles.caption(
-                              color: isSelected ? AppColors.skyBlueDark : AppColors.textSecondary,
+                              color: isSelected ? AppColors.skyBlueDark : context.palette.textSecondary,
                               fontWeight: FontWeight.w800,
                               fontSize: 10,
                             ),
@@ -618,7 +607,7 @@ class _DevelopmentProgressChartsScreenState
                         Text(
                           point.label,
                           style: AppTextStyles.caption(
-                            color: isSelected ? AppColors.primaryText : AppColors.textMuted,
+                            color: isSelected ? context.palette.textPrimary : context.palette.textMuted,
                             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
                             fontSize: 10,
                           ),
@@ -632,14 +621,14 @@ class _DevelopmentProgressChartsScreenState
             ),
           ),
           const SizedBox(height: 10),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 8),
 
           // Explanatory note
           Text(
             '📌 This chart shows how many teacher observations were recorded during the selected period. A higher or lower count reflects documented moments, not developmental speed.',
             style: AppTextStyles.caption(
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
               fontSize: 11,
             ).copyWith(fontStyle: FontStyle.italic),
           ),
@@ -653,9 +642,9 @@ class _DevelopmentProgressChartsScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(color: Color(0x06273449), blurRadius: 10, offset: Offset(0, 3)),
         ],
@@ -672,7 +661,7 @@ class _DevelopmentProgressChartsScreenState
               ),
               Text(
                 'Tap to inspect records',
-                style: AppTextStyles.caption(color: AppColors.textMuted, fontSize: 11),
+                style: AppTextStyles.caption(color: context.palette.textMuted, fontSize: 11),
               ),
             ],
           ),
@@ -707,7 +696,7 @@ class _DevelopmentProgressChartsScreenState
                         item.category.displayName,
                         style: AppTextStyles.caption(
                           fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                          color: isSelected ? item.color : AppColors.primaryText,
+                          color: isSelected ? item.color : context.palette.textPrimary,
                           fontSize: 11.5,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -721,7 +710,7 @@ class _DevelopmentProgressChartsScreenState
                         child: LinearProgressIndicator(
                           value: item.percentage.clamp(0.02, 1.0),
                           minHeight: 8,
-                          backgroundColor: AppColors.backgroundCream,
+                          backgroundColor: context.palette.background,
                           valueColor: AlwaysStoppedAnimation<Color>(item.color),
                         ),
                       ),
@@ -731,14 +720,14 @@ class _DevelopmentProgressChartsScreenState
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: isSelected ? Colors.white : AppColors.backgroundCream,
+                        color: isSelected ? Colors.white : context.palette.background,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         '${item.count}',
                         style: AppTextStyles.caption(
                           fontWeight: FontWeight.w800,
-                          color: isSelected ? item.color : AppColors.primaryText,
+                          color: isSelected ? item.color : context.palette.textPrimary,
                           fontSize: 11,
                         ),
                       ),
@@ -766,7 +755,7 @@ class _DevelopmentProgressChartsScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: _selectedCategory.accentColor.withValues(alpha: 0.35),
@@ -811,7 +800,7 @@ class _DevelopmentProgressChartsScreenState
                     ),
                     Text(
                       '${catObs.length} observations • ${classroomActs.length} curriculum activities',
-                      style: AppTextStyles.caption(color: AppColors.textSecondary, fontSize: 11),
+                      style: AppTextStyles.caption(color: context.palette.textSecondary, fontSize: 11),
                     ),
                   ],
                 ),
@@ -822,12 +811,12 @@ class _DevelopmentProgressChartsScreenState
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.backgroundCream,
+              color: context.palette.background,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               _repo.isEducatorView ? feedback.educatorReflection : feedback.parentVisibleSummary,
-              style: AppTextStyles.body(color: AppColors.primaryText, fontSize: 12),
+              style: AppTextStyles.body(color: context.palette.textPrimary, fontSize: 12),
             ),
           ),
           const SizedBox(height: 12),
@@ -864,9 +853,9 @@ class _DevelopmentProgressChartsScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(color: Color(0x06273449), blurRadius: 10, offset: Offset(0, 3)),
         ],
@@ -881,7 +870,7 @@ class _DevelopmentProgressChartsScreenState
           const SizedBox(height: 4),
           Text(
             'Distribution of educator observational indicators in this period',
-            style: AppTextStyles.caption(color: AppColors.textSecondary, fontSize: 11.5),
+            style: AppTextStyles.caption(color: context.palette.textSecondary, fontSize: 11.5),
           ),
           const SizedBox(height: 14),
 
@@ -910,7 +899,7 @@ class _DevelopmentProgressChartsScreenState
                   if (trends.notObservedCount > 0)
                     Expanded(
                       flex: (trends.notObservedRatio * 100).toInt(),
-                      child: Container(color: AppColors.textMuted),
+                      child: Container(color: context.palette.textMuted),
                     ),
                 ],
               ),
@@ -927,7 +916,7 @@ class _DevelopmentProgressChartsScreenState
                   label: 'Confidence',
                   count: trends.showingConfidenceCount,
                   color: AppColors.mintGreenDark,
-                  bgColor: AppColors.mintGreenLight,
+                  bgColor: context.palette.mintTint,
                 ),
               ),
               const SizedBox(width: 6),
@@ -937,7 +926,7 @@ class _DevelopmentProgressChartsScreenState
                   label: 'Practicing',
                   count: trends.practicingCount,
                   color: AppColors.lavenderDark,
-                  bgColor: AppColors.lavenderLight,
+                  bgColor: context.palette.lavenderTint,
                 ),
               ),
               const SizedBox(width: 6),
@@ -947,7 +936,7 @@ class _DevelopmentProgressChartsScreenState
                   label: 'Exploring',
                   count: trends.exploringCount,
                   color: AppColors.skyBlueDark,
-                  bgColor: AppColors.skyBlueLight,
+                  bgColor: context.palette.skyTint,
                 ),
               ),
               const SizedBox(width: 6),
@@ -956,20 +945,20 @@ class _DevelopmentProgressChartsScreenState
                   emoji: '⏳',
                   label: 'Not Obs.',
                   count: trends.notObservedCount,
-                  color: AppColors.textMuted,
-                  bgColor: AppColors.backgroundCream,
+                  color: context.palette.textMuted,
+                  bgColor: context.palette.background,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          const Divider(height: 1, color: AppColors.cardBorder),
+           Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 8),
 
           Text(
             '📌 Indicators summarize teacher observations rather than standardized developmental levels. No numerical score is computed.',
             style: AppTextStyles.caption(
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
               fontSize: 11,
             ).copyWith(fontStyle: FontStyle.italic),
           ),
@@ -1024,9 +1013,9 @@ class _DevelopmentProgressChartsScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
         boxShadow: const [
           BoxShadow(color: Color(0x06273449), blurRadius: 10, offset: Offset(0, 3)),
         ],
@@ -1036,7 +1025,7 @@ class _DevelopmentProgressChartsScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.local_activity_rounded, size: 16, color: AppColors.primaryText),
+               Icon(Icons.local_activity_rounded, size: 16, color: context.palette.textPrimary),
               const SizedBox(width: 6),
               Text(
                 'Classroom Activity Distribution',
@@ -1059,7 +1048,7 @@ class _DevelopmentProgressChartsScreenState
                       item.categoryName,
                       style: AppTextStyles.caption(
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                         fontSize: 11.5,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -1072,7 +1061,7 @@ class _DevelopmentProgressChartsScreenState
                       child: LinearProgressIndicator(
                         value: (item.count / 10).clamp(0.1, 1.0),
                         minHeight: 7,
-                        backgroundColor: AppColors.backgroundCream,
+                        backgroundColor: context.palette.background,
                         valueColor: AlwaysStoppedAnimation<Color>(item.color),
                       ),
                     ),
@@ -1082,7 +1071,7 @@ class _DevelopmentProgressChartsScreenState
                     '${item.count} acts',
                     style: AppTextStyles.caption(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                       fontSize: 11,
                     ),
                   ),
@@ -1118,7 +1107,7 @@ class _DevelopmentProgressChartsScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -1135,7 +1124,7 @@ class _DevelopmentProgressChartsScreenState
           const SizedBox(height: 10),
           Text(
             insightText,
-            style: AppTextStyles.body(color: AppColors.primaryText, fontSize: 13),
+            style: AppTextStyles.body(color: context.palette.textPrimary, fontSize: 13),
           ),
         ],
       ),
@@ -1147,9 +1136,9 @@ class _DevelopmentProgressChartsScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1246,17 +1235,17 @@ class _DevelopmentProgressChartsScreenState
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         children: [
           Container(
             width: 56,
             height: 56,
-            decoration: const BoxDecoration(
-              color: AppColors.peachLight,
+            decoration:  BoxDecoration(
+              color: context.palette.peachTint,
               shape: BoxShape.circle,
             ),
             child: const Center(
@@ -1271,7 +1260,7 @@ class _DevelopmentProgressChartsScreenState
           const SizedBox(height: 6),
           Text(
             'No teacher observations were recorded for $childName during ${_selectedPeriod.label.toLowerCase()}. Try selecting "Last 6 Months" to view earlier milestones.',
-            style: AppTextStyles.body(color: AppColors.textSecondary, fontSize: 13),
+            style: AppTextStyles.body(color: context.palette.textSecondary, fontSize: 13),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 14),

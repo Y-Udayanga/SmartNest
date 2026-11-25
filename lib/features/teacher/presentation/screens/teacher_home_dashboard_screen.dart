@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../widgets/teacher_welcome_header.dart';
@@ -13,7 +14,7 @@ import '../widgets/quick_actions_grid.dart';
 import '../widgets/today_schedule_timeline.dart';
 import '../widgets/attendance_preview_card.dart';
 import '../widgets/pending_tasks_section.dart';
-import '../widgets/ai_teaching_insight_card.dart';
+import '../widgets/teacher_ai_assistant_section.dart';
 import '../widgets/teacher_notification_sheet.dart';
 import '../widgets/teacher_profile_dialog.dart';
 import 'teacher_attendance_marking_screen.dart';
@@ -23,8 +24,10 @@ import 'teacher_add_daily_activity_screen.dart';
 import 'teacher_lesson_plans_screen.dart';
 import 'teacher_observations_screen.dart';
 import 'teacher_reports_screen.dart';
-import '../../../ai/presentation/screens/ai_assistant_home_screen.dart';
+import '../../../ai/domain/ai_account_session.dart';
+import '../../../ai/presentation/controllers/ai_controller.dart';
 import '../../../communication/presentation/screens/conversation_inbox_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherHomeDashboardScreen extends StatefulWidget {
   final Function(int index)? onNavigateTab;
@@ -171,12 +174,13 @@ class _TeacherHomeDashboardScreenState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.skyBlueDark,
-          backgroundColor: Colors.white,
+          backgroundColor: context.palette.card,
           onRefresh: () async {
             setState(() {});
           },
@@ -224,8 +228,8 @@ class _TeacherHomeDashboardScreenState
 
                 // 3. Dashboard Summary Cards (Total Students, Attendance, Planned Activities, Pending Observations)
                 SectionHeader(
-                  title: 'Classroom Highlights',
-                  actionText: 'Details',
+                  title: l10n?.classroomOverview ?? 'Classroom Highlights',
+                  actionText: l10n?.details ?? 'Details',
                   onActionTap: _openReports,
                 ),
                 const SizedBox(height: 10),
@@ -245,8 +249,8 @@ class _TeacherHomeDashboardScreenState
 
                 // 4. Quick Actions Grid
                 SectionHeader(
-                  title: 'Quick Actions',
-                  actionText: 'All Features',
+                  title: l10n?.quickActions ?? 'Quick Actions',
+                  actionText: l10n?.viewAll ?? 'All Features',
                   onActionTap: () {},
                 ),
                 const SizedBox(height: 10),
@@ -265,7 +269,7 @@ class _TeacherHomeDashboardScreenState
 
                 // 6. Attendance Preview (Progress indicator, unmarked vs absent)
                 SectionHeader(
-                  title: 'Attendance Overview',
+                  title: l10n?.attendanceTitle ?? 'Attendance Overview',
                   actionText: 'Open Register',
                   onActionTap: _openAttendanceMarking,
                 ),
@@ -274,10 +278,13 @@ class _TeacherHomeDashboardScreenState
 
                 const SizedBox(height: 22),
 
-                // 8. SmartNest Teaching Insight (AI-inspired suggestion)
-                AiTeachingInsightCard(
-                  insightText: repo.currentTeachingInsight,
-                  onApplyToLessonPlan: () {
+                TeacherAiAssistantSection(
+                  classroom: repo.currentClassroom,
+                  liveGeneration:
+                      AIController.instance.liveGatewayBound &&
+                      !AiAccountSession.instance.isDemonstration,
+                  demoInsight: repo.currentTeachingInsight,
+                  onDemoApply: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -293,26 +300,14 @@ class _TeacherHomeDashboardScreenState
                     );
                     _openLessonPlans();
                   },
-                  onSuggestionRotated: (newInsight) {
-                    repo.updateTeachingInsight(newInsight);
-                  },
-                ),
-
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => openAIHome(context),
-                    icon: const Icon(Icons.auto_awesome_rounded),
-                    label: const Text('Open AI Assistant'),
-                  ),
+                  onDemoRotated: repo.updateTeachingInsight,
                 ),
 
                 const SizedBox(height: 22),
 
                 // 5. Today's Class Schedule
                 SectionHeader(
-                  title: 'Today\'s Schedule',
+                  title: l10n?.dailySchedule ?? 'Today\'s Schedule',
                   actionText: 'Manage',
                   onActionTap: _openActivities,
                 ),
@@ -339,7 +334,7 @@ class _TeacherHomeDashboardScreenState
                 // 7. Pending Teacher Tasks
                 SectionHeader(
                   title: 'Teacher Tasks for Today',
-                  actionText: '${repo.pendingTasksCount} Pending',
+                  actionText: '${repo.pendingTasksCount} ${l10n?.statusPending ?? 'Pending'}',
                   onActionTap: () {},
                 ),
                 const SizedBox(height: 10),
@@ -357,7 +352,7 @@ class _TeacherHomeDashboardScreenState
                     'SmartNest Teacher Portal • Safe & Supportive Preschool Environment',
                     style: TeacherTextStyles.caption(
                       fontSize: 11,
-                      color: AppColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                     textAlign: TextAlign.center,
                   ),

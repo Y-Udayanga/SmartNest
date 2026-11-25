@@ -1,18 +1,67 @@
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/config/dashboard_data_policy.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/child_observation_model.dart';
 import '../../../../data/models/child_summary_model.dart';
 import '../../data/models/development_models.dart';
+import 'development_monthly_report_repository.dart';
+import 'development_recommendation_repository.dart';
+import 'growth_passport_repository.dart';
+import 'scoped_development_repository.dart';
 
 /// Central repository managing Child Development records, milestones, highlights,
 /// passport stamps, and privacy rules.
 class DevelopmentRepository extends ChangeNotifier {
-  static final DevelopmentRepository instance = DevelopmentRepository._internal();
-  DevelopmentRepository._internal() {
-    _initializeData();
+  static final DevelopmentRepository instance = DevelopmentRepository.create(
+    startEmpty: !DashboardDataPolicy.useFixtures,
+  );
+
+  /// Creates an isolated instance of [DevelopmentRepository] (useful for tests and live scopes).
+  DevelopmentRepository.create({bool startEmpty = false}) {
+    if (startEmpty) {
+      _isLiveMode = true;
+      _children = [];
+      _selectedChildId = '';
+      _observations = [];
+      _passportEntries = [];
+      _highlights = [];
+      _aiInsights = [];
+      _classroomActivities = {};
+      _homeSuggestions = {};
+      _teacherFeedbacks = {};
+    } else {
+      _initializeData();
+    }
   }
+
+  // Live Mode & Async Loading State
+  bool _isLiveMode = false;
+  bool get isLiveMode => _isLiveMode;
+
+  bool _isLoading = false;
+  bool get isLoading => _isLoading;
+
+  String? _errorMessage;
+  String? get errorMessage => _errorMessage;
+
+  bool _hasPermissionError = false;
+  bool get hasPermissionError => _hasPermissionError;
+
+  ScopedDevelopmentRepository? _scopedRepo;
+  GrowthPassportRepository? _passportRepo;
+  DevelopmentMonthlyReportRepository? _reportRepo;
+  DevelopmentRecommendationRepository? _recommendationRepo;
+  DevelopmentIdentityProvider? _identityProvider;
+
+  ScopedDevelopmentRepository? get scopedRepo => _scopedRepo;
+  GrowthPassportRepository? get passportRepo => _passportRepo;
+  DevelopmentMonthlyReportRepository? get reportRepo => _reportRepo;
+  DevelopmentRecommendationRepository? get recommendationRepo =>
+      _recommendationRepo;
 
   // Stable Child Profiles
   late List<ChildModel> _children;
@@ -22,6 +71,7 @@ class DevelopmentRepository extends ChangeNotifier {
   bool _isEducatorView = false;
   bool get isEducatorView => _isEducatorView;
   void toggleViewRole() {
+    if (_isLiveMode) return;
     _isEducatorView = !_isEducatorView;
     notifyListeners();
   }
@@ -38,10 +88,11 @@ class DevelopmentRepository extends ChangeNotifier {
   late List<GrowthPassportEntry> _passportEntries;
   late List<LearningHighlightItem> _highlights;
   late List<DevelopmentAiInsight> _aiInsights;
-  late Map<DevelopmentCategoryType, List<CategoryActivityExample>> _classroomActivities;
-  late Map<DevelopmentCategoryType, List<CategoryHomeSuggestion>> _homeSuggestions;
+  late Map<DevelopmentCategoryType, List<CategoryActivityExample>>
+  _classroomActivities;
+  late Map<DevelopmentCategoryType, List<CategoryHomeSuggestion>>
+  _homeSuggestions;
   late Map<DevelopmentCategoryType, CategoryTeacherFeedback> _teacherFeedbacks;
-
 
   void _initializeData() {
     // 1. Children from MockParentRepository and MockTeacherRepository
@@ -87,7 +138,8 @@ class DevelopmentRepository extends ChangeNotifier {
         isParentVisible: true,
         indicator: LearningObservationIndicator.showingConfidence,
         categories: const ['Creativity & Imagination', 'Cognitive Exploration'],
-        learningMilestone: 'Intentional primary color blending & descriptive art narrative',
+        learningMilestone:
+            'Intentional primary color blending & descriptive art narrative',
         teacherRecommendation: 'Introduce sponge dabbers and textured cardboard for layered art projects.',
       ),
       ChildObservationModel(
@@ -104,8 +156,10 @@ class DevelopmentRepository extends ChangeNotifier {
         isParentVisible: true,
         indicator: LearningObservationIndicator.showingConfidence,
         categories: const ['Social Interaction', 'Communication & Language'],
-        learningMilestone: 'Proactive peer collaboration and compromise in building tasks',
-        teacherRecommendation: 'Support larger group roles during morning project centers.',
+        learningMilestone:
+            'Proactive peer collaboration and compromise in building tasks',
+        teacherRecommendation:
+            'Support larger group roles during morning project centers.',
       ),
       ChildObservationModel(
         id: 'dev_obs_103',
@@ -139,7 +193,8 @@ class DevelopmentRepository extends ChangeNotifier {
         indicator: LearningObservationIndicator.practicing,
         categories: const ['Physical & Motor Activities'],
         learningMilestone: 'Dynamic equilibrium across low elevated pathways without assistance',
-        teacherRecommendation: 'Encourage alternate-foot balancing on grass stepping logs.',
+        teacherRecommendation:
+            'Encourage alternate-foot balancing on grass stepping logs.',
       ),
       ChildObservationModel(
         id: 'dev_obs_105',
@@ -154,9 +209,14 @@ class DevelopmentRepository extends ChangeNotifier {
         aiSuggestedSummary: 'Strong phonological sensitivity and auditory discrimination of rhyming syllables.',
         isParentVisible: true,
         indicator: LearningObservationIndicator.showingConfidence,
-        categories: const ['Early Literacy & Numeracy', 'Communication & Language'],
-        learningMilestone: 'Auditory rhyming identification and rhythmic syllable clapping',
-        teacherRecommendation: 'Play home rhyming games during bedtime story reading.',
+        categories: const [
+          'Early Literacy & Numeracy',
+          'Communication & Language',
+        ],
+        learningMilestone:
+            'Auditory rhyming identification and rhythmic syllable clapping',
+        teacherRecommendation:
+            'Play home rhyming games during bedtime story reading.',
       ),
       ChildObservationModel(
         id: 'dev_obs_106',
@@ -173,7 +233,8 @@ class DevelopmentRepository extends ChangeNotifier {
         indicator: LearningObservationIndicator.showingConfidence,
         categories: const ['Independence', 'Physical & Motor Activities'],
         learningMilestone: 'Autonomous mealtime setup, portion pouring, and cleanup participation',
-        teacherRecommendation: 'Encourage shoe strap fastening and coat hanging at home.',
+        teacherRecommendation:
+            'Encourage shoe strap fastening and coat hanging at home.',
       ),
       ChildObservationModel(
         id: 'dev_obs_107',
@@ -233,7 +294,13 @@ class DevelopmentRepository extends ChangeNotifier {
         studentId: 'child_1',
         studentName: 'Amaya Perera',
         studentAvatar: '👧',
-        date: DateTime(now.year, now.month == 1 ? 12 : now.month - 1, 14, 10, 30),
+        date: DateTime(
+          now.year,
+          now.month == 1 ? 12 : now.month - 1,
+          14,
+          10,
+          30,
+        ),
         domain: 'Communication & Language',
         title: 'Puppet Dialogues in Library Corner',
         description: 'Used bunny and bear puppets to enact a dialogue about asking for a turn on the swing.',
@@ -242,15 +309,23 @@ class DevelopmentRepository extends ChangeNotifier {
         isParentVisible: true,
         indicator: LearningObservationIndicator.practicing,
         categories: const ['Communication & Language', 'Social Interaction'],
-        learningMilestone: 'Expressive roleplay dialogue with character turn-taking',
-        teacherRecommendation: 'Offer simple puppet stages for impromptu stories.',
+        learningMilestone:
+            'Expressive roleplay dialogue with character turn-taking',
+        teacherRecommendation:
+            'Offer simple puppet stages for impromptu stories.',
       ),
       ChildObservationModel(
         id: 'dev_obs_111_prev',
         studentId: 'child_1',
         studentName: 'Amaya Perera',
         studentAvatar: '👧',
-        date: DateTime(now.year, now.month == 1 ? 12 : now.month - 1, 18, 14, 0),
+        date: DateTime(
+          now.year,
+          now.month == 1 ? 12 : now.month - 1,
+          18,
+          14,
+          0,
+        ),
         domain: 'Creativity & Imagination',
         title: 'Clay Leaf Imprints & Sculpting',
         description: 'Pressed fallen garden leaves into terracotta clay rounds to create textured fossil medallions.',
@@ -259,32 +334,51 @@ class DevelopmentRepository extends ChangeNotifier {
         isParentVisible: true,
         indicator: LearningObservationIndicator.showingConfidence,
         categories: const ['Creativity & Imagination', 'Cognitive Exploration'],
-        learningMilestone: 'Tactile imprint technique and natural pattern appreciation',
-        teacherRecommendation: 'Try clay pinch pots with textured shell stamps.',
+        learningMilestone:
+            'Tactile imprint technique and natural pattern appreciation',
+        teacherRecommendation:
+            'Try clay pinch pots with textured shell stamps.',
       ),
       ChildObservationModel(
         id: 'dev_obs_112_prev',
         studentId: 'child_1',
         studentName: 'Amaya Perera',
         studentAvatar: '👧',
-        date: DateTime(now.year, now.month == 1 ? 12 : now.month - 1, 22, 11, 15),
+        date: DateTime(
+          now.year,
+          now.month == 1 ? 12 : now.month - 1,
+          22,
+          11,
+          15,
+        ),
         domain: 'Cognitive Exploration',
         title: 'Counting Autumn Pinecones & Seed Sorting',
         description: 'Grouped 10 pinecones into sets of two and counted aloud up to 10 with 1-to-1 finger pointing.',
         observationNotes: 'Accurate one-to-one correspondence. Grouped seeds by small, medium, and large.',
-        aiSuggestedSummary: 'Solid numeric cardinality and comparative size classification.',
+        aiSuggestedSummary:
+            'Solid numeric cardinality and comparative size classification.',
         isParentVisible: true,
         indicator: LearningObservationIndicator.showingConfidence,
-        categories: const ['Cognitive Exploration', 'Early Literacy & Numeracy'],
+        categories: const [
+          'Cognitive Exploration',
+          'Early Literacy & Numeracy',
+        ],
         learningMilestone: '1-to-1 object counting up to 10 and three-tier size categorization',
-        teacherRecommendation: 'Practice counting steps during everyday transitions.',
+        teacherRecommendation:
+            'Practice counting steps during everyday transitions.',
       ),
       ChildObservationModel(
         id: 'dev_obs_113_prev',
         studentId: 'child_1',
         studentName: 'Amaya Perera',
         studentAvatar: '👧',
-        date: DateTime(now.year, now.month == 1 ? 12 : now.month - 1, 25, 9, 45),
+        date: DateTime(
+          now.year,
+          now.month == 1 ? 12 : now.month - 1,
+          25,
+          9,
+          45,
+        ),
         domain: 'Physical & Motor Activities',
         title: 'Parachute Rhythm Waves & Cooperative Motion',
         description: 'Helped lift the giant rainbow parachute high and low in sync with the classroom "Ocean Waves" chant.',
@@ -293,10 +387,11 @@ class DevelopmentRepository extends ChangeNotifier {
         isParentVisible: true,
         indicator: LearningObservationIndicator.showingConfidence,
         categories: const ['Physical & Motor Activities', 'Social Interaction'],
-        learningMilestone: 'Rhythmic bilateral parachute movement in coordinated peer group',
-        teacherRecommendation: 'Continue energetic whole-body movement games outdoors.',
+        learningMilestone:
+            'Rhythmic bilateral parachute movement in coordinated peer group',
+        teacherRecommendation:
+            'Continue energetic whole-body movement games outdoors.',
       ),
-
 
       // --- KAEL PERERA (child_2) ---
       ChildObservationModel(
@@ -329,9 +424,13 @@ class DevelopmentRepository extends ChangeNotifier {
         aiSuggestedSummary: 'Early spatial stacking balance and cause-and-effect physical exploration.',
         isParentVisible: true,
         indicator: LearningObservationIndicator.showingConfidence,
-        categories: const ['Physical & Motor Activities', 'Cognitive Exploration'],
+        categories: const [
+          'Physical & Motor Activities',
+          'Cognitive Exploration',
+        ],
         learningMilestone: 'Controlled 4-block vertical stacking with bilateral hand placement',
-        teacherRecommendation: 'Provide lightweight plastic cups for nesting and stacking games.',
+        teacherRecommendation:
+            'Provide lightweight plastic cups for nesting and stacking games.',
       ),
       ChildObservationModel(
         id: 'dev_obs_203',
@@ -346,8 +445,12 @@ class DevelopmentRepository extends ChangeNotifier {
         aiSuggestedSummary: 'Visual tracking and fine-motor index finger isolation in responsive sensory play.',
         isParentVisible: true,
         indicator: LearningObservationIndicator.exploring,
-        categories: const ['Creativity & Imagination', 'Physical & Motor Activities'],
-        learningMilestone: 'Focused visual pursuit and single-finger target touch',
+        categories: const [
+          'Creativity & Imagination',
+          'Physical & Motor Activities',
+        ],
+        learningMilestone:
+            'Focused visual pursuit and single-finger target touch',
         teacherRecommendation: 'Blow bubbles during bath time to stimulate gentle eye-hand coordination.',
       ),
       ChildObservationModel(
@@ -364,8 +467,10 @@ class DevelopmentRepository extends ChangeNotifier {
         isParentVisible: true,
         indicator: LearningObservationIndicator.practicing,
         categories: const ['Social Interaction'],
-        learningMilestone: 'Sustained parallel play without conflict for 10+ minutes',
-        teacherRecommendation: 'Arrange playdates with 1-2 peers for gentle side-by-side play.',
+        learningMilestone:
+            'Sustained parallel play without conflict for 10+ minutes',
+        teacherRecommendation:
+            'Arrange playdates with 1-2 peers for gentle side-by-side play.',
       ),
       ChildObservationModel(
         id: 'dev_obs_205_private',
@@ -382,7 +487,8 @@ class DevelopmentRepository extends ChangeNotifier {
         indicator: LearningObservationIndicator.practicing,
         categories: const ['Emotional Expression'],
         learningMilestone: 'Transition soothing with music and sensory items',
-        teacherRecommendation: 'Maintain consistent drop-off ritual and goodbye wave.',
+        teacherRecommendation:
+            'Maintain consistent drop-off ritual and goodbye wave.',
       ),
 
       // --- LIAM FERNANDO (child_3) ---
@@ -400,11 +506,12 @@ class DevelopmentRepository extends ChangeNotifier {
         isParentVisible: true,
         indicator: LearningObservationIndicator.showingConfidence,
         categories: const ['Cognitive Exploration'],
-        learningMilestone: 'Independent 16-piece puzzle assembly using corner-first strategy',
-        teacherRecommendation: 'Offer 24-piece floor puzzles with complex landscape motifs.',
+        learningMilestone:
+            'Independent 16-piece puzzle assembly using corner-first strategy',
+        teacherRecommendation:
+            'Offer 24-piece floor puzzles with complex landscape motifs.',
       ),
     ];
-
 
     // 4. Classroom Activity Examples (per early learning category)
     _classroomActivities = {
@@ -415,8 +522,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '📚',
           duration: '30 mins',
           description: 'Interactive storytelling with character puppets, predictive questions, and group recall.',
-          materials: ['Plush story puppets', 'Illustrated picture book', 'Circle mat'],
-          learningFocus: ['Expressive vocabulary', 'Conversational turn-taking', 'Story sequencing'],
+          materials: [
+            'Plush story puppets',
+            'Illustrated picture book',
+            'Circle mat',
+          ],
+          learningFocus: [
+            'Expressive vocabulary',
+            'Conversational turn-taking',
+            'Story sequencing',
+          ],
           category: DevelopmentCategoryType.communicationAndLanguage,
           teacherNote: 'Children loved voicing the character puppets and answering open-ended story questions.',
         ),
@@ -426,8 +541,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🔍',
           duration: '25 mins',
           description: 'Exploring sensory objects hidden in a velvet pouch and describing their tactile attributes aloud.',
-          materials: ['Velvet mystery bag', 'Textured geometric shapes', 'Descriptive cue cards'],
-          learningFocus: ['Sensory adjective use', 'Auditory listening', 'Descriptive clarity'],
+          materials: [
+            'Velvet mystery bag',
+            'Textured geometric shapes',
+            'Descriptive cue cards',
+          ],
+          learningFocus: [
+            'Sensory adjective use',
+            'Auditory listening',
+            'Descriptive clarity',
+          ],
           category: DevelopmentCategoryType.communicationAndLanguage,
           teacherNote: 'Prompted rich multi-word phrases such as "bumpy and cold" or "soft like a cloud".',
         ),
@@ -438,7 +561,11 @@ class DevelopmentRepository extends ChangeNotifier {
           duration: '20 mins',
           description: 'Rhythmic chanting with hand claps and rhyming phrases to build phonological cadence.',
           materials: ['Rhythm egg shakers', 'Chant rhyme cards'],
-          learningFocus: ['Phonemic awareness', 'Rhythmic repetition', 'Auditory imitation'],
+          learningFocus: [
+            'Phonemic awareness',
+            'Rhythmic repetition',
+            'Auditory imitation',
+          ],
           category: DevelopmentCategoryType.communicationAndLanguage,
           teacherNote: 'Reinforced natural syllables and speech cadence through joyful melodic echoes.',
         ),
@@ -450,8 +577,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🏰',
           duration: '35 mins',
           description: 'Small groups collaborate to plan and construct a large wooden castle with shared block arches.',
-          materials: ['Hardwood block set', 'Mini wooden vehicles', 'Teamwork planning mat'],
-          learningFocus: ['Peer collaboration', 'Material sharing', 'Verbal negotiation'],
+          materials: [
+            'Hardwood block set',
+            'Mini wooden vehicles',
+            'Teamwork planning mat',
+          ],
+          learningFocus: [
+            'Peer collaboration',
+            'Material sharing',
+            'Verbal negotiation',
+          ],
           category: DevelopmentCategoryType.socialInteraction,
           teacherNote: 'Encouraged problem-solving when towers wobbled, fostering calm peer teamwork.',
         ),
@@ -462,7 +597,11 @@ class DevelopmentRepository extends ChangeNotifier {
           duration: '25 mins',
           description: 'Working together in a giant circle to keep lightweight rainbow foam balls dancing on the parachute.',
           materials: ['Multi-color parachute', 'Soft foam balls'],
-          learningFocus: ['Group synchronization', 'Social responsiveness', 'Cooperative enjoyment'],
+          learningFocus: [
+            'Group synchronization',
+            'Social responsiveness',
+            'Cooperative enjoyment',
+          ],
           category: DevelopmentCategoryType.socialInteraction,
           teacherNote: 'High collective giggles and wonderful rhythm synchronization across the whole class.',
         ),
@@ -472,8 +611,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🤝',
           duration: '20 mins',
           description: 'Taking turns pouring pretend tea, offering snack plates to neighbors, and polite greetings.',
-          materials: ['Pastel wooden tea set', 'Felt snacks', 'Woven picnic cloth'],
-          learningFocus: ['Prosocial courtesy', 'Sharing reciprocity', 'Peer empathy'],
+          materials: [
+            'Pastel wooden tea set',
+            'Felt snacks',
+            'Woven picnic cloth',
+          ],
+          learningFocus: [
+            'Prosocial courtesy',
+            'Sharing reciprocity',
+            'Peer empathy',
+          ],
           category: DevelopmentCategoryType.socialInteraction,
           teacherNote: 'Great opportunity for practicing polite requests and joyful hospitality among friends.',
         ),
@@ -485,8 +632,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🎭',
           duration: '25 mins',
           description: 'Using handheld expression cards (happy, sad, calm, surprised) to identify how story characters feel.',
-          materials: ['Emotion mirror boards', 'Felt emotion faces', 'Character scenarios'],
-          learningFocus: ['Emotion labeling', 'Empathetic attunement', 'Self-awareness'],
+          materials: [
+            'Emotion mirror boards',
+            'Felt emotion faces',
+            'Character scenarios',
+          ],
+          learningFocus: [
+            'Emotion labeling',
+            'Empathetic attunement',
+            'Self-awareness',
+          ],
           category: DevelopmentCategoryType.emotionalExpression,
           teacherNote: 'Children readily connected facial cues with personal feelings and comforted puppets.',
         ),
@@ -496,8 +651,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🧘',
           duration: '20 mins',
           description: 'Mindful relaxation with swirling slow-fall sensory glitter bottles and calming breathing plushies.',
-          materials: ['Sensory swirl bottles', 'Weighted plush sloth', 'Soft chime timer'],
-          learningFocus: ['Self-regulation', 'Calming strategies', 'Emotional recovery'],
+          materials: [
+            'Sensory swirl bottles',
+            'Weighted plush sloth',
+            'Soft chime timer',
+          ],
+          learningFocus: [
+            'Self-regulation',
+            'Calming strategies',
+            'Emotional recovery',
+          ],
           category: DevelopmentCategoryType.emotionalExpression,
           teacherNote: 'Provides a safe, nurturing retreat whenever big emotions or fatigue arise.',
         ),
@@ -508,7 +671,11 @@ class DevelopmentRepository extends ChangeNotifier {
           duration: '25 mins',
           description: 'Moving lightly with colorful silk scarves to slow, upbeat, and gentle instrumental music.',
           materials: ['Rainbow silk scarves', 'Instrumental tempo tracks'],
-          learningFocus: ['Expressive somatic movement', 'Mood awareness', 'Creative release'],
+          learningFocus: [
+            'Expressive somatic movement',
+            'Mood awareness',
+            'Creative release',
+          ],
           category: DevelopmentCategoryType.emotionalExpression,
           teacherNote: 'Allowed free physical expression of joy and peaceful relaxation.',
         ),
@@ -520,8 +687,15 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🏃',
           duration: '30 mins',
           description: 'Traversing textured balance river stones, low curved beams, and soft landing pads.',
-          materials: ['Tactile non-slip balance stones', 'Mini foam balance beam'],
-          learningFocus: ['Dynamic equilibrium', 'Bilateral coordination', 'Vestibular balance'],
+          materials: [
+            'Tactile non-slip balance stones',
+            'Mini foam balance beam',
+          ],
+          learningFocus: [
+            'Dynamic equilibrium',
+            'Bilateral coordination',
+            'Vestibular balance',
+          ],
           category: DevelopmentCategoryType.physicalAndMotor,
           teacherNote: 'Children showed great body awareness and celebrated soft two-foot landings.',
         ),
@@ -531,8 +705,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🤏',
           duration: '20 mins',
           description: 'Using wooden pincer tongs to grasp fluffy pom-poms and deposit them into color-matched test tubes.',
-          materials: ['Wooden toddler tongs', 'Color pom-poms', 'Wooden sorting stand'],
-          learningFocus: ['Pincer grasp strength', 'Hand-eye coordination', 'Finger isolation'],
+          materials: [
+            'Wooden toddler tongs',
+            'Color pom-poms',
+            'Wooden sorting stand',
+          ],
+          learningFocus: [
+            'Pincer grasp strength',
+            'Hand-eye coordination',
+            'Finger isolation',
+          ],
           category: DevelopmentCategoryType.physicalAndMotor,
           teacherNote: 'Builds finger endurance and precision necessary for pencil control and tool use.',
         ),
@@ -542,10 +724,18 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '⚽',
           duration: '25 mins',
           description: 'Two-handed chest passes, gentle bowling into foam pins, and underhand target beanbag tosses.',
-          materials: ['Lightweight squishy foam balls', 'Numbered cloth target cones'],
-          learningFocus: ['Visual-motor tracking', 'Bilateral arm throw', 'Spatial depth estimation'],
+          materials: [
+            'Lightweight squishy foam balls',
+            'Numbered cloth target cones',
+          ],
+          learningFocus: [
+            'Visual-motor tracking',
+            'Bilateral arm throw',
+            'Spatial depth estimation',
+          ],
           category: DevelopmentCategoryType.physicalAndMotor,
-          teacherNote: 'Encouraged coordination and joyful gross motor confidence.',
+          teacherNote:
+              'Encouraged coordination and joyful gross motor confidence.',
         ),
       ],
       DevelopmentCategoryType.cognitiveExploration: const [
@@ -556,7 +746,11 @@ class DevelopmentRepository extends ChangeNotifier {
           duration: '25 mins',
           description: 'Matching geometric wooden tiles to pattern cards and creating repeating AB and AABB sequences.',
           materials: ['Wooden pattern blocks', 'Laminated design cards'],
-          learningFocus: ['Pattern recognition', 'Spatial reasoning', 'Visual discrimination'],
+          learningFocus: [
+            'Pattern recognition',
+            'Spatial reasoning',
+            'Visual discrimination',
+          ],
           category: DevelopmentCategoryType.cognitiveExploration,
           teacherNote: 'Children discovered how two triangles combine to form a diamond or square.',
         ),
@@ -566,8 +760,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '💧',
           duration: '30 mins',
           description: 'Testing leaves, pebbles, corks, and coins in a transparent water basin after making predictions.',
-          materials: ['Clear water basin', 'Assorted test objects', 'Yes/No floating chart'],
-          learningFocus: ['Scientific prediction', 'Cause-and-effect inquiry', 'Material density curiosity'],
+          materials: [
+            'Clear water basin',
+            'Assorted test objects',
+            'Yes/No floating chart',
+          ],
+          learningFocus: [
+            'Scientific prediction',
+            'Cause-and-effect inquiry',
+            'Material density curiosity',
+          ],
           category: DevelopmentCategoryType.cognitiveExploration,
           teacherNote: 'Sparked deep curiosity when heavy-looking wood floats while tiny coins sink.',
         ),
@@ -577,8 +779,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🔍',
           duration: '25 mins',
           description: 'Inspecting tree bark, dried leaves, feather quills, and seed pods under child-safe magnifying glasses.',
-          materials: ['Child-safe magnifying glasses', 'Natural specimen trays', 'Texture rubbing papers'],
-          learningFocus: ['Observational inquiry', 'Detail inspection', 'Classification by attribute'],
+          materials: [
+            'Child-safe magnifying glasses',
+            'Natural specimen trays',
+            'Texture rubbing papers',
+          ],
+          learningFocus: [
+            'Observational inquiry',
+            'Detail inspection',
+            'Classification by attribute',
+          ],
           category: DevelopmentCategoryType.cognitiveExploration,
           teacherNote: 'Children formulated questions about why veins on leaves branch like tree limbs.',
         ),
@@ -590,8 +800,17 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🎨',
           duration: '35 mins',
           description: 'Hands-on exploration of washable non-toxic tempera paints on textured butcher paper rolls.',
-          materials: ['Tempera paint jars', 'Textured sea sponges', 'Kraft paper rolls', 'Smocks'],
-          learningFocus: ['Tactile exploration', 'Color blending', 'Freeform artistic expression'],
+          materials: [
+            'Tempera paint jars',
+            'Textured sea sponges',
+            'Kraft paper rolls',
+            'Smocks',
+          ],
+          learningFocus: [
+            'Tactile exploration',
+            'Color blending',
+            'Freeform artistic expression',
+          ],
           category: DevelopmentCategoryType.creativityAndImagination,
           teacherNote: 'Allowed children to discover color mixing through spontaneous tactile play.',
         ),
@@ -601,8 +820,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🐘',
           duration: '30 mins',
           description: 'Rolling, pinching, and sculpting scented organic playdough with wooden stamps and cutters.',
-          materials: ['Homemade chamomile playdough', 'Wooden animal stamps', 'Mini rolling pins'],
-          learningFocus: ['3D form creation', 'Hand strength', 'Imaginative pretend design'],
+          materials: [
+            'Homemade chamomile playdough',
+            'Wooden animal stamps',
+            'Mini rolling pins',
+          ],
+          learningFocus: [
+            '3D form creation',
+            'Hand strength',
+            'Imaginative pretend design',
+          ],
           category: DevelopmentCategoryType.creativityAndImagination,
           teacherNote: 'Children narrated stories about the miniature animals they molded from clay.',
         ),
@@ -612,8 +839,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🛒',
           duration: '30 mins',
           description: 'Dramatic roleplay with aprons, woven shopping baskets, fabric veggies, and toy checkout scales.',
-          materials: ['Felt fruits and veggies', 'Wooden register', 'Cloth tote bags'],
-          learningFocus: ['Dramatic pretend play', 'Social role modeling', 'Imaginative dialogue'],
+          materials: [
+            'Felt fruits and veggies',
+            'Wooden register',
+            'Cloth tote bags',
+          ],
+          learningFocus: [
+            'Dramatic pretend play',
+            'Social role modeling',
+            'Imaginative dialogue',
+          ],
           category: DevelopmentCategoryType.creativityAndImagination,
           teacherNote: 'Wonderful open-ended pretend exchanges between shoppers and shopkeepers.',
         ),
@@ -625,8 +860,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🥛',
           duration: '20 mins',
           description: 'Children pour their own water from mini glass pitchers and use tongs to choose fruit slices.',
-          materials: ['Child-sized glass pitchers', 'Wooden tongs', 'Wash cloth sponges'],
-          learningFocus: ['Self-help autonomy', 'Fine motor pouring control', 'Practical life habits'],
+          materials: [
+            'Child-sized glass pitchers',
+            'Wooden tongs',
+            'Wash cloth sponges',
+          ],
+          learningFocus: [
+            'Self-help autonomy',
+            'Fine motor pouring control',
+            'Practical life habits',
+          ],
           category: DevelopmentCategoryType.independence,
           teacherNote: 'Children feel great pride when successfully serving themselves and wiping spills.',
         ),
@@ -636,8 +879,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '👟',
           duration: '15 mins',
           description: 'Practicing large wooden buttons, velcro straps, and snap fasteners on dressing practice frames.',
-          materials: ['Wooden dressing frames', 'Velcro practice shoes', 'Large button smocks'],
-          learningFocus: ['Self-dressing mastery', 'Task persistence', 'Bilateral finger precision'],
+          materials: [
+            'Wooden dressing frames',
+            'Velcro practice shoes',
+            'Large button smocks',
+          ],
+          learningFocus: [
+            'Self-dressing mastery',
+            'Task persistence',
+            'Bilateral finger precision',
+          ],
           category: DevelopmentCategoryType.independence,
           teacherNote: 'Fosters confidence when children can fasten their own coats for outdoor time.',
         ),
@@ -648,7 +899,11 @@ class DevelopmentRepository extends ChangeNotifier {
           duration: '15 mins',
           description: 'Sorting art brushes, returning wooden blocks to labeled silhouette shelves, and dusting mats.',
           materials: ['Picture-labeled bins', 'Mini wooden brooms', 'Dustpans'],
-          learningFocus: ['Community responsibility', 'Categorization', 'Order and care of environment'],
+          learningFocus: [
+            'Community responsibility',
+            'Categorization',
+            'Order and care of environment',
+          ],
           category: DevelopmentCategoryType.independence,
           teacherNote: 'Children happily sing the tidy-up tune and take ownership of our shared room.',
         ),
@@ -660,8 +915,16 @@ class DevelopmentRepository extends ChangeNotifier {
           emoji: '🔤',
           duration: '25 mins',
           description: 'Tracing sandpaper letter cards with index fingers while saying phonetic sound echoes.',
-          materials: ['Sandpaper letter cards', 'Fine quartz sand trays', 'Letter sound object figurines'],
-          learningFocus: ['Multi-sensory letter recognition', 'Phonemic sound association', 'Pre-writing motion'],
+          materials: [
+            'Sandpaper letter cards',
+            'Fine quartz sand trays',
+            'Letter sound object figurines',
+          ],
+          learningFocus: [
+            'Multi-sensory letter recognition',
+            'Phonemic sound association',
+            'Pre-writing motion',
+          ],
           category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
           teacherNote: 'Tactile friction of sandpaper reinforces muscle memory for letter curves and strokes.',
         ),
@@ -672,7 +935,11 @@ class DevelopmentRepository extends ChangeNotifier {
           duration: '20 mins',
           description: 'Placing numbered pegs into wooden count boards and sliding abacus beads from left to right.',
           materials: ['Numbered pegboards 1-10', 'Rainbow wooden abacus'],
-          learningFocus: ['One-to-one correspondence', 'Number cardinality', 'Early quantity comparison'],
+          learningFocus: [
+            'One-to-one correspondence',
+            'Number cardinality',
+            'Early quantity comparison',
+          ],
           category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
           teacherNote: 'Helps bridge physical quantities with written numeral symbols playfully.',
         ),
@@ -683,7 +950,11 @@ class DevelopmentRepository extends ChangeNotifier {
           duration: '25 mins',
           description: 'Finding pairs of rhyming cards (sun/run, frog/log) and clapping out syllable counts with sticks.',
           materials: ['Rhyme picture cards', 'Wooden rhythm sticks'],
-          learningFocus: ['Phonological sensitivity', 'Syllable segmentation', 'Auditory discrimination'],
+          learningFocus: [
+            'Phonological sensitivity',
+            'Syllable segmentation',
+            'Auditory discrimination',
+          ],
           category: DevelopmentCategoryType.earlyLiteracyAndNumeracy,
           teacherNote: 'Children celebrated each matching rhyming pair with loud rhythm claps.',
         ),
@@ -1010,7 +1281,8 @@ class DevelopmentRepository extends ChangeNotifier {
         teacherName: 'Ms. Nethmi Perera',
         stampEmoji: '🎨',
         badgeColor: const Color(0xFFD84A78),
-        reflectionNote: 'Hand-stamped beautiful leaves onto our classroom autumn mural.',
+        reflectionNote:
+            'Hand-stamped beautiful leaves onto our classroom autumn mural.',
       ),
       GrowthPassportEntry(
         id: 'pass_3',
@@ -1034,7 +1306,8 @@ class DevelopmentRepository extends ChangeNotifier {
         teacherName: 'Ms. Nethmi Perera',
         stampEmoji: '💧',
         badgeColor: const Color(0xFF1E8E85),
-        reflectionNote: 'Steady wrists and joyful proud smile as she showed Ms. Nethmi.',
+        reflectionNote:
+            'Steady wrists and joyful proud smile as she showed Ms. Nethmi.',
       ),
 
       // Kael's Passport
@@ -1060,7 +1333,8 @@ class DevelopmentRepository extends ChangeNotifier {
         teacherName: 'Ms. Sarah Fernando',
         stampEmoji: '🧱',
         badgeColor: AppColors.yellowDark,
-        reflectionNote: 'Demonstrated delicate hand control and delighted clapping.',
+        reflectionNote:
+            'Demonstrated delicate hand control and delighted clapping.',
       ),
     ];
 
@@ -1096,7 +1370,8 @@ class DevelopmentRepository extends ChangeNotifier {
         description: 'Investigated floating vs sinking with pinecones, wooden blocks, and river pebbles.',
         dateText: '4 days ago',
         emoji: '💧',
-        teacherComment: 'Formulated thoughtful guesses before testing each object.',
+        teacherComment:
+            'Formulated thoughtful guesses before testing each object.',
         accentColor: AppColors.skyBlueDark,
       ),
       LearningHighlightItem(
@@ -1188,32 +1463,292 @@ class DevelopmentRepository extends ChangeNotifier {
 
   String get selectedChildId => _selectedChildId;
 
-  ChildModel get currentChild =>
-      _children.firstWhere((c) => c.id == _selectedChildId, orElse: () => _children.first);
+  ChildModel get currentChild => _children.firstWhere(
+    (c) => c.id == _selectedChildId,
+    orElse: () => _children.isNotEmpty
+        ? _children.first
+        : const ChildModel(
+            id: 'unknown',
+            name: 'Student',
+            age: 3,
+            birthDate: '',
+            className: 'Classroom',
+            teacherName: 'Teacher',
+            nurseryName: 'Nursery',
+            avatarEmoji: '👧',
+            bloodGroup: 'Unknown',
+            allergies: [],
+            emergencyContact: '',
+            parentName: 'Parent',
+          ),
+  );
 
   void selectChild(String id) {
     if (_selectedChildId != id) {
       _selectedChildId = id;
-      // Also update MockParentRepository selected child for app-wide sync
-      MockParentRepository.instance.selectChild(id);
+      if (_isLiveMode) {
+        loadLiveChildData(id);
+      } else {
+        // Also update MockParentRepository selected child for app-wide sync
+        MockParentRepository.instance.selectChild(id);
+        notifyListeners();
+      }
+    }
+  }
+
+  int _loadRevision = 0;
+
+  /// Drops cached records when an account or nursery changes.
+  void clearLiveData() {
+    _loadRevision++;
+    _children = [];
+    _selectedChildId = '';
+    _observations = [];
+    _passportEntries = [];
+    _highlights = [];
+    _aiInsights = [];
+    _classroomActivities = {};
+    _homeSuggestions = {};
+    _teacherFeedbacks = {};
+    _isLoading = false;
+    _errorMessage = null;
+    _hasPermissionError = false;
+    _isEducatorView = false;
+    _isLiveMode = true;
+    notifyListeners();
+  }
+
+  Future<void> loadLiveChildren() async {
+    final scoped = _scopedRepo;
+    if (scoped == null) return;
+    final revision = ++_loadRevision;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final children = await scoped.loadChildren();
+      if (revision != _loadRevision) return;
+      _children = children;
+      _isLoading = false;
+      _errorMessage = null;
+      if (children.isEmpty) {
+        _selectedChildId = '';
+        notifyListeners();
+        return;
+      }
+      await loadLiveChildData(children.first.id);
+    } catch (_) {
+      if (revision != _loadRevision) return;
+      _isLoading = false;
+      _children = const [];
+      _selectedChildId = '';
+      _errorMessage = null;
       notifyListeners();
     }
+  }
+
+  /// Configures live repository integration for development records.
+  void configureLiveMode({
+    required ScopedDevelopmentRepository scopedRepo,
+    GrowthPassportRepository? passportRepo,
+    DevelopmentMonthlyReportRepository? reportRepo,
+    DevelopmentRecommendationRepository? recommendationRepo,
+    DevelopmentIdentityProvider? identityProvider,
+  }) {
+    clearLiveData();
+    _scopedRepo = scopedRepo;
+    _passportRepo = passportRepo;
+    _reportRepo = reportRepo;
+    _recommendationRepo = recommendationRepo;
+    _identityProvider = identityProvider;
+    _isLiveMode = true;
+    _isLoading = false;
+    _errorMessage = null;
+    _hasPermissionError = false;
+    notifyListeners();
+  }
+
+  /// Sets loaded live state directly (useful for tests or emulator scenarios).
+  void setLiveState({
+    required List<ChildModel> children,
+    required List<ChildObservationModel> observations,
+    List<GrowthPassportEntry>? passports,
+    List<DevelopmentAiInsight>? aiInsights,
+    bool isEducator = false,
+    bool isLoading = false,
+    String? errorMessage,
+    bool hasPermissionError = false,
+  }) {
+    _highlights = [];
+    _classroomActivities = {};
+    _homeSuggestions = {};
+    _teacherFeedbacks = {};
+    _children = children;
+    if (children.isEmpty) _selectedChildId = '';
+    if (children.isNotEmpty && !children.any((c) => c.id == _selectedChildId)) {
+      _selectedChildId = children.first.id;
+    }
+    _observations = observations;
+    _passportEntries = passports ?? [];
+    _aiInsights = aiInsights ?? [];
+    _isEducatorView = isEducator;
+    _isLoading = isLoading;
+    _errorMessage = errorMessage;
+    _hasPermissionError = hasPermissionError;
+    _isLiveMode = true;
+    notifyListeners();
+  }
+
+  /// Loads live child development data for [studentId].
+  Future<void> loadLiveChildData(String studentId) async {
+    if (!_isLiveMode || _scopedRepo == null) return;
+
+    final revision = ++_loadRevision;
+    _isLoading = true;
+    _aiInsights = [];
+    _passportEntries = [];
+    _observations = [];
+    _errorMessage = null;
+    _hasPermissionError = false;
+    notifyListeners();
+
+    try {
+      final identity =
+          await (_identityProvider?.verifiedIdentity() ??
+              _scopedRepo!.identityProvider.verifiedIdentity());
+      _isEducatorView = identity.role != DevelopmentAccessRole.parent;
+
+      final children = await _scopedRepo!.loadChildren();
+      final child = children.where((c) => c.id == studentId).firstOrNull;
+      if (child == null) {
+        throw StateError(
+          'The signed-in user is not authorized for student $studentId.',
+        );
+      }
+
+      List<ChildObservationModel> obs = [];
+      try {
+        obs = await _scopedRepo!.loadObservations(studentId);
+      } catch (_) {}
+
+      List<GrowthPassportEntry> passports = [];
+      if (_passportRepo != null) {
+        try {
+          final rawPassports = await _passportRepo!.read(studentId);
+          passports = rawPassports
+              .map(
+                (p) => GrowthPassportEntry(
+                  id: p.id,
+                  childId: p.studentId,
+                  title: p.caption,
+                  quoteOrMilestone: p.caption,
+                  category: p.category,
+                  teacherName: 'Teacher',
+                  illustrationEmoji: '🌟',
+                  badgeColor: AppColors.peachDark,
+                  date: p.createdAt,
+                  isParentVisible:
+                      p.publicationState ==
+                      GrowthPassportPublicationState.published,
+                  isDraft:
+                      p.publicationState == GrowthPassportPublicationState.draft,
+                  linkedObservationId: p.sourceObservationId,
+                ),
+              )
+              .toList();
+        } catch (_) {}
+      }
+
+      List<DevelopmentAiInsight> insights = [];
+      if (_recommendationRepo != null) {
+        try {
+          final recs = await _recommendationRepo!.getRecommendations(studentId);
+          if (recs.isNotEmpty) {
+            final firstRec = recs.first;
+            insights = [
+              DevelopmentAiInsight(
+                id: firstRec.id,
+                childId: studentId,
+                headline: firstRec.title,
+                observationContext: firstRec.description,
+                homeFollowUpSuggestion: firstRec.homeFollowUpActivity,
+                relevantCategory: firstRec.category,
+                recommendedActivityTitle: firstRec.title,
+                isDemo: false,
+              ),
+            ];
+          }
+        } catch (_) {}
+      }
+
+      if (revision != _loadRevision) return;
+      _children = children;
+      _selectedChildId = studentId;
+      _observations = obs;
+      _aiInsights = insights;
+      _passportEntries = passports;
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      if (revision != _loadRevision) return;
+      _isLoading = false;
+      final err = e.toString();
+      if (err.contains('not authorized') ||
+          err.contains('permission-denied') ||
+          err.contains('StateError')) {
+        _hasPermissionError = true;
+        _errorMessage =
+            'Access denied: You are not authorized to view development records for student $studentId.';
+      } else {
+        _errorMessage = 'Failed to load live child development records: $e';
+      }
+      notifyListeners();
+    }
+  }
+
+  /// Disables live mode and restores demo / in-memory repository behavior.
+  void resetToDemoMode() {
+    if (!DashboardDataPolicy.useFixtures) {
+      clearLiveData();
+      return;
+    }
+    _isLiveMode = false;
+    _scopedRepo = null;
+    _passportRepo = null;
+    _reportRepo = null;
+    _recommendationRepo = null;
+    _identityProvider = null;
+    _isLoading = false;
+    _errorMessage = null;
+    _hasPermissionError = false;
+    _initializeData();
+    notifyListeners();
   }
 
   /// Calculates dynamic dashboard counts from mock records without any overall score.
   DevelopmentSummaryStats getSummaryStats(String childId, {bool? parentOnly}) {
     final useParentOnly = parentOnly ?? !_isEducatorView;
-    final childObs = getFilteredObservations(childId, parentOnly: useParentOnly);
+    final childObs = getFilteredObservations(
+      childId,
+      parentOnly: useParentOnly,
+    );
 
     final now = DateTime.now();
-    final obsThisMonth = childObs.where((o) =>
-        o.date.year == now.year && o.date.month == now.month).length;
+    final obsThisMonth = childObs
+        .where((o) => o.date.year == now.year && o.date.month == now.month)
+        .length;
 
     // Activities recorded from MockParentRepository or distinct observation activities
-    final activitiesCount = MockParentRepository.instance.dailyActivities.length + 3;
+    final activitiesCount = _isLiveMode
+        ? childObs.map((o) => o.title).toSet().length
+        : MockParentRepository.instance.dailyActivities.length + 3;
 
     // Recent milestones from MockParentRepository milestones
-    final milestonesCount = MockParentRepository.instance.getDevelopmentMilestones(childId).length;
+    final milestonesCount = _isLiveMode
+        ? getPassportEntries(childId).length
+        : MockParentRepository.instance
+              .getDevelopmentMilestones(childId)
+              .length;
 
     // Categories explored: how many of the 8 categories have at least 1 observation
     final exploredCategorySet = <DevelopmentCategoryType>{};
@@ -1226,22 +1761,31 @@ class DevelopmentRepository extends ChangeNotifier {
     final categoriesExplored = exploredCategorySet.length.clamp(0, 8);
 
     return DevelopmentSummaryStats(
-      observationsThisMonth: obsThisMonth > 0 ? obsThisMonth : childObs.length,
+      observationsThisMonth: obsThisMonth,
       learningActivitiesRecorded: activitiesCount,
       recentMilestones: milestonesCount,
-      categoriesExplored: categoriesExplored > 0 ? categoriesExplored : (childId == 'child_1' ? 7 : 4),
+      categoriesExplored: categoriesExplored,
     );
   }
 
   /// Returns summaries for all 8 development categories for the selected child.
-  List<DevelopmentCategorySummary> getCategorySummaries(String childId, {bool? parentOnly}) {
+  List<DevelopmentCategorySummary> getCategorySummaries(
+    String childId, {
+    bool? parentOnly,
+  }) {
     final useParentOnly = parentOnly ?? !_isEducatorView;
-    final childObs = getFilteredObservations(childId, parentOnly: useParentOnly);
+    final childObs = getFilteredObservations(
+      childId,
+      parentOnly: useParentOnly,
+    );
 
     return DevelopmentCategoryType.values.map((type) {
       final matchingObs = childObs.where((obs) {
-        final matchesDomain = DevelopmentCategoryType.fromString(obs.domain) == type;
-        final matchesTags = obs.categories.any((c) => DevelopmentCategoryType.fromString(c) == type);
+        final matchesDomain =
+            DevelopmentCategoryType.fromString(obs.domain) == type;
+        final matchesTags = obs.categories.any(
+          (c) => DevelopmentCategoryType.fromString(c) == type,
+        );
         return matchesDomain || matchesTags;
       }).toList();
 
@@ -1250,9 +1794,7 @@ class DevelopmentRepository extends ChangeNotifier {
       final count = matchingObs.length;
       final latestIndicator = matchingObs.isNotEmpty
           ? matchingObs.first.indicator
-          : (childId == 'child_1' && type == DevelopmentCategoryType.creativityAndImagination
-              ? LearningObservationIndicator.showingConfidence
-              : LearningObservationIndicator.notObserved);
+          : LearningObservationIndicator.notObserved;
 
       final snippet = matchingObs.isNotEmpty
           ? matchingObs.first.title
@@ -1271,18 +1813,27 @@ class DevelopmentRepository extends ChangeNotifier {
   }
 
   /// Returns filtered observations for child respecting visibility rules.
-  List<ChildObservationModel> getFilteredObservations(String childId, {bool parentOnly = true}) {
+  List<ChildObservationModel> getFilteredObservations(
+    String childId, {
+    bool parentOnly = true,
+  }) {
     return _observations.where((obs) {
       if (obs.studentId != childId) return false;
       if (parentOnly && !obs.isParentVisible) return false;
       return true;
-    }).toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    }).toList()..sort((a, b) => b.date.compareTo(a.date));
   }
 
   /// Recent observations (limited for dashboard preview).
-  List<ChildObservationModel> getRecentObservations(String childId, {bool? parentOnly, int limit = 4}) {
-    final list = getFilteredObservations(childId, parentOnly: parentOnly ?? !_isEducatorView);
+  List<ChildObservationModel> getRecentObservations(
+    String childId, {
+    bool? parentOnly,
+    int limit = 4,
+  }) {
+    final list = getFilteredObservations(
+      childId,
+      parentOnly: parentOnly ?? !_isEducatorView,
+    );
     return list.take(limit).toList();
   }
 
@@ -1294,12 +1845,18 @@ class DevelopmentRepository extends ChangeNotifier {
     String? searchQuery,
     LearningObservationIndicator? indicatorFilter,
   }) {
-    var list = getFilteredObservations(childId, parentOnly: parentOnly ?? !_isEducatorView);
+    var list = getFilteredObservations(
+      childId,
+      parentOnly: parentOnly ?? !_isEducatorView,
+    );
 
     if (categoryFilter != null) {
       list = list.where((obs) {
-        final dMatch = DevelopmentCategoryType.fromString(obs.domain) == categoryFilter;
-        final cMatch = obs.categories.any((c) => DevelopmentCategoryType.fromString(c) == categoryFilter);
+        final dMatch =
+            DevelopmentCategoryType.fromString(obs.domain) == categoryFilter;
+        final cMatch = obs.categories.any(
+          (c) => DevelopmentCategoryType.fromString(c) == categoryFilter,
+        );
         return dMatch || cMatch;
       }).toList();
     }
@@ -1310,12 +1867,16 @@ class DevelopmentRepository extends ChangeNotifier {
 
     if (searchQuery != null && searchQuery.trim().isNotEmpty) {
       final q = searchQuery.trim().toLowerCase();
-      list = list.where((obs) =>
-          obs.title.toLowerCase().contains(q) ||
-          obs.description.toLowerCase().contains(q) ||
-          obs.domain.toLowerCase().contains(q) ||
-          obs.observationNotes.toLowerCase().contains(q) ||
-          obs.learningMilestone.toLowerCase().contains(q)).toList();
+      list = list
+          .where(
+            (obs) =>
+                obs.title.toLowerCase().contains(q) ||
+                obs.description.toLowerCase().contains(q) ||
+                obs.domain.toLowerCase().contains(q) ||
+                obs.observationNotes.toLowerCase().contains(q) ||
+                obs.learningMilestone.toLowerCase().contains(q),
+          )
+          .toList();
     }
 
     return list;
@@ -1324,6 +1885,7 @@ class DevelopmentRepository extends ChangeNotifier {
   /// Learning Highlights for the child.
   List<LearningHighlightItem> getHighlights(String childId) {
     final list = _highlights.where((h) => h.childId == childId).toList();
+    if (_isLiveMode) return list;
     if (list.isEmpty) {
       return [
         LearningHighlightItem(
@@ -1354,7 +1916,8 @@ class DevelopmentRepository extends ChangeNotifier {
 
   GrowthPassportEntry? getPassportEntry(String id) {
     for (final entry in _passportEntries) {
-      if (entry.id == id && (_isEducatorView || (entry.isParentVisible && !entry.isDraft))) {
+      if (entry.id == id &&
+          (_isEducatorView || (entry.isParentVisible && !entry.isDraft))) {
         return entry;
       }
     }
@@ -1363,8 +1926,10 @@ class DevelopmentRepository extends ChangeNotifier {
 
   bool _isValidPassportLink(String? observationId, String childId) {
     if (observationId == null || observationId.isEmpty) return true;
-    return _observations.any((observation) =>
-        observation.id == observationId && observation.studentId == childId);
+    return _observations.any(
+      (observation) =>
+          observation.id == observationId && observation.studentId == childId,
+    );
   }
 
   bool addPassportEntry(GrowthPassportEntry entry) {
@@ -1385,7 +1950,9 @@ class DevelopmentRepository extends ChangeNotifier {
         !_isValidPassportLink(entry.linkedObservationId, entry.childId)) {
       return false;
     }
-    final index = _passportEntries.indexWhere((existing) => existing.id == entry.id);
+    final index = _passportEntries.indexWhere(
+      (existing) => existing.id == entry.id,
+    );
     if (index < 0) return false;
     _passportEntries[index] = entry;
     notifyListeners();
@@ -1419,15 +1986,31 @@ class DevelopmentRepository extends ChangeNotifier {
     return list.isNotEmpty ? list.first : null;
   }
 
+  bool hasAiInsight(String childId) =>
+      _aiInsights.any((value) => value.childId == childId);
+
   /// AI Learning Insight for child.
   DevelopmentAiInsight getAiInsight(String childId) {
+    if (_isLiveMode && !hasAiInsight(childId)) {
+      return DevelopmentAiInsight(
+        id: '',
+        childId: childId,
+        headline: 'No reviewed insights yet',
+        observationContext: '',
+        homeFollowUpSuggestion: '',
+        relevantCategory: DevelopmentCategoryType.creativityAndImagination,
+        recommendedActivityTitle: '',
+        isDemo: false,
+      );
+    }
     return _aiInsights.firstWhere(
       (ai) => ai.childId == childId,
       orElse: () => DevelopmentAiInsight(
         id: 'ai_generic',
         childId: childId,
         headline: 'Holistic Classroom Growth & Exploration',
-        observationContext: '${currentChild.name} is making wonderful exploratory progress across learning domains.',
+        observationContext:
+            '${currentChild.name} is making wonderful exploratory progress across learning domains.',
         homeFollowUpSuggestion: 'Try collaborative storytelling or drawing bedtime pictures together.',
         relevantCategory: DevelopmentCategoryType.creativityAndImagination,
         recommendedActivityTitle: 'Bedtime Picture Journey',
@@ -1438,28 +2021,46 @@ class DevelopmentRepository extends ChangeNotifier {
 
   /// Milestones from parent repo for this child.
   List<DevelopmentMilestone> getMilestones(String childId) {
+    if (_isLiveMode) return const [];
     return MockParentRepository.instance.getDevelopmentMilestones(childId);
   }
 
   /// Classroom activity examples for an early learning category.
-  List<CategoryActivityExample> getCategoryClassroomActivities(DevelopmentCategoryType category) {
+  List<CategoryActivityExample> getCategoryClassroomActivities(
+    DevelopmentCategoryType category,
+  ) {
     return _classroomActivities[category] ?? const [];
   }
 
   /// Home learning suggestions for an early learning category.
-  List<CategoryHomeSuggestion> getCategoryHomeSuggestions(DevelopmentCategoryType category) {
+  List<CategoryHomeSuggestion> getCategoryHomeSuggestions(
+    DevelopmentCategoryType category,
+  ) {
     return _homeSuggestions[category] ?? const [];
   }
 
   /// Teacher feedback and pedagogical reflection for a category.
-  CategoryTeacherFeedback getTeacherFeedback(String childId, DevelopmentCategoryType category) {
+  CategoryTeacherFeedback getTeacherFeedback(
+    String childId,
+    DevelopmentCategoryType category,
+  ) {
     final feedback = _teacherFeedbacks[category];
     if (feedback != null) return feedback;
     final now = DateTime.now();
+    if (_isLiveMode) {
+      return CategoryTeacherFeedback(
+        teacherName: currentChild.teacherName,
+        teacherAvatar: '👤',
+        parentVisibleSummary: 'No teacher feedback has been recorded.',
+        educatorReflection: 'No educator reflection has been recorded.',
+        date: now,
+      );
+    }
     return CategoryTeacherFeedback(
       teacherName: currentChild.teacherName,
       teacherAvatar: '👩‍🏫',
-      parentVisibleSummary: '${currentChild.name} is making wonderful exploratory progress in ${category.displayName}. We celebrate every step of learning!',
+      parentVisibleSummary:
+          '${currentChild.name} is making wonderful exploratory progress in ${category.displayName}. We celebrate every step of learning!',
       educatorReflection: 'Classroom observations confirm steady engagement across core activities.',
       date: now.subtract(const Duration(days: 3)),
     );
@@ -1476,8 +2077,11 @@ class DevelopmentRepository extends ChangeNotifier {
     var list = getFilteredObservations(childId, parentOnly: useParentOnly);
 
     list = list.where((obs) {
-      final matchesDomain = DevelopmentCategoryType.fromString(obs.domain) == category;
-      final matchesTags = obs.categories.any((c) => DevelopmentCategoryType.fromString(c) == category);
+      final matchesDomain =
+          DevelopmentCategoryType.fromString(obs.domain) == category;
+      final matchesTags = obs.categories.any(
+        (c) => DevelopmentCategoryType.fromString(c) == category,
+      );
       return matchesDomain || matchesTags;
     }).toList();
 
@@ -1515,5 +2119,4 @@ class DevelopmentRepository extends ChangeNotifier {
       'latestIndicator': latestIndicator,
     };
   }
-
 }

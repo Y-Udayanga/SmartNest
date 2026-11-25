@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 
@@ -10,7 +12,10 @@ import '../../../../core/theme/auth_text_styles.dart';
 class WelcomeOnboardingIllustration extends StatelessWidget {
   final Animation<double> floatAnimation;
 
-  const WelcomeOnboardingIllustration({super.key, required this.floatAnimation});
+  const WelcomeOnboardingIllustration({
+    super.key,
+    required this.floatAnimation,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -53,11 +58,17 @@ class WelcomeOnboardingIllustration extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Container(
                     width: 270,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 16,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppColors.primarySkyBlue.withValues(alpha: 0.3), width: 1.5),
+                      border: Border.all(
+                        color: AppColors.primarySkyBlue.withValues(alpha: 0.3),
+                        width: 1.5,
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: AppColors.skyBlueDark.withValues(alpha: 0.14),
@@ -72,20 +83,43 @@ class WelcomeOnboardingIllustration extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            _buildBuildingBlock('S', AppColors.primarySkyBlue, AppColors.skyBlueDark),
+                            _buildBuildingBlock(
+                              'S',
+                              AppColors.primarySkyBlue,
+                              AppColors.skyBlueDark,
+                            ),
                             const SizedBox(width: 6),
-                            _buildBuildingBlock('M', AppColors.secondaryMintGreen, AppColors.mintGreenDark),
+                            _buildBuildingBlock(
+                              'M',
+                              AppColors.secondaryMintGreen,
+                              AppColors.mintGreenDark,
+                            ),
                             const SizedBox(width: 6),
-                            _buildBuildingBlock('A', AppColors.accentPeach, AppColors.peachDark),
+                            _buildBuildingBlock(
+                              'A',
+                              AppColors.accentPeach,
+                              AppColors.peachDark,
+                            ),
                             const SizedBox(width: 6),
-                            _buildBuildingBlock('R', AppColors.lavender, AppColors.lavenderDark),
+                            _buildBuildingBlock(
+                              'R',
+                              AppColors.lavender,
+                              AppColors.lavenderDark,
+                            ),
                             const SizedBox(width: 6),
-                            _buildBuildingBlock('T', AppColors.softYellow, AppColors.yellowDark),
+                            _buildBuildingBlock(
+                              'T',
+                              AppColors.softYellow,
+                              AppColors.yellowDark,
+                            ),
                           ],
                         ),
                         const SizedBox(height: 14),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.skyBlueLight,
                             borderRadius: BorderRadius.circular(16),
@@ -119,21 +153,33 @@ class WelcomeOnboardingIllustration extends StatelessWidget {
               Positioned(
                 top: 0 + floatOffset,
                 left: 12 + swayOffset,
-                child: _buildAvatarBubble('👦', AppColors.skyBlueLight, AppColors.skyBlueDark),
+                child: _buildAvatarBubble(
+                  '👦',
+                  AppColors.skyBlueLight,
+                  AppColors.skyBlueDark,
+                ),
               ),
 
               // Floating playful child avatar (top right)
               Positioned(
                 top: 6 - floatOffset,
                 right: 14 - swayOffset,
-                child: _buildAvatarBubble('👧', AppColors.peachLight, AppColors.peachDark),
+                child: _buildAvatarBubble(
+                  '👧',
+                  AppColors.peachLight,
+                  AppColors.peachDark,
+                ),
               ),
 
               // Floating colorful star (bottom left)
               Positioned(
                 bottom: 6 + floatOffset * 0.8,
                 left: 20 - swayOffset,
-                child: const Icon(Icons.star_rounded, size: 26, color: AppColors.yellowDark),
+                child: const Icon(
+                  Icons.star_rounded,
+                  size: 26,
+                  color: AppColors.yellowDark,
+                ),
               ),
 
               // Floating book badge (bottom right)
@@ -146,7 +192,11 @@ class WelcomeOnboardingIllustration extends StatelessWidget {
                     color: AppColors.mintGreenLight,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.auto_stories_rounded, size: 18, color: AppColors.mintGreenDark),
+                  child: const Icon(
+                    Icons.auto_stories_rounded,
+                    size: 18,
+                    color: AppColors.mintGreenDark,
+                  ),
                 ),
               ),
             ],
@@ -208,7 +258,10 @@ class WelcomeOnboardingIllustration extends StatelessWidget {
 class ConnectedOnboardingIllustration extends StatelessWidget {
   final Animation<double> floatAnimation;
 
-  const ConnectedOnboardingIllustration({super.key, required this.floatAnimation});
+  const ConnectedOnboardingIllustration({
+    super.key,
+    required this.floatAnimation,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -231,11 +284,17 @@ class ConnectedOnboardingIllustration extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Container(
                     width: 240,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppColors.peachDark.withValues(alpha: 0.35), width: 2),
+                      border: Border.all(
+                        color: AppColors.peachDark.withValues(alpha: 0.35),
+                        width: 2,
+                      ),
                       boxShadow: [
                         BoxShadow(
                           color: AppColors.peachDark.withValues(alpha: 0.14),
@@ -295,7 +354,10 @@ class ConnectedOnboardingIllustration extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.peachLight,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.accentPeach, width: 1.5),
+                    border: Border.all(
+                      color: AppColors.accentPeach,
+                      width: 1.5,
+                    ),
                     boxShadow: const [
                       BoxShadow(
                         color: AppColors.cardShadow,
@@ -313,7 +375,10 @@ class ConnectedOnboardingIllustration extends StatelessWidget {
                 bottom: 6 - floatOffset,
                 right: 8,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accentPeach,
                     borderRadius: BorderRadius.circular(20),
@@ -328,11 +393,18 @@ class ConnectedOnboardingIllustration extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.notifications_active_rounded, size: 13, color: AppColors.primaryText),
+                      const Icon(
+                        Icons.notifications_active_rounded,
+                        size: 13,
+                        color: AppColors.primaryText,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         'Live Update',
-                        style: AuthTextStyles.formLabel(fontSize: 11, color: AppColors.primaryText),
+                        style: AuthTextStyles.formLabel(
+                          fontSize: 11,
+                          color: AppColors.primaryText,
+                        ),
                       ),
                     ],
                   ),
@@ -368,11 +440,18 @@ class ConnectedOnboardingIllustration extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryText,
+                  ),
                 ),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 9.5, color: AppColors.textSecondary),
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -387,7 +466,10 @@ class ConnectedOnboardingIllustration extends StatelessWidget {
 class TeacherOnboardingIllustration extends StatelessWidget {
   final Animation<double> floatAnimation;
 
-  const TeacherOnboardingIllustration({super.key, required this.floatAnimation});
+  const TeacherOnboardingIllustration({
+    super.key,
+    required this.floatAnimation,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -410,14 +492,22 @@ class TeacherOnboardingIllustration extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Container(
                     width: 260,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppColors.secondaryMintGreen, width: 1.5),
+                      border: Border.all(
+                        color: AppColors.secondaryMintGreen,
+                        width: 1.5,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.mintGreenDark.withValues(alpha: 0.14),
+                          color: AppColors.mintGreenDark.withValues(
+                            alpha: 0.14,
+                          ),
                           blurRadius: 24,
                           offset: const Offset(0, 10),
                         ),
@@ -434,34 +524,73 @@ class TeacherOnboardingIllustration extends StatelessWidget {
                                 color: AppColors.mintGreenLight,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.assignment_turned_in_rounded, size: 16, color: AppColors.mintGreenDark),
+                              child: const Icon(
+                                Icons.assignment_turned_in_rounded,
+                                size: 16,
+                                color: AppColors.mintGreenDark,
+                              ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Little Explorers', style: AuthTextStyles.formLabel(fontSize: 12.5)),
-                                  const Text('Daily Plan & Tasks', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                                  Text(
+                                    'Little Explorers',
+                                    style: AuthTextStyles.formLabel(
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  const Text(
+                                    'Daily Plan & Tasks',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.secondaryMintGreen.withValues(alpha: 0.5),
+                                color: AppColors.secondaryMintGreen.withValues(
+                                  alpha: 0.5,
+                                ),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Text('24 Enrolled', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.mintGreenDark)),
+                              child: const Text(
+                                '24 Enrolled',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.mintGreenDark,
+                                ),
+                              ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 10),
-                        _buildChecklistItem('Morning Roll Call', '21 Present, 1 Late', true),
+                        _buildChecklistItem(
+                          'Morning Roll Call',
+                          '21 Present, 1 Late',
+                          true,
+                        ),
                         const SizedBox(height: 5),
-                        _buildChecklistItem('Sensory Activity', 'Water & Color Splash', true),
+                        _buildChecklistItem(
+                          'Sensory Activity',
+                          'Water & Color Splash',
+                          true,
+                        ),
                         const SizedBox(height: 5),
-                        _buildChecklistItem('Observation Log', 'AI Feedback Prepared', false),
+                        _buildChecklistItem(
+                          'Observation Log',
+                          'AI Feedback Prepared',
+                          false,
+                        ),
                       ],
                     ),
                   ),
@@ -477,9 +606,16 @@ class TeacherOnboardingIllustration extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.mintGreenLight,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.mintGreenDark.withValues(alpha: 0.3), width: 1.5),
+                    border: Border.all(
+                      color: AppColors.mintGreenDark.withValues(alpha: 0.3),
+                      width: 1.5,
+                    ),
                     boxShadow: const [
-                      BoxShadow(color: AppColors.cardShadow, blurRadius: 8, offset: Offset(0, 3)),
+                      BoxShadow(
+                        color: AppColors.cardShadow,
+                        blurRadius: 8,
+                        offset: Offset(0, 3),
+                      ),
                     ],
                   ),
                   child: const Text('👩‍🏫', style: TextStyle(fontSize: 22)),
@@ -496,7 +632,11 @@ class TeacherOnboardingIllustration extends StatelessWidget {
                     color: AppColors.softYellow,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.edit_note_rounded, size: 18, color: AppColors.yellowDark),
+                  child: const Icon(
+                    Icons.edit_note_rounded,
+                    size: 18,
+                    color: AppColors.yellowDark,
+                  ),
                 ),
               ),
             ],
@@ -516,7 +656,9 @@ class TeacherOnboardingIllustration extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+            done
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
             size: 14,
             color: done ? AppColors.mintGreenDark : AppColors.textMuted,
           ),
@@ -525,8 +667,21 @@ class TeacherOnboardingIllustration extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.primaryText)),
-                Text(subtitle, style: const TextStyle(fontSize: 9, color: AppColors.textSecondary)),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryText,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),
@@ -540,7 +695,10 @@ class TeacherOnboardingIllustration extends StatelessWidget {
 class CommunityOnboardingIllustration extends StatelessWidget {
   final Animation<double> floatAnimation;
 
-  const CommunityOnboardingIllustration({super.key, required this.floatAnimation});
+  const CommunityOnboardingIllustration({
+    super.key,
+    required this.floatAnimation,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -563,7 +721,10 @@ class CommunityOnboardingIllustration extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Container(
                     width: 270,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(28),
@@ -585,21 +746,42 @@ class CommunityOnboardingIllustration extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              _buildRoleTag('Parent', '👨‍👩‍👧', AppColors.skyBlueLight, AppColors.skyBlueDark),
+                              _buildRoleTag(
+                                'Parent',
+                                '👨‍👩‍👧',
+                                AppColors.skyBlueLight,
+                                AppColors.skyBlueDark,
+                              ),
                               const SizedBox(width: 6),
-                              _buildRoleTag('Child', '⭐', AppColors.yellowLight, AppColors.yellowDark),
+                              _buildRoleTag(
+                                'Child',
+                                '⭐',
+                                AppColors.yellowLight,
+                                AppColors.yellowDark,
+                              ),
                               const SizedBox(width: 6),
-                              _buildRoleTag('Teacher', '👩‍🏫', AppColors.mintGreenLight, AppColors.mintGreenDark),
+                              _buildRoleTag(
+                                'Teacher',
+                                '👩‍🏫',
+                                AppColors.mintGreenLight,
+                                AppColors.mintGreenDark,
+                              ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 12),
                         // AI Growth Card
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [AppColors.lavenderLight, AppColors.skyBlueLight],
+                              colors: [
+                                AppColors.lavenderLight,
+                                AppColors.skyBlueLight,
+                              ],
                             ),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: AppColors.lavender),
@@ -612,7 +794,11 @@ class CommunityOnboardingIllustration extends StatelessWidget {
                                   color: Colors.white,
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.lavenderDark),
+                                child: const Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 15,
+                                  color: AppColors.lavenderDark,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -621,11 +807,17 @@ class CommunityOnboardingIllustration extends StatelessWidget {
                                   children: [
                                     Text(
                                       'AI Growth Insights',
-                                      style: AuthTextStyles.formLabel(fontSize: 11.5, color: AppColors.lavenderDark),
+                                      style: AuthTextStyles.formLabel(
+                                        fontSize: 11.5,
+                                        color: AppColors.lavenderDark,
+                                      ),
                                     ),
                                     const Text(
                                       'Personalized developmental tracking',
-                                      style: TextStyle(fontSize: 9.5, color: AppColors.textSecondary),
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        color: AppColors.textSecondary,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -649,7 +841,11 @@ class CommunityOnboardingIllustration extends StatelessWidget {
                     color: AppColors.softYellow,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.celebration_rounded, size: 18, color: AppColors.yellowDark),
+                  child: const Icon(
+                    Icons.celebration_rounded,
+                    size: 18,
+                    color: AppColors.yellowDark,
+                  ),
                 ),
               ),
 
@@ -658,22 +854,36 @@ class CommunityOnboardingIllustration extends StatelessWidget {
                 bottom: 4 - floatOffset,
                 right: 14,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.lavender,
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: const [
-                      BoxShadow(color: AppColors.cardShadow, blurRadius: 6, offset: Offset(0, 2)),
+                      BoxShadow(
+                        color: AppColors.cardShadow,
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
                     ],
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.trending_up_rounded, size: 13, color: AppColors.lavenderDark),
+                      const Icon(
+                        Icons.trending_up_rounded,
+                        size: 13,
+                        color: AppColors.lavenderDark,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         'Growing Every Day',
-                        style: AuthTextStyles.formLabel(fontSize: 10.5, color: AppColors.lavenderDark),
+                        style: AuthTextStyles.formLabel(
+                          fontSize: 10.5,
+                          color: AppColors.lavenderDark,
+                        ),
                       ),
                     ],
                   ),
@@ -701,7 +911,11 @@ class CommunityOnboardingIllustration extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             role,
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
         ],
       ),

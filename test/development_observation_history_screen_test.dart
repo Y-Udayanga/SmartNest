@@ -113,6 +113,7 @@ void main() {
 
       // Select "Showing Confidence" indicator filter
       final confidenceChip = find.byKey(const Key('indicator_filter_showingConfidence'));
+      await tester.scrollUntilVisible(confidenceChip, 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.right).last);
       expect(confidenceChip, findsOneWidget);
       await tester.tap(confidenceChip);
       await tester.pumpAndSettle();
@@ -122,6 +123,7 @@ void main() {
       expect(find.byKey(const Key('clear_all_filters_button')), findsOneWidget);
 
       // Tap clear all filters
+      await tester.scrollUntilVisible(find.byKey(const Key('clear_all_filters_button')), 300, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.right).last);
       await tester.tap(find.byKey(const Key('clear_all_filters_button')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('clear_all_filters_button')), findsNothing);
@@ -174,6 +176,7 @@ void main() {
 
       // Now in Teacher View, private note appears with "Staff Only"
       expect(find.text('Teacher View'), findsOneWidget);
+      await tester.scrollUntilVisible(find.textContaining('Teacher Internal Note: Pencil Grip Transition'), 400, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last);
       expect(find.textContaining('Teacher Internal Note: Pencil Grip Transition'), findsOneWidget);
       expect(find.text('Staff Only'), findsWidgets);
     });

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Friendly highlights carousel showing creative work, participation,
 /// new activities, and teacher-recorded milestones.
@@ -20,7 +22,8 @@ class LearningHighlightsCarousel extends StatefulWidget {
       _LearningHighlightsCarouselState();
 }
 
-class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel> {
+class _LearningHighlightsCarouselState
+    extends State<LearningHighlightsCarousel> {
   late final PageController _pageController;
   int _currentPage = 0;
 
@@ -43,22 +46,25 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.stars_rounded,
                   size: 18,
-                  color: AppColors.peachDark,
+                  color: SmartNestPalette.active.accentFor(AppColors.peachDark),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Learning Highlights',
-                  style: AppTextStyles.sectionHeading(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                Flexible(
+                  child: Text(
+                    'Learning Highlights',
+                    style: AppTextStyles.sectionHeading(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],
@@ -75,7 +81,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                   decoration: BoxDecoration(
                     color: _currentPage == index
                         ? AppColors.peachDark
-                        : AppColors.cardBorder,
+                        : context.palette.border,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -87,7 +93,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
 
         // Carousel PageView
         SizedBox(
-          height: 172,
+          height: 210,
           child: PageView.builder(
             controller: _pageController,
             itemCount: widget.highlights.length,
@@ -105,7 +111,9 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
   Widget _buildHighlightCard(LearningHighlightItem item) {
     return InkWell(
       key: Key('highlight_item_${item.id}'),
-      onTap: widget.onHighlightTap != null ? () => widget.onHighlightTap!(item) : null,
+      onTap: widget.onHighlightTap != null
+          ? () => widget.onHighlightTap!(item)
+          : null,
       borderRadius: BorderRadius.circular(22),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -114,10 +122,10 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
+            colors: SmartNestPalette.active.surfaceColors([
               Colors.white,
               item.accentColor.withValues(alpha: 0.08),
-            ],
+            ]),
           ),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
@@ -136,11 +144,15 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Top tag & date
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3.5,
+                  ),
                   decoration: BoxDecoration(
                     color: item.accentColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
@@ -150,12 +162,16 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                     children: [
                       Text(item.emoji, style: const TextStyle(fontSize: 12)),
                       const SizedBox(width: 5),
-                      Text(
-                        item.type.label,
-                        style: AppTextStyles.caption(
-                          color: item.accentColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11,
+                      Flexible(
+                        child: Text(
+                          item.type.label,
+                          style: AppTextStyles.caption(
+                            color: SmartNestPalette.active.accentFor(
+                              item.accentColor,
+                            ),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                          ),
                         ),
                       ),
                     ],
@@ -164,7 +180,7 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
                 Text(
                   item.dateText,
                   style: AppTextStyles.caption(
-                    color: AppColors.textMuted,
+                    color: context.palette.textMuted,
                     fontSize: 11,
                   ),
                 ),
@@ -186,30 +202,30 @@ class _LearningHighlightsCarouselState extends State<LearningHighlightsCarousel>
             Text(
               item.description,
               style: AppTextStyles.caption(
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
                 fontSize: 12,
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            const Spacer(),
+            const SizedBox(height: 8),
 
             // Teacher observation note quote if present
             if (item.teacherComment != null)
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.format_quote_rounded,
                     size: 14,
-                    color: AppColors.textMuted,
+                    color: context.palette.textMuted,
                   ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       item.teacherComment!,
                       style: AppTextStyles.caption(
-                        color: AppColors.textSecondary,
-                        
+                        color: context.palette.textSecondary,
+
                         fontSize: 11,
                       ),
                       maxLines: 1,

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/attachment_model.dart';
 import '../../data/models/message_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Interactive message bubble component adhering to Requirements 5, 10, 13:
 /// - Rounded asymmetric chat bubbles
@@ -31,31 +33,36 @@ class MessageBubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Column(
-        crossAxisAlignment:
-            isSentByMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: isSentByMe
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
         children: [
           // Optional sender label for group / received context
           if (!isSentByMe) ...[
             Padding(
               padding: const EdgeInsets.only(left: 8, bottom: 3),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     message.senderName,
                     style: AppTextStyles.caption(
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                   if (message.isSimulatedReply) ...[
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 1),
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
                       decoration: BoxDecoration(
-                        color: AppColors.peachLight,
+                        color: context.palette.peachTint,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
                           color: AppColors.peachDark.withValues(alpha: 0.3),
@@ -67,7 +74,7 @@ class MessageBubble extends StatelessWidget {
                         style: AppTextStyles.caption(
                           fontSize: 9.5,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.peachDark,
+                          color: context.palette.peach,
                         ),
                       ),
                     ),
@@ -87,8 +94,8 @@ class MessageBubble extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: isSentByMe
-                    ? AppColors.primarySkyBlue.withValues(alpha: 0.92)
-                    : AppColors.cardSurface,
+                    ? context.palette.skyTint
+                    : context.palette.card,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
@@ -102,12 +109,12 @@ class MessageBubble extends StatelessWidget {
                 border: Border.all(
                   color: isSentByMe
                       ? AppColors.skyBlueDark.withValues(alpha: 0.25)
-                      : AppColors.cardBorder,
+                      : context.palette.border,
                   width: 1,
                 ),
-                boxShadow: const [
+                boxShadow: [
                   BoxShadow(
-                    color: AppColors.cardShadow,
+                    color: context.palette.shadow,
                     blurRadius: 6,
                     offset: Offset(0, 2),
                   ),
@@ -130,23 +137,25 @@ class MessageBubble extends StatelessWidget {
                       message.content,
                       style: AppTextStyles.body(
                         fontSize: 13.5,
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
                   ],
 
                   // Metadata row: timestamp & mock delivery indicator
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         timeFormatted,
                         style: AppTextStyles.caption(
                           fontSize: 10.5,
                           color: isSentByMe
-                              ? AppColors.textSecondary
-                              : AppColors.textMuted,
+                              ? context.palette.textSecondary
+                              : context.palette.textMuted,
                         ),
                       ),
                       if (isSentByMe) ...[
@@ -154,14 +163,16 @@ class MessageBubble extends StatelessWidget {
                         Icon(
                           message.status.icon,
                           size: 13,
-                          color: message.status.iconColor,
+                          color: context.palette.accentFor(
+                            message.status.iconColor,
+                          ),
                         ),
                         const SizedBox(width: 3),
                         Text(
                           'Simulated',
                           style: AppTextStyles.caption(
                             fontSize: 9,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ],
@@ -177,14 +188,16 @@ class MessageBubble extends StatelessWidget {
   }
 
   Widget _buildAttachmentPreview(
-      BuildContext context, AttachmentMetadata attachment) {
+    BuildContext context,
+    AttachmentMetadata attachment,
+  ) {
     return InkWell(
       onTap: () => _showAttachmentDialog(context, attachment),
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.9),
+          color: context.palette.card.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: attachment.type.color.withValues(alpha: 0.2),
@@ -197,7 +210,9 @@ class MessageBubble extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: attachment.type.backgroundColor,
+                color: context.palette.surfaceFor(
+                  attachment.type.backgroundColor,
+                ),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Center(
@@ -225,7 +240,7 @@ class MessageBubble extends StatelessWidget {
                         '${attachment.type.label} • ${attachment.fileSizeFormatted}',
                         style: AppTextStyles.caption(
                           fontSize: 10.5,
-                          color: AppColors.textMuted,
+                          color: context.palette.textMuted,
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -234,7 +249,9 @@ class MessageBubble extends StatelessWidget {
                         style: AppTextStyles.caption(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: attachment.type.color,
+                          color: context.palette.accentFor(
+                            attachment.type.color,
+                          ),
                         ),
                       ),
                     ],
@@ -249,15 +266,19 @@ class MessageBubble extends StatelessWidget {
   }
 
   void _showAttachmentDialog(
-      BuildContext context, AttachmentMetadata attachment) {
+    BuildContext context,
+    AttachmentMetadata attachment,
+  ) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            Text(attachment.thumbnailEmoji,
-                style: const TextStyle(fontSize: 24)),
+            Text(
+              attachment.thumbnailEmoji,
+              style: const TextStyle(fontSize: 24),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -275,7 +296,9 @@ class MessageBubble extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: attachment.type.backgroundColor,
+                color: context.palette.surfaceFor(
+                  attachment.type.backgroundColor,
+                ),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: attachment.type.color.withValues(alpha: 0.25),
@@ -306,7 +329,9 @@ class MessageBubble extends StatelessWidget {
               Text(
                 'Demonstration Description:',
                 style: AppTextStyles.caption(
-                    fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                  fontWeight: FontWeight.bold,
+                  color: context.palette.textPrimary,
+                ),
               ),
               const SizedBox(height: 2),
               Text(
@@ -317,7 +342,10 @@ class MessageBubble extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               'ℹ️ This is a bundled classroom demonstration attachment. No external files are downloaded.',
-              style: AppTextStyles.caption(fontSize: 11, color: AppColors.textMuted),
+              style: AppTextStyles.caption(
+                fontSize: 11,
+                color: context.palette.textMuted,
+              ),
             ),
           ],
         ),
@@ -336,8 +364,8 @@ class MessageBubble extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -349,15 +377,18 @@ class MessageBubble extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 16),
             ListTile(
-              leading: const Icon(Icons.copy_rounded, color: AppColors.skyBlueDark),
-              title: Text('Copy Message Text', style: AppTextStyles.dashboardLabel()),
+              leading: Icon(Icons.copy_rounded, color: context.palette.sky),
+              title: Text(
+                'Copy Message Text',
+                style: AppTextStyles.dashboardLabel(),
+              ),
               onTap: () {
                 Clipboard.setData(ClipboardData(text: message.content));
                 Navigator.pop(ctx);
@@ -371,7 +402,10 @@ class MessageBubble extends StatelessWidget {
             ),
             if (message.isLocallyCreated && onDelete != null) ...[
               ListTile(
-                leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.error,
+                ),
                 title: Text(
                   'Delete Message (Demo Only)',
                   style: AppTextStyles.dashboardLabel(color: AppColors.error),
@@ -411,11 +445,13 @@ class MessageBubble extends StatelessWidget {
               Navigator.pop(ctx);
               onDelete?.call();
             },
-            child: const Text('Delete Locally', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Delete Locally',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
     );
   }
 }
-

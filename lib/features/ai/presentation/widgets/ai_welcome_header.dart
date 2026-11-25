@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import 'smartnest_ai_mascot.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIWelcomeHeader extends StatelessWidget {
   final String greeting;
@@ -22,8 +22,12 @@ class AIWelcomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFDCC7FF), Color(0xFFA8D8FF), Color(0xFFFFF9F2)],
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
+            Color(0xFFDCC7FF),
+            Color(0xFFA8D8FF),
+            Color(0xFFFFF9F2),
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -48,24 +52,29 @@ class AIWelcomeHeader extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const SmartNestAIMascot(size: 74),
+                  SmartNestAIMascot(
+                    size: MediaQuery.sizeOf(context).width < 400 ? 52 : 74,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.auto_awesome_rounded,
                               size: 16,
-                              color: AppColors.lavenderDark,
+                              color: context.palette.lavender,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               'SmartNest AI',
                               style: AppTextStyles.dashboardLabel(
-                                color: AppColors.lavenderDark,
+                                color: context.palette.lavender,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -134,7 +143,7 @@ class _AvatarButton extends StatelessWidget {
       button: true,
       label: 'Your profile',
       child: Material(
-        color: Colors.white,
+        color: context.palette.card,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),

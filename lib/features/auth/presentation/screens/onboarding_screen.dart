@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
-import '../../data/repositories/mock_auth_repository.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../widgets/onboarding_illustrations.dart';
 import '../widgets/onboarding_page_indicator.dart';
 import '../widgets/smartnest_brand_widget.dart';
 import 'login_placeholder_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Data model representing a single onboarding page
 class OnboardingPageModel {
@@ -35,22 +38,20 @@ class OnboardingPageModel {
 class OnboardingScreen extends StatefulWidget {
   final bool enableContinuousAnimation;
 
-  const OnboardingScreen({
-    super.key,
-    this.enableContinuousAnimation = true,
-  });
+  const OnboardingScreen({super.key, this.enableContinuousAnimation = true});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerProviderStateMixin {
+class _OnboardingScreenState extends State<OnboardingScreen>
+    with SingleTickerProviderStateMixin {
   late final PageController _pageController;
   late final AnimationController _floatAnimController;
   int _currentPage = 0;
 
   // The 4 onboarding pages specified in Prompt 2
-  static final List<OnboardingPageModel> _pages = [
+  static List<OnboardingPageModel> get _pages => [
     OnboardingPageModel(
       index: 0,
       title: 'Welcome to SmartNest!',
@@ -58,8 +59,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
       badgeText: 'Preschool Community',
       badgeIcon: Icons.cottage_rounded,
       primaryColor: AppColors.skyBlueDark,
-      lightColor: AppColors.skyBlueLight,
-      illustrationBuilder: (anim) => WelcomeOnboardingIllustration(floatAnimation: anim),
+      lightColor: SmartNestPalette.active.skyTint,
+      illustrationBuilder: (anim) =>
+          WelcomeOnboardingIllustration(floatAnimation: anim),
     ),
     OnboardingPageModel(
       index: 1,
@@ -68,8 +70,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
       badgeText: 'Stay Connected',
       badgeIcon: Icons.favorite_rounded,
       primaryColor: AppColors.peachDark,
-      lightColor: AppColors.peachLight,
-      illustrationBuilder: (anim) => ConnectedOnboardingIllustration(floatAnimation: anim),
+      lightColor: SmartNestPalette.active.peachTint,
+      illustrationBuilder: (anim) =>
+          ConnectedOnboardingIllustration(floatAnimation: anim),
     ),
     OnboardingPageModel(
       index: 2,
@@ -78,8 +81,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
       badgeText: 'Empower Teachers',
       badgeIcon: Icons.auto_stories_rounded,
       primaryColor: AppColors.mintGreenDark,
-      lightColor: AppColors.mintGreenLight,
-      illustrationBuilder: (anim) => TeacherOnboardingIllustration(floatAnimation: anim),
+      lightColor: SmartNestPalette.active.mintTint,
+      illustrationBuilder: (anim) =>
+          TeacherOnboardingIllustration(floatAnimation: anim),
     ),
     OnboardingPageModel(
       index: 3,
@@ -88,8 +92,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
       badgeText: 'Grow Together',
       badgeIcon: Icons.auto_awesome_rounded,
       primaryColor: AppColors.lavenderDark,
-      lightColor: AppColors.lavenderLight,
-      illustrationBuilder: (anim) => CommunityOnboardingIllustration(floatAnimation: anim),
+      lightColor: SmartNestPalette.active.lavenderTint,
+      illustrationBuilder: (anim) =>
+          CommunityOnboardingIllustration(floatAnimation: anim),
     ),
   ];
 
@@ -151,10 +156,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
   }
 
   void _completeOnboarding() {
-    MockAuthRepository.instance.completeOnboarding();
+    AuthRepositoryProvider.instance.completeOnboarding();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => const LoginPlaceholderScreen(),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const LoginPlaceholderScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
@@ -165,6 +171,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final activePage = _pages[_currentPage];
     final isLastPage = _currentPage == _pages.length - 1;
     final prefersReducedMotion = MediaQuery.of(context).disableAnimations;
@@ -181,16 +188,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.backgroundCream,
+        backgroundColor: SmartNestPalette.active.background,
         body: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                AppColors.backgroundCream,
+                SmartNestPalette.active.background,
                 activePage.lightColor.withValues(alpha: 0.35),
-                AppColors.backgroundCream,
+                SmartNestPalette.active.background,
               ],
               stops: const [0.0, 0.5, 1.0],
             ),
@@ -200,33 +207,46 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
               children: [
                 // Top Header Bar: SmartNest Logo & Skip Button
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20.0,
+                    vertical: 8.0,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       // Back Button on left (when page > 0), else brand
                       if (_currentPage > 0)
                         IconButton(
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-                          color: AppColors.primaryText,
-                          tooltip: 'Previous',
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            size: 20,
+                          ),
+                          color: SmartNestPalette.active.textPrimary,
+                          tooltip: l10n?.back ?? 'Previous',
                           onPressed: _previousPage,
                         )
                       else
-                        const SmartNestBrandWidget(compact: true, logoSize: 26, showText: false),
+                        const SmartNestBrandWidget(
+                          compact: true,
+                          logoSize: 26,
+                          showText: false,
+                        ),
 
                       // Skip Button on right
                       if (!isLastPage)
                         TextButton(
                           onPressed: _completeOnboarding,
                           style: TextButton.styleFrom(
-                            foregroundColor: AppColors.textSecondary,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            foregroundColor: SmartNestPalette.active.textSecondary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
                           ),
                           child: Text(
-                            'Skip',
+                            l10n?.skip ?? 'Skip',
                             style: AuthTextStyles.formLabel(
-                              color: AppColors.textSecondary,
+                              color: SmartNestPalette.active.textSecondary,
                               fontSize: 14.5,
                             ),
                           ),
@@ -279,18 +299,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(18),
                               ),
-                              padding: const EdgeInsets.symmetric(horizontal: 24),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                              ),
                             ),
                             onPressed: _completeOnboarding,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Get Started',
-                                  style: AuthTextStyles.button(color: Colors.white, fontSize: 16),
+                                  l10n?.getStarted ?? 'Get Started',
+                                  style: AuthTextStyles.button(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                  ),
                                 ),
                                 const SizedBox(width: 8),
-                                const Icon(Icons.arrow_forward_rounded, size: 20),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 20,
+                                ),
                               ],
                             ),
                           ),
@@ -302,17 +330,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                             if (_currentPage > 0)
                               OutlinedButton(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.primaryText,
-                                  side: const BorderSide(color: AppColors.cardBorder),
+                                  foregroundColor: SmartNestPalette.active.textPrimary,
+                                  side:  BorderSide(
+                                    color: SmartNestPalette.active.border,
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
-                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 14,
+                                  ),
                                 ),
                                 onPressed: _previousPage,
                                 child: Text(
-                                  'Back',
-                                  style: AuthTextStyles.formLabel(color: AppColors.primaryText),
+                                  l10n?.back ?? 'Back',
+                                  style: AuthTextStyles.formLabel(
+                                    color: SmartNestPalette.active.textPrimary,
+                                  ),
                                 ),
                               ),
                             if (_currentPage > 0) const SizedBox(width: 14),
@@ -333,11 +368,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'Next',
-                                        style: AuthTextStyles.button(color: Colors.white, fontSize: 15.5),
+                                        l10n?.next ?? 'Next',
+                                        style: AuthTextStyles.button(
+                                          color: Colors.white,
+                                          fontSize: 15.5,
+                                        ),
                                       ),
                                       const SizedBox(width: 6),
-                                      const Icon(Icons.arrow_forward_rounded, size: 18),
+                                      const Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 18,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -356,7 +397,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildPageContent(OnboardingPageModel page, Animation<double> floatAnimation) {
+  Widget _buildPageContent(
+    OnboardingPageModel page,
+    Animation<double> floatAnimation,
+  ) {
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -373,16 +417,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: page.lightColor,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: page.primaryColor.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: page.primaryColor.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(page.badgeIcon, size: 15, color: page.primaryColor),
+                        Icon(
+                          page.badgeIcon,
+                          size: 15,
+                          color: page.primaryColor,
+                        ),
                         const SizedBox(width: 6),
                         Text(
                           page.badgeText,
@@ -413,7 +466,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                   textAlign: TextAlign.center,
                   style: AuthTextStyles.onboardingTitle(
                     fontSize: 26,
-                    color: AppColors.primaryText,
+                    color: SmartNestPalette.active.textPrimary,
                   ),
                 ),
 
@@ -427,7 +480,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                     textAlign: TextAlign.center,
                     style: AuthTextStyles.description(
                       fontSize: 15,
-                      color: AppColors.textSecondary,
+                      color: SmartNestPalette.active.textSecondary,
                       height: 1.45,
                     ),
                   ),

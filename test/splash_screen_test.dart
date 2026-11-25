@@ -5,7 +5,7 @@ import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.d
 import 'package:smartnest/features/auth/presentation/screens/login_placeholder_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/onboarding_placeholder_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/splash_screen.dart';
-import 'package:smartnest/features/auth/presentation/widgets/admin_placeholder_screen.dart';
+import 'package:smartnest/features/admin/presentation/screens/admin_main_scaffold.dart';
 import 'package:smartnest/features/parent/presentation/screens/parent_main_scaffold.dart';
 import 'package:smartnest/features/teacher/presentation/screens/teacher_main_scaffold.dart';
 
@@ -257,8 +257,8 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
 
-        // Verified: navigated to AdminPlaceholderScreen
-        expect(find.byType(AdminPlaceholderScreen), findsOneWidget);
+        // Verified: navigated to AdminMainScaffold
+        expect(find.byType(AdminMainScaffold), findsOneWidget);
         expect(find.text('Welcome, Dr. Sarah Jenkins'), findsOneWidget);
         expect(find.text('Return to Login'), findsOneWidget);
       },

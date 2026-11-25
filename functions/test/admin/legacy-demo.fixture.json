@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "fictional": true,
+  "nursery": { "sourceId": "nursery_1", "name": "SmartNest Fictional Emulator Nursery" },
+  "classrooms": [
+    { "sourceId": "class_1", "canonicalId": "demo-room-explorers", "aliases": ["Little Explorers"], "name": "Little Explorers", "roomNumber": "Room 102", "ageGroup": "3 - 4 Years", "capacity": 25, "staffIds": ["staff_1"], "leadStaffId": "staff_1" }
+  ],
+  "staff": [
+    { "sourceId": "staff_1", "canonicalId": "demo-staff-nethmi", "aliases": ["Nethmi Perera", "Ms. Nethmi Perera"], "fullName": "Nethmi Perera", "authUid": "demo-teacher-north", "jobRole": "nurseryTeacher", "joiningDate": "2024-01-01" }
+  ],
+  "students": [
+    { "sourceId": "child_1", "canonicalId": "demo-student-amaya", "aliases": ["SN-001", "Amaya Perera"], "enrollmentReference": "SN-001", "fullName": "Amaya Perera", "dateOfBirth": "2022-04-12", "enrollmentDate": "2026-01-01", "classroomId": "Little Explorers", "guardianUids": ["demo-parent-north"] }
+  ],
+  "fees": [
+    { "sourceId": "inv_demo_1", "canonicalId": "demo-invoice-amaya", "studentId": "child_1", "amountMinor": 1500025, "billingMonth": "2026-11-01", "dueAt": "2026-11-10", "transactions": [
+      { "sourceId": "legacy-payment-0001", "amountMinor": 500025, "paymentMethod": "Cash", "paymentAt": "2026-11-02" }
+    ] }
+  ]
+}

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherNoteCard extends StatefulWidget {
   final String teacherName;
@@ -26,16 +29,16 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
   Widget build(BuildContext context) {
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [
-          Color(0xFFFFF9EE),
-          Color(0xFFFFF5EB),
-          Colors.white,
-        ],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderColor: AppColors.accentPeach.withValues(alpha: 0.5),
+      gradient: context.palette.isDark
+          ? null
+          : const LinearGradient(
+              colors: [Color(0xFFFFF9EE), Color(0xFFFFF5EB), Colors.white],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+      borderColor: context.palette.isDark
+          ? context.palette.border
+          : AppColors.accentPeach.withValues(alpha: 0.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -52,10 +55,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
-                  child: Text(
-                    '👩‍🏫',
-                    style: TextStyle(fontSize: 22),
-                  ),
+                  child: Text('👩‍🏫', style: TextStyle(fontSize: 22)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -68,19 +68,24 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
                         Text(
                           widget.teacherName,
                           style: AppTextStyles.cardTitle(
-                            color: AppColors.primaryText,
+                            color: context.palette.textPrimary,
                           ),
                         ),
                         const SizedBox(width: 6),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: AppColors.peachLight,
+                            color: context.palette.peachTint,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            'Class Teacher',
-                            style: AppTextStyles.badge(color: AppColors.peachDark),
+                            'Class Teacher'.tr(context),
+                            style: AppTextStyles.badge(
+                              color: AppColors.peachDark,
+                            ),
                           ),
                         ),
                       ],
@@ -88,7 +93,7 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
                     const SizedBox(height: 2),
                     Text(
                       '${widget.className} • Today, 01:45 PM',
-                      style: AppTextStyles.caption(),
+                      style: AppTextStyles.caption(color: context.palette.textSecondary),
                     ),
                   ],
                 ),
@@ -102,31 +107,36 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Text(
-              widget.note,
-              style: AppTextStyles.body(color: AppColors.primaryText).copyWith(height: 1.5),
+              widget.note.tr(context),
+              style: AppTextStyles.body(color: context.palette.textPrimary)
+                  .copyWith(height: 1.5),
             ),
           ),
 
           const SizedBox(height: 12),
 
           // Quick Parent Reactions
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               Text(
-                'Send appreciation:',
-                style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+                'Send appreciation:'.tr(context),
+                style: AppTextStyles.dashboardLabel(
+                  color: context.palette.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              const SizedBox(width: 8),
-              _buildReactionButton('❤️', 'Loved it'),
-              const SizedBox(width: 6),
-              _buildReactionButton('👏', 'Thank you'),
-              const SizedBox(width: 6),
-              _buildReactionButton('🌸', 'Warm wishes'),
+              _buildReactionButton('❤️', 'Loved it'.tr(context)),
+              _buildReactionButton('👏', 'Thank you'.tr(context)),
+              _buildReactionButton('🌸', 'Warm wishes'.tr(context)),
             ],
           ),
         ],
@@ -146,8 +156,10 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
-              backgroundColor: AppColors.primaryText,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              backgroundColor: context.palette.textPrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               content: Text(
                 'Sent $emoji appreciation reaction to ${widget.teacherName}!',
                 style: AppTextStyles.caption(color: Colors.white),
@@ -161,17 +173,16 @@ class _TeacherNoteCardState extends State<TeacherNoteCard> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.peachLight : Colors.white,
+          color: isSelected
+              ? context.palette.peachTint
+              : (context.palette.isDark ? context.palette.card : Colors.white),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.peachDark : AppColors.cardBorder,
+            color: isSelected ? AppColors.peachDark : context.palette.border,
             width: isSelected ? 1.5 : 1,
           ),
         ),
-        child: Text(
-          emoji,
-          style: TextStyle(fontSize: isSelected ? 17 : 15),
-        ),
+        child: Text(emoji, style: TextStyle(fontSize: isSelected ? 17 : 15)),
       ),
     );
   }

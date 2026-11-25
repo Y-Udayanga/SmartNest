@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/custom_card.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../data/models/activity_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class LiveActivityTimeline extends StatelessWidget {
   final List<ActivityModel> activities;
@@ -35,7 +37,8 @@ class LiveActivityTimeline extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: _getCategoryColor(activity.category).withValues(alpha: 0.18),
+                          color: _getCategoryColor(activity.category)
+                              .withValues(alpha: 0.18),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
@@ -47,9 +50,11 @@ class LiveActivityTimeline extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         activity.time,
-                        style: AppTextStyles.caption(
-                          color: AppColors.textSecondary,
-                        ).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+                        style: AppTextStyles.dataLabel(
+                          color: context.palette.textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
@@ -65,8 +70,9 @@ class LiveActivityTimeline extends StatelessWidget {
                               child: Text(
                                 activity.title,
                                 style: AppTextStyles.cardTitle(
-                                  color: AppColors.primaryText,
-                                ).copyWith(fontSize: 15.5),
+                                  color: context.palette.textPrimary,
+                                  fontSize: 15.5,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -74,7 +80,7 @@ class LiveActivityTimeline extends StatelessWidget {
                             const SizedBox(width: 6),
                             StatusPill(
                               label: '${activity.durationMinutes}m',
-                              backgroundColor: AppColors.skyBlueLight,
+                              backgroundColor: context.palette.skyTint,
                               textColor: AppColors.skyBlueDark,
                               fontSize: 10.5,
                             ),
@@ -84,7 +90,7 @@ class LiveActivityTimeline extends StatelessWidget {
                         Text(
                           activity.description,
                           style: AppTextStyles.body(
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ).copyWith(fontSize: 13),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -93,21 +99,34 @@ class LiveActivityTimeline extends StatelessWidget {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.softYellow.withValues(alpha: 0.4),
+                                color: AppColors.softYellow.withValues(
+                                  alpha: 0.4,
+                                ),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.mood_rounded, size: 12, color: AppColors.yellowDark),
+                                  const Icon(
+                                    Icons.mood_rounded,
+                                    size: 12,
+                                    color: AppColors.yellowDark,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     activity.mood,
-                                    style: AppTextStyles.caption(
-                                      color: AppColors.yellowDark,
-                                    ).copyWith(fontSize: 11, fontWeight: FontWeight.w700),
+                                    style:
+                                        AppTextStyles.caption(
+                                          color: AppColors.yellowDark,
+                                        ).copyWith(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                   ),
                                 ],
                               ),
@@ -121,7 +140,11 @@ class LiveActivityTimeline extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 2),
-                            const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppColors.skyBlueDark),
+                            const Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 10,
+                              color: AppColors.skyBlueDark,
+                            ),
                           ],
                         ),
                       ],
@@ -143,7 +166,9 @@ class LiveActivityTimeline extends StatelessWidget {
               foregroundColor: AppColors.skyBlueDark,
               side: const BorderSide(color: AppColors.skyBlueDark, width: 1.2),
               padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
           ),
         ),
@@ -157,8 +182,8 @@ class LiveActivityTimeline extends StatelessWidget {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardSurface,
+        decoration:  BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.all(24),
@@ -171,7 +196,7 @@ class LiveActivityTimeline extends StatelessWidget {
                 width: 44,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -182,7 +207,8 @@ class LiveActivityTimeline extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: _getCategoryColor(activity.category).withValues(alpha: 0.2),
+                    color: _getCategoryColor(activity.category)
+                        .withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -196,7 +222,10 @@ class LiveActivityTimeline extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(activity.title, style: AppTextStyles.cardTitle().copyWith(fontSize: 18)),
+                      Text(
+                        activity.title,
+                        style: AppTextStyles.cardTitle().copyWith(fontSize: 18),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         '${activity.time} • ${activity.durationMinutes} mins • ${activity.category}',
@@ -208,35 +237,49 @@ class LiveActivityTimeline extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 18),
-            Text('Activity Description', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            Text(
+              'Activity Description',
+              style: AppTextStyles.dashboardLabel(fontSize: 14),
+            ),
             const SizedBox(height: 6),
             Text(activity.description, style: AppTextStyles.body()),
             const SizedBox(height: 16),
-            Text('Teacher Observations', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            Text(
+              'Teacher Observations',
+              style: AppTextStyles.dashboardLabel(fontSize: 14),
+            ),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.mintGreenLight,
+                color: context.palette.mintTint,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.secondaryMintGreen),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.format_quote_rounded, color: AppColors.mintGreenDark, size: 20),
+                  const Icon(
+                    Icons.format_quote_rounded,
+                    color: AppColors.mintGreenDark,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       activity.teacherNotes,
-                      style: AppTextStyles.body(color: AppColors.primaryText).copyWith(fontSize: 13.5),
+                      style: AppTextStyles.body(color: context.palette.textPrimary)
+                          .copyWith(fontSize: 13.5),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
-            Text('Learning Domains', style: AppTextStyles.dashboardLabel(fontSize: 14)),
+            Text(
+              'Learning Domains',
+              style: AppTextStyles.dashboardLabel(fontSize: 14),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -244,7 +287,7 @@ class LiveActivityTimeline extends StatelessWidget {
               children: activity.learningDomains.map((domain) {
                 return StatusPill(
                   label: domain,
-                  backgroundColor: AppColors.skyBlueLight,
+                  backgroundColor: context.palette.skyTint,
                   textColor: AppColors.skyBlueDark,
                   icon: Icons.check_circle_outline_rounded,
                 );

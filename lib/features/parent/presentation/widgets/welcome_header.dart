@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class WelcomeHeader extends StatefulWidget {
   final String childName;
@@ -16,7 +19,7 @@ class WelcomeHeader extends StatefulWidget {
     required this.childName,
     this.guardianName,
     this.avatarEmoji,
-    this.unreadCount = 2,
+    this.unreadCount = 0,
     required this.onNotificationTap,
     required this.onProfileTap,
   });
@@ -25,7 +28,8 @@ class WelcomeHeader extends StatefulWidget {
   State<WelcomeHeader> createState() => _WelcomeHeaderState();
 }
 
-class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProviderStateMixin {
+class _WelcomeHeaderState extends State<WelcomeHeader>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
 
   @override
@@ -45,23 +49,29 @@ class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    final formattedDate = DateFormat('EEEE, MMMM d').format(DateTime.now());
-    final firstName = widget.childName.split(' ').first;
+    final now = DateTime.now();
+    final dayName = DateFormat('EEEE').format(now).tr(context);
+    final monthName = DateFormat('MMMM').format(now).tr(context);
+    final formattedDate = '$dayName, $monthName ${now.day}';
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFFE3F2FD),
-            Color(0xFFF1F8E9),
-            Color(0xFFFFF9F2),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: context.palette.isDark
+            ? LinearGradient(
+                colors: [context.palette.card, context.palette.background],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : const LinearGradient(
+                colors: [Color(0xFFE3F2FD), Color(0xFFF1F8E9), Color(0xFFFFF9F2)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: AppColors.primarySkyBlue.withValues(alpha: 0.35),
+          color: context.palette.isDark
+              ? context.palette.border
+              : AppColors.primarySkyBlue.withValues(alpha: 0.35),
           width: 1.2,
         ),
         boxShadow: const [
@@ -82,7 +92,9 @@ class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProvider
                 animation: _controller,
                 builder: (context, child) {
                   return CustomPaint(
-                    painter: _HeaderWhimsyPainter(animationValue: _controller.value),
+                    painter: _HeaderWhimsyPainter(
+                      animationValue: _controller.value,
+                    ),
                   );
                 },
               ),
@@ -100,12 +112,17 @@ class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProvider
                     children: [
                       // SmartNest Brand pill
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.9),
+                          color: context.palette.card.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: AppColors.primarySkyBlue.withValues(alpha: 0.5),
+                            color: AppColors.primarySkyBlue.withValues(
+                              alpha: 0.5,
+                            ),
                           ),
                         ),
                         child: Row(
@@ -134,9 +151,9 @@ class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProvider
                             child: Container(
                               padding: const EdgeInsets.all(9),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: context.palette.card,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.cardBorder),
+                                border: Border.all(color: context.palette.border),
                                 boxShadow: const [
                                   BoxShadow(
                                     color: Color(0x08273449),
@@ -148,10 +165,10 @@ class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProvider
                               child: Stack(
                                 clipBehavior: Clip.none,
                                 children: [
-                                  const Icon(
+                                   Icon(
                                     Icons.notifications_none_rounded,
                                     size: 22,
-                                    color: AppColors.primaryText,
+                                    color: context.palette.textPrimary,
                                   ),
                                   if (widget.unreadCount > 0)
                                     Positioned(
@@ -179,10 +196,16 @@ class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProvider
                               height: 38,
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  colors: [AppColors.accentPeach, AppColors.softYellow],
+                                  colors: [
+                                    AppColors.accentPeach,
+                                    AppColors.softYellow,
+                                  ],
                                 ),
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2),
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
                                 boxShadow: const [
                                   BoxShadow(
                                     color: Color(0x10273449),
@@ -208,26 +231,31 @@ class _WelcomeHeaderState extends State<WelcomeHeader> with SingleTickerProvider
 
                   // Greeting & Date
                   Text(
-                    'Good Morning, ${widget.guardianName != null && widget.guardianName!.trim().isNotEmpty ? widget.guardianName! : "$firstName’s Mom"}! ☀️',
+                    'Good Morning, ${widget.guardianName != null && widget.guardianName!.trim().isNotEmpty ? widget.guardianName! : 'Parent'}! ☀️'.tr(context),
                     style: AppTextStyles.screenTitle(
-                      color: AppColors.primaryText,
-                      fontSize: 23,
+                      color: context.palette.textPrimary,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
                     ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(
+                       Icon(
                         Icons.calendar_today_rounded,
                         size: 13,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         formattedDate,
-                        style: AppTextStyles.caption(
-                          color: AppColors.textSecondary,
-                        ).copyWith(fontWeight: FontWeight.w600),
+                        style: AppTextStyles.dashboardLabel(
+                          color: context.palette.textSecondary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
@@ -271,7 +299,10 @@ class _HeaderWhimsyPainter extends CustomPainter {
     final leafPaint = Paint()
       ..color = const Color(0xFFC8E6C9).withValues(alpha: 0.35)
       ..style = PaintingStyle.fill;
-    final leafCenter = Offset(size.width - 70, size.height - 20 - (animationValue * 5));
+    final leafCenter = Offset(
+      size.width - 70,
+      size.height - 20 - (animationValue * 5),
+    );
     canvas.drawOval(
       Rect.fromCenter(center: leafCenter, width: 22, height: 12),
       leafPaint,

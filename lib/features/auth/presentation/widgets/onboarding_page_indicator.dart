@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Attractive animated page indicator component for the SmartNest onboarding tour.
 /// Uses smooth animated capsules that dynamically expand and reflect the active page's accent color.
@@ -33,7 +35,7 @@ class OnboardingPageIndicator extends StatelessWidget {
             height: 8,
             width: isActive ? 28 : 8,
             decoration: BoxDecoration(
-              color: isActive ? activeColor : AppColors.cardBorder,
+              color: isActive ? activeColor : context.palette.border,
               borderRadius: BorderRadius.circular(4),
               boxShadow: isActive
                   ? [

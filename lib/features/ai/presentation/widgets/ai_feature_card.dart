@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/ai_feature_type.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIFeatureCard extends StatefulWidget {
   final AIFeatureType feature;
@@ -46,7 +46,7 @@ class _AIFeatureCardState extends State<AIFeatureCard> {
         scale: _pressed && !reduce ? 0.98 : 1,
         duration: reduce ? Duration.zero : const Duration(milliseconds: 120),
         child: Material(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(22),
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
@@ -57,7 +57,7 @@ class _AIFeatureCardState extends State<AIFeatureCard> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: feature.pastel, width: 1.4),
+                border: Border.all(color: context.palette.border, width: 1.2),
               ),
               child: Row(
                 children: [
@@ -65,20 +65,24 @@ class _AIFeatureCardState extends State<AIFeatureCard> {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: feature.tint,
+                      color: context.palette.surfaceFor(feature.tint),
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        Icon(feature.icon, color: feature.accent, size: 28),
+                        Icon(
+                          feature.icon,
+                          color: context.palette.accentFor(feature.accent),
+                          size: 28,
+                        ),
                         Positioned(
                           right: 4,
                           top: 4,
                           child: Icon(
                             feature.secondaryIcon,
                             size: 14,
-                            color: AppColors.lavenderDark,
+                            color: context.palette.lavender,
                           ),
                         ),
                       ],
@@ -98,7 +102,7 @@ class _AIFeatureCardState extends State<AIFeatureCard> {
                           feature.description,
                           style: AppTextStyles.body(
                             fontSize: 13.5,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                             height: 1.35,
                           ),
                         ),

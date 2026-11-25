@@ -1,11 +1,12 @@
 import 'ai_feature_type.dart';
 import 'ai_ids.dart';
 
-/// A single demo assistant request.
+/// A single assistant request.
 ///
-/// [toIntegrationPayload] is the shape a future backend may receive.
-/// It deliberately omits account ids and child profiles. Callers must not
-/// add names, health details, or contact data.
+/// [toIntegrationPayload] is the legacy demo shape. It omits account ids.
+/// Live calls send only feature, prompt, and age band through
+/// AiCallableContract. Callers must not add names, health details, or
+/// contact data.
 class AIRequest {
   final String id;
   final AIFeatureType type;

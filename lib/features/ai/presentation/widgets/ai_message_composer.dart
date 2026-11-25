@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIMessageComposer extends StatelessWidget {
   final TextEditingController controller;
@@ -40,10 +41,22 @@ class AIMessageComposer extends StatelessWidget {
                 minLines: 1,
                 maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.send,
                 onChanged: onChanged,
+                onSubmitted: busy || onSend == null ? null : (_) => onSend!(),
                 decoration: InputDecoration(
                   hintText: hintText,
                   labelText: labelText,
+                  filled: true,
+                  fillColor: context.palette.card,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: context.palette.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide(color: context.palette.border),
+                  ),
                 ),
               ),
             ),
@@ -69,10 +82,36 @@ class AIMessageComposer extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             errorText!,
-            style: const TextStyle(color: AppColors.error, fontSize: 13),
+            style: TextStyle(
+              color: context.palette.accentFor(AppColors.error),
+              fontSize: 13,
+            ),
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Pins the composer above the system gesture area without covering the chat.
+class AiChatComposerDock extends StatelessWidget {
+  final Widget child;
+
+  const AiChatComposerDock({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: context.palette.background,
+      elevation: 8,
+      shadowColor: const Color(0x146B48B8),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          child: child,
+        ),
+      ),
     );
   }
 }

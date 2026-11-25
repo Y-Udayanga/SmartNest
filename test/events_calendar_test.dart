@@ -81,7 +81,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Header Elements
-      expect(find.text('Events & Calendar'), findsOneWidget);
+      expect(find.descendant(of: find.byType(SingleChildScrollView), matching: find.text('Events & Calendar')), findsOneWidget);
       expect(find.textContaining('Wonderful moments ahead!'), findsOneWidget);
       expect(find.text('Amaya Perera'), findsOneWidget);
 
@@ -227,11 +227,14 @@ void main() {
       // Tap on the Uniform Reminder announcement
       final annCard = find.textContaining('Uniform Reminder:');
       expect(annCard, findsWidgets);
+      await tester.ensureVisible(annCard.first);
+      await tester.pumpAndSettle();
       await tester.tap(annCard.first);
       await tester.pumpAndSettle();
 
       // Verify modal notice is open
-      expect(find.textContaining('outdoor gymnastics and gross motor skills day'), findsOneWidget);
+      final announcement = MockParentRepository.instance.nurseryAnnouncements.firstWhere((a) => a.title.startsWith('Uniform Reminder:'));
+      expect(find.text(announcement.fullContent), findsOneWidget);
       expect(find.text('Close'), findsOneWidget);
 
       await tester.tap(find.text('Close'));

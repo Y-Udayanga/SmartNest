@@ -4,40 +4,47 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/services/locale_service.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_parent_data.dart';
 import '../../../../data/models/ai_insight_model.dart';
 import '../../../../data/models/child_model.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
 import '../../../parent/presentation/screens/parent_home_activity_suggestions_screen.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_parent_coach_request.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
-import '../../domain/ai_feature_access.dart';
+import '../../domain/ai_account_session.dart';
+import '../../domain/parent_ai_context.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_parent_coach_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
+import '../widgets/ai_section_card.dart';
 import '../widgets/ai_chat_bubble.dart';
+import '../widgets/ai_chat_reply.dart';
 import '../widgets/ai_empty_state.dart';
+import '../widgets/ai_error_state.dart';
 import '../widgets/ai_loading_indicator.dart';
 import '../widgets/ai_message_composer.dart';
 import '../widgets/ai_parent_answer_card.dart';
 import '../widgets/smartnest_ai_mascot.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_results_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIParentCoachScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AIParentCoachScreen({
     super.key,
     this.initialPrompt,
     this.initialParameters = const {},
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -125,20 +132,24 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
   static const _ages = ['2–3 years', '3–4 years', '4–5 years', '5–6 years'];
 
   final _session = AIParentCoachSession.instance;
-  final _controller = AIController.instance;
+  late final AIController _controller;
   final _repository = AIResultRepository.instance;
-  final _auth = MockAuthRepository.instance;
   final _composer = TextEditingController();
+  final _focus = FocusNode();
   final _scroll = ScrollController();
   String? _errorText;
 
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
+    _focus.addListener(() {
+      if (_focus.hasFocus) _scrollToEnd();
+    });
     _session.addListener(_refresh);
     _controller.addListener(_refresh);
     _repository.addListener(_refresh);
-    _auth.addListener(_refresh);
+    AiAccountSession.instance.addListener(_refresh);
     final prompt = widget.initialPrompt?.trim();
     if (prompt != null && prompt.isNotEmpty) {
       _composer.text = prompt;
@@ -156,8 +167,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     _session.removeListener(_refresh);
     _controller.removeListener(_refresh);
     _repository.removeListener(_refresh);
-    _auth.removeListener(_refresh);
+    AiAccountSession.instance.removeListener(_refresh);
     _composer.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -166,15 +178,28 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     if (mounted) setState(() {});
   }
 
-  bool get _allowed {
-    return AIFeatureAccess.allows(
-      _auth.currentUser?.role,
-      AIFeatureType.parentCoaching,
-    );
-  }
+  bool get _allowed =>
+      AiAccountSession.instance.allows(AIFeatureType.parentCoaching);
 
   void _prepareChild() {
     if (!_allowed) {
+      return;
+    }
+    if (!AiAccountSession.instance.isDemonstration) {
+      final selected = ParentAiContext.fromChild(
+        MockParentRepository.instance.children.isEmpty
+            ? null
+            : MockParentRepository.instance.currentChild,
+      );
+      _session.ensureReady(
+        childId: 'selected',
+        ageBand: selected.ageBand,
+        interest: selected.interest,
+        greeting: AIParentCoachSession.liveGreeting,
+      );
+      if (widget.initialParameters.isNotEmpty) {
+        _session.applyStored(widget.initialParameters);
+      }
       return;
     }
     final children = MockParentRepository.instance.children;
@@ -244,9 +269,12 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
       interest: _session.interest,
       refinement: refinement,
     );
+    final directive = LocaleService.instance.aiLanguagePromptDirective;
     final result = await _controller.submit(
       type: AIFeatureType.parentCoaching,
-      prompt: request.prompt,
+      prompt: directive.isNotEmpty
+          ? '${request.prompt}$directive'
+          : request.prompt,
       parameters: request.parameters,
     );
     if (!mounted) {
@@ -255,10 +283,28 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
     if (result == null) {
       _session.failPending(
         _controller.errorMessage ??
-            'The demo coach could not finish that idea. Please try again.',
+            (AiAccountSession.instance.isDemonstration
+                ? 'The demo coach could not finish that idea. Please try again.'
+                : 'The assistant could not finish that request. Please try again.'),
       );
     } else {
-      _session.completePending(result);
+      _session.completePending(result, reply: aiChatReplyText(result));
+    }
+    _scrollToEnd();
+  }
+
+  Future<void> _retry() async {
+    _session.addPending(_session.lastQuestion);
+    _scrollToEnd();
+    final result = await _controller.retry();
+    if (!mounted) return;
+    if (result == null) {
+      _session.failPending(
+        _controller.errorMessage ??
+            'The assistant could not finish that request. Please try again.',
+      );
+    } else {
+      _session.completePending(result, reply: aiChatReplyText(result));
     }
     _scrollToEnd();
   }
@@ -368,16 +414,20 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
       );
     }
 
-    final children = MockParentRepository.instance.children;
+    final children = AiAccountSession.instance.isDemonstration
+        ? MockParentRepository.instance.children
+        : const <ChildModel>[];
     final selected = children.isEmpty
         ? null
         : children.firstWhere(
             (child) => child.id == _session.childId,
             orElse: () => children.first,
           );
-    final interests = selected == null || selected.interests.isEmpty
-        ? const ['Play', 'Stories', 'Music']
-        : selected.interests;
+    final interests = AiAccountSession.instance.isDemonstration
+        ? (selected == null || selected.interests.isEmpty
+              ? ParentAiContext.safeInterests
+              : selected.interests)
+        : ParentAiContext.safeInterests;
 
     return AIAssistantScaffold(
       title: 'SmartNest Parent Coach',
@@ -397,66 +447,78 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
               children: [
                 _header(context),
                 const SizedBox(height: 16),
-                Text(
-                  'Child context',
-                  style: AppTextStyles.cardTitle(fontSize: 16),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Choose a profile, an age group, and a learning interest. Names and health details stay off the demo request.',
-                  style: AppTextStyles.caption(),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final child in children)
-                      SuggestionChip(
-                        key: Key('coach-child-${child.id}'),
-                        label: child.name.split(' ').first,
-                        selected: child.id == _session.childId,
-                        accent: AppColors.peachDark,
-                        onTap: () => _selectChild(child),
+                AISectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Child context',
+                        style: AppTextStyles.cardTitle(fontSize: 16),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final age in _ages)
-                      SuggestionChip(
-                        key: Key('coach-age-${age.replaceAll('–', '-')}'),
-                        label: age,
-                        selected: age == _session.ageBand,
-                        onTap: () => _session.selectAge(age),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Choose an age group and a learning interest. Names and health details stay off the request.',
+                        style: AppTextStyles.caption(),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (var index = 0; index < interests.length; index++)
-                      SuggestionChip(
-                        key: Key('coach-interest-$index'),
-                        label: interests[index],
-                        selected: interests[index] == _session.interest,
-                        accent: AppColors.mintGreenDark,
-                        onTap: () => _session.selectInterest(interests[index]),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final child in children)
+                            SuggestionChip(
+                              key: Key('coach-child-${child.id}'),
+                              label: child.name.split(' ').first,
+                              selected: child.id == _session.childId,
+                              accent: AppColors.peachDark,
+                              onTap: () => _selectChild(child),
+                            ),
+                        ],
                       ),
-                  ],
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final age in _ages)
+                            SuggestionChip(
+                              key: Key('coach-age-${age.replaceAll('–', '-')}'),
+                              label: age,
+                              selected: age == _session.ageBand,
+                              onTap: () => _session.selectAge(age),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (var index = 0; index < interests.length; index++)
+                            SuggestionChip(
+                              key: Key('coach-interest-$index'),
+                              label: interests[index],
+                              selected: interests[index] == _session.interest,
+                              accent: AppColors.mintGreenDark,
+                              onTap: () =>
+                                  _session.selectInterest(interests[index]),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 Text('Topics', style: AppTextStyles.cardTitle(fontSize: 16)),
                 const SizedBox(height: 8),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final width = constraints.maxWidth;
-                    final cardWidth = width < 520 ? width : (width - 12) / 2;
+                    final scale =
+                        MediaQuery.textScalerOf(context).scale(14) / 14;
+                    final cardWidth = width < 640 * scale
+                        ? width
+                        : (width - 12) / 2;
                     return Wrap(
                       spacing: 12,
                       runSpacing: 12,
@@ -507,17 +569,20 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
                 const SizedBox(height: 16),
                 for (final message in _session.messages) ...[
                   if (message.pending)
-                    const AILoadingIndicator(label: 'Parent Coach is typing…')
+                    const AILoadingIndicator(label: 'Writing a reply…')
+                  else if (message.failed)
+                    AIErrorState(
+                      title: _controller.failureTitle,
+                      message: message.text,
+                      onRetry: _controller.canRetry ? _retry : null,
+                    )
                   else
                     AIChatBubble(
                       text: message.text,
                       fromUser: message.fromParent,
                       timestamp: DateFormat.jm().format(message.sentAt),
-                      senderLabel: message.fromParent
-                          ? 'You'
-                          : 'SmartNest Parent Coach',
+                      senderLabel: message.fromParent ? 'You' : 'SmartNest AI',
                       showMascot: !message.fromParent,
-                      avatarEmoji: '👩',
                     ),
                   if (message.resultId != null)
                     Padding(
@@ -529,18 +594,15 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
               ],
             ),
           ),
-          Material(
-            color: AppColors.backgroundCream,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: AIMessageComposer(
-                controller: _composer,
-                busy: _controller.isBusy,
-                errorText: _errorText,
-                hintText: 'Ask a home-learning question',
-                labelText: 'Your question',
-                onSend: () => _ask(_composer.text),
-              ),
+          AiChatComposerDock(
+            child: AIMessageComposer(
+              controller: _composer,
+              focusNode: _focus,
+              busy: _controller.isBusy,
+              errorText: _errorText,
+              hintText: 'Ask a home-learning question',
+              labelText: 'Your question',
+              onSend: () => _ask(_composer.text),
             ),
           ),
         ],
@@ -568,7 +630,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
           context,
           result.isSaved
               ? 'Saved advice removed.'
-              : 'Guidance saved for this demo session.',
+              : 'Saved on this device for this visit.',
         );
       },
       onViewSaved: () => openAIResultsPage(context, savedOnly: true),
@@ -579,7 +641,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
         }
         showAISnackBar(
           context,
-          'Guidance copied. It is a demo from sample content.',
+          AiAccountSession.instance.isDemonstration
+              ? 'Guidance copied. It is a demo from sample content.'
+              : 'Copied. Review it before you use it.',
         );
       },
       onViewActivity: (activity) {
@@ -596,6 +660,9 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
   }
 
   Widget _header(BuildContext context) {
+    final live =
+        _controller.liveGatewayBound &&
+        !AiAccountSession.instance.isDemonstration;
     final art = Row(
       mainAxisSize: MainAxisSize.min,
       children: const [
@@ -617,28 +684,36 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
           style: AppTextStyles.body(fontSize: 15),
         ),
         const SizedBox(height: 8),
-        const AiBadge(label: 'Demonstration'),
+        AiBadge(label: live ? 'Secure assistant' : 'Demonstration'),
         const SizedBox(height: 6),
-        Text(AIResult.demoDisclaimer, style: AppTextStyles.caption()),
+        Text(
+          live
+              ? 'This chat stays on this device for this visit.'
+              : AIResult.demoDisclaimer,
+          style: AppTextStyles.caption(height: 1.35),
+        ),
       ],
     );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 520) {
-          return Column(
+    return AISectionCard(
+      accent: context.palette.lavender,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 520) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [art, const SizedBox(height: 12), copy],
+            );
+          }
+          return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [art, const SizedBox(height: 12), copy],
+            children: [
+              art,
+              const SizedBox(width: 16),
+              Expanded(child: copy),
+            ],
           );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            art,
-            const SizedBox(width: 16),
-            Expanded(child: copy),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -685,9 +760,9 @@ class _Face extends StatelessWidget {
       height: 48,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color,
+        color: context.palette.surfaceFor(color),
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(color: context.palette.border, width: 2),
       ),
       child: Text(emoji, style: const TextStyle(fontSize: 22)),
     );
@@ -709,9 +784,18 @@ class _TopicCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected
-          ? topic.color.withValues(alpha: 0.85)
-          : topic.color.withValues(alpha: 0.45),
-      borderRadius: BorderRadius.circular(18),
+          ? Color.alphaBlend(
+              topic.color.withValues(alpha: 0.15),
+              context.palette.card,
+            )
+          : context.palette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: selected ? context.palette.lavender : context.palette.border,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
       child: InkWell(
         key: Key('coach-topic-${topic.keyName}'),
         borderRadius: BorderRadius.circular(18),
@@ -720,7 +804,7 @@ class _TopicCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Icon(topic.icon, color: AppColors.primaryText),
+              Icon(topic.icon, color: context.palette.textPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

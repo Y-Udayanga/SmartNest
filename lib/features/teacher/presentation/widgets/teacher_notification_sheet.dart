@@ -4,6 +4,7 @@ import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../communication/presentation/screens/chat_detail_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherNotificationSheet extends StatelessWidget {
   const TeacherNotificationSheet({super.key});
@@ -23,8 +24,8 @@ class TeacherNotificationSheet extends StatelessWidget {
     final notifications = repo.notifications;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration:  BoxDecoration(
+        color: context.palette.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -40,7 +41,7 @@ class TeacherNotificationSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.cardBorder,
+                color: context.palette.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -94,7 +95,7 @@ class TeacherNotificationSheet extends StatelessWidget {
             child: ListView.separated(
               shrinkWrap: true,
               itemCount: notifications.length,
-              separatorBuilder: (context, index) => const Divider(height: 1, color: AppColors.cardBorder),
+              separatorBuilder: (context, index) =>  Divider(height: 1, color: context.palette.border),
               itemBuilder: (ctx, index) {
                 final notif = notifications[index];
                 return InkWell(
@@ -145,7 +146,7 @@ class TeacherNotificationSheet extends StatelessWidget {
                                   notif.time,
                                   style: TeacherTextStyles.caption(
                                     fontSize: 11,
-                                    color: AppColors.textMuted,
+                                    color: context.palette.textMuted,
                                   ),
                                 ),
                               ],
@@ -155,7 +156,7 @@ class TeacherNotificationSheet extends StatelessWidget {
                               notif.message,
                               style: TeacherTextStyles.bodyText(
                                 fontSize: 13,
-                                color: AppColors.textSecondary,
+                                color: context.palette.textSecondary,
                               ),
                             ),
                           ],

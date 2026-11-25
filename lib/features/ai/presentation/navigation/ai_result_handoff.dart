@@ -46,7 +46,7 @@ void openResultInLessonPlanner(BuildContext context, AIResult result) {
               : materials,
           activities: steps.isEmpty ? result.content : steps,
           notes:
-              '$tips ${AIResult.demoDisclaimer} Review and edit before saving. This draft is not published.',
+              '$tips ${result.attribution} Review and edit before saving. This draft is not published.',
           durationMinutes: _minutes(duration),
           classroomName: MockTeacherRepository.instance.currentClassroom.name,
         ),
