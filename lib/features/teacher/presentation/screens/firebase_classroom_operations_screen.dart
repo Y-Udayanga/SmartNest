@@ -55,6 +55,7 @@ class _ClassroomOperationsState
   DateTime _date = _nurseryToday();
   Future<List<ClassroomMeal>>? _meals;
   bool _busy = false;
+  int _tabIndex = 0;
 
   void _reloadMeals() {
     final student = _studentId;
@@ -143,39 +144,49 @@ class _ClassroomOperationsState
   });
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
-    child: Scaffold(
-      backgroundColor: AppColorsDark.background,
-      appBar: AppBar(
-        backgroundColor: AppColorsDark.surface,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColorsDark.textPrimary),
-          onPressed: widget.onBack,
-        ),
-        title: Text(
-          widget.classroomName,
-          style: AppTypography.title(fontSize: 18),
-        ),
-        bottom: TabBar(
-          indicatorColor: AppColorsDark.primary,
-          indicatorWeight: 3.0,
-          labelColor: AppColorsDark.primary,
-          unselectedLabelColor: AppColorsDark.textSecondary,
-          labelStyle: AppTypography.section(fontSize: 14, fontWeight: FontWeight.w700),
-          unselectedLabelStyle: AppTypography.section(fontSize: 14, fontWeight: FontWeight.w400),
-          tabs: const [
-            Tab(text: 'Classroom Plans'),
-            Tab(text: 'Meals'),
-          ],
-        ),
-      ),
-      body: TabBarView(
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColorsDark.background,
+    body: SafeArea(
+      child: Column(
         children: [
-          _buildPlans(),
-          Builder(builder: (_) => _buildMeals()),
+          AppScaffoldHeader(
+            title: widget.classroomName,
+            subtitle: 'Classroom Operations',
+            onBack: widget.onBack,
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenHorizontal,
+            ),
+            child: SegmentedChoice<int>(
+              height: 44,
+              options: const [
+                SegmentedOption(
+                  value: 0,
+                  label: 'Classroom Plans',
+                  icon: Icons.event_note_rounded,
+                ),
+                SegmentedOption(
+                  value: 1,
+                  label: 'Meals',
+                  icon: Icons.restaurant_rounded,
+                ),
+              ],
+              selectedValue: _tabIndex,
+              onSelected: (idx) => setState(() => _tabIndex = idx),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          Expanded(
+            child: IndexedStack(
+              index: _tabIndex,
+              children: [
+                _buildPlans(),
+                _buildMeals(),
+              ],
+            ),
+          ),
         ],
       ),
     ),
@@ -320,16 +331,56 @@ class _ClassroomOperationsState
       );
     }
     if (_meals == null) _reloadMeals();
+    final today = _nurseryToday();
+    final isAtToday = _date.year == today.year &&
+        _date.month == today.month &&
+        _date.day == today.day;
+    final isToday = isAtToday;
+
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.s16),
       children: [
+        // 1. Student Selector: StudentAvatarTile-style dropdown (avatar + name)
         AppDropdownField<String>(
           value: _studentId,
           label: 'Student',
           margin: EdgeInsets.zero,
           items: [
             for (final student in widget.students)
-              DropdownMenuItem(value: student.id, child: Text(student.name)),
+              DropdownMenuItem(
+                value: student.id,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: const BoxDecoration(
+                        color: AppColorsDark.primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        student.name.isNotEmpty
+                            ? student.name[0].toUpperCase()
+                            : 'S',
+                        style: AppTypography.caption(
+                          fontWeight: FontWeight.w700,
+                          color: AppColorsDark.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s8),
+                    Flexible(
+                      child: Text(
+                        student.name,
+                        style: AppTypography.body(fontWeight: FontWeight.w600),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
           onChanged: _busy
               ? null
@@ -339,61 +390,104 @@ class _ClassroomOperationsState
                 }),
         ),
         const SizedBox(height: AppSpacing.s12),
-        InkWell(
-          onTap: _busy
-              ? null
-              : () async {
-                  final selected = await showDatePicker(
-                    context: context,
-                    useRootNavigator: false,
-                    initialDate: _date,
-                    firstDate: DateTime(1970),
-                    lastDate: _nurseryToday(),
-                  );
-                  if (selected != null && mounted) {
-                    setState(() {
-                      _date = selected;
-                      _reloadMeals();
-                    });
-                  }
-                },
-          borderRadius: AppRadius.inputRadius,
-          child: Container(
-            height: 52,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-            decoration: BoxDecoration(
-              color: AppColorsDark.surface,
-              borderRadius: AppRadius.inputRadius,
-              border: Border.all(color: AppColorsDark.border, width: 1.0),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.calendar_today_rounded, size: 18, color: AppColorsDark.primary),
-                const SizedBox(width: AppSpacing.s12),
-                Text(
-                  classroomMealDate(_date),
-                  style: AppTypography.body(fontWeight: FontWeight.w600),
+
+        // 2. Date Selector: Pill with left/right arrows, attendance screen style
+        Container(
+          height: 48,
+          decoration: BoxDecoration(
+            color: AppColorsDark.surface,
+            borderRadius: AppRadius.pillRadius,
+            border: Border.all(color: AppColorsDark.border),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                icon: const Icon(
+                  Icons.chevron_left_rounded,
+                  color: AppColorsDark.textPrimary,
                 ),
-                const Spacer(),
-                const Icon(Icons.arrow_drop_down, color: AppColorsDark.textSecondary),
-              ],
-            ),
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                        _date = _date.subtract(const Duration(days: 1));
+                        _reloadMeals();
+                      }),
+              ),
+              Expanded(
+                child: InkWell(
+                  onTap: _busy
+                      ? null
+                      : () async {
+                          final selected = await showDatePicker(
+                            context: context,
+                            useRootNavigator: false,
+                            initialDate: _date,
+                            firstDate: DateTime(1970),
+                            lastDate: _nurseryToday(),
+                          );
+                          if (selected != null && mounted) {
+                            setState(() {
+                              _date = selected;
+                              _reloadMeals();
+                            });
+                          }
+                        },
+                  borderRadius: AppRadius.pillRadius,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 16,
+                        color: AppColorsDark.primary,
+                      ),
+                      const SizedBox(width: AppSpacing.s8),
+                      Text(
+                        DateFormat('MMM d, y').format(_date),
+                        style: AppTypography.body(fontWeight: FontWeight.w700),
+                      ),
+                      if (isToday) ...[
+                        const SizedBox(width: AppSpacing.s8),
+                        StatusChip.success(label: 'TODAY'),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.chevron_right_rounded),
+                color: isAtToday
+                    ? AppColorsDark.textDisabled
+                    : AppColorsDark.textPrimary,
+                onPressed: isAtToday || _busy
+                    ? null
+                    : () => setState(() {
+                        _date = _date.add(const Duration(days: 1));
+                        _reloadMeals();
+                      }),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.s16),
+
+        // 3. Meals List & Progress Line
         FutureBuilder<List<ClassroomMeal>>(
           future: _meals,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: Padding(
-                padding: EdgeInsets.all(24.0),
-                child: CircularProgressIndicator(color: AppColorsDark.primary),
-              ));
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24.0),
+                  child: CircularProgressIndicator(color: AppColorsDark.primary),
+                ),
+              );
             }
             if (snapshot.hasError) {
               return Center(
                 child: ErrorState(
-                  message: 'Unable to load meals.',
+                  icon: Icons.cloud_off_rounded,
+                  message: 'Unable to load meals. Check your connection.',
                   onRetry: () => setState(_reloadMeals),
                 ),
               );
@@ -402,65 +496,152 @@ class _ClassroomOperationsState
               for (final entry in snapshot.data ?? <ClassroomMeal>[])
                 entry.meal.mealType: entry,
             };
+            final recordedCount = meals.values.where((m) => m != null).length;
+
             return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final type in MealType.values)
-                  AppCard(
-                    margin: const EdgeInsets.only(bottom: AppSpacing.s12),
-                    child: InkWell(
-                      onTap: _busy ? null : () => _editMeal(type, meals[type]),
-                      borderRadius: AppRadius.cardRadius,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppColorsDark.surfaceElevated,
-                              borderRadius: AppRadius.inputRadius,
-                              border: Border.all(color: AppColorsDark.border, width: 1.0),
-                            ),
-                            child: Icon(
-                              type == MealType.breakfast
-                                  ? Icons.wb_sunny_outlined
-                                  : type == MealType.lunch
-                                      ? Icons.restaurant_rounded
-                                      : Icons.local_cafe_outlined,
-                              color: AppColorsDark.primary,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.s12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                // End-of-day progress line
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '$recordedCount of 4 meals recorded',
+                      style: AppTypography.caption(
+                        fontWeight: FontWeight.w600,
+                        color: AppColorsDark.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      '${(recordedCount / 4 * 100).toInt()}%',
+                      style: AppTypography.caption(
+                        fontWeight: FontWeight.w700,
+                        color: recordedCount == 4
+                            ? AppColorsDark.success
+                            : AppColorsDark.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: recordedCount / 4,
+                    minHeight: 6,
+                    backgroundColor: AppColorsDark.surfaceElevated,
+                    valueColor: AlwaysStoppedAnimation(
+                      recordedCount == 4
+                          ? AppColorsDark.success
+                          : AppColorsDark.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s16),
+
+                // 4. Meal Cards (Breakfast, Morning Snack, Lunch, Afternoon Snack)
+                for (final type in MealType.values) ...[
+                  Builder(
+                    builder: (context) {
+                      final mealEntry = meals[type];
+                      final (iconData, iconColor, iconBg) = _mealIconConfig(type);
+
+                      return AppCard(
+                        margin: const EdgeInsets.only(bottom: AppSpacing.s12),
+                        child: InkWell(
+                          onTap: _busy ? null : () => _editMeal(type, mealEntry),
+                          borderRadius: AppRadius.cardRadius,
+                          child: SizedBox(
+                            height: 76,
+                            child: Row(
                               children: [
-                                Text(
-                                  _mealLabel(type),
-                                  style: AppTypography.section(fontSize: 15, fontWeight: FontWeight.w700),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  switch (meals[type]) {
-                                    final entry? =>
-                                      '${entry.meal.consumptionLabel} • ${entry.published ? 'Published' : 'Draft'}',
-                                    null => 'No meal recorded',
-                                  },
-                                  style: AppTypography.caption(
-                                    color: meals[type] == null
-                                        ? AppColorsDark.textDisabled
-                                        : AppColorsDark.textSecondary,
+                                // Rounded square icon
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: iconBg,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: iconColor.withValues(alpha: 0.25),
+                                      width: 1.0,
+                                    ),
                                   ),
+                                  child: Icon(
+                                    iconData,
+                                    color: iconColor,
+                                    size: 24,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.s12),
+
+                                // Meal name + serving time
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        _mealLabel(type),
+                                        style: AppTypography.section(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        mealEntry != null
+                                            ? (mealEntry.meal.time.isNotEmpty
+                                                ? '${mealEntry.meal.time} • ${mealEntry.meal.consumptionLabel}'
+                                                : mealEntry.meal.consumptionLabel)
+                                            : 'No meal recorded',
+                                        style: AppTypography.caption(
+                                          color: mealEntry == null
+                                              ? AppColorsDark.textDisabled
+                                              : AppColorsDark.textSecondary,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.s8),
+
+                                // StatusChip: "Not recorded" (grey), "Draft" (amber), "Published" (green)
+                                if (mealEntry == null)
+                                  const StatusChip(
+                                    label: 'Not recorded',
+                                    color: AppColorsDark.textDisabled,
+                                  )
+                                else if (!mealEntry.published)
+                                  StatusChip.warning(label: 'Draft')
+                                else
+                                  StatusChip.success(label: 'Published'),
+
+                                const SizedBox(width: AppSpacing.s8),
+
+                                // Right icon (+ or edit)
+                                Icon(
+                                  mealEntry == null
+                                      ? Icons.add_rounded
+                                      : Icons.edit_outlined,
+                                  size: 20,
+                                  color: mealEntry == null
+                                      ? AppColorsDark.primary
+                                      : AppColorsDark.textSecondary,
                                 ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.edit_outlined, size: 20, color: AppColorsDark.textSecondary),
-                        ],
-                      ),
-                    ),
+                        ),
+                      );
+                    },
                   ),
+                ],
               ],
             );
           },
@@ -469,6 +650,29 @@ class _ClassroomOperationsState
     );
   }
 }
+
+(IconData, Color, Color) _mealIconConfig(MealType type) => switch (type) {
+  MealType.breakfast => (
+    Icons.wb_sunny_rounded,
+    AppColorsDark.warning,
+    AppColorsDark.warning.withValues(alpha: 0.15),
+  ),
+  MealType.morningSnack => (
+    Icons.apple_rounded,
+    AppColorsDark.success,
+    AppColorsDark.success.withValues(alpha: 0.15),
+  ),
+  MealType.lunch => (
+    Icons.restaurant_rounded,
+    AppColorsDark.primary,
+    AppColorsDark.primary.withValues(alpha: 0.15),
+  ),
+  MealType.afternoonSnack => (
+    Icons.cookie_rounded,
+    const Color(0xFFDCC7FF),
+    const Color(0xFFDCC7FF).withValues(alpha: 0.20),
+  ),
+};
 
 String _mealLabel(MealType type) => switch (type) {
   MealType.breakfast => 'Breakfast',
