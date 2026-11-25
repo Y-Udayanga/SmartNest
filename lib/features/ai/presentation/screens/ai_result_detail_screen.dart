@@ -24,6 +24,7 @@ import '../widgets/ai_result_actions.dart';
 import '../widgets/ai_result_presentation.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIResultDetailScreen extends StatefulWidget {
   final String resultId;
   final AIController? assistant;
@@ -137,7 +138,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
+              child: Text('Close'.tr()),
             ),
           ],
         );

@@ -31,6 +31,7 @@ import 'ai_result_detail_screen.dart';
 import 'ai_results_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class _CopilotPrompt {
   final String label;
   final String prompt;
@@ -455,7 +456,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
             style: AppTextStyles.caption(),
           ),
           const SizedBox(height: 8),
-          Text('Classroom', style: AppTextStyles.bodyMedium(fontSize: 13.5)),
+          Text('Classroom'.tr(), style: AppTextStyles.bodyMedium(fontSize: 13.5)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -489,7 +490,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Learning category',
+            'Learning category'.tr(),
             style: AppTextStyles.bodyMedium(fontSize: 13.5),
           ),
           const SizedBox(height: 6),
@@ -527,7 +528,7 @@ class _AITeacherCopilotScreenState extends State<AITeacherCopilotScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Activity duration',
+            'Activity duration'.tr(),
             style: AppTextStyles.bodyMedium(fontSize: 13.5),
           ),
           const SizedBox(height: 6),
@@ -564,7 +565,7 @@ class _CopilotHeader extends StatelessWidget {
         AiBadge(label: live ? 'Secure assistant' : 'Demonstration'),
         const SizedBox(height: 6),
         Text(
-          'AI Teacher Copilot',
+          'AI Teacher Copilot'.tr(),
           style: AppTextStyles.cardTitle(fontSize: 18),
         ),
         const SizedBox(height: 2),

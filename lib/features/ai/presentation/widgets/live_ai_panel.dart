@@ -11,6 +11,7 @@ import '../controllers/ai_controller.dart';
 import '../navigation/ai_feature_pages.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Dashboard generation has no sample-answer or rotating-suggestion path.
 class LiveAiPanel extends StatefulWidget {
   const LiveAiPanel({
@@ -277,7 +278,7 @@ class _LiveAiPanelState extends State<LiveAiPanel> {
                     }
                   },
                   icon: const Icon(Icons.copy_rounded, size: 17),
-                  label: const Text('Copy'),
+                  label: Text('Copy'.tr()),
                 ),
               ],
             ],

@@ -33,6 +33,7 @@ import '../widgets/suggestion_chip.dart';
 import 'ai_results_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIParentCoachScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
@@ -433,7 +434,7 @@ class _AIParentCoachScreenState extends State<AIParentCoachScreen> {
       title: 'SmartNest Parent Coach',
       actions: [
         IconButton(
-          tooltip: 'AI Results',
+          tooltip: 'AI Results'.tr(),
           onPressed: () => openAIResultsPage(context),
           icon: const Icon(Icons.auto_awesome_outlined),
         ),

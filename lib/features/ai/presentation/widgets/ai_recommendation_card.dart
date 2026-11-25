@@ -6,6 +6,7 @@ import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_result.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIRecommendationCard extends StatelessWidget {
   final AIResult result;
   final VoidCallback onOpen;
@@ -92,7 +93,7 @@ class AIRecommendationCard extends StatelessWidget {
                       minimumSize: const Size(44, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    child: const Text('Open'),
+                    child: Text('Open'.tr()),
                   ),
                 ),
               ],

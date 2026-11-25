@@ -29,6 +29,7 @@ import '../widgets/suggestion_chip.dart';
 import 'ai_results_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIStoryGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
@@ -211,7 +212,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
       title: 'AI Story Generator',
       actions: [
         IconButton(
-          tooltip: 'AI Results',
+          tooltip: 'AI Results'.tr(),
           onPressed: () => openAIResultsPage(context),
           icon: const Icon(Icons.menu_book_rounded),
         ),
@@ -279,7 +280,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          Text('Story theme', style: AppTextStyles.bodyMedium(fontSize: 14)),
+          Text('Story theme'.tr(), style: AppTextStyles.bodyMedium(fontSize: 14)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -478,7 +479,7 @@ class _StoryHeader extends StatelessWidget {
         const AiBadge(label: 'Demonstration'),
         const SizedBox(height: 8),
         Text(
-          'AI Story Generator',
+          'AI Story Generator'.tr(),
           style: AppTextStyles.cardTitle(fontSize: 22),
         ),
         const SizedBox(height: 4),
