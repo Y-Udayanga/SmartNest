@@ -153,7 +153,7 @@ class _TeacherAttendanceMarkingScreenState
   }
 
   // Dynamic summary counts
-  int get _totalCount => repo.currentStudents.length;
+  int get _totalCount => _students.length;
 
   int get _presentCount => _workingAttendance.values
       .where((a) => a.status == AttendanceStatus.present)
@@ -177,7 +177,7 @@ class _TeacherAttendanceMarkingScreenState
   }
 
   List<ChildModel> _getFilteredStudents() {
-    final students = repo.currentStudents;
+    final students = _students;
     final query = _searchQuery.trim().toLowerCase();
 
     return students.where((s) {
@@ -286,12 +286,12 @@ class _TeacherAttendanceMarkingScreenState
     }
 
     setState(() {
-      for (final s in repo.currentStudents) {
-        final existing = _workingAttendance[s.id]!;
-        if (existing.status != AttendanceStatus.present) {
+      for (final s in _students) {
+        final existing = _workingAttendance[s.id];
+        if (existing != null && existing.status != AttendanceStatus.present) {
           _workingAttendance[s.id] = existing.copyWith(
             status: AttendanceStatus.present,
-            checkInTime: existing.checkInTime ?? '8:25 AM',
+            checkInTime: existing.checkInTime,
             morningTemperatureCelsius:
                 existing.morningTemperatureCelsius ?? 36.5,
             checkedInBy: repo.teacher.title,
@@ -300,22 +300,6 @@ class _TeacherAttendanceMarkingScreenState
         }
       }
     });
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Marked all students as Present. Tap Save to store changes.',
-          style: AppTypography.caption(
-            color: AppColorsDark.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: AppColorsDark.primaryContainer,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.inputRadius),
-      ),
-    );
   }
 
   // Quick Action: Reset Unsaved Changes
@@ -396,7 +380,15 @@ class _TeacherAttendanceMarkingScreenState
     }
 
     // Commit working copy into the repository
-    repo.saveAttendanceForDate(_selectedDate, _workingAttendance);
+    if (widget.liveRegister != null) {
+      await widget.liveRegister!.repository.save(
+        widget.liveRegister!.classroomId,
+        _selectedDate,
+        _workingAttendance,
+      );
+    } else {
+      repo.saveAttendanceForDate(_selectedDate, _workingAttendance);
+    }
 
     setState(() {
       _savedAttendance.clear();
@@ -742,6 +734,7 @@ class _TeacherAttendanceMarkingScreenState
               // 1. Scaffold Header with Unsaved Dot Indicator (No duplicate save button)
               AppScaffoldHeader(
                 title: 'Mark Attendance',
+                onBack: widget.onBack,
                 actions: [
                   if (_unsavedStudentIds.isNotEmpty)
                     Container(
@@ -1440,7 +1433,7 @@ class _TeacherAttendanceMarkingScreenState
             Expanded(
               flex: 5,
               child: AppSecondaryButton(
-                text: 'Mark all present',
+                text: 'Mark All Present',
                 icon: const Icon(Icons.done_all_rounded, size: 16),
                 onPressed: _handleMarkAllPresent,
               ),
@@ -1475,7 +1468,7 @@ class _TeacherAttendanceMarkingScreenState
               child: AppPrimaryButton(
                 text: _unsavedStudentIds.isNotEmpty
                     ? 'Save (${_unsavedStudentIds.length})'
-                    : 'Save',
+                    : 'Save Register',
                 icon: const Icon(Icons.cloud_upload_outlined, size: 18),
                 onPressed: _unsavedStudentIds.isNotEmpty
                     ? _handleSaveAttendance

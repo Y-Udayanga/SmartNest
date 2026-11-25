@@ -995,8 +995,10 @@ class _FirebaseTeacherRosterScreenState
               data: Theme.of(context).copyWith(
                 dividerColor: Colors.transparent,
               ),
-              child: ExpansionTile(
-                key: ValueKey(student.id),
+              child: Material(
+                color: Colors.transparent,
+                child: ExpansionTile(
+                  key: ValueKey(student.id),
                 tilePadding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.s16,
                   vertical: AppSpacing.s4,
@@ -1229,6 +1231,7 @@ class _FirebaseTeacherRosterScreenState
                 ],
               ),
             ),
+          ),
         ],
       ),
     );

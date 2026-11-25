@@ -917,7 +917,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
             // 1. Compact AppScaffoldHeader (No duplicate + button)
             AppScaffoldHeader(
               title: 'Lesson Planner',
-              subtitle: 'Plan meaningful little learning moments!',
+              subtitle: 'Lesson Plan Management',
               showBackButton: widget.showAppBarBackButton,
             ),
 

@@ -45,23 +45,18 @@ class AppScaffoldHeader extends StatelessWidget {
             leading!,
             const SizedBox(width: AppSpacing.s12),
           ] else if (hasBack) ...[
-            InkWell(
-              onTap: onBack ?? () => Navigator.maybePop(context),
-              borderRadius: AppRadius.inputRadius,
-              child: Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColorsDark.surface,
-                  borderRadius: AppRadius.inputRadius,
-                  border: Border.all(color: AppColorsDark.border, width: 1.0),
-                ),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColorsDark.textPrimary,
-                  size: 20,
-                ),
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColorsDark.surface,
+                borderRadius: AppRadius.inputRadius,
+                border: Border.all(color: AppColorsDark.border, width: 1.0),
+              ),
+              child: BackButton(
+                color: AppColorsDark.textPrimary,
+                onPressed: onBack ?? () => Navigator.maybePop(context),
               ),
             ),
             const SizedBox(width: AppSpacing.s12),

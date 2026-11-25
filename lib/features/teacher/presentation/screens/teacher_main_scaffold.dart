@@ -209,7 +209,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
                 _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, 'Home'),
                 _buildNavItem(1, Icons.groups_rounded, Icons.groups_outlined, 'Students'),
                 _buildNavItem(2, Icons.palette_rounded, Icons.palette_outlined, 'Activities'),
-                _buildNavItem(3, Icons.menu_book_rounded, Icons.menu_book_outlined, 'Lessons'),
+                _buildNavItem(3, Icons.menu_book_rounded, Icons.menu_book_outlined, 'Plans'),
                 _buildNavItem(4, Icons.analytics_rounded, Icons.analytics_outlined, 'Reports'),
               ],
             ),
