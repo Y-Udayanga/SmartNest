@@ -2732,9 +2732,7 @@ class _TeacherAddDailyActivityScreenState
   // 9. STICKY BOTTOM SAVE ACTION BAR
   // ===========================================================================
   Widget _buildStickyBottomBar() {
-    final publishLabel = _editingActivityId != null
-        ? 'Update & Publish'
-        : (_demo == null ? 'Publish' : 'Publish (Demo)');
+    final publishLabel = _demo == null ? 'Publish' : 'Publish (Demo)';
 
     return SafeArea(
       top: false,
