@@ -22,6 +22,7 @@ import '../widgets/suggestion_chip.dart';
 import 'ai_results_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIAssistantHomeScreen extends StatefulWidget {
   const AIAssistantHomeScreen({super.key});
 
@@ -79,7 +80,7 @@ class _AIAssistantHomeScreenState extends State<AIAssistantHomeScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Close'),
+              child: Text('Close'.tr()),
             ),
           ],
         );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -200,7 +201,7 @@ class _SummaryCardState extends State<_SummaryCard> {
 
                   // Title
                   Text(
-                    widget.title,
+                    widget.title.tr(context),
                     style: TeacherTextStyles.cardTitle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -214,7 +215,7 @@ class _SummaryCardState extends State<_SummaryCard> {
 
                   // Subtitle
                   Text(
-                    widget.subtitle,
+                    widget.subtitle.tr(context),
                     style: TeacherTextStyles.caption(
                       fontSize: 11.5,
                       color: context.palette.textSecondary,

@@ -7,6 +7,7 @@ import '../../data/models/development_models.dart';
 import '../../data/repositories/development_repository.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// A scrapbook-like learning portfolio. Entries describe experiences, not scores.
 class DevelopmentGrowthPassportScreen extends StatefulWidget {
   const DevelopmentGrowthPassportScreen({super.key});
@@ -73,11 +74,11 @@ class _DevelopmentGrowthPassportScreenState
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: 'Back'.tr(),
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('Growth Passport', style: AppTextStyles.sectionHeading(fontSize: 18)),
+        title: Text('Growth Passport'.tr(), style: AppTextStyles.sectionHeading(fontSize: 18)),
         actions: [
           TextButton.icon(
             key: const Key('passport_role_toggle'),
@@ -95,7 +96,7 @@ class _DevelopmentGrowthPassportScreenState
               backgroundColor: AppColors.peachDark,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Add entry'),
+              label: Text('Add entry'.tr()),
               onPressed: () => _showEntryForm(),
             )
           : null,
@@ -138,7 +139,7 @@ class _DevelopmentGrowthPassportScreenState
             Row(children: [
               const Text('MY PASSPORT', style: TextStyle(color: Color(0xFFFFE7A2), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
               const Spacer(),
-              const Text('SMARTNEST PRESCHOOL', style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700)),
+              Text('SMARTNEST PRESCHOOL'.tr(), style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700)),
             ]),
             const SizedBox(height: 14),
             Row(children: [
@@ -353,7 +354,7 @@ class _DevelopmentGrowthPassportScreenState
     var date = existing?.date ?? DateTime.now();
     var category = existing?.category ?? DevelopmentCategoryType.creativityAndImagination;
     var emoji = existing?.illustrationEmoji.isNotEmpty == true ? existing!.illustrationEmoji : '🌟';
-    final saved = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (sheetContext) => StatefulBuilder(builder: (context, setSheetState) => Padding(padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20), child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(existing == null ? 'Add passport entry' : 'Edit passport entry', style: AppTextStyles.sectionHeading()), const SizedBox(height: 14), TextField(controller: title, decoration: const InputDecoration(labelText: 'Entry title *')), TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'Learning memory *')), TextField(controller: teacherNotes, decoration: const InputDecoration(labelText: 'Teacher notes')), const SizedBox(height: 10), DropdownButtonFormField<DevelopmentCategoryType>(value: category, decoration: const InputDecoration(labelText: 'Learning category *'), items: DevelopmentCategoryType.values.map((item) => DropdownMenuItem(value: item, child: Text(item.displayName))).toList(), onChanged: (value) => setSheetState(() => category = value!)), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.calendar_today_rounded), title: Text(DateFormat('MMMM d, yyyy').format(date)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now(), initialDate: date); if (picked != null) setSheetState(() => date = picked); }, child: const Text('Change')),), Wrap(spacing: 8, children: ['🌟', '🎨', '📖', '🤝', '🌿', '🧱', '🎵'].map((value) => ChoiceChip(label: Text(value, style: const TextStyle(fontSize: 20)), selected: emoji == value, onSelected: (_) => setSheetState(() => emoji = value))).toList()), const SizedBox(height: 18), SizedBox(width: double.infinity, child: FilledButton.icon(icon: const Icon(Icons.save_rounded), label: const Text('Save privately'), onPressed: () { if (title.text.trim().isEmpty || description.text.trim().isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please add a title and learning memory.'))); return; } final entry = GrowthPassportEntry(id: existing?.id ?? 'pass_local_${DateTime.now().microsecondsSinceEpoch}', childId: _repo.currentChild.id, date: date, title: title.text.trim(), quoteOrMilestone: description.text.trim(), description: description.text.trim(), category: category, teacherName: _repo.currentChild.teacherName, classroom: _repo.currentChild.className, stampEmoji: emoji, illustrationEmoji: emoji, teacherNotes: teacherNotes.text.trim(), reflectionNote: teacherNotes.text.trim(), isParentVisible: existing?.isParentVisible ?? false, isDraft: false); final ok = existing == null ? _repo.addPassportEntry(entry) : _repo.updatePassportEntry(entry); if (ok) Navigator.pop(sheetContext, true); })), const SizedBox(height: 4), Center(child: Text('New entries stay private until a teacher shares them.', style: AppTextStyles.caption()))])))));
+    final saved = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (sheetContext) => StatefulBuilder(builder: (context, setSheetState) => Padding(padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20), child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(existing == null ? 'Add passport entry' : 'Edit passport entry', style: AppTextStyles.sectionHeading()), const SizedBox(height: 14), TextField(controller: title, decoration: const InputDecoration(labelText: 'Entry title *')), TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'Learning memory *')), TextField(controller: teacherNotes, decoration: InputDecoration(labelText: 'Teacher notes'.tr())), const SizedBox(height: 10), DropdownButtonFormField<DevelopmentCategoryType>(value: category, decoration: InputDecoration(labelText: 'Learning category *'.tr()), items: DevelopmentCategoryType.values.map((item) => DropdownMenuItem(value: item, child: Text(item.displayName))).toList(), onChanged: (value) => setSheetState(() => category = value!)), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.calendar_today_rounded), title: Text(DateFormat('MMMM d, yyyy').format(date)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now(), initialDate: date); if (picked != null) setSheetState(() => date = picked); }, child: const Text('Change')),), Wrap(spacing: 8, children: ['🌟', '🎨', '📖', '🤝', '🌿', '🧱', '🎵'].map((value) => ChoiceChip(label: Text(value, style: const TextStyle(fontSize: 20)), selected: emoji == value, onSelected: (_) => setSheetState(() => emoji = value))).toList()), const SizedBox(height: 18), SizedBox(width: double.infinity, child: FilledButton.icon(icon: const Icon(Icons.save_rounded), label: const Text('Save privately'), onPressed: () { if (title.text.trim().isEmpty || description.text.trim().isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please add a title and learning memory.'))); return; } final entry = GrowthPassportEntry(id: existing?.id ?? 'pass_local_${DateTime.now().microsecondsSinceEpoch}', childId: _repo.currentChild.id, date: date, title: title.text.trim(), quoteOrMilestone: description.text.trim(), description: description.text.trim(), category: category, teacherName: _repo.currentChild.teacherName, classroom: _repo.currentChild.className, stampEmoji: emoji, illustrationEmoji: emoji, teacherNotes: teacherNotes.text.trim(), reflectionNote: teacherNotes.text.trim(), isParentVisible: existing?.isParentVisible ?? false, isDraft: false); final ok = existing == null ? _repo.addPassportEntry(entry) : _repo.updatePassportEntry(entry); if (ok) Navigator.pop(sheetContext, true); })), const SizedBox(height: 4), Center(child: Text('New entries stay private until a teacher shares them.', style: AppTextStyles.caption()))])))));
     title.dispose(); description.dispose(); teacherNotes.dispose();
     if (saved == true && mounted) setState(() {});
   }

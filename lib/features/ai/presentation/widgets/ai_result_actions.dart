@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIResultActions extends StatelessWidget {
   final bool saved;
   final bool busy;
@@ -69,7 +70,7 @@ class AIResultActions extends StatelessWidget {
                 ),
                 _action(
                   key: const Key('result-copy'),
-                  tooltip: 'Copy',
+                  tooltip: 'Copy'.tr(),
                   label: 'Copy',
                   icon: Icons.copy_rounded,
                   onPressed: onCopy,

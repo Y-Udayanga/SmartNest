@@ -783,7 +783,7 @@ class _TeacherAddDailyActivityScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr()),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -798,7 +798,7 @@ class _TeacherAddDailyActivityScreenState
         ) &&
         mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Activity retracted.')));
+          .showSnackBar(SnackBar(content: Text('Activity retracted.'.tr())));
     }
   }
 
@@ -1293,7 +1293,7 @@ class _TeacherAddDailyActivityScreenState
 
           // Title
           Text(
-            'Activity Title *',
+            'Activity Title *'.tr(),
             style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
@@ -1328,7 +1328,7 @@ class _TeacherAddDailyActivityScreenState
 
           // 3. Activity Categories
           Text(
-            'Activity Category *',
+            'Activity Category *'.tr(),
             style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
@@ -1410,7 +1410,7 @@ class _TeacherAddDailyActivityScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Start Time',
+                          'Start Time'.tr(),
                           style: AppTypography.caption(
                             fontSize: 11,
                             color: AppColorsDark.textSecondary,
@@ -1465,7 +1465,7 @@ class _TeacherAddDailyActivityScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'End Time',
+                          'End Time'.tr(),
                           style: AppTypography.caption(
                             fontSize: 11,
                             color: AppColorsDark.textSecondary,
@@ -1562,7 +1562,7 @@ class _TeacherAddDailyActivityScreenState
 
           // Description
           Text(
-            'Activity Description *',
+            'Activity Description *'.tr(),
             style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
@@ -1598,7 +1598,7 @@ class _TeacherAddDailyActivityScreenState
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Learning Objectives',
+                'Learning Objectives'.tr(),
                 style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               Text(
@@ -1679,7 +1679,7 @@ class _TeacherAddDailyActivityScreenState
               ),
               const SizedBox(width: AppSpacing.s8),
               Text(
-                'Optional',
+                'Optional'.tr(),
                 style: AppTypography.caption(
                   color: AppColorsDark.textSecondary,
                   fontSize: 11,
@@ -1693,12 +1693,12 @@ class _TeacherAddDailyActivityScreenState
           Row(
             children: [
               Text(
-                'Materials Used',
+                'Materials Used'.tr(),
                 style: AppTypography.section(fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(width: 6),
               Text(
-                '(Optional)',
+                '(Optional)'.tr(),
                 style: AppTypography.caption(
                   color: AppColorsDark.textSecondary,
                   fontSize: 11,
@@ -1745,7 +1745,7 @@ class _TeacherAddDailyActivityScreenState
               ),
               const SizedBox(width: 6),
               Text(
-                '(Optional)',
+                '(Optional)'.tr(),
                 style: AppTypography.caption(
                   color: AppColorsDark.textSecondary,
                   fontSize: 11,
@@ -2700,7 +2700,7 @@ class _TeacherAddDailyActivityScreenState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text('Cancel'.tr()),
             ),
             ElevatedButton(
               onPressed: () {
@@ -2732,9 +2732,7 @@ class _TeacherAddDailyActivityScreenState
   // 9. STICKY BOTTOM SAVE ACTION BAR
   // ===========================================================================
   Widget _buildStickyBottomBar() {
-    final publishLabel = _editingActivityId != null
-        ? 'Update & Publish'
-        : (_demo == null ? 'Publish' : 'Publish (Demo)');
+    final publishLabel = _demo == null ? 'Publish' : 'Publish (Demo)';
 
     return SafeArea(
       top: false,
@@ -2982,7 +2980,7 @@ class _TeacherAddDailyActivityScreenState
                     size: 20,
                     color: AppColorsDark.warning,
                   ),
-                  tooltip: 'Edit Activity',
+                  tooltip: 'Edit Activity'.tr(),
                   onPressed: _saving
                       ? null
                       : () {
@@ -3087,7 +3085,7 @@ class _TeacherAddDailyActivityScreenState
 
                 // Description
                 Text(
-                  'Description',
+                  'Description'.tr(),
                   style: TeacherTextStyles.formLabel(fontSize: 13),
                 ),
                 const SizedBox(height: 4),
@@ -3100,7 +3098,7 @@ class _TeacherAddDailyActivityScreenState
                 // Objectives
                 if (act.learningObjectives.isNotEmpty) ...[
                   Text(
-                    'Learning Objectives',
+                    'Learning Objectives'.tr(),
                     style: TeacherTextStyles.formLabel(fontSize: 13),
                   ),
                   const SizedBox(height: 6),
@@ -3133,7 +3131,7 @@ class _TeacherAddDailyActivityScreenState
                 // Materials
                 if (act.materialsUsed?.isNotEmpty == true) ...[
                   Text(
-                    'Materials Used',
+                    'Materials Used'.tr(),
                     style: TeacherTextStyles.formLabel(fontSize: 13),
                   ),
                   const SizedBox(height: 4),
@@ -3147,7 +3145,7 @@ class _TeacherAddDailyActivityScreenState
                 // Teacher Notes
                 if (act.teacherNotes?.isNotEmpty == true) ...[
                   Text(
-                    'Teacher Notes',
+                    'Teacher Notes'.tr(),
                     style: TeacherTextStyles.formLabel(fontSize: 13),
                   ),
                   const SizedBox(height: 4),

@@ -29,6 +29,7 @@ import 'ai_result_detail_screen.dart';
 import 'ai_results_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIActivityGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
@@ -235,7 +236,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
       title: 'AI Activity Generator',
       actions: [
         IconButton(
-          tooltip: 'AI Results',
+          tooltip: 'AI Results'.tr(),
           onPressed: () => openAIResultsPage(context),
           icon: const Icon(Icons.auto_awesome_rounded),
         ),
@@ -308,7 +309,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Activity idea', style: AppTextStyles.cardTitle(fontSize: 18)),
+          Text('Activity idea'.tr(), style: AppTextStyles.cardTitle(fontSize: 18)),
           const SizedBox(height: 6),
           Text(
             _teacher
@@ -334,7 +335,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
             duration,
           ],
           Text(
-            'Learning category',
+            'Learning category'.tr(),
             style: AppTextStyles.bodyMedium(fontSize: 14),
           ),
           const SizedBox(height: 8),
@@ -472,7 +473,7 @@ class _ActivityHeader extends StatelessWidget {
         const AiBadge(label: 'Demonstration'),
         const SizedBox(height: 10),
         Text(
-          'AI Activity Generator',
+          'AI Activity Generator'.tr(),
           style: AppTextStyles.screenTitle(fontSize: 24),
         ),
         const SizedBox(height: 6),

@@ -8,6 +8,7 @@ import '../../../../data/models/child_observation_model.dart';
 import '../../../../data/models/classroom_model.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class TeacherObservationsScreen extends StatefulWidget {
   final ChildModel? initialStudent;
   final bool showAppBarBackButton;
@@ -759,7 +760,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                 const SizedBox(height: 16),
 
                 // Observation Notes
-                Text('Teacher Notes', style: TeacherTextStyles.formLabel()),
+                Text('Teacher Notes'.tr(), style: TeacherTextStyles.formLabel()),
                 const SizedBox(height: 6),
                 Container(
                   width: double.infinity,
@@ -777,7 +778,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
 
                 if (obs.photos.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  Text('Photo & Artwork Attachments', style: TeacherTextStyles.formLabel()),
+                  Text('Photo & Artwork Attachments'.tr(), style: TeacherTextStyles.formLabel()),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 10,
@@ -849,7 +850,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                           _loadObservationForEditing(obs);
                         },
                         icon: const Icon(Icons.edit_rounded, size: 16),
-                        label: const Text('Edit Observation'),
+                        label: Text('Edit Observation'.tr()),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.skyBlueDark,
                           side: const BorderSide(color: AppColors.skyBlueDark),
@@ -1058,7 +1059,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
             const SizedBox(height: 16),
 
             // Observation Title
-            Text('Observation Title *', style: TeacherTextStyles.formLabel()),
+            Text('Observation Title *'.tr(), style: TeacherTextStyles.formLabel()),
             const SizedBox(height: 6),
             TextField(
               controller: _titleController,
@@ -1192,7 +1193,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Child Observations',
+                      'Child Observations'.tr(),
                       style: TeacherTextStyles.sectionHeading(fontSize: 17),
                     ),
                     Container(
@@ -1471,7 +1472,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Observation Categories *', style: TeacherTextStyles.formLabel()),
+            Text('Observation Categories *'.tr(), style: TeacherTextStyles.formLabel()),
             Text(
               '${_selectedCategories.length} Selected',
               style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.skyBlueDark),
@@ -1813,7 +1814,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                       TextButton.icon(
                         onPressed: _applyAiPhrase,
                         icon: const Icon(Icons.check_rounded, size: 13),
-                        label: const Text('Apply to Notes'),
+                        label: Text('Apply to Notes'.tr()),
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.mintGreenDark,
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -2002,11 +2003,11 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               child: DropdownButton<String?>(
                 value: _selectedAssociatedActivityId,
                 isExpanded: true,
-                hint: Text('None / Standalone Child Observation', style: TeacherTextStyles.bodyText(fontSize: 13)),
+                hint: Text('None / Standalone Child Observation'.tr(), style: TeacherTextStyles.bodyText(fontSize: 13)),
                 items: [
                   DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('None / Standalone Child Observation', style: TeacherTextStyles.bodyText(fontSize: 13)),
+                    child: Text('None / Standalone Child Observation'.tr(), style: TeacherTextStyles.bodyText(fontSize: 13)),
                   ),
                   ...activities.map((act) {
                     return DropdownMenuItem<String?>(
@@ -2053,11 +2054,11 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Photo & Artwork Attachments', style: TeacherTextStyles.formLabel(fontSize: 13)),
+              Text('Photo & Artwork Attachments'.tr(), style: TeacherTextStyles.formLabel(fontSize: 13)),
               TextButton.icon(
                 onPressed: _openPhotoAttachmentPicker,
                 icon: const Icon(Icons.add_photo_alternate_outlined, size: 15),
-                label: const Text('Add Photo / Art'),
+                label: Text('Add Photo / Art'.tr()),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.skyBlueDark,
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -2318,7 +2319,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
           child: OutlinedButton.icon(
             onPressed: () => _saveObservation(isDraft: true),
             icon: const Icon(Icons.bookmark_border_rounded, size: 16),
-            label: Text('Save Draft', style: TeacherTextStyles.button(color: context.palette.textSecondary, fontSize: 13.5)),
+            label: Text('Save Draft'.tr(), style: TeacherTextStyles.button(color: context.palette.textSecondary, fontSize: 13.5)),
             style: OutlinedButton.styleFrom(
               foregroundColor: context.palette.textSecondary,
               side:  BorderSide(color: context.palette.border),
@@ -2568,7 +2569,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                           ElevatedButton.icon(
                             onPressed: () => _tabController.animateTo(0),
                             icon: const Icon(Icons.add_rounded, size: 16),
-                            label: const Text('New Observation'),
+                            label: Text('New Observation'.tr()),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.skyBlueDark,
                               foregroundColor: Colors.white,
@@ -2760,7 +2761,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
               TextButton.icon(
                 onPressed: () => _showObservationDetailsSheet(obs),
                 icon: const Icon(Icons.visibility_outlined, size: 15),
-                label: const Text('View Full Details'),
+                label: Text('View Full Details'.tr()),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.skyBlueDark,
                   padding: EdgeInsets.zero,
@@ -2795,22 +2796,22 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                   ),
                   IconButton(
                     icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.skyBlueDark),
-                    tooltip: 'Edit Observation',
+                    tooltip: 'Edit Observation'.tr(),
                     onPressed: () => _loadObservationForEditing(obs),
                   ),
                   IconButton(
                     icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
-                    tooltip: 'Delete Observation',
+                    tooltip: 'Delete Observation'.tr(),
                     onPressed: () {
                       showDialog(
                         context: context,
                         builder: (dCtx) => AlertDialog(
-                          title: const Text('Delete Observation?'),
+                          title: Text('Delete Observation?'.tr()),
                           content: Text('Are you sure you want to delete observation "${obs.title}"?'),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(dCtx),
-                              child: const Text('Cancel'),
+                              child: Text('Cancel'.tr()),
                             ),
                             ElevatedButton(
                               onPressed: () {
@@ -2825,7 +2826,7 @@ class _TeacherObservationsScreenState extends State<TeacherObservationsScreen>
                                 );
                               },
                               style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-                              child: const Text('Delete', style: TextStyle(color: Colors.white)),
+                              child: Text('Delete'.tr(), style: TextStyle(color: Colors.white)),
                             ),
                           ],
                         ),

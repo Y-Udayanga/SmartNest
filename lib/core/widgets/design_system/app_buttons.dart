@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
 
 /// AppPrimaryButton: Filled primary button (#4C8DFF).
@@ -30,7 +31,9 @@ class AppPrimaryButton extends StatelessWidget {
     return SizedBox(
       width: width,
       height: 52,
-      child: ElevatedButton(
+      child: AppButtonPressMotion(
+        enabled: isEnabled,
+        child: ElevatedButton(
         onPressed: isEnabled ? onPressed : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColorsDark.primary,
@@ -63,7 +66,7 @@ class AppPrimaryButton extends StatelessWidget {
                   ],
                   Flexible(
                     child: Text(
-                      text,
+                      text.tr(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.section(
@@ -75,6 +78,7 @@ class AppPrimaryButton extends StatelessWidget {
                   ),
                 ],
               ),
+        ),
       ),
     );
   }
@@ -109,7 +113,9 @@ class AppSecondaryButton extends StatelessWidget {
     return SizedBox(
       width: width,
       height: 52,
-      child: OutlinedButton(
+      child: AppButtonPressMotion(
+        enabled: isEnabled,
+        child: OutlinedButton(
         onPressed: isEnabled ? onPressed : null,
         style: OutlinedButton.styleFrom(
           backgroundColor: isEnabled
@@ -147,7 +153,7 @@ class AppSecondaryButton extends StatelessWidget {
                   ],
                   Flexible(
                     child: Text(
-                      text,
+                      text.tr(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.section(
@@ -159,6 +165,7 @@ class AppSecondaryButton extends StatelessWidget {
                   ),
                 ],
               ),
+        ),
       ),
     );
   }
@@ -212,7 +219,7 @@ class AppTextButton extends StatelessWidget {
             ],
             Flexible(
               child: Text(
-                text,
+                text.tr(context),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.section(
@@ -228,3 +235,39 @@ class AppTextButton extends StatelessWidget {
     );
   }
 }
+
+/// Subtle 100ms scale-down motion on press for tactile feedback.
+class AppButtonPressMotion extends StatefulWidget {
+  final Widget child;
+  final bool enabled;
+
+  const AppButtonPressMotion({
+    super.key,
+    required this.child,
+    this.enabled = true,
+  });
+
+  @override
+  State<AppButtonPressMotion> createState() => _AppButtonPressMotionState();
+}
+
+class _AppButtonPressMotionState extends State<AppButtonPressMotion> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    return Listener(
+      onPointerDown: (_) => setState(() => _pressed = true),
+      onPointerUp: (_) => setState(() => _pressed = false),
+      onPointerCancel: (_) => setState(() => _pressed = false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.easeOutQuad,
+        child: widget.child,
+      ),
+    );
+  }
+}
+

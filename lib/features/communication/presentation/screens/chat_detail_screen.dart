@@ -21,6 +21,7 @@ import '../widgets/message_composer.dart';
 import '../widgets/typing_indicator.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Interactive Chat Detail Screen adhering to Requirements 4, 5, 6, 8, 9, 10, 13:
 /// - Responsive message history with date separators
 /// - Working message composer with local in-memory delivery
@@ -428,7 +429,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'No messages yet. Say hello to your teacher!',
+                            'No messages yet. Say hello to your teacher!'.tr(),
                             key: const Key('chat_empty_messages_state'),
                             textAlign: TextAlign.center,
                             style: AppTextStyles.body(fontSize: 14),

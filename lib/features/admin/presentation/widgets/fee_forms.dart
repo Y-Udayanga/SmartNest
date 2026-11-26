@@ -11,6 +11,7 @@ import 'form_text_field.dart';
 import 'form_validation_message.dart';
 import 'admin_scope.dart';
 
+import '../../../../core/localization/app_strings.dart';
 String? _required(String? value) =>
     value == null || value.trim().isEmpty ? 'This field is required.' : null;
 String? _money(String? value, {bool allowZero = false}) {
@@ -243,7 +244,7 @@ class _InvoiceFormState extends State<InvoiceForm> {
                   ? studentId
                   : null,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Student *'),
+              decoration: InputDecoration(labelText: 'Student *'.tr()),
               selectedItemBuilder: (_) => students
                   .map((s) => Text(s.fullName, overflow: TextOverflow.ellipsis))
                   .toList(),
@@ -276,7 +277,7 @@ class _InvoiceFormState extends State<InvoiceForm> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Billing month'),
+              title: Text('Billing month'.tr()),
               subtitle: Text(DateFormat('MMMM yyyy').format(billingMonth)),
               trailing: const Icon(Icons.calendar_month),
               onTap: locked
@@ -354,7 +355,7 @@ class _InvoiceFormState extends State<InvoiceForm> {
                 onPressed: () =>
                     setState(() => lines.add(_LineControllers('', 0))),
                 icon: const Icon(Icons.add),
-                label: const Text('Add line item'),
+                label: Text('Add line item'.tr()),
               ),
             FormTextField(
               label: 'Discount (LKR)',
@@ -378,7 +379,7 @@ class _InvoiceFormState extends State<InvoiceForm> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Due date'),
+              title: Text('Due date'.tr()),
               subtitle: Text(DateFormat('MMM d, yyyy').format(dueDate)),
               trailing: const Icon(Icons.event),
               onTap: () async {
@@ -502,7 +503,7 @@ class _MockPaymentFormState extends State<MockPaymentForm> {
             DropdownButtonFormField<String>(
               initialValue: method,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Payment method'),
+              decoration: InputDecoration(labelText: 'Payment method'.tr()),
               items: repo.billingPaymentMethods
                   .map((m) => DropdownMenuItem(value: m, child: Text(m)))
                   .toList(),

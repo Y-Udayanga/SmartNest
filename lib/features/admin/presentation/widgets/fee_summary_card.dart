@@ -8,6 +8,7 @@ import '../../data/models/admin_models.dart';
 import 'status_chip.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class FeeSummaryCard extends StatelessWidget {
   final AdminFeeModel fee;
   final VoidCallback? onTap;
@@ -200,7 +201,7 @@ class FeeSummaryCard extends StatelessWidget {
                                   color: context.palette.textPrimary,
                                 ),
                                 SizedBox(width: 8),
-                                Text('Edit Invoice'),
+                                Text('Edit Invoice'.tr()),
                               ],
                             ),
                           ),
@@ -269,7 +270,7 @@ class FeeSummaryCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              'Paid',
+                              'Paid'.tr(),
                               style: AdminTextStyles.caption(fontSize: 11),
                             ),
                             FittedBox(
@@ -295,7 +296,7 @@ class FeeSummaryCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              'Due',
+                              'Due'.tr(),
                               style: AdminTextStyles.caption(fontSize: 11),
                             ),
                             FittedBox(

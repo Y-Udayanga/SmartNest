@@ -10,6 +10,7 @@ import '../../data/repositories/mock_auth_repository.dart';
 import '../../services/auth_session_controller.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Available preset avatars for preschool community members
 const List<String> kPresetAvatars = [
   '👩‍👧',
@@ -129,7 +130,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           TextButton(
             key: const Key('keep_editing_button'),
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep Editing'),
+            child: Text('Keep Editing'.tr()),
           ),
           ElevatedButton(
             key: const Key('confirm_discard_button'),
@@ -141,7 +142,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Discard'),
+            child: Text('Discard'.tr()),
           ),
         ],
       ),
@@ -246,7 +247,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             key: const Key('edit_profile_back_button'),
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
             color: context.palette.textPrimary,
-            tooltip: 'Back',
+            tooltip: 'Back'.tr(),
             onPressed: () async {
               final shouldPop = await _confirmDiscardChanges();
               if (shouldPop && context.mounted) {
@@ -544,7 +545,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: 14),
 
           // Full Name
-          Text('Full Name *', style: AuthTextStyles.formLabel(fontSize: 13.5)),
+          Text('Full Name *'.tr(), style: AuthTextStyles.formLabel(fontSize: 13.5)),
           const SizedBox(height: 6),
           TextFormField(
             key: const Key('edit_name_field'),
@@ -574,7 +575,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
           // Phone Number
           Text(
-            'Phone Number *',
+            'Phone Number *'.tr(),
             style: AuthTextStyles.formLabel(fontSize: 13.5),
           ),
           const SizedBox(height: 6),
@@ -608,7 +609,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
           // Email Address (clearly labeled demo editable)
           Text(
-            'Email Address',
+            'Email Address'.tr(),
             style: AuthTextStyles.formLabel(fontSize: 13.5),
           ),
           const SizedBox(height: 4),

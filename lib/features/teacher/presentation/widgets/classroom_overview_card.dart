@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
@@ -55,7 +56,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Select Classroom',
+                    'Select Classroom'.tr(context),
                     style: TeacherTextStyles.sectionHeading(fontSize: 18),
                   ),
                   Container(
@@ -229,7 +230,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  'Switch',
+                                  'Switch'.tr(context),
                                   style: TeacherTextStyles.caption(
                                     color: context.palette.sky,
                                     fontWeight: FontWeight.w600,
@@ -249,7 +250,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      liveCounts == null ? 'SmartNest Preschool • ${classroom.roomNumber}' : 'Assigned classroom',
+                      liveCounts == null ? 'SmartNest Preschool • ${classroom.roomNumber}'.tr(context) : 'Assigned classroom'.tr(context),
                       style: TeacherTextStyles.caption(
                         color: context.palette.textSecondary,
                         fontSize: 12.5,
@@ -312,7 +313,7 @@ class ClassroomOverviewCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Today\'s Roll Call',
+                'Today\'s Roll Call'.tr(context),
                 style: TeacherTextStyles.cardTitle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
@@ -326,7 +327,7 @@ class ClassroomOverviewCard extends StatelessWidget {
                   child: Row(
                     children: [
                       Text(
-                        'Mark Attendance',
+                        'Mark Attendance'.tr(context),
                         style: TeacherTextStyles.caption(
                           color: context.palette.sky,
                           fontWeight: FontWeight.w600,
@@ -436,7 +437,7 @@ class ClassroomOverviewCard extends StatelessWidget {
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 5),
           Text(
-            '$label: ',
+            '${label.tr()}: ',
             style: TeacherTextStyles.caption(
               fontSize: 12,
               color: color,

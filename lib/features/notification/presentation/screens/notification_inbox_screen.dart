@@ -14,6 +14,7 @@ import '../../../communication/data/repositories/firestore_notification_reposito
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Notification Inbox Screen presenting recipient-scoped in-app notifications.
 class NotificationInboxScreen extends StatefulWidget {
   final FirestoreNotificationRepository? liveRepository;
@@ -108,13 +109,13 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text('Notifications'.tr()),
         leading: const BackButton(),
         actions: [
           if (_liveRepository != null) ...[
             IconButton(
               icon: const Icon(Icons.done_all),
-              tooltip: 'Mark all as read',
+              tooltip: 'Mark all as read'.tr(),
               onPressed: () async {
                 await _applyAction(() => _liveRepository.markAllAsRead());
                 _loadLiveNotifications();
@@ -235,7 +236,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _loadLiveNotifications,
-                  child: const Text('Retry'),
+                  child: Text('Retry'.tr()),
                 ),
               ],
             ),
@@ -310,7 +311,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
                 trailing: !item.isRead
                     ? IconButton(
                         icon: const Icon(Icons.check, size: 20),
-                        tooltip: 'Mark as read',
+                        tooltip: 'Mark as read'.tr(),
                         onPressed: () async {
                           await _applyAction(
                             () => _liveRepository.markAsRead(item.id),
@@ -382,7 +383,7 @@ class _NotificationInboxScreenState extends State<NotificationInboxScreen> {
             trailing: !item.isRead
                 ? IconButton(
                     icon: const Icon(Icons.check, size: 20),
-                    tooltip: 'Mark as read',
+                    tooltip: 'Mark as read'.tr(),
                     onPressed: () {
                       setState(() => repo.markAsRead(item.id));
                     },

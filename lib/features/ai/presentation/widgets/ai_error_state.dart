@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 import '../../../../core/theme/app_text_styles.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIErrorState extends StatelessWidget {
   final String message;
   final String title;
@@ -59,7 +60,7 @@ class AIErrorState extends StatelessWidget {
               key: const Key('ai-retry-button'),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try again'),
+              label: Text('Try again'.tr()),
             ),
           ],
         ],

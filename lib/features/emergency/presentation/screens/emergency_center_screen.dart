@@ -10,6 +10,7 @@ import '../../../auth/data/models/user_profile_model.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../../auth/data/repositories/mock_auth_repository.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Emergency Center Screen managing incidents and drills with verified safety states.
 class EmergencyCenterScreen extends StatefulWidget {
   final FirestoreEmergencyRepository? liveRepository;
@@ -142,7 +143,7 @@ class _EmergencyCenterScreenState extends State<EmergencyCenterScreen> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _loadLiveAlerts,
-                  child: const Text('Retry'),
+                  child: Text('Retry'.tr()),
                 ),
               ],
             ),

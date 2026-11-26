@@ -4,6 +4,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import 'smartnest_ai_mascot.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIWelcomeHeader extends StatelessWidget {
   final String greeting;
   final String subtitle;
@@ -72,7 +73,7 @@ class AIWelcomeHeader extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'SmartNest AI',
+                              'SmartNest AI'.tr(),
                               style: AppTextStyles.dashboardLabel(
                                 color: context.palette.lavender,
                                 fontWeight: FontWeight.w700,

@@ -31,6 +31,7 @@ import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class ChildAttendanceHistoryScreen extends StatefulWidget {
   final bool showAppBarBackButton;
   final ParentHistoryController? history;
@@ -403,7 +404,7 @@ class _ChildAttendanceHistoryScreenState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Attendance History',
+                              'Attendance History'.tr(),
                               style: AppTextStyles.screenTitle(fontSize: 22),
                             ),
                             const SizedBox(height: 2),
@@ -515,7 +516,7 @@ class _ChildAttendanceHistoryScreenState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Attendance Overview', style: AppTextStyles.sectionHeading()),
+            Text('Attendance Overview'.tr(), style: AppTextStyles.sectionHeading()),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -719,7 +720,7 @@ class _ChildAttendanceHistoryScreenState
                     DateTime(_selectedMonth.year, _selectedMonth.month - 1, 1),
                   );
                 },
-                tooltip: 'Previous Month',
+                tooltip: 'Previous Month'.tr(),
               ),
               // Month Heading with cute calendar icon
               Row(
@@ -750,7 +751,7 @@ class _ChildAttendanceHistoryScreenState
                     DateTime(_selectedMonth.year, _selectedMonth.month + 1, 1),
                   );
                 },
-                tooltip: 'Next Month',
+                tooltip: 'Next Month'.tr(),
               ),
             ],
           ),
@@ -1460,7 +1461,7 @@ class _ChildAttendanceHistoryScreenState
                           ),
                         ),
                         Text(
-                          'Rate',
+                          'Rate'.tr(),
                           style: AppTextStyles.caption().copyWith(fontSize: 9),
                         ),
                       ],

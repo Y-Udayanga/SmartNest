@@ -8,7 +8,6 @@ import '../../../../data/models/lesson_plan_model.dart';
 /// Redesigned Teacher Lesson Plans Screen using SmartNest Dark Theme Design System.
 class TeacherLessonPlansScreen extends StatefulWidget {
   final bool showAppBarBackButton;
-  final bool showAppBar;
   final VoidCallback? onBack;
   final dynamic livePlans;
   final ClassroomModel? liveClassroom;
@@ -17,7 +16,6 @@ class TeacherLessonPlansScreen extends StatefulWidget {
   const TeacherLessonPlansScreen({
     super.key,
     this.showAppBarBackButton = false,
-    this.showAppBar = true,
     this.onBack,
     this.livePlans,
     this.liveClassroom,
@@ -435,7 +433,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                         MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'Scheduled Date',
+                                        'Scheduled Date'.tr(),
                                         style: AppTypography.caption(
                                           color: AppColorsDark.textSecondary,
                                           fontSize: 11,
@@ -502,7 +500,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                                 MainAxisAlignment.center,
                                             children: [
                                               Text(
-                                                'Start Time',
+                                                'Start Time'.tr(),
                                                 style: AppTypography.caption(
                                                   color: AppColorsDark
                                                       .textSecondary,
@@ -567,7 +565,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                                 MainAxisAlignment.center,
                                             children: [
                                               Text(
-                                                'End Time',
+                                                'End Time'.tr(),
                                                 style: AppTypography.caption(
                                                   color: AppColorsDark
                                                       .textSecondary,
@@ -917,12 +915,11 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         child: Column(
           children: [
             // 1. Compact AppScaffoldHeader (No duplicate + button)
-            if (widget.showAppBar)
-              AppScaffoldHeader(
-                title: 'Lesson Planner',
-                subtitle: 'Plan meaningful little learning moments!',
-                showBackButton: widget.showAppBarBackButton,
-              ),
+            AppScaffoldHeader(
+              title: 'Lesson Planner',
+              subtitle: 'Lesson Plan Management',
+              showBackButton: widget.showAppBarBackButton,
+            ),
 
             // 1b. Full-width Classroom Selector (AppDropdownField under title)
             Padding(
@@ -1127,7 +1124,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               Icons.chevron_left_rounded,
               color: AppColorsDark.textPrimary,
             ),
-            tooltip: 'Previous Week',
+            tooltip: 'Previous Week'.tr(),
             visualDensity: VisualDensity.compact,
             onPressed: () => _changeWeek(-1),
           ),
@@ -1167,7 +1164,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   Icons.chevron_right_rounded,
                   color: AppColorsDark.textPrimary,
                 ),
-                tooltip: 'Next Week',
+                tooltip: 'Next Week'.tr(),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _changeWeek(1),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/teacher_task_model.dart';
@@ -83,7 +84,7 @@ class PendingTasksSection extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                task.title,
+                                task.title.tr(context),
                                 style: TeacherTextStyles.cardTitle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w600,
@@ -101,7 +102,7 @@ class PendingTasksSection extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          task.subtitle,
+                          task.subtitle.tr(context),
                           style: TeacherTextStyles.caption(
                             fontSize: 12,
                             color: task.isCompleted
@@ -121,7 +122,7 @@ class PendingTasksSection extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                task.category,
+                                task.category.tr(context),
                                 style: TeacherTextStyles.caption(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w500,

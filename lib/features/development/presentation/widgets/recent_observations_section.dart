@@ -8,6 +8,7 @@ import '../../../../data/models/child_observation_model.dart';
 import '../../data/models/development_models.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Recent parent-visible or educator-appropriate observations list
 /// with formatted dates, qualitative badges, and "View All" CTA.
 class RecentObservationsSection extends StatelessWidget {
@@ -66,7 +67,7 @@ class RecentObservationsSection extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'View All',
+                    'View All'.tr(),
                     style: AppTextStyles.caption(
                       color: SmartNestPalette.active.accentFor(
                         AppColors.skyBlueDark,

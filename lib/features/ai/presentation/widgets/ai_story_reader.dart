@@ -8,6 +8,7 @@ import '../../data/models/ai_result.dart';
 import 'ai_assistant_scaffold.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIStoryReader extends StatefulWidget {
   final AIResult result;
   final bool teacher;
@@ -149,7 +150,7 @@ class _AIStoryReaderState extends State<AIStoryReader> {
                 onPressed: index == 0
                     ? null
                     : () => setState(() => _page = index - 1),
-                child: const Text('Previous'),
+                child: Text('Previous'.tr()),
               ),
               const SizedBox(width: 8),
               Text(
@@ -162,7 +163,7 @@ class _AIStoryReaderState extends State<AIStoryReader> {
                 onPressed: index == pages.length - 1
                     ? null
                     : () => setState(() => _page = index + 1),
-                child: const Text('Next'),
+                child: Text('Next'.tr()),
               ),
             ],
           ),

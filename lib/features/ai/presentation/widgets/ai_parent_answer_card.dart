@@ -5,6 +5,7 @@ import '../../../../data/models/ai_insight_model.dart';
 import '../../data/models/ai_result.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIParentAnswerCard extends StatelessWidget {
   final AIResult result;
   final List<HomeActivitySuggestion> activities;
@@ -160,7 +161,7 @@ class AIParentAnswerCard extends StatelessWidget {
                 OutlinedButton(
                   key: Key('coach-copy-${result.id}'),
                   onPressed: onCopy,
-                  child: const Text('Copy'),
+                  child: Text('Copy'.tr()),
                 ),
               ],
             ),

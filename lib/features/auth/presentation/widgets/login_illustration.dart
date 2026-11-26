@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Attractive preschool educational illustration for the SmartNest Login screen.
 /// Features a friendly preschool learning center card with floating educational
 /// elements (blocks, stars, pencils, secure learning shield) and gentle floating animation.
@@ -106,7 +107,7 @@ class LoginIllustration extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'SmartNest Portal',
+                              'SmartNest Portal'.tr(),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

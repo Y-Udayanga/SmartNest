@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/auth_text_styles.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// The illustrated shell used only by sign-in and registration.
 class AuthStoryScaffold extends StatefulWidget {
   const AuthStoryScaffold({
@@ -177,7 +178,7 @@ class _AuthStoryScaffoldState extends State<AuthStoryScaffold>
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'SmartNest',
+                          'SmartNest'.tr(),
                           style: AuthTextStyles.sectionTitle(
                             fontSize: 19,
                             color: _accent,

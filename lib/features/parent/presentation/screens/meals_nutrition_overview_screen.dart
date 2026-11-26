@@ -29,6 +29,7 @@ import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class MealsNutritionOverviewScreen extends StatefulWidget {
   final bool showAppBarBackButton;
   final ParentMealController? meals;
@@ -358,7 +359,7 @@ class _MealsNutritionOverviewScreenState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Meals & Nutrition',
+                              'Meals & Nutrition'.tr(),
                               style: AppTextStyles.screenTitle(fontSize: 22),
                             ),
                             const SizedBox(height: 2),
@@ -1295,7 +1296,7 @@ class _MealsNutritionOverviewScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Dietary Restrictions:',
+                      'Dietary Restrictions:'.tr(),
                       style: AppTextStyles.caption().copyWith(
                         fontWeight: FontWeight.w700,
                         fontSize: 11.5,

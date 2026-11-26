@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
 
 /// AppDropdownField: Standard dropdown input.
@@ -45,7 +46,7 @@ class AppDropdownField<T> extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 6),
               child: Text(
-                label!,
+                label!.tr(context),
                 style: AppTypography.caption(
                   color: hasError
                       ? AppColorsDark.danger
@@ -88,7 +89,7 @@ class AppDropdownField<T> extends StatelessWidget {
                 ),
                 hint: hintText != null
                     ? Text(
-                        hintText!,
+                        hintText!.tr(context),
                         style: AppTypography.body(
                           color: AppColorsDark.textDisabled,
                         ),
@@ -106,7 +107,7 @@ class AppDropdownField<T> extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4, left: 6),
               child: Text(
-                errorText!,
+                errorText!.tr(context),
                 style: AppTypography.caption(
                   color: AppColorsDark.danger,
                   fontWeight: FontWeight.w500,

@@ -16,6 +16,7 @@ import '../widgets/student_management_card.dart';
 import 'fee_management_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class StudentManagementScreen extends StatefulWidget {
   final bool showAppBarBackButton;
 
@@ -291,7 +292,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       runSpacing: 4,
                       children: [
                         Text(
-                          'Student Management',
+                          'Student Management'.tr(),
                           style: AdminTextStyles.welcomeHeading(fontSize: 22),
                         ),
                         Container(
@@ -556,7 +557,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Reset Filters',
+                  'Reset Filters'.tr(),
                   style: AdminTextStyles.caption(
                     color: AppColors.skyBlueDark,
                     fontWeight: FontWeight.w600,
@@ -593,8 +594,8 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       onSelected: (val) => setState(() => _sortBy = val),
       itemBuilder: (ctx) => [
-        const PopupMenuItem(value: 'Name (A-Z)', child: Text('Name (A-Z)')),
-        const PopupMenuItem(value: 'Name (Z-A)', child: Text('Name (Z-A)')),
+        PopupMenuItem(value: 'Name (A-Z)', child: Text('Name (A-Z)'.tr())),
+        PopupMenuItem(value: 'Name (Z-A)', child: Text('Name (Z-A)'.tr())),
         const PopupMenuItem(
           value: 'Recent Enrollment',
           child: Text('Recent Enrollment'),
@@ -850,7 +851,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                       );
                                     },
                               icon: const Icon(Icons.edit_outlined, size: 18),
-                              label: const Text('Edit Student'),
+                              label: Text('Edit Student'.tr()),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -1310,7 +1311,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Date of Birth *',
+                                        'Date of Birth *'.tr(),
                                         style: AdminTextStyles.formLabel(
                                           fontSize: 13.5,
                                         ),
@@ -1375,7 +1376,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Gender',
+                                        'Gender'.tr(),
                                         style: AdminTextStyles.formLabel(
                                           fontSize: 13.5,
                                         ),
@@ -1456,7 +1457,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Blood Group',
+                                        'Blood Group'.tr(),
                                         style: AdminTextStyles.formLabel(
                                           fontSize: 13.5,
                                         ),
@@ -1713,7 +1714,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
 
                             // Assigned Classroom Dropdown
                             Text(
-                              'Assigned Classroom *',
+                              'Assigned Classroom *'.tr(),
                               style: AdminTextStyles.formLabel(fontSize: 13.5),
                             ),
                             const SizedBox(height: 6),
@@ -1803,7 +1804,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Enrollment Date',
+                                        'Enrollment Date'.tr(),
                                         style: AdminTextStyles.formLabel(
                                           fontSize: 13.5,
                                         ),

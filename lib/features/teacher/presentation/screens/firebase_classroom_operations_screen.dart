@@ -117,7 +117,7 @@ class _ClassroomOperationsState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Back'),
+            child: Text('Back'.tr()),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
@@ -1091,7 +1091,7 @@ class _PlanEditorState extends State<_PlanEditor> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Scheduled Date',
+                          'Scheduled Date'.tr(),
                           style: AppTypography.caption(
                             color: AppColorsDark.textSecondary,
                             fontSize: 11,
@@ -1164,7 +1164,7 @@ class _PlanEditorState extends State<_PlanEditor> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Start Time',
+                                  'Start Time'.tr(),
                                   style: AppTypography.caption(
                                     color: AppColorsDark.textSecondary,
                                     fontSize: 10,
@@ -1233,7 +1233,7 @@ class _PlanEditorState extends State<_PlanEditor> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'End Time',
+                                  'End Time'.tr(),
                                   style: AppTypography.caption(
                                     color: AppColorsDark.textSecondary,
                                     fontSize: 10,

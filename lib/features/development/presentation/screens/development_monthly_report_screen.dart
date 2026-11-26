@@ -12,6 +12,7 @@ import '../../data/models/development_models.dart';
 import '../../data/repositories/development_repository.dart';
 import 'development_growth_passport_screen.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Monthly, observation-based learning report. It deliberately avoids scores.
 class DevelopmentMonthlyReportScreen extends StatefulWidget {
   const DevelopmentMonthlyReportScreen({super.key});
@@ -172,8 +173,8 @@ class _DevelopmentMonthlyReportScreenState
         children: [
           Row(
             children: [
-              const Text(
-                'SMARTNEST PRESCHOOL',
+              Text(
+                'SMARTNEST PRESCHOOL'.tr(),
                 style: TextStyle(
                   color: Color(0xFFFFE7A2),
                   fontSize: 11,
@@ -195,7 +196,7 @@ class _DevelopmentMonthlyReportScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Monthly Learning Report',
+                      'Monthly Learning Report'.tr(),
                       style: AppTextStyles.screenTitle(
                         color: Colors.white,
                         fontSize: 23,
@@ -279,7 +280,7 @@ class _DevelopmentMonthlyReportScreenState
         children: [
           IconButton(
             key: const Key('monthly_report_previous_month'),
-            tooltip: 'Previous month',
+            tooltip: 'Previous month'.tr(),
             icon: const Icon(Icons.chevron_left_rounded),
             onPressed: () => setState(() => _month = _previousMonth),
           ),
@@ -289,7 +290,7 @@ class _DevelopmentMonthlyReportScreenState
               onTap: _pickMonth,
               child: Column(
                 children: [
-                  Text('Reporting period', style: AppTextStyles.caption()),
+                  Text('Reporting period'.tr(), style: AppTextStyles.caption()),
                   Text(
                     label,
                     style: AppTextStyles.cardTitle(
@@ -303,7 +304,7 @@ class _DevelopmentMonthlyReportScreenState
           ),
           IconButton(
             key: const Key('monthly_report_next_month'),
-            tooltip: 'Next month',
+            tooltip: 'Next month'.tr(),
             icon: const Icon(Icons.chevron_right_rounded),
             onPressed: () {
               final next = _nextMonth;
@@ -856,11 +857,11 @@ class _DevelopmentMonthlyReportScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr()),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save'),
+            child: Text('Save'.tr()),
           ),
         ],
       ),
@@ -895,7 +896,7 @@ class _DevelopmentMonthlyReportScreenState
           const AiBadge(label: 'SIMULATED DEMO'),
           const SizedBox(height: 8),
           Text(
-            'SmartNest Learning Insights',
+            'SmartNest Learning Insights'.tr(),
             style: AppTextStyles.cardTitle(
               color: AppColors.lavenderDark,
               fontSize: 16,

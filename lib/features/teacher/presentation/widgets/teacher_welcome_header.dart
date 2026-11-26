@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
@@ -148,7 +149,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                             ),
                             const SizedBox(width: 7),
                             Text(
-                              'SmartNest',
+                              'SmartNest'.tr(),
                               style: TeacherTextStyles.sectionHeading(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -166,7 +167,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                'Teacher Hub',
+                                'Teacher Hub'.tr(context),
                                 style: TeacherTextStyles.caption(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
@@ -293,7 +294,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
 
                   // Personalized Greeting
                   Text(
-                    'Good Morning, ${widget.teacherName}!',
+                    'Good Morning, ${widget.teacherName}!'.tr(context),
                     style: TeacherTextStyles.pageTitle(
                       fontSize: 23,
                       fontWeight: FontWeight.w700,
@@ -327,7 +328,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          '🌤️ Ready for learning',
+                          '🌤️ Ready for learning'.tr(context),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

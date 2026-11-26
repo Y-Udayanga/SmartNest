@@ -5,6 +5,7 @@ import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class RecordActivityDialog extends StatefulWidget {
   final ChildModel student;
 
@@ -110,7 +111,7 @@ class _RecordActivityDialogState extends State<RecordActivityDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Record Activity Participation',
+                        'Record Activity Participation'.tr(),
                         style: TeacherTextStyles.sectionHeading(fontSize: 17),
                       ),
                       Text(

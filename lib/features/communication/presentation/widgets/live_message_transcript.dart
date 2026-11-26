@@ -9,6 +9,7 @@ import 'message_bubble.dart';
 import 'message_composer.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Live transcript for Firestore-backed messages.
 ///
 /// The demo inbox keeps using the mock repository. This view is the live
@@ -121,7 +122,7 @@ class LiveMessageTranscript extends StatelessWidget {
                   feed.loadOlder();
                 },
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Retry'),
+                label: Text('Retry'.tr()),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.skyBlueDark,
                   foregroundColor: Colors.white,
@@ -149,7 +150,7 @@ class LiveMessageTranscript extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'No messages yet. Say hello to your teacher!',
+                'No messages yet. Say hello to your teacher!'.tr(),
                 key: const Key('live_message_empty'),
                 textAlign: TextAlign.center,
                 style: AppTextStyles.body(fontSize: 14),
