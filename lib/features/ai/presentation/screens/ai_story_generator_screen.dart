@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/services/locale_service.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/lesson_plan_model.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../../teacher/presentation/screens/teacher_lesson_plans_screen.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_generation_phase.dart';
@@ -14,10 +15,10 @@ import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/models/ai_story_request.dart';
 import '../../data/repositories/ai_result_repository.dart';
-import '../../domain/ai_feature_access.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_story_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
+import '../widgets/ai_section_card.dart';
 import '../widgets/ai_empty_state.dart';
 import '../widgets/ai_error_state.dart';
 import '../widgets/ai_loading_indicator.dart';
@@ -26,17 +27,20 @@ import '../widgets/ai_story_reader.dart';
 import '../widgets/smartnest_ai_mascot.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_results_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIStoryGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AIStoryGeneratorScreen({
     super.key,
     this.initialPrompt,
     this.initialParameters = const {},
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -49,23 +53,21 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   final _formKey = GlobalKey();
-  final _controller = AIController.instance;
+  late final AIController _controller;
   final _session = AIStorySession.instance;
   final _repository = AIResultRepository.instance;
   String? _readerId;
   String? _validation;
 
-  bool get _allowed {
-    final role = MockAuthRepository.instance.currentUser?.role;
-    return AIFeatureAccess.allows(role, AIFeatureType.storyGeneration);
-  }
+  bool get _allowed =>
+      AiAccountSession.instance.allows(AIFeatureType.storyGeneration);
 
-  bool get _teacher =>
-      MockAuthRepository.instance.currentUser?.role == UserRole.teacher;
+  bool get _teacher => AiAccountSession.instance.role == UserRole.teacher;
 
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _session.ensureReady();
     if (widget.initialParameters.isNotEmpty) {
       _session.applyStored(widget.initialParameters);
@@ -125,8 +127,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
       return;
     }
     if (_session.character == 'Custom Character' &&
-        _customName.text.trim().replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length <
-            2) {
+        _customName.text.trim().length < 2) {
       setState(() => _validation = 'Add a name for the custom character.');
       return;
     }
@@ -134,9 +135,10 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
     _session.setIdea(_idea.text);
     _session.setCustomCharacter(_customName.text);
     setState(() => _validation = null);
+    final directive = LocaleService.instance.aiLanguagePromptDirective;
     final result = await _controller.submit(
       type: AIFeatureType.storyGeneration,
-      prompt: made.prompt,
+      prompt: directive.isNotEmpty ? '${made.prompt}$directive' : made.prompt,
       parameters: made.parameters,
     );
     if (!mounted || result == null) return;
@@ -177,7 +179,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
             materials: 'A comfortable reading spot',
             activities: story,
             notes:
-                'Age group: ${_body(result, 'Age group') ?? _session.ageBand}. ${AIResult.demoDisclaimer} Review and edit before saving. This draft is not published.',
+                'Age group: ${_body(result, 'Age group') ?? _session.ageBand}. ${result.attribution} Review and edit before saving. This draft is not published.',
             durationMinutes: minutes,
             classroomName: MockTeacherRepository.instance.currentClassroom.name,
           ),
@@ -238,6 +240,7 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
           if (_controller.canRetry)
             AIErrorState(
               message: _controller.errorMessage ?? 'Please try again.',
+              title: _controller.failureTitle,
               onRetry: _retry,
             ),
           if (result != null) ...[
@@ -259,128 +262,132 @@ class _AIStoryGeneratorScreenState extends State<AIStoryGeneratorScreen> {
   }
 
   Widget _form(BuildContext context, String? validationError) {
-    final wide = MediaQuery.sizeOf(context).width >= 720;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Story choices', style: AppTextStyles.cardTitle(fontSize: 18)),
-        const SizedBox(height: 6),
-        Text(
-          'These choices shape a sample story. They are not a record about a child.',
-          style: AppTextStyles.body(
-            color: AppColors.textSecondary,
-            fontSize: 14,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text('Story theme', style: AppTextStyles.bodyMedium(fontSize: 14)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIStorySession.themes)
-              SuggestionChip(
-                key: ValueKey('story-theme-$item'),
-                label: item,
-                icon: _themeIcon(item),
-                selected: _session.theme == item,
-                accent: AppColors.skyBlueDark,
-                onTap: () => _session.selectTheme(item),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text('Main character', style: AppTextStyles.bodyMedium(fontSize: 14)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIStorySession.characters)
-              _CharacterCard(
-                key: ValueKey('story-character-$item'),
-                label: item,
-                emoji: storyCharacterEmoji(item),
-                selected: _session.character == item,
-                onTap: () => _session.selectCharacter(item),
-              ),
-          ],
-        ),
-        if (_session.character == 'Custom Character') ...[
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('story-custom-name'),
-            controller: _customName,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Custom character name',
-              hintText: 'A name you choose',
+    final wide =
+        MediaQuery.sizeOf(context).width >=
+        800 * (MediaQuery.textScalerOf(context).scale(14) / 14);
+    return AISectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Story choices', style: AppTextStyles.cardTitle(fontSize: 18)),
+          const SizedBox(height: 6),
+          Text(
+            'These choices shape a sample story. They are not a record about a child.',
+            style: AppTextStyles.body(
+              color: context.palette.textSecondary,
+              fontSize: 14,
             ),
-            onChanged: _session.setCustomCharacter,
+          ),
+          const SizedBox(height: 14),
+          Text('Story theme', style: AppTextStyles.bodyMedium(fontSize: 14)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in AIStorySession.themes)
+                SuggestionChip(
+                  key: ValueKey('story-theme-$item'),
+                  label: item,
+                  icon: _themeIcon(item),
+                  selected: _session.theme == item,
+                  accent: AppColors.skyBlueDark,
+                  onTap: () => _session.selectTheme(item),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text('Main character', style: AppTextStyles.bodyMedium(fontSize: 14)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in AIStorySession.characters)
+                _CharacterCard(
+                  key: ValueKey('story-character-$item'),
+                  label: item,
+                  emoji: storyCharacterEmoji(item),
+                  selected: _session.character == item,
+                  onTap: () => _session.selectCharacter(item),
+                ),
+            ],
+          ),
+          if (_session.character == 'Custom Character') ...[
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('story-custom-name'),
+              controller: _customName,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Custom character name',
+                hintText: 'A name you choose',
+              ),
+              onChanged: _session.setCustomCharacter,
+            ),
+          ],
+          const SizedBox(height: 14),
+          if (wide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _ages()),
+                const SizedBox(width: 16),
+                Expanded(child: _lengths()),
+              ],
+            )
+          else ...[
+            _ages(),
+            _lengths(),
+          ],
+          Text('Learning theme', style: AppTextStyles.bodyMedium(fontSize: 14)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in AIStorySession.learningThemes)
+                SuggestionChip(
+                  key: ValueKey('story-learning-$item'),
+                  label: item,
+                  selected: _session.learning == item,
+                  accent: AppColors.skyBlueDark,
+                  onTap: () => _session.selectLearning(item),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text('Story setting', style: AppTextStyles.bodyMedium(fontSize: 14)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in AIStorySession.settings)
+                SuggestionChip(
+                  key: ValueKey('story-setting-$item'),
+                  label: item,
+                  selected: _session.setting == item,
+                  accent: AppColors.skyBlueDark,
+                  onTap: () => _session.selectSetting(item),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AIPromptInput(
+            controller: _idea,
+            focusNode: _focus,
+            label: 'Optional custom idea',
+            hint: 'A quiet moon, a garden visit, or leave this blank',
+            errorText: validationError,
+            onChanged: (value) {
+              _session.setIdea(value);
+              _controller.clearValidationError();
+              if (_validation != null) setState(() => _validation = null);
+            },
           ),
         ],
-        const SizedBox(height: 14),
-        if (wide)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _ages()),
-              const SizedBox(width: 16),
-              Expanded(child: _lengths()),
-            ],
-          )
-        else ...[
-          _ages(),
-          _lengths(),
-        ],
-        Text('Learning theme', style: AppTextStyles.bodyMedium(fontSize: 14)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIStorySession.learningThemes)
-              SuggestionChip(
-                key: ValueKey('story-learning-$item'),
-                label: item,
-                selected: _session.learning == item,
-                accent: AppColors.skyBlueDark,
-                onTap: () => _session.selectLearning(item),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text('Story setting', style: AppTextStyles.bodyMedium(fontSize: 14)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIStorySession.settings)
-              SuggestionChip(
-                key: ValueKey('story-setting-$item'),
-                label: item,
-                selected: _session.setting == item,
-                accent: AppColors.skyBlueDark,
-                onTap: () => _session.selectSetting(item),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        AIPromptInput(
-          controller: _idea,
-          focusNode: _focus,
-          label: 'Optional custom idea',
-          hint: 'A quiet moon, a garden visit, or leave this blank',
-          errorText: validationError,
-          onChanged: (value) {
-            _session.setIdea(value);
-            _controller.clearValidationError();
-            if (_validation != null) setState(() => _validation = null);
-          },
-        ),
-      ],
+      ),
     );
   }
 
@@ -477,7 +484,7 @@ class _StoryHeader extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Every little imagination deserves a story!',
-          style: AppTextStyles.body(color: AppColors.textSecondary),
+          style: AppTextStyles.body(color: context.palette.textSecondary),
         ),
       ],
     );
@@ -485,8 +492,11 @@ class _StoryHeader extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE9F4FF), Color(0xFFFFF3E6)],
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
+            Color(0xFFE9F4FF),
+            Color(0xFFFFF3E6),
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -563,7 +573,7 @@ class _StorybookArtState extends State<_StorybookArt>
         height: 64,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.card,
           borderRadius: BorderRadius.circular(18),
         ),
         child: const Text('📘', style: TextStyle(fontSize: 32)),
@@ -589,7 +599,7 @@ class _CharacterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.skyBlueLight : Colors.white,
+      color: selected ? context.palette.skyTint : context.palette.card,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -601,7 +611,7 @@ class _CharacterCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: selected ? AppColors.skyBlueDark : AppColors.cardBorder,
+              color: selected ? AppColors.skyBlueDark : context.palette.border,
               width: selected ? 2 : 1,
             ),
           ),

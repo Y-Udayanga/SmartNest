@@ -1,8 +1,11 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherWelcomeHeader extends StatefulWidget {
   final String teacherName;
@@ -15,7 +18,7 @@ class TeacherWelcomeHeader extends StatefulWidget {
     super.key,
     required this.teacherName,
     this.avatarEmoji,
-    this.unreadCount = 2,
+    this.unreadCount = 0,
     required this.onNotificationTap,
     required this.onProfileTap,
   });
@@ -49,18 +52,26 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFFE8F4FD), // Soft sky blue
-            Color(0xFFEFF9F1), // Gentle mint
-            Color(0xFFFFF9F2), // Warm cream
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: context.palette.isDark
+            ? LinearGradient(
+                colors: [context.palette.card, context.palette.background],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : const LinearGradient(
+                colors: [
+                  Color(0xFFE8F4FD), // Soft sky blue
+                  Color(0xFFEFF9F1), // Gentle mint
+                  Color(0xFFFFF9F2), // Warm cream
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: AppColors.primarySkyBlue.withValues(alpha: 0.4),
+          color: context.palette.isDark
+              ? context.palette.border
+              : AppColors.primarySkyBlue.withValues(alpha: 0.4),
           width: 1.2,
         ),
         boxShadow: const [
@@ -81,7 +92,9 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                 animation: _animController,
                 builder: (context, child) {
                   return CustomPaint(
-                    painter: _ClassroomMotifPainter(animValue: _animController.value),
+                    painter: _ClassroomMotifPainter(
+                      animValue: _animController.value,
+                    ),
                   );
                 },
               ),
@@ -99,12 +112,15 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                     children: [
                       // SmartNest Brand badge
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5.5,
+                        ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
+                          color: context.palette.card.withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: AppColors.cardBorder,
+                            color: context.palette.border,
                             width: 1,
                           ),
                           boxShadow: const [
@@ -136,14 +152,17 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                               style: TeacherTextStyles.sectionHeading(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primaryText,
+                                color: context.palette.textPrimary,
                               ),
                             ),
                             const SizedBox(width: 4),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1.5,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.mintGreenLight,
+                                color: context.palette.mintTint,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -151,7 +170,7 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                                 style: TeacherTextStyles.caption(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.mintGreenDark,
+                                  color: context.palette.mint,
                                 ),
                               ),
                             ),
@@ -163,66 +182,69 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                       Row(
                         children: [
                           // Notification bell with badge
-                          if (widget.onNotificationTap != null) InkWell(
-                            onTap: widget.onNotificationTap,
-                            borderRadius: BorderRadius.circular(22),
-                            child: Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.95),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.cardBorder,
-                                  width: 1,
+                          if (widget.onNotificationTap != null)
+                            InkWell(
+                              onTap: widget.onNotificationTap,
+                              borderRadius: BorderRadius.circular(22),
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: context.palette.card.withValues(alpha: 0.95),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: context.palette.border,
+                                    width: 1,
+                                  ),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x0A273449),
+                                      blurRadius: 6,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x0A273449),
-                                    blurRadius: 6,
-                                    offset: Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.notifications_outlined,
-                                    color: AppColors.primaryText,
-                                    size: 22,
-                                  ),
-                                  if (widget.unreadCount > 0)
-                                    Positioned(
-                                      top: 8,
-                                      right: 8,
-                                      child: Container(
-                                        padding: const EdgeInsets.all(3),
-                                        decoration: const BoxDecoration(
-                                          color: AppColors.error,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        constraints: const BoxConstraints(
-                                          minWidth: 16,
-                                          minHeight: 16,
-                                        ),
-                                        child: Center(
-                                          child: Text(
-                                            widget.unreadCount > 9 ? '9+' : '${widget.unreadCount}',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.bold,
-                                              height: 1,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                     Icon(
+                                      Icons.notifications_outlined,
+                                      color: context.palette.textPrimary,
+                                      size: 22,
+                                    ),
+                                    if (widget.unreadCount > 0)
+                                      Positioned(
+                                        top: 8,
+                                        right: 8,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(3),
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.error,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          constraints: const BoxConstraints(
+                                            minWidth: 16,
+                                            minHeight: 16,
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              widget.unreadCount > 9
+                                                  ? '9+'
+                                                  : '${widget.unreadCount}',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.bold,
+                                                height: 1,
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
                           const SizedBox(width: 10),
 
                           // Teacher Profile Avatar
@@ -234,7 +256,10 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                               height: 42,
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  colors: [AppColors.primarySkyBlue, AppColors.lavender],
+                                  colors: [
+                                    AppColors.primarySkyBlue,
+                                    AppColors.lavender,
+                                  ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
@@ -268,11 +293,11 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
 
                   // Personalized Greeting
                   Text(
-                    'Good Morning, ${widget.teacherName.startsWith('Ms.') ? widget.teacherName : 'Ms. ${widget.teacherName.split(' ').first}'}!',
+                    'Good Morning, ${widget.teacherName}!',
                     style: TeacherTextStyles.pageTitle(
                       fontSize: 23,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primaryText,
+                      color: context.palette.textPrimary,
                     ),
                   ),
 
@@ -281,36 +306,35 @@ class _TeacherWelcomeHeaderState extends State<TeacherWelcomeHeader>
                   // Current Date & Weather/Encouragement
                   Row(
                     children: [
-                      const Icon(
+                       Icon(
                         Icons.calendar_today_rounded,
                         size: 13,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        formattedDate,
-                        style: TeacherTextStyles.caption(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textSecondary,
+                      Expanded(
+                        child: Text(
+                          formattedDate,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TeacherTextStyles.caption(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: context.palette.textSecondary,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Container(
-                        width: 4,
-                        height: 4,
-                        decoration: const BoxDecoration(
-                          color: AppColors.textMuted,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        '🌤️ Ready for learning',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.mintGreenDark,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          '🌤️ Ready for learning',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: context.palette.mint,
+                          ),
                         ),
                       ),
                     ],
@@ -333,20 +357,30 @@ class _ClassroomMotifPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF2B7EC9).withValues(alpha: 0.05 + (animValue * 0.02))
+      ..color = const Color(0xFF2B7EC9)
+          .withValues(alpha: 0.05 + (animValue * 0.02))
       ..style = PaintingStyle.fill;
 
     // Gentle floating clouds / bubbles
-    final bubbleOffset1 = Offset(size.width * 0.82, size.height * 0.25 + (math.sin(animValue * math.pi) * 6));
+    final bubbleOffset1 = Offset(
+      size.width * 0.82,
+      size.height * 0.25 + (math.sin(animValue * math.pi) * 6),
+    );
     canvas.drawCircle(bubbleOffset1, 46, paint);
 
-    final bubbleOffset2 = Offset(size.width * 0.94, size.height * 0.72 - (math.cos(animValue * math.pi) * 5));
+    final bubbleOffset2 = Offset(
+      size.width * 0.94,
+      size.height * 0.72 - (math.cos(animValue * math.pi) * 5),
+    );
     canvas.drawCircle(bubbleOffset2, 34, paint);
 
     final yellowPaint = Paint()
       ..color = const Color(0xFFFFD59E).withValues(alpha: 0.12)
       ..style = PaintingStyle.fill;
-    final starOffset = Offset(size.width * 0.72, size.height * 0.76 + (math.sin(animValue * math.pi) * 4));
+    final starOffset = Offset(
+      size.width * 0.72,
+      size.height * 0.76 + (math.sin(animValue * math.pi) * 4),
+    );
     canvas.drawCircle(starOffset, 16, yellowPaint);
   }
 

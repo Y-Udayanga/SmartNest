@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../data/models/ai_result.dart';
 import 'ai_assistant_scaffold.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIStoryReader extends StatefulWidget {
   final AIResult result;
@@ -79,14 +80,14 @@ class _AIStoryReaderState extends State<AIStoryReader> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.primarySkyBlue),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AiBadge(label: 'Demo'),
+          const AiBadge(label: 'AI response'),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -121,7 +122,7 @@ class _AIStoryReaderState extends State<AIStoryReader> {
               constraints: const BoxConstraints(minHeight: 140),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
@@ -241,7 +242,7 @@ class _AIStoryReaderState extends State<AIStoryReader> {
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: widget.result.shareText));
     if (!context.mounted) return;
-    showAISnackBar(context, 'Story copied. It is a demo from sample content.');
+    showAISnackBar(context, 'AI story copied.');
   }
 
   String? _section(String heading) {
@@ -257,7 +258,7 @@ class _AIStoryReaderState extends State<AIStoryReader> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.skyBlueLight,
+        color: context.palette.skyTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(

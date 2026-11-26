@@ -1,0 +1,51 @@
+// Admin-owned v1 prototype, to be reviewed and merged by the coordinator.
+// Required fields: nurseryId:string on every tenant record; students also have
+// classroomId:string, guardianUids:list<verified UID>, status:string and profile.
+// Staff has authUid:string, assignedClassroomIds:list and employment status.
+// Classrooms have staffUids:list, capacity:int and status. Fees have studentId,
+// integer amountMinor/paidMinor, currency=LKR and dueAt:timestamp. Ledger entries
+// are append-only through adminBilling; events use published/status/audience.
+// All client creates, updates and deletes are denied. Validators are implemented
+// in authenticated module callables, which verify claims, ownership and types.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function member(nurseryId) {
+      return request.auth != null && request.auth.token.nurseryId is string
+        && request.auth.token.nurseryId == nurseryId;
+    }
+    function admin(nurseryId) { return member(nurseryId) && request.auth.token.role == 'admin'; }
+    function guardian(nurseryId, studentId) {
+      return member(nurseryId) && request.auth.token.role == 'parent'
+        && get(/databases/$(database)/documents/students/$(studentId)).data.nurseryId == nurseryId
+        && request.auth.uid in get(/databases/$(database)/documents/students/$(studentId)).data.guardianUids;
+    }
+    match /nurseries/{nurseryId} {
+      allow get: if member(nurseryId) && request.auth.token.role in ['admin', 'teacher', 'parent'];
+    }
+    match /students/{studentId} {
+      allow get, list: if admin(resource.data.nurseryId)
+        || (member(resource.data.nurseryId) && request.auth.token.role == 'parent'
+          && request.auth.uid in resource.data.guardianUids);
+      // Assigned-teacher access is merged with the teacher owner's query contract.
+    }
+    match /staff/{staffId} { allow get, list: if admin(resource.data.nurseryId); }
+    match /classrooms/{classroomId} { allow get, list: if admin(resource.data.nurseryId); }
+    match /fees/{invoiceId} {
+      allow get, list: if admin(resource.data.nurseryId)
+        || guardian(resource.data.nurseryId, resource.data.studentId);
+      match /transactions/{transactionId} {
+        allow get, list: if admin(get(/databases/$(database)/documents/fees/$(invoiceId)).data.nurseryId);
+      }
+    }
+    match /events/{eventId} {
+      allow get, list: if admin(resource.data.nurseryId);
+      // Parent visibility is through parentNurseryEvents (published + audience).
+      match /rsvps/{uid} {
+        allow get, list: if admin(get(/databases/$(database)/documents/events/$(eventId)).data.nurseryId);
+      }
+    }
+    // Private link reservations, migration manifests and other modules default deny.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AdminSectionHeader extends StatelessWidget {
   final String title;
@@ -40,7 +41,7 @@ class AdminSectionHeader extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: AdminTextStyles.caption(
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                       fontSize: 12.5,
                     ),
                   ),

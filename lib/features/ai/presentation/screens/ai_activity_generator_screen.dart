@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/services/locale_service.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/lesson_plan_model.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../../parent/presentation/screens/parent_home_activity_suggestions_screen.dart';
 import '../../../teacher/presentation/screens/teacher_lesson_plans_screen.dart';
 import '../../data/models/ai_activity_request.dart';
@@ -15,10 +16,10 @@ import '../../data/models/ai_generation_phase.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
 import '../../data/repositories/ai_result_repository.dart';
-import '../../domain/ai_feature_access.dart';
 import '../controllers/ai_controller.dart';
 import '../session/ai_activity_session.dart';
 import '../widgets/ai_assistant_scaffold.dart';
+import '../widgets/ai_section_card.dart';
 import '../widgets/ai_empty_state.dart';
 import '../widgets/ai_error_state.dart';
 import '../widgets/ai_loading_indicator.dart';
@@ -26,17 +27,20 @@ import '../widgets/ai_prompt_input.dart';
 import '../widgets/suggestion_chip.dart';
 import 'ai_result_detail_screen.dart';
 import 'ai_results_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIActivityGeneratorScreen extends StatefulWidget {
   final String? initialPrompt;
   final Map<String, String> initialParameters;
   final ValueChanged<AIRefineRequest>? onRefine;
+  final AIController? assistant;
 
   const AIActivityGeneratorScreen({
     super.key,
     this.initialPrompt,
     this.initialParameters = const {},
     this.onRefine,
+    this.assistant,
   });
 
   @override
@@ -49,23 +53,21 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   final _formKey = GlobalKey();
-  final _controller = AIController.instance;
+  late final AIController _controller;
   final _session = AIActivitySession.instance;
   final _repository = AIResultRepository.instance;
   String? _previewId;
   String? _validation;
 
-  bool get _allowed {
-    final role = MockAuthRepository.instance.currentUser?.role;
-    return AIFeatureAccess.allows(role, AIFeatureType.activityGeneration);
-  }
+  bool get _allowed =>
+      AiAccountSession.instance.allows(AIFeatureType.activityGeneration);
 
-  bool get _teacher =>
-      MockAuthRepository.instance.currentUser?.role == UserRole.teacher;
+  bool get _teacher => AiAccountSession.instance.role == UserRole.teacher;
 
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _session.ensureReady();
     if (widget.initialParameters.isNotEmpty) {
       _session.applyStored(widget.initialParameters);
@@ -121,9 +123,10 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
     final made = _request(refinement: refinement);
     _session.setPreferences(_preferences.text);
     setState(() => _validation = null);
+    final directive = LocaleService.instance.aiLanguagePromptDirective;
     final result = await _controller.submit(
       type: AIFeatureType.activityGeneration,
-      prompt: made.prompt,
+      prompt: directive.isNotEmpty ? '${made.prompt}$directive' : made.prompt,
       parameters: made.parameters,
     );
     if (!mounted || result == null) return;
@@ -187,7 +190,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
                 : materials,
             activities: steps.isEmpty ? result.content : steps,
             notes:
-                '$tips ${AIResult.demoDisclaimer} Review and edit before saving. This draft is not published.',
+                '$tips ${result.attribution} Review and edit before saving. This draft is not published.',
             durationMinutes: minutes,
             classroomName: MockTeacherRepository.instance.currentClassroom.name,
           ),
@@ -263,6 +266,7 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
           if (_controller.canRetry)
             AIErrorState(
               message: _controller.errorMessage ?? 'Please try again.',
+              title: _controller.failureTitle,
               onRetry: _retry,
             ),
           if (result != null)
@@ -285,7 +289,9 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
   }
 
   Widget _form(BuildContext context, String? validationError) {
-    final wide = MediaQuery.sizeOf(context).width >= 720;
+    final wide =
+        MediaQuery.sizeOf(context).width >=
+        800 * (MediaQuery.textScalerOf(context).scale(14) / 14);
     final age = _choiceGroup(
       'Child age range',
       AIActivitySession.ageBands,
@@ -298,100 +304,102 @@ class _AIActivityGeneratorScreenState extends State<AIActivityGeneratorScreen> {
       _session.duration,
       _session.selectDuration,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Activity idea', style: AppTextStyles.cardTitle(fontSize: 18)),
-        const SizedBox(height: 6),
-        Text(
-          _teacher
-              ? 'Choices shape a classroom sample. They are not a record about a child.'
-              : 'Choices shape a simple home sample. They are not a record about your child.',
-          style: AppTextStyles.body(
-            color: AppColors.textSecondary,
-            fontSize: 14,
+    return AISectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Activity idea', style: AppTextStyles.cardTitle(fontSize: 18)),
+          const SizedBox(height: 6),
+          Text(
+            _teacher
+                ? 'Choices shape a classroom sample. They are not a record about a child.'
+                : 'Choices shape a simple home sample. They are not a record about your child.',
+            style: AppTextStyles.body(
+              color: SmartNestPalette.active.textSecondary,
+              fontSize: 14,
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        if (wide)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 14),
+          if (wide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: age),
+                const SizedBox(width: 16),
+                Expanded(child: duration),
+              ],
+            )
+          else ...[
+            age,
+            duration,
+          ],
+          Text(
+            'Learning category',
+            style: AppTextStyles.bodyMedium(fontSize: 14),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(child: age),
-              const SizedBox(width: 16),
-              Expanded(child: duration),
+              for (final item in AIActivitySession.categories)
+                SuggestionChip(
+                  key: ValueKey('activity-category-$item'),
+                  label: item,
+                  icon: _categoryIcon(item),
+                  selected: _session.category == item,
+                  accent: AppColors.peachDark,
+                  onTap: () => _session.selectCategory(item),
+                ),
             ],
-          )
-        else ...[
-          age,
-          duration,
+          ),
+          const SizedBox(height: 14),
+          _choiceGroup(
+            'Activity location',
+            AIActivitySession.locations,
+            _session.location,
+            _session.selectLocation,
+          ),
+          _choiceGroup(
+            'Number of children',
+            AIActivitySession.groupSizes,
+            _session.children,
+            _session.selectChildren,
+          ),
+          Text(
+            'Materials available',
+            style: AppTextStyles.bodyMedium(fontSize: 14),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in AIActivitySession.materialChoices)
+                SuggestionChip(
+                  key: ValueKey('activity-material-$item'),
+                  label: item,
+                  selected: _session.materials.contains(item),
+                  accent: AppColors.peachDark,
+                  onTap: () => _session.toggleMaterial(item),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AIPromptInput(
+            controller: _preferences,
+            focusNode: _focus,
+            label: 'Special preferences (optional)',
+            hint: 'A color, a favorite song, or leave this blank',
+            errorText: validationError,
+            onChanged: (value) {
+              _session.setPreferences(value);
+              _controller.clearValidationError();
+              if (_validation != null) setState(() => _validation = null);
+            },
+          ),
         ],
-        Text(
-          'Learning category',
-          style: AppTextStyles.bodyMedium(fontSize: 14),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIActivitySession.categories)
-              SuggestionChip(
-                key: ValueKey('activity-category-$item'),
-                label: item,
-                icon: _categoryIcon(item),
-                selected: _session.category == item,
-                accent: AppColors.peachDark,
-                onTap: () => _session.selectCategory(item),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        _choiceGroup(
-          'Activity location',
-          AIActivitySession.locations,
-          _session.location,
-          _session.selectLocation,
-        ),
-        _choiceGroup(
-          'Number of children',
-          AIActivitySession.groupSizes,
-          _session.children,
-          _session.selectChildren,
-        ),
-        Text(
-          'Materials available',
-          style: AppTextStyles.bodyMedium(fontSize: 14),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in AIActivitySession.materialChoices)
-              SuggestionChip(
-                key: ValueKey('activity-material-$item'),
-                label: item,
-                selected: _session.materials.contains(item),
-                accent: AppColors.peachDark,
-                onTap: () => _session.toggleMaterial(item),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        AIPromptInput(
-          controller: _preferences,
-          focusNode: _focus,
-          label: 'Special preferences (optional)',
-          hint: 'A color, a favorite song, or leave this blank',
-          errorText: validationError,
-          onChanged: (value) {
-            _session.setPreferences(value);
-            _controller.clearValidationError();
-            if (_validation != null) setState(() => _validation = null);
-          },
-        ),
-      ],
+      ),
     );
   }
 
@@ -457,36 +465,42 @@ class _ActivityHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.disableAnimationsOf(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.peachLight,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        children: [
-          _ActivityArt(animate: !reduce),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
+    final art = _ActivityArt(animate: !reduce);
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AiBadge(label: 'Demonstration'),
+        const SizedBox(height: 10),
+        Text(
+          'AI Activity Generator',
+          style: AppTextStyles.screenTitle(fontSize: 24),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Turn little ideas into big adventures!',
+          style: AppTextStyles.body(color: context.palette.textSecondary),
+        ),
+      ],
+    );
+    return AISectionCard(
+      accent: context.palette.peach,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth <
+              480 * (MediaQuery.textScalerOf(context).scale(14) / 14)) {
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AiBadge(label: 'Demonstration'),
-                const SizedBox(height: 8),
-                Text(
-                  'AI Activity Generator',
-                  style: AppTextStyles.cardTitle(fontSize: 22),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Turn little ideas into big adventures!',
-                  style: AppTextStyles.body(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ],
+              children: [art, const SizedBox(height: 16), copy],
+            );
+          }
+          return Row(
+            children: [
+              art,
+              const SizedBox(width: 20),
+              Expanded(child: copy),
+            ],
+          );
+        },
       ),
     );
   }
@@ -543,12 +557,12 @@ class _ActivityArtState extends State<_ActivityArt>
         width: 72,
         height: 72,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: SmartNestPalette.active.card,
           borderRadius: BorderRadius.circular(22),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.palette_rounded,
-          color: AppColors.peachDark,
+          color: context.palette.peach,
           size: 36,
         ),
       ),
@@ -594,7 +608,7 @@ class _ActivityPreview extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SmartNestPalette.active.card,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.accentPeach),
       ),
@@ -605,10 +619,7 @@ class _ActivityPreview extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(
-                Icons.auto_awesome_rounded,
-                color: AppColors.peachDark,
-              ),
+              Icon(Icons.auto_awesome_rounded, color: context.palette.peach),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -720,7 +731,7 @@ class _ActivityPreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.peachLight,
+        color: SmartNestPalette.active.peachTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(

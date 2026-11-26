@@ -1,21 +1,42 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/parent_page_scroll_view.dart';
+
 import 'package:intl/intl.dart';
+
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/meals/firestore_parent_meal_gateway.dart';
+import '../../data/meals/parent_meal_codec.dart';
+import '../../data/meals/parent_meal_controller.dart';
+import '../../data/meals/parent_meal_snapshot.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../session/parent_child_scope.dart';
+import '../session/parent_child_selection.dart';
+import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/meal_model.dart';
-import '../widgets/child_switcher_sheet.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../core/widgets/dashboard_footer.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../auth/data/models/user_role.dart';
 
 class MealsNutritionOverviewScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final ParentMealController? meals;
 
   const MealsNutritionOverviewScreen({
     super.key,
     this.showAppBarBackButton = true,
+    this.meals,
   });
 
   @override
@@ -25,10 +46,13 @@ class MealsNutritionOverviewScreen extends StatefulWidget {
 
 class _MealsNutritionOverviewScreenState
     extends State<MealsNutritionOverviewScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ParentChildViewSync {
   late DateTime _selectedDate;
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
+  ParentMealController? _ownedMeals;
+
+  ParentMealController? get _meals => widget.meals ?? _ownedMeals;
 
   @override
   void initState() {
@@ -49,8 +73,42 @@ class _MealsNutritionOverviewScreenState
 
   @override
   void dispose() {
+    _ownedMeals?.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindMeals();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindMeals();
+    super.onParentChildChanged();
+  }
+
+  void _bindMeals() {
+    if (!mounted) return;
+    final subject =
+        ParentChildScope.readOf(context)?.dashboardSubject ??
+        ParentChildSessionBinding.attached?.dashboardSubject;
+    final injected = widget.meals;
+    if (injected != null) {
+      injected.watchMeals(subject, _selectedDate);
+      return;
+    }
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    if (repository is! FirebaseParentRepository) return;
+    _ownedMeals ??= ParentMealController(
+      gateway: FirestoreParentMealGateway(),
+      authSession: FirebaseParentAuthSession(),
+    );
+    _ownedMeals!.watchMeals(repository.dashboardSubject, _selectedDate);
   }
 
   void _onDateSelected(DateTime date) {
@@ -59,35 +117,121 @@ class _MealsNutritionOverviewScreenState
     });
     _animController.reset();
     _animController.forward();
+    _bindMeals();
   }
 
   void _openChildSwitcher(BuildContext context) {
-    final repo = MockParentRepository.instance;
-    ChildSwitcherSheet.show(
+    ParentChildSelection.openSwitcher(
       context,
-      selectedChildId: repo.currentChild.id,
-      onSelect: (newId) {
-        setState(() {
-          repo.selectChild(newId);
-        });
-      },
+      onChanged: () => setState(() {}),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final repo = MockParentRepository.instance;
-    final child = repo.currentChild;
-    final meals = repo.getMealsForDate(_selectedDate, child.id);
-    final nutritionSummary = repo.getDailyNutritionSummary(_selectedDate, child.id);
-    final dietaryProfile = repo.getDietaryProfile(child.id);
-    final teacherObservation = repo.getTeacherMealObservation(_selectedDate, child.id);
-    final homeTips = repo.getHomeNutritionTips();
+    final meals = _meals;
+    if (meals == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: meals,
+      builder: (context, _) => _buildLive(context, meals.snapshot),
+    );
+  }
 
+  Widget _buildLive(BuildContext context, ParentMealSnapshot snapshot) {
+    if (snapshot.isLoading) {
+      return Scaffold(
+        backgroundColor: context.palette.background,
+        body: AppLoadingIndicator(
+          key: Key('parent_meals_loading'),
+          message: 'Loading meals',
+        ),
+      );
+    }
+    if (snapshot.isPermissionDenied) {
+      return Scaffold(
+        backgroundColor: context.palette.background,
+        body: AppErrorState(
+          key: const Key('parent_meals_denied'),
+          title: 'Meals unavailable',
+          message: snapshot.message,
+        ),
+      );
+    }
+    if (snapshot.isFailure) {
+      return Scaffold(
+        backgroundColor: context.palette.background,
+        body: AppErrorState(
+          key: const Key('parent_meals_failure'),
+          title: 'Meals unavailable',
+          message: snapshot.message,
+          onRetry: _bindMeals,
+        ),
+      );
+    }
+    return _buildReady(context, snapshot);
+  }
+
+  Widget _buildReady(BuildContext context, ParentMealSnapshot? live) {
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_meals_disconnected',
+        title: 'Meals are not connected',
+      );
+    }
+    final child = ParentChildSelection.childOf(context);
+    final liveMeals = live?.meals ?? const <ParentMealLog>[];
+    final meals = live == null
+        ? demo!.getMealsForDate(_selectedDate, child.id)
+        : liveMeals.map((meal) => meal.record).toList();
+    final nutritionSummary = live == null
+        ? demo!.getDailyNutritionSummary(_selectedDate, child.id)
+        : parentPublishedMealSummary(
+            date: _selectedDate,
+            childId: child.id,
+            meals: liveMeals,
+          );
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    final dietaryProfile = live == null
+        ? demo!.getDietaryProfile(child.id)
+        : parentDietFromProfile(repository?.selectedStudentProfile);
+    final publishedNote = live == null
+        ? null
+        : parentPublishedMealNote(
+            meals: liveMeals,
+            teacherName: child.teacherName,
+            date: _selectedDate,
+          );
+    final teacherObservation = live == null
+        ? demo!.getTeacherMealObservation(_selectedDate, child.id)
+        : publishedNote ??
+              TeacherMealObservation(
+                teacherName: child.teacherName,
+                teacherAvatarEmoji: child.avatarEmoji,
+                teacherRole: 'Published meal note',
+                date: _selectedDate,
+                comment: 'No meal note has been published for this day.',
+              );
+    final homeTips = live == null
+        ? demo!.getHomeNutritionTips()
+        : const <HomeNutritionTip>[];
+
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
+      appBar: widget.showAppBarBackButton
+          ? SmartNestDashboardAppBar(
+              role: UserRole.parent,
+              title: l10n?.mealsAndDiet ?? 'Meals & Nutrition',
+              showLogout: false,
+            )
+          : null,
+      bottomNavigationBar: widget.showAppBarBackButton
+          ? const DashboardFooter()
+          : null,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ParentPageScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
@@ -109,7 +253,11 @@ class _MealsNutritionOverviewScreenState
               const SizedBox(height: 20),
 
               // 2. Daily Meals Log (4 meal cards)
-              _buildDailyMealsSection(meals, child.name),
+              _buildDailyMealsSection(
+                meals,
+                child.name,
+                showPhotoState: live != null,
+              ),
 
               const SizedBox(height: 18),
 
@@ -147,12 +295,12 @@ class _MealsNutritionOverviewScreenState
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
             Color(0xFFFFF3E6), // Soft peach
             Color(0xFFFFF9E6), // Soft yellow
             Color(0xFFFFF9F2), // Background cream
-          ],
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -175,9 +323,7 @@ class _MealsNutritionOverviewScreenState
           children: [
             // Playful food-themed doodles CustomPainter
             Positioned.fill(
-              child: CustomPaint(
-                painter: _FoodHeaderDoodlePainter(),
-              ),
+              child: CustomPaint(painter: _FoodHeaderDoodlePainter()),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -186,21 +332,22 @@ class _MealsNutritionOverviewScreenState
                 children: [
                   Row(
                     children: [
-                      if (widget.showAppBarBackButton || Navigator.canPop(context)) ...[
+                      if (widget.showAppBarBackButton ||
+                          Navigator.canPop(context)) ...[
                         InkWell(
                           onTap: () => Navigator.pop(context),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.palette.card,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.cardBorder),
+                              border: Border.all(color: context.palette.border),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 16,
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -218,7 +365,7 @@ class _MealsNutritionOverviewScreenState
                             Text(
                               'Little bites, big growth! 🍎',
                               style: AppTextStyles.caption(
-                                color: AppColors.peachDark,
+                                color: context.palette.peach,
                               ).copyWith(fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -255,41 +402,50 @@ class _MealsNutritionOverviewScreenState
                     onTap: () => _openChildSwitcher(context),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: context.palette.card.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: AppColors.cardBorder.withValues(alpha: 0.8),
+                          color: context.palette.border.withValues(alpha: 0.8),
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.restaurant_rounded,
                             size: 15,
-                            color: AppColors.yellowDark,
+                            color: SmartNestPalette.active.accentFor(
+                              AppColors.yellowDark,
+                            ),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             child.name,
                             style: AppTextStyles.badge(
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ).copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             '• $formattedDate',
                             style: AppTextStyles.caption(
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 6),
-                          const Icon(
+                          Icon(
                             Icons.swap_horiz_rounded,
                             size: 14,
-                            color: AppColors.peachDark,
+                            color: SmartNestPalette.active.accentFor(
+                              AppColors.peachDark,
+                            ),
                           ),
                         ],
                       ),
@@ -319,11 +475,13 @@ class _MealsNutritionOverviewScreenState
       scrollDirection: Axis.horizontal,
       child: Row(
         children: days.map((date) {
-          final isSelected = date.year == _selectedDate.year &&
+          final isSelected =
+              date.year == _selectedDate.year &&
               date.month == _selectedDate.month &&
               date.day == _selectedDate.day;
 
-          final isToday = date.year == now.year &&
+          final isToday =
+              date.year == now.year &&
               date.month == now.month &&
               date.day == now.day;
 
@@ -345,12 +503,16 @@ class _MealsNutritionOverviewScreenState
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppColors.peachDark
-                      : (isToday ? AppColors.peachLight : Colors.white),
+                      : (isToday
+                            ? context.palette.peachTint
+                            : context.palette.card),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: isSelected
                         ? AppColors.peachDark
-                        : (isToday ? AppColors.accentPeach : AppColors.cardBorder),
+                        : (isToday
+                              ? AppColors.accentPeach
+                              : context.palette.border),
                     width: isSelected ? 1.8 : 1,
                   ),
                   boxShadow: [
@@ -373,7 +535,9 @@ class _MealsNutritionOverviewScreenState
                         fontWeight: FontWeight.w600,
                         color: isSelected
                             ? Colors.white
-                            : (isFuture ? AppColors.textMuted : AppColors.textSecondary),
+                            : (isFuture
+                                  ? context.palette.textMuted
+                                  : context.palette.textSecondary),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -383,7 +547,9 @@ class _MealsNutritionOverviewScreenState
                         fontFamily: 'Poppins',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: isSelected ? Colors.white : AppColors.primaryText,
+                        color: isSelected
+                            ? Colors.white
+                            : context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -394,7 +560,9 @@ class _MealsNutritionOverviewScreenState
                         shape: BoxShape.circle,
                         color: isSelected
                             ? Colors.white
-                            : (isToday ? AppColors.peachDark : Colors.transparent),
+                            : (isToday
+                                  ? AppColors.peachDark
+                                  : Colors.transparent),
                       ),
                     ),
                   ],
@@ -421,12 +589,12 @@ class _MealsNutritionOverviewScreenState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.peachLight,
+                color: context.palette.peachTint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 '${summary.mealsCount} Meals Tracked',
-                style: AppTextStyles.badge(color: AppColors.peachDark),
+                style: AppTextStyles.badge(color: context.palette.peach),
               ),
             ),
           ],
@@ -439,26 +607,35 @@ class _MealsNutritionOverviewScreenState
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE1F5FE),
+                  color: context.palette.surfaceFor(const Color(0xFFE1F5FE)),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFF81D4FA), width: 1.2),
+                  border: Border.all(
+                    color: SmartNestPalette.active.accentFor(
+                      const Color(0xFF81D4FA),
+                    ),
+                    width: 1.2,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: context.palette.card,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.water_drop_rounded,
                             size: 16,
-                            color: Color(0xFF0288D1),
+                            color: SmartNestPalette.active.accentFor(
+                              Color(0xFF0288D1),
+                            ),
                           ),
                         ),
                         Text(
@@ -469,16 +646,24 @@ class _MealsNutritionOverviewScreenState
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      summary.totalWaterMl > 0 ? '${summary.totalWaterMl} ml' : 'Pending',
+                      summary.totalWaterMl > 0
+                          ? '${summary.totalWaterMl} ml'
+                          : 'Pending',
                       style: AppTextStyles.screenTitle(
-                        color: const Color(0xFF01579B),
+                        color: context.palette.accentFor(
+                          const Color(0xFF01579B),
+                        ),
                         fontSize: 20,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      summary.totalWaterMl > 0 ? 'Water & Warm Milk' : 'Awaiting logs',
-                      style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(fontSize: 11),
+                      summary.totalWaterMl > 0
+                          ? 'Water & Warm Milk'
+                          : 'Awaiting logs',
+                      style: AppTextStyles.caption(
+                        color: context.palette.textPrimary,
+                      ).copyWith(fontSize: 11),
                     ),
                   ],
                 ),
@@ -490,26 +675,33 @@ class _MealsNutritionOverviewScreenState
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5E9),
+                  color: context.palette.surfaceFor(const Color(0xFFE8F5E9)),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFA5D6A7), width: 1.2),
+                  border: Border.all(
+                    color: const Color(0xFFA5D6A7),
+                    width: 1.2,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: context.palette.card,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.eco_rounded,
                             size: 16,
-                            color: Color(0xFF2E7D32),
+                            color: SmartNestPalette.active.accentFor(
+                              Color(0xFF2E7D32),
+                            ),
                           ),
                         ),
                         Text(
@@ -522,14 +714,18 @@ class _MealsNutritionOverviewScreenState
                     Text(
                       '${summary.fruitsAndVegetables.length} Varieties',
                       style: AppTextStyles.screenTitle(
-                        color: const Color(0xFF1B5E20),
+                        color: context.palette.accentFor(
+                          const Color(0xFF1B5E20),
+                        ),
                         fontSize: 20,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Fruits & Vegetables',
-                      style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(fontSize: 11),
+                      style: AppTextStyles.caption(
+                        color: context.palette.textPrimary,
+                      ).copyWith(fontSize: 11),
                     ),
                   ],
                 ),
@@ -548,10 +744,12 @@ class _MealsNutritionOverviewScreenState
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.grid_view_rounded,
                     size: 16,
-                    color: AppColors.yellowDark,
+                    color: SmartNestPalette.active.accentFor(
+                      AppColors.yellowDark,
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -566,29 +764,33 @@ class _MealsNutritionOverviewScreenState
                 runSpacing: 6,
                 children: summary.foodGroupsOffered.map((group) {
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
-                      color: AppColors.yellowLight,
+                      color: context.palette.yellowTint,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.softYellow),
                     ),
                     child: Text(
                       '• $group',
-                      style: AppTextStyles.caption(color: AppColors.yellowDark).copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11.5,
-                      ),
+                      style: AppTextStyles.caption(
+                        color: context.palette.yellow,
+                      ).copyWith(fontWeight: FontWeight.w700, fontSize: 11.5),
                     ),
                   );
                 }).toList(),
               ),
               if (summary.fruitsAndVegetables.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                const Divider(height: 1, color: AppColors.cardBorder),
+                Divider(height: 1, color: context.palette.border),
                 const SizedBox(height: 10),
                 Text(
                   'Fresh Produce Included:',
-                  style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+                  style: AppTextStyles.caption().copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -596,18 +798,20 @@ class _MealsNutritionOverviewScreenState
                   runSpacing: 6,
                   children: summary.fruitsAndVegetables.map((item) {
                     return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: AppColors.mintGreenLight,
+                        color: context.palette.mintTint,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppColors.secondaryMintGreen),
                       ),
                       child: Text(
                         '🌿 $item',
-                        style: AppTextStyles.caption(color: AppColors.mintGreenDark).copyWith(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: AppTextStyles.caption(
+                          color: context.palette.mint,
+                        ).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     );
                   }).toList(),
@@ -623,7 +827,11 @@ class _MealsNutritionOverviewScreenState
   // ===========================================================================
   // 2. DAILY MEAL OVERVIEW (4 MEAL CARDS)
   // ===========================================================================
-  Widget _buildDailyMealsSection(List<MealRecord> meals, String childName) {
+  Widget _buildDailyMealsSection(
+    List<MealRecord> meals,
+    String childName, {
+    bool showPhotoState = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -633,7 +841,9 @@ class _MealsNutritionOverviewScreenState
             Text('Daily Meal Log', style: AppTextStyles.sectionHeading()),
             Text(
               DateFormat('MMMM d').format(_selectedDate),
-              style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+              style: AppTextStyles.caption().copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -645,7 +855,7 @@ class _MealsNutritionOverviewScreenState
               ? _buildEmptyMealState()
               : Column(
                   children: meals.map((meal) {
-                    return _buildMealCard(meal);
+                    return _buildMealCard(meal, showPhotoState: showPhotoState);
                   }).toList(),
                 ),
         ),
@@ -653,7 +863,7 @@ class _MealsNutritionOverviewScreenState
     );
   }
 
-  Widget _buildMealCard(MealRecord meal) {
+  Widget _buildMealCard(MealRecord meal, {bool showPhotoState = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: CustomCard(
@@ -688,26 +898,39 @@ class _MealsNutritionOverviewScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(meal.mealName, style: AppTextStyles.cardTitle(fontSize: 16)),
+                      Text(
+                        meal.mealName,
+                        style: AppTextStyles.cardTitle(fontSize: 16),
+                      ),
                       const SizedBox(height: 2),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.access_time_rounded,
                             size: 13,
-                            color: AppColors.textSecondary,
+                            color: context.palette.textSecondary,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             meal.time,
-                            style: AppTextStyles.caption().copyWith(fontSize: 11.5),
+                            style: AppTextStyles.caption().copyWith(
+                              fontSize: 11.5,
+                            ),
                           ),
                           if (meal.waterIntakeMl > 0) ...[
                             const SizedBox(width: 8),
                             Text(
                               '• ${meal.waterIntakeMl}ml water',
-                              style: AppTextStyles.caption(color: AppColors.skyBlueDark)
-                                  .copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
+                              style:
+                                  AppTextStyles.caption(
+                                    color: context.palette.sky,
+                                  ).copyWith(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                             ),
                           ],
                         ],
@@ -730,11 +953,14 @@ class _MealsNutritionOverviewScreenState
             if (meal.foodDescription.isNotEmpty) ...[
               Text(
                 meal.foodDescription,
-                style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-                  height: 1.35,
-                  fontSize: 12.5,
-                ),
+                style: AppTextStyles.caption(color: context.palette.textPrimary)
+                    .copyWith(height: 1.35, fontSize: 12.5),
               ),
+              const SizedBox(height: 8),
+            ],
+
+            if (showPhotoState) ...[
+              _buildPhotoState(meal),
               const SizedBox(height: 8),
             ],
 
@@ -744,23 +970,27 @@ class _MealsNutritionOverviewScreenState
               runSpacing: 6,
               children: meal.foodItems.map((item) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFAFAFA),
+                    color: context.palette.surfaceFor(const Color(0xFFFAFAFA)),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Text(
                     item,
-                    style: AppTextStyles.caption(color: AppColors.primaryText)
-                        .copyWith(fontWeight: FontWeight.w600, fontSize: 11.5),
+                    style: AppTextStyles.caption(
+                      color: context.palette.textPrimary,
+                    ).copyWith(fontWeight: FontWeight.w600, fontSize: 11.5),
                   ),
                 );
               }).toList(),
             ),
 
             const SizedBox(height: 12),
-            const Divider(height: 1, color: AppColors.cardBorder),
+            Divider(height: 1, color: context.palette.border),
             const SizedBox(height: 10),
 
             // Teacher consumption record
@@ -786,28 +1016,30 @@ class _MealsNutritionOverviewScreenState
             if (meal.teacherNote != null && meal.teacherNote!.isNotEmpty) ...[
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundCream,
+                  color: context.palette.background,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.chat_bubble_outline_rounded,
                       size: 14,
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Teacher note: ${meal.teacherNote}',
-                        style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-                          fontSize: 11.5,
-                          fontStyle: FontStyle.italic,
-                        ),
+                        style: AppTextStyles.caption(
+                          color: context.palette.textPrimary,
+                        ).copyWith(fontSize: 11.5, fontStyle: FontStyle.italic),
                       ),
                     ),
                   ],
@@ -820,27 +1052,53 @@ class _MealsNutritionOverviewScreenState
     );
   }
 
+  Widget _buildPhotoState(MealRecord meal) {
+    final image = meal.imageReference;
+    if (image == null || image.isEmpty) {
+      return Text(
+        'No meal photo',
+        key: const Key('parent_meal_no_image'),
+        style: AppTextStyles.caption(),
+      );
+    }
+    return Row(
+      key: const Key('parent_meal_image'),
+      children: [
+        Icon(
+          Icons.image_outlined,
+          size: 16,
+          color: context.palette.textSecondary,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          'Meal photo',
+          style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+
   Widget _buildEmptyMealState() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
-              color: AppColors.peachLight,
+            decoration: BoxDecoration(
+              color: context.palette.peachTint,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.soup_kitchen_rounded,
               size: 32,
-              color: AppColors.peachDark,
+              color: SmartNestPalette.active.accentFor(AppColors.peachDark),
             ),
           ),
           const SizedBox(height: 12),
@@ -870,10 +1128,10 @@ class _MealsNutritionOverviewScreenState
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.legend_toggle_rounded,
                 size: 16,
-                color: AppColors.textSecondary,
+                color: context.palette.textSecondary,
               ),
               const SizedBox(width: 6),
               Text(
@@ -886,35 +1144,35 @@ class _MealsNutritionOverviewScreenState
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: const [
+            children: [
               _ConsumptionLegendPill(
                 label: 'All (100%)',
-                color: Color(0xFF2E7D32),
-                bgColor: Color(0xFFE8F5E9),
+                color: SmartNestPalette.active.accentFor(Color(0xFF2E7D32)),
+                bgColor: SmartNestPalette.active.surfaceFor(Color(0xFFE8F5E9)),
                 icon: Icons.check_circle_rounded,
               ),
               _ConsumptionLegendPill(
                 label: 'Most (~75%)',
-                color: Color(0xFF0288D1),
-                bgColor: Color(0xFFE1F5FE),
+                color: SmartNestPalette.active.accentFor(Color(0xFF0288D1)),
+                bgColor: SmartNestPalette.active.surfaceFor(Color(0xFFE1F5FE)),
                 icon: Icons.thumb_up_alt_rounded,
               ),
               _ConsumptionLegendPill(
                 label: 'Some (~50%)',
-                color: Color(0xFFE65100),
-                bgColor: Color(0xFFFFF3E0),
+                color: SmartNestPalette.active.accentFor(Color(0xFFE65100)),
+                bgColor: SmartNestPalette.active.surfaceFor(Color(0xFFFFF3E0)),
                 icon: Icons.pie_chart_rounded,
               ),
               _ConsumptionLegendPill(
                 label: 'None (0%)',
-                color: Color(0xFFD32F2F),
-                bgColor: Color(0xFFFFEBEE),
+                color: SmartNestPalette.active.accentFor(Color(0xFFD32F2F)),
+                bgColor: SmartNestPalette.active.surfaceFor(Color(0xFFFFEBEE)),
                 icon: Icons.remove_circle_outline_rounded,
               ),
               _ConsumptionLegendPill(
                 label: 'Not Recorded',
-                color: Color(0xFF757575),
-                bgColor: Color(0xFFF5F5F5),
+                color: SmartNestPalette.active.accentFor(Color(0xFF757575)),
+                bgColor: SmartNestPalette.active.surfaceFor(Color(0xFFF5F5F5)),
                 icon: Icons.schedule_rounded,
               ),
             ],
@@ -922,9 +1180,8 @@ class _MealsNutritionOverviewScreenState
           const SizedBox(height: 10),
           Text(
             'Note: Broad indicators reflect teacher meal enjoyment observations, not clinical intake.',
-            style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(
-              fontSize: 11,
-            ),
+            style: AppTextStyles.caption(color: context.palette.textSecondary)
+                .copyWith(fontSize: 11),
           ),
         ],
       ),
@@ -936,8 +1193,8 @@ class _MealsNutritionOverviewScreenState
   // ===========================================================================
   Widget _buildDietaryInformationCard(DietaryProfile profile) {
     return CustomCard(
-      padding: const EdgeInsets.all(18),
-      borderColor: const Color(0xFFFFCC80),
+      padding: const EdgeInsets.all(16),
+      borderColor: SmartNestPalette.active.accentFor(const Color(0xFFFFCC80)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -945,14 +1202,14 @@ class _MealsNutritionOverviewScreenState
             children: [
               Container(
                 padding: const EdgeInsets.all(7),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFFF3E0),
+                decoration: BoxDecoration(
+                  color: SmartNestPalette.active.surfaceFor(Color(0xFFFFF3E0)),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.shield_outlined,
                   size: 18,
-                  color: Color(0xFFE65100),
+                  color: SmartNestPalette.active.accentFor(Color(0xFFE65100)),
                 ),
               ),
               const SizedBox(width: 10),
@@ -960,7 +1217,10 @@ class _MealsNutritionOverviewScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Dietary Information & Safety', style: AppTextStyles.cardTitle(fontSize: 15)),
+                    Text(
+                      'Dietary Information & Safety',
+                      style: AppTextStyles.cardTitle(fontSize: 15),
+                    ),
                     Text(
                       'Parent-recorded profile details for preschool guidance',
                       style: AppTextStyles.caption().copyWith(fontSize: 11),
@@ -971,63 +1231,65 @@ class _MealsNutritionOverviewScreenState
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
-          // Allergies (Prominently styled)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFEBEE),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFFCDD2)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
+          // Reported Allergies
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 20,
+                child: Icon(
                   Icons.warning_amber_rounded,
                   size: 18,
-                  color: Color(0xFFD32F2F),
+                  color: SmartNestPalette.active.accentFor(const Color(0xFFD32F2F)),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Reported Allergies:',
-                        style: AppTextStyles.caption(color: const Color(0xFFB71C1C)).copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11.5,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Reported Allergies:',
+                      style: AppTextStyles.caption(
+                        color: SmartNestPalette.active.accentFor(
+                          const Color(0xFFB71C1C),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        profile.allergies.join(', '),
-                        style: AppTextStyles.caption(color: const Color(0xFFB71C1C)).copyWith(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                      ).copyWith(fontWeight: FontWeight.w700, fontSize: 11.5),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      profile.allergies.join(', '),
+                      style: AppTextStyles.caption(
+                        color: SmartNestPalette.active.accentFor(
+                          const Color(0xFFB71C1C),
                         ),
-                      ),
-                    ],
-                  ),
+                      ).copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
           // Dietary Restrictions
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.check_box_outlined,
-                size: 16,
-                color: AppColors.mintGreenDark,
+              SizedBox(
+                width: 20,
+                child: Icon(
+                  Icons.check_box_outlined,
+                  size: 18,
+                  color: SmartNestPalette.active.accentFor(
+                    AppColors.mintGreenDark,
+                  ),
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1042,9 +1304,9 @@ class _MealsNutritionOverviewScreenState
                     const SizedBox(height: 2),
                     Text(
                       profile.dietaryRestrictions.join(' • '),
-                      style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-                        fontSize: 12,
-                      ),
+                      style: AppTextStyles.caption(
+                        color: context.palette.textPrimary,
+                      ).copyWith(fontSize: 12),
                     ),
                   ],
                 ),
@@ -1052,18 +1314,21 @@ class _MealsNutritionOverviewScreenState
             ],
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
 
           // Food Preferences
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.favorite_border_rounded,
-                size: 16,
-                color: AppColors.peachDark,
+              SizedBox(
+                width: 20,
+                child: Icon(
+                  Icons.favorite_border_rounded,
+                  size: 18,
+                  color: SmartNestPalette.active.accentFor(AppColors.peachDark),
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1078,9 +1343,9 @@ class _MealsNutritionOverviewScreenState
                     const SizedBox(height: 2),
                     Text(
                       profile.foodPreferences.join(' • '),
-                      style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-                        fontSize: 12,
-                      ),
+                      style: AppTextStyles.caption(
+                        color: context.palette.textPrimary,
+                      ).copyWith(fontSize: 12),
                     ),
                   ],
                 ),
@@ -1088,13 +1353,11 @@ class _MealsNutritionOverviewScreenState
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(
             '⚠️ For acute medical changes or medication, please speak directly with the nursery admin.',
-            style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(
-              fontSize: 10.5,
-              fontStyle: FontStyle.italic,
-            ),
+            style: AppTextStyles.caption(color: context.palette.textSecondary)
+                .copyWith(fontSize: 10.5, fontStyle: FontStyle.italic),
           ),
         ],
       ),
@@ -1109,11 +1372,11 @@ class _MealsNutritionOverviewScreenState
 
     return CustomCard(
       padding: const EdgeInsets.all(16),
-      gradient: const LinearGradient(
-        colors: [
+      gradient: LinearGradient(
+        colors: context.palette.surfaceColors(const [
           Color(0xFFEFFBEF), // Mint soft
           Color(0xFFFFF9F2), // Cream
-        ],
+        ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
@@ -1121,12 +1384,13 @@ class _MealsNutritionOverviewScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -1139,14 +1403,16 @@ class _MealsNutritionOverviewScreenState
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${observation.teacherName} (${observation.teacherRole})',
+                      observation.teacherName,
                       style: AppTextStyles.cardTitle(fontSize: 14),
                     ),
+                    const SizedBox(height: 2),
                     Text(
-                      'Mealtime Educator Observation • $formattedDate',
+                      '${observation.teacherRole} • $formattedDate',
                       style: AppTextStyles.caption().copyWith(fontSize: 11),
                     ),
                   ],
@@ -1158,17 +1424,18 @@ class _MealsNutritionOverviewScreenState
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.9),
+              color: context.palette.card.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Text(
               '"${observation.comment}"',
-              style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-                fontSize: 12.5,
-                height: 1.4,
-                fontStyle: FontStyle.italic,
-              ),
+              style: AppTextStyles.caption(color: context.palette.textPrimary)
+                  .copyWith(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    fontStyle: FontStyle.italic,
+                  ),
             ),
           ),
         ],
@@ -1181,33 +1448,39 @@ class _MealsNutritionOverviewScreenState
   // ===========================================================================
   Widget _buildHomeTipsCard(List<HomeNutritionTip> tips) {
     return CustomCard(
-      padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [
+      padding: const EdgeInsets.all(16),
+      gradient: LinearGradient(
+        colors: context.palette.surfaceColors(const [
           Color(0xFFF3E5F5), // Lavender soft
           Color(0xFFFFF3E6), // Peach soft
-        ],
+        ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(7),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: context.palette.card,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.lightbulb_rounded,
                       size: 16,
-                      color: AppColors.lavenderDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.lavenderDark,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1220,12 +1493,13 @@ class _MealsNutritionOverviewScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   'Preschool Wellness',
-                  style: AppTextStyles.badge(color: AppColors.lavenderDark).copyWith(fontSize: 10),
+                  style: AppTextStyles.badge(color: context.palette.lavender)
+                      .copyWith(fontSize: 10),
                 ),
               ),
             ],
@@ -1238,9 +1512,9 @@ class _MealsNutritionOverviewScreenState
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.85),
+                  color: context.palette.card.withValues(alpha: 0.85),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1258,10 +1532,9 @@ class _MealsNutritionOverviewScreenState
                           const SizedBox(height: 2),
                           Text(
                             tip.description,
-                            style: AppTextStyles.caption(color: AppColors.primaryText).copyWith(
-                              fontSize: 11.5,
-                              height: 1.35,
-                            ),
+                            style: AppTextStyles.caption(
+                              color: context.palette.textPrimary,
+                            ).copyWith(fontSize: 11.5, height: 1.35),
                           ),
                         ],
                       ),
@@ -1275,9 +1548,8 @@ class _MealsNutritionOverviewScreenState
           const SizedBox(height: 6),
           Text(
             'General demonstration ideas for young families. Not medical or individualized nutrition advice.',
-            style: AppTextStyles.caption(color: AppColors.textSecondary).copyWith(
-              fontSize: 10.5,
-            ),
+            style: AppTextStyles.caption(color: context.palette.textSecondary)
+                .copyWith(fontSize: 10.5),
           ),
         ],
       ),
@@ -1306,7 +1578,7 @@ class _ConsumptionLegendPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: SmartNestPalette.active.surfaceFor(bgColor),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),

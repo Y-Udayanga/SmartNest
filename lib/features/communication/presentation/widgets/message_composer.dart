@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/attachment_model.dart';
 import 'mock_attachment_picker.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Interactive message input composer adhering to Requirement 6:
 /// - Text input with multiline expanding support
@@ -91,9 +93,9 @@ class _MessageComposerState extends State<MessageComposer> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(
-          top: BorderSide(color: AppColors.cardBorder, width: 1),
+        color: context.palette.card,
+        border: Border(
+          top: BorderSide(color: context.palette.border, width: 1),
         ),
         boxShadow: [
           BoxShadow(
@@ -120,12 +122,19 @@ class _MessageComposerState extends State<MessageComposer> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8, left: 4),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: _selectedAttachment!.type.backgroundColor,
+                    color: context.palette.surfaceFor(
+                      _selectedAttachment!.type.backgroundColor,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: _selectedAttachment!.type.color.withValues(alpha: 0.3),
+                      color: _selectedAttachment!.type.color.withValues(
+                        alpha: 0.3,
+                      ),
                     ),
                   ),
                   child: Row(
@@ -151,10 +160,10 @@ class _MessageComposerState extends State<MessageComposer> {
                             _selectedAttachment = null;
                           });
                         },
-                        child: const Icon(
+                        child: Icon(
                           Icons.cancel_rounded,
                           size: 18,
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -165,15 +174,15 @@ class _MessageComposerState extends State<MessageComposer> {
 
             // Input Row
             Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Working Mock Attachment Button (Requirement 7)
                 IconButton(
                   key: const Key('message_composer_attachment_button'),
                   tooltip: 'Attach demonstration file',
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.attach_file_rounded,
-                    color: AppColors.skyBlueDark,
+                    color: context.palette.sky,
                     size: 22,
                   ),
                   onPressed: _openAttachmentPicker,
@@ -183,13 +192,18 @@ class _MessageComposerState extends State<MessageComposer> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: AppColors.backgroundCream,
+                      color: context.palette.background,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: isOverLimit ? AppColors.error : AppColors.cardBorder,
+                        color: isOverLimit
+                            ? context.palette.accentFor(AppColors.error)
+                            : context.palette.border,
                       ),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
                     child: TextField(
                       key: const Key('message_composer_input'),
                       controller: _textController,
@@ -199,10 +213,10 @@ class _MessageComposerState extends State<MessageComposer> {
                       textCapitalization: TextCapitalization.sentences,
                       style: AppTextStyles.body(fontSize: 14),
                       decoration: InputDecoration(
-                        hintText: 'Type a message to teacher/parent...',
+                        hintText: 'Type a message to teacher...',
                         hintStyle: AppTextStyles.caption(
                           fontSize: 13,
-                          color: AppColors.textMuted,
+                          color: context.palette.textMuted,
                         ),
                         border: InputBorder.none,
                         isDense: true,
@@ -219,12 +233,15 @@ class _MessageComposerState extends State<MessageComposer> {
                   duration: const Duration(milliseconds: 200),
                   child: CircleAvatar(
                     radius: 20,
-                    backgroundColor:
-                        _canSend ? AppColors.skyBlueDark : AppColors.cardBorder,
+                    backgroundColor: _canSend
+                        ? AppColors.skyBlueDark
+                        : context.palette.border,
                     child: IconButton(
                       key: const Key('message_composer_send_button'),
                       icon: const Icon(Icons.send_rounded, size: 18),
-                      color: _canSend ? Colors.white : AppColors.textMuted,
+                      color: _canSend
+                          ? Colors.white
+                          : context.palette.textMuted,
                       onPressed: _canSend ? _handleSend : null,
                     ),
                   ),
@@ -234,29 +251,24 @@ class _MessageComposerState extends State<MessageComposer> {
 
             // Character limit feedback (Requirement 6)
             Padding(
-              padding: const EdgeInsets.only(top: 4, left: 52, right: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Simulated in-memory delivery only',
-                    style: AppTextStyles.caption(
-                      fontSize: 10.5,
-                      color: AppColors.textMuted,
-                    ),
+              padding: const EdgeInsets.only(top: 4, right: 14),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  '$_charCount/${widget.maxCharacters}',
+                  key: const Key('message_composer_char_count'),
+                  style: AppTextStyles.caption(
+                    fontSize: 10.5,
+                    fontWeight: isNearLimit
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: isOverLimit
+                        ? AppColors.error
+                        : (isNearLimit
+                              ? context.palette.accentFor(AppColors.warning)
+                              : context.palette.textMuted),
                   ),
-                  Text(
-                    '$_charCount/${widget.maxCharacters}',
-                    key: const Key('message_composer_char_count'),
-                    style: AppTextStyles.caption(
-                      fontSize: 10.5,
-                      fontWeight: isNearLimit ? FontWeight.bold : FontWeight.normal,
-                      color: isOverLimit
-                          ? AppColors.error
-                          : (isNearLimit ? AppColors.warning : AppColors.textMuted),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -265,4 +277,3 @@ class _MessageComposerState extends State<MessageComposer> {
     );
   }
 }
-

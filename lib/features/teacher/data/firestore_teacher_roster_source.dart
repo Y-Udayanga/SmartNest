@@ -1,3 +1,5 @@
+import '../../../core/config/live_record_policy.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -38,7 +40,9 @@ class FirestoreTeacherRosterSource implements TeacherRosterSource {
           return (
             role: _string(data['role']),
             nurseryId: _string(data['nurseryId']),
-            status: _string(data['status']),
+            status:
+                _string(data['status'])?.toLowerCase() ??
+                _string(data['accountStatus'])?.toLowerCase(),
             classroomIds: _strings(data['assignedClassroomIds']),
           );
         })
@@ -63,36 +67,59 @@ class FirestoreTeacherRosterSource implements TeacherRosterSource {
               !query.metadata.isFromCache && !query.metadata.hasPendingWrites,
         )
         .map(
-          (query) => query.docs.map((doc) {
-            final data = doc.data();
-            if (data['nurseryId'] != nurseryId ||
-                data['classroomId'] != classroomId) {
-              throw FirebaseException(
-                plugin: 'cloud_firestore',
-                code: 'permission-denied',
-              );
-            }
-            final profile = data['profile'] as Map<String, dynamic>? ?? {};
-            return ChildModel(
-              id: doc.id,
-              studentId: doc.id,
-              name: _string(profile['fullName']) ?? doc.id,
-              age: profile['age'] is int ? profile['age'] as int : 0,
-              birthDate: _date(profile['birthDate']),
-              className: _string(profile['classroomName']) ?? classroomId,
-              teacherName: _string(profile['teacherName']) ?? '',
-              nurseryName: _string(profile['nurseryName']) ?? '',
-              avatarEmoji: _string(profile['avatarEmoji']) ?? '🌱',
-              bloodGroup: _string(profile['bloodGroup']) ?? '',
-              allergies: _strings(profile['allergies']) ?? const [],
-              emergencyContact: _string(profile['emergencyContact']) ?? '',
-              parentName: _string(profile['parentName']) ?? '',
-              enrollmentDate: _date(profile['enrollmentDate']),
-              interests: _strings(profile['interests']) ?? const [],
-              favoriteActivities:
-                  _strings(profile['favoriteActivities']) ?? const [],
-            );
-          }).toList(),
+          (query) => query.docs
+              .where((doc) => LiveRecordPolicy.includes(doc.data()))
+              .map((doc) {
+                final data = doc.data();
+                if (data['nurseryId'] != nurseryId ||
+                    data['classroomId'] != classroomId) {
+                  throw FirebaseException(
+                    plugin: 'cloud_firestore',
+                    code: 'permission-denied',
+                  );
+                }
+                final profile = data['profile'] as Map<String, dynamic>? ?? {};
+                final birthDate = _dateTime(
+                  profile['dateOfBirth'] ?? profile['birthDate'],
+                );
+                final now = DateTime.now();
+                final age = birthDate == null
+                    ? null
+                    : now.year -
+                          birthDate.year -
+                          (now.month < birthDate.month ||
+                                  (now.month == birthDate.month &&
+                                      now.day < birthDate.day)
+                              ? 1
+                              : 0);
+                return ChildModel(
+                  id: doc.id,
+                  studentId: doc.id,
+                  name: _string(profile['fullName']) ?? doc.id,
+                  age:
+                      age ??
+                      (profile['age'] is int ? profile['age'] as int : 0),
+                  birthDate: _date(
+                    profile['dateOfBirth'] ?? profile['birthDate'],
+                  ),
+                  className:
+                      _string(profile['classroomName']) ??
+                      _string(profile['className']) ??
+                      classroomId,
+                  teacherName: _string(profile['teacherName']) ?? '',
+                  nurseryName: _string(profile['nurseryName']) ?? '',
+                  avatarEmoji: _string(profile['avatarEmoji']) ?? '🌱',
+                  bloodGroup: _string(profile['bloodGroup']) ?? '',
+                  allergies: _strings(profile['allergies']) ?? const [],
+                  emergencyContact: _string(profile['emergencyContact']) ?? '',
+                  parentName: _string(profile['parentName']) ?? '',
+                  enrollmentDate: _date(profile['enrollmentDate']),
+                  interests: _strings(profile['interests']) ?? const [],
+                  favoriteActivities:
+                      _strings(profile['favoriteActivities']) ?? const [],
+                );
+              })
+              .toList(),
         );
   }
 
@@ -109,7 +136,12 @@ class FirestoreTeacherRosterSource implements TeacherRosterSource {
     return ids.length == second.toSet().length && ids.containsAll(second);
   }
 
-  static String _date(Object? value) => value is Timestamp
-      ? value.toDate().toIso8601String().split('T').first
-      : '';
+  static DateTime? _dateTime(Object? value) => switch (value) {
+    Timestamp timestamp => timestamp.toDate(),
+    DateTime date => date,
+    String text => DateTime.tryParse(text),
+    _ => null,
+  };
+  static String _date(Object? value) =>
+      _dateTime(value)?.toIso8601String().split('T').first ?? '';
 }

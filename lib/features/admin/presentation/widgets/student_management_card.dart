@@ -3,6 +3,7 @@ import '../../../../core/theme/admin_text_styles.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/admin_models.dart';
 import 'status_chip.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class StudentManagementCard extends StatelessWidget {
   final AdminStudentModel student;
@@ -11,6 +12,7 @@ class StudentManagementCard extends StatelessWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onToggleStatus;
   final VoidCallback? onManageFees;
+  final bool archiveOnly;
 
   const StudentManagementCard({
     super.key,
@@ -20,6 +22,7 @@ class StudentManagementCard extends StatelessWidget {
     this.onDelete,
     this.onToggleStatus,
     this.onManageFees,
+    this.archiveOnly = false,
   });
 
   @override
@@ -40,12 +43,12 @@ class StudentManagementCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: const [
+        border: Border.all(color: context.palette.border),
+        boxShadow:  [
           BoxShadow(
-            color: AppColors.cardShadow,
+            color: context.palette.shadow,
             blurRadius: 12,
             offset: Offset(0, 4),
           ),
@@ -68,7 +71,7 @@ class StudentManagementCard extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.peachLight,
+                        color: context.palette.peachTint,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: AppColors.accentPeach.withValues(alpha: 0.5),
@@ -93,7 +96,7 @@ class StudentManagementCard extends StatelessWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.skyBlueLight,
+                                  color: context.palette.skyTint,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -127,7 +130,7 @@ class StudentManagementCard extends StatelessWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert, color: AppColors.textSecondary, size: 20),
+                      icon:  Icon(Icons.more_vert, color: context.palette.textSecondary, size: 20),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -149,11 +152,12 @@ class StudentManagementCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'edit',
-                          child: Row(
+                          enabled: onEdit != null,
+                          child:  Row(
                             children: [
-                              Icon(Icons.edit_outlined, size: 18, color: AppColors.primaryText),
+                              Icon(Icons.edit_outlined, size: 18, color: context.palette.textPrimary),
                               SizedBox(width: 8),
                               Text('Edit Information'),
                             ],
@@ -171,6 +175,7 @@ class StudentManagementCard extends StatelessWidget {
                         ),
                         PopupMenuItem(
                           value: 'toggle',
+                          enabled: onToggleStatus != null,
                           child: Row(
                             children: [
                               Icon(
@@ -181,17 +186,33 @@ class StudentManagementCard extends StatelessWidget {
                                 color: AppColors.yellowDark,
                               ),
                               const SizedBox(width: 8),
-                              Text(student.status == StudentEnrollmentStatus.active ? 'Archive Student' : 'Activate Student'),
+                              Text(
+                                student.status == StudentEnrollmentStatus.active
+                                    ? (archiveOnly
+                                          ? 'Deactivate Student'
+                                          : 'Archive Student')
+                                    : 'Activate Student',
+                              ),
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
+                          enabled: onDelete != null,
                           child: Row(
                             children: [
-                              Icon(Icons.delete_outline, size: 18, color: AppColors.error),
-                              SizedBox(width: 8),
-                              Text('Delete Student', style: TextStyle(color: AppColors.error)),
+                              const Icon(
+                                Icons.delete_outline,
+                                size: 18,
+                                color: AppColors.error,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                archiveOnly
+                                    ? 'Archive Record'
+                                    : 'Delete Student',
+                                style: const TextStyle(color: AppColors.error),
+                              ),
                             ],
                           ),
                         ),
@@ -200,21 +221,21 @@ class StudentManagementCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.cardBorder),
+                 Divider(height: 1, color: context.palette.border),
                 const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
                       child: Row(
                         children: [
-                          const Icon(Icons.meeting_room_outlined, size: 14, color: AppColors.textSecondary),
+                           Icon(Icons.meeting_room_outlined, size: 14, color: context.palette.textSecondary),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
                               student.classroomName,
                               style: AdminTextStyles.bodyMedium(
                                 fontSize: 12.5,
-                                color: AppColors.primaryText,
+                                color: context.palette.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -228,7 +249,7 @@ class StudentManagementCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.family_restroom_rounded, size: 14, color: AppColors.textSecondary),
+                           Icon(Icons.family_restroom_rounded, size: 14, color: context.palette.textSecondary),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -237,7 +258,7 @@ class StudentManagementCard extends StatelessWidget {
                                   : student.parentName,
                               style: AdminTextStyles.caption(
                                 fontSize: 12,
-                                color: AppColors.textSecondary,
+                                color: context.palette.textSecondary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

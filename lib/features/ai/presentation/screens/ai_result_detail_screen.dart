@@ -1,13 +1,14 @@
+import '../../../../core/config/dashboard_data_policy.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../domain/ai_account_session.dart';
 import '../../data/models/ai_feature_type.dart';
 import '../../data/models/ai_refine_request.dart';
 import '../../data/models/ai_result.dart';
@@ -21,11 +22,17 @@ import '../widgets/ai_loading_indicator.dart';
 import '../widgets/ai_response_feedback.dart';
 import '../widgets/ai_result_actions.dart';
 import '../widgets/ai_result_presentation.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIResultDetailScreen extends StatefulWidget {
   final String resultId;
+  final AIController? assistant;
 
-  const AIResultDetailScreen({super.key, required this.resultId});
+  const AIResultDetailScreen({
+    super.key,
+    required this.resultId,
+    this.assistant,
+  });
 
   @override
   State<AIResultDetailScreen> createState() => _AIResultDetailScreenState();
@@ -33,12 +40,13 @@ class AIResultDetailScreen extends StatefulWidget {
 
 class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   final _repository = AIResultRepository.instance;
-  final _controller = AIController.instance;
+  late final AIController _controller;
   late String _resultId;
 
   @override
   void initState() {
     super.initState();
+    _controller = widget.assistant ?? AIController.instance;
     _resultId = widget.resultId;
     _repository.addListener(_refresh);
     _controller.addListener(_refresh);
@@ -71,7 +79,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   Future<void> _copy(AIResult result) async {
     await Clipboard.setData(ClipboardData(text: result.shareText));
     if (!mounted) return;
-    showAISnackBar(context, 'Copied the demo text for this session.');
+    showAISnackBar(context, 'Copied the text for this session.');
   }
 
   Future<void> _generateAgain(AIResult result) async {
@@ -89,7 +97,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
     setState(() => _resultId = created.id);
     showAISnackBar(
       context,
-      'A new demo was added. The earlier result is still in this session.',
+      'A new response was added. The earlier result is still in this session.',
     );
   }
 
@@ -110,7 +118,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                   )
                 else
                   const Text(
-                    'This demo request is still in the session. It was not sent to another person.',
+                    'This request is still in the session. It was not sent to another person.',
                   ),
                 const SizedBox(height: 12),
                 Text(
@@ -145,13 +153,13 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
       body: result == null
           ? const AIEmptyState(
               title: 'Result unavailable',
-              message: 'This sample is no longer in the current session.',
+              message: 'This result is no longer in the current session.',
               icon: Icons.search_off_rounded,
             )
           : !result.hasDisplayContent
           ? const AIEmptyState(
               title: 'This result needs another look',
-              message: 'The demo did not include a title or idea. Generate again from the matching tool.',
+              message: 'The response did not include a title or idea. Generate again from the matching tool.',
               icon: Icons.error_outline_rounded,
             )
           : ListView(
@@ -176,13 +184,13 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Reviewed means you looked at this demo. It is not an outside approval.',
+                  'Reviewed means you looked at this response. It is not an outside approval.',
                   style: AppTextStyles.caption(),
                 ),
                 if (result.refinedFromId != null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Updated from ${_repository.find(result.refinedFromId!)?.title ?? 'an earlier demo'}.',
+                    'Updated from ${_repository.find(result.refinedFromId!)?.title ?? 'an earlier response'}.',
                     style: AppTextStyles.caption(),
                   ),
                 ],
@@ -211,8 +219,8 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  AIResult.demoDisclaimer,
-                  style: AppTextStyles.caption(color: AppColors.lavenderDark),
+                  result.attribution,
+                  style: AppTextStyles.caption(color: context.palette.lavender),
                 ),
                 const SizedBox(height: 16),
                 AIResultActions(
@@ -263,12 +271,15 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
                 ),
                 if (_controller.isBusy) ...[
                   const SizedBox(height: 16),
-                  const AILoadingIndicator(label: 'Preparing another demo…'),
+                  const AILoadingIndicator(
+                    label: 'Preparing another response…',
+                  ),
                 ],
                 if (_controller.canRetry) ...[
                   const SizedBox(height: 16),
                   AIErrorState(
                     message: _controller.errorMessage ?? 'Please try again.',
+                    title: _controller.failureTitle,
                     onRetry: () => _generateAgain(result),
                   ),
                 ],
@@ -284,7 +295,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   bool _canReview(AIResult result) {
-    final role = MockAuthRepository.instance.currentUser?.role;
+    final role = AiAccountSession.instance.role;
     if (role != UserRole.teacher) {
       return false;
     }
@@ -294,8 +305,12 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   String? _handoffLabel(AIResult result) {
-    final role = MockAuthRepository.instance.currentUser?.role;
+    if (!DashboardDataPolicy.useFixtures) return null;
+    final role = AiAccountSession.instance.role;
     switch (result.type) {
+      case AIFeatureType.assistantChat:
+      case AIFeatureType.adminInsights:
+        return null;
       case AIFeatureType.teacherCopilot:
         return role == UserRole.teacher ? 'Use in Lesson Planner' : null;
       case AIFeatureType.activityGeneration:
@@ -310,6 +325,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
   }
 
   String? _storyLibraryLabel(AIResult result) {
+    if (!DashboardDataPolicy.useFixtures) return null;
     if (result.type != AIFeatureType.storyGeneration) return null;
     return 'Save to Story Library';
   }
@@ -339,7 +355,7 @@ class _AIResultDetailScreenState extends State<AIResultDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.lavenderLight,
+        color: context.palette.lavenderTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(label, style: AppTextStyles.caption()),

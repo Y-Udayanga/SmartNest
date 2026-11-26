@@ -11,6 +11,7 @@ import '../../../../data/models/classroom_activity_model.dart';
 import '../../../../data/models/meal_model.dart';
 import '../../data/firebase_classroom_operations.dart';
 import '../../data/firebase_daily_activity_repository.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class FirebaseClassroomOperationsScreen extends StatefulWidget {
   const FirebaseClassroomOperationsScreen({
@@ -145,7 +146,7 @@ class _ClassroomOperationsState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: AppColorsDark.background,
+    backgroundColor: context.palette.background,
     body: SafeArea(
       child: Column(
         children: [

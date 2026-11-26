@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Quick Navigation buttons providing one-tap access to all 5 module sub-sections:
 /// 1. Category Details
@@ -31,8 +33,8 @@ class DevelopmentQuickNavigation extends StatelessWidget {
         key: const Key('quick_nav_categories'),
         label: 'Category Details',
         icon: Icons.category_rounded,
-        color: AppColors.skyBlueDark,
-        bgColor: AppColors.skyBlueLight,
+        color: SmartNestPalette.active.accentFor(AppColors.skyBlueDark),
+        bgColor: context.palette.skyTint,
         borderColor: AppColors.primarySkyBlue,
         onTap: onCategoryDetails,
       ),
@@ -40,8 +42,8 @@ class DevelopmentQuickNavigation extends StatelessWidget {
         key: const Key('quick_nav_history'),
         label: 'Observation History',
         icon: Icons.history_edu_rounded,
-        color: AppColors.lavenderDark,
-        bgColor: AppColors.lavenderLight,
+        color: SmartNestPalette.active.accentFor(AppColors.lavenderDark),
+        bgColor: context.palette.lavenderTint,
         borderColor: AppColors.lavender,
         onTap: onObservationHistory,
       ),
@@ -49,8 +51,8 @@ class DevelopmentQuickNavigation extends StatelessWidget {
         key: const Key('quick_nav_charts'),
         label: 'Progress Charts',
         icon: Icons.insights_rounded,
-        color: AppColors.mintGreenDark,
-        bgColor: AppColors.mintGreenLight,
+        color: SmartNestPalette.active.accentFor(AppColors.mintGreenDark),
+        bgColor: context.palette.mintTint,
         borderColor: AppColors.secondaryMintGreen,
         onTap: onProgressCharts,
       ),
@@ -58,8 +60,8 @@ class DevelopmentQuickNavigation extends StatelessWidget {
         key: const Key('quick_nav_passport'),
         label: 'Growth Passport',
         icon: Icons.card_membership_rounded,
-        color: const Color(0xFFD84A78),
-        bgColor: const Color(0xFFFFEFF5),
+        color: SmartNestPalette.active.accentFor(const Color(0xFFD84A78)),
+        bgColor: SmartNestPalette.active.surfaceFor(const Color(0xFFFFEFF5)),
         borderColor: const Color(0xFFFFBFD4),
         onTap: onGrowthPassport,
       ),
@@ -67,8 +69,8 @@ class DevelopmentQuickNavigation extends StatelessWidget {
         key: const Key('quick_nav_report'),
         label: 'Monthly Report',
         icon: Icons.summarize_rounded,
-        color: AppColors.yellowDark,
-        bgColor: AppColors.yellowLight,
+        color: SmartNestPalette.active.accentFor(AppColors.yellowDark),
+        bgColor: context.palette.yellowTint,
         borderColor: AppColors.softYellow,
         onTap: onMonthlyReport,
       ),
@@ -79,10 +81,10 @@ class DevelopmentQuickNavigation extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.explore_outlined,
               size: 18,
-              color: AppColors.skyBlueDark,
+              color: SmartNestPalette.active.accentFor(AppColors.skyBlueDark),
             ),
             const SizedBox(width: 8),
             Text(
@@ -112,9 +114,12 @@ class DevelopmentQuickNavigation extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
                 child: Container(
                   width: 110,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.palette.card,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: item.borderColor.withValues(alpha: 0.6),
@@ -134,7 +139,9 @@ class DevelopmentQuickNavigation extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
-                          color: item.bgColor,
+                          color: SmartNestPalette.active.surfaceFor(
+                            item.bgColor,
+                          ),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(item.icon, size: 20, color: item.color),
@@ -143,7 +150,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
                       Text(
                         item.label,
                         style: AppTextStyles.caption(
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 10.5,
                         ),

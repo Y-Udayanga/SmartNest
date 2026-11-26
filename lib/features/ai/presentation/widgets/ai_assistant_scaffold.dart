@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIAssistantScaffold extends StatelessWidget {
   final String title;
@@ -18,11 +18,13 @@ class AIAssistantScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
+        toolbarHeight: 72,
         title: Text(
           title,
+          maxLines: 2,
           style: AppTextStyles.cardTitle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -30,7 +32,16 @@ class AIAssistantScaffold extends StatelessWidget {
         ),
         actions: actions,
       ),
-      body: body,
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1040),
+            child: body,
+          ),
+        ),
+      ),
     );
   }
 }

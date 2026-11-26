@@ -6,7 +6,7 @@ import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.d
 import 'package:smartnest/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/login_screen.dart';
 import 'package:smartnest/features/auth/presentation/screens/register_screen.dart';
-import 'package:smartnest/features/auth/presentation/widgets/admin_placeholder_screen.dart';
+import 'package:smartnest/features/admin/presentation/screens/admin_main_scaffold.dart';
 import 'package:smartnest/features/parent/presentation/screens/parent_main_scaffold.dart';
 import 'package:smartnest/features/teacher/presentation/screens/teacher_main_scaffold.dart';
 
@@ -16,40 +16,46 @@ void main() {
   });
 
   group('Login Screen UI & Header Tests', () {
-    testWidgets('Renders header, illustration, title, subtitle, and input fields', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 800));
+    testWidgets(
+      'Renders header, illustration, title, subtitle, and input fields',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(400, 800));
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const LoginScreen(enableContinuousAnimation: false),
-        ),
-      );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const LoginScreen(enableContinuousAnimation: false),
+          ),
+        );
 
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      // Header & Branding
-      expect(find.text('Welcome Back!'), findsOneWidget);
-      expect(find.text('Sign in to continue your SmartNest journey.'), findsOneWidget);
-      expect(find.text('SmartNest Portal'), findsOneWidget);
+        // Header & Branding
+        expect(find.text('Welcome Back!'), findsOneWidget);
+        expect(
+          find.text('Sign in to continue your SmartNest journey.'),
+          findsOneWidget,
+        );
+        expect(find.text('SmartNest Portal'), findsOneWidget);
 
-      // Form Labels & Fields
-      expect(find.text('Email Address'), findsOneWidget);
-      expect(find.text('Password'), findsOneWidget);
-      expect(find.text('Forgot Password?'), findsOneWidget);
-      expect(find.text('Sign In'), findsOneWidget);
+        // Form Labels & Fields
+        expect(find.text('Email Address'), findsOneWidget);
+        expect(find.text('Password'), findsOneWidget);
+        expect(find.text('Forgot Password?'), findsOneWidget);
+        expect(find.text('Sign In'), findsOneWidget);
 
-      // Demo Accounts panel
-      expect(find.text('DEMO ACCOUNTS'), findsOneWidget);
-      expect(find.text('Parent'), findsOneWidget);
-      expect(find.text('Teacher'), findsOneWidget);
-      expect(find.text('Admin'), findsOneWidget);
+        // Demo Accounts panel
+        expect(find.text('DEMO ACCOUNTS'), findsNothing);
+        expect(find.text('Parent'), findsOneWidget);
+        expect(find.text('Teacher'), findsOneWidget);
+        expect(find.text('Admin'), findsNothing);
 
-      // Additional Actions
-      expect(find.text('Create Account'), findsOneWidget);
-      expect(find.text('Revisit Onboarding Tour'), findsOneWidget);
-    });
+        // Additional Actions
+        expect(find.text('Create Account'), findsOneWidget);
+        expect(find.text('Revisit Onboarding Tour'), findsOneWidget);
+      },
+    );
 
     testWidgets('Toggles password visibility on eye icon tap', (tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 800));
@@ -69,7 +75,9 @@ void main() {
       expect(textFormFieldFinders, findsNWidgets(2));
 
       // Initially obscured
-      EditableText passwordField = tester.widget<EditableText>(textFormFieldFinders.at(1));
+      EditableText passwordField = tester.widget<EditableText>(
+        textFormFieldFinders.at(1),
+      );
       expect(passwordField.obscureText, isTrue);
 
       // Tap toggle
@@ -91,27 +99,32 @@ void main() {
       expect(passwordField.obscureText, isTrue);
     });
 
-    testWidgets('Adapts to compact 320x568 Android devices without layout overflow', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(320, 568));
+    testWidgets(
+      'Adapts to compact 320x568 Android devices without layout overflow',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 568));
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const LoginScreen(enableContinuousAnimation: false),
-        ),
-      );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const LoginScreen(enableContinuousAnimation: false),
+          ),
+        );
 
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('Welcome Back!'), findsOneWidget);
-      expect(find.text('Sign In'), findsOneWidget);
-    });
+        expect(tester.takeException(), isNull);
+        expect(find.text('Welcome Back!'), findsOneWidget);
+        expect(find.text('Sign In'), findsOneWidget);
+      },
+    );
   });
 
   group('Login Form Validation Tests', () {
-    testWidgets('Displays inline errors when submitting empty form', (tester) async {
+    testWidgets('Displays inline errors when submitting empty form', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(400, 800));
 
       await tester.pumpWidget(
@@ -164,77 +177,34 @@ void main() {
     });
   });
 
-  group('Demo Accounts Panel & Autofill Tests', () {
-    testWidgets('Tapping Parent demo card fills parent credentials', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 800));
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const LoginScreen(enableContinuousAnimation: false),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // Tap Parent demo card
-      await tester.tap(find.text('Parent'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // Check filled values
-      expect(find.text('parent@smartnest.demo'), findsOneWidget);
-      expect(find.text('Demo1234!'), findsOneWidget);
-    });
-
-    testWidgets('Tapping Teacher demo card fills teacher credentials', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 800));
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const LoginScreen(enableContinuousAnimation: false),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // Tap Teacher demo card
-      await tester.tap(find.text('Teacher'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text('teacher@smartnest.demo'), findsOneWidget);
-      expect(find.text('Demo1234!'), findsOneWidget);
-    });
-
-    testWidgets('Tapping Admin demo card fills admin credentials', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 800));
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const LoginScreen(enableContinuousAnimation: false),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // Tap Admin demo card
-      await tester.tap(find.text('Admin'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text('admin@smartnest.demo'), findsOneWidget);
-      expect(find.text('Demo1234!'), findsOneWidget);
-    });
+  group('Public account type selection', () {
+    for (final role in ['Parent', 'Teacher']) {
+      testWidgets('Selecting $role never fills credentials or signs in', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: LoginScreen(enableContinuousAnimation: false),
+          ),
+        );
+        await tester.tap(find.text(role));
+        await tester.pump();
+        for (final field in tester.widgetList<EditableText>(
+          find.byType(EditableText),
+        )) {
+          expect(field.controller.text, isEmpty);
+        }
+        expect(MockAuthRepository.instance.isLoggedIn, isFalse);
+        expect(find.text('Admin'), findsNothing);
+        expect(find.byKey(const Key('browse_roles_button')), findsNothing);
+      });
+    }
   });
 
   group('Authentication Flow & Role-Based Navigation Tests', () {
-    testWidgets('Sign In as Parent navigates to ParentMainScaffold', (tester) async {
+    testWidgets('Sign In as Parent navigates to ParentMainScaffold', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
 
       await tester.pumpWidget(
@@ -247,8 +217,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Tap Parent demo card & Sign In
-      await tester.tap(find.text('Parent'));
+      // Enter credentials explicitly; the role is resolved by authentication.
+      await tester.enterText(
+        find.byType(EditableText).at(0),
+        'parent@smartnest.demo',
+      );
+      await tester.enterText(find.byType(EditableText).at(1), 'Demo1234!');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -264,7 +238,9 @@ void main() {
       expect(MockAuthRepository.instance.isLoggedIn, isTrue);
     });
 
-    testWidgets('Sign In as Teacher navigates to TeacherMainScaffold', (tester) async {
+    testWidgets('Sign In as Teacher navigates to TeacherMainScaffold', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
 
       await tester.pumpWidget(
@@ -277,8 +253,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Tap Teacher demo card & Sign In
-      await tester.tap(find.text('Teacher'));
+      // Enter credentials explicitly; the role is resolved by authentication.
+      await tester.enterText(
+        find.byType(EditableText).at(0),
+        'teacher@smartnest.demo',
+      );
+      await tester.enterText(find.byType(EditableText).at(1), 'Demo1234!');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -294,7 +274,9 @@ void main() {
       expect(MockAuthRepository.instance.isLoggedIn, isTrue);
     });
 
-    testWidgets('Sign In as Admin navigates to AdminPlaceholderScreen', (tester) async {
+    testWidgets('Sign In as Admin navigates to AdminMainScaffold', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(600, 950));
 
       await tester.pumpWidget(
@@ -307,8 +289,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Tap Admin demo card & Sign In
-      await tester.tap(find.text('Admin'));
+      // Enter credentials explicitly; the role is resolved by authentication.
+      await tester.enterText(
+        find.byType(EditableText).at(0),
+        'admin@smartnest.demo',
+      );
+      await tester.enterText(find.byType(EditableText).at(1), 'Demo1234!');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -319,46 +305,57 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
 
       // Navigated to Admin destination
-      expect(find.byType(AdminPlaceholderScreen), findsOneWidget);
+      expect(find.byType(AdminMainScaffold), findsOneWidget);
       expect(MockAuthRepository.instance.currentUser?.role, UserRole.admin);
       expect(MockAuthRepository.instance.isLoggedIn, isTrue);
     });
 
-    testWidgets('Incorrect credentials shows friendly error banner and preserves email', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 800));
+    testWidgets(
+      'Incorrect credentials shows friendly error banner and preserves email',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(400, 800));
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const LoginScreen(enableContinuousAnimation: false),
-        ),
-      );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const LoginScreen(enableContinuousAnimation: false),
+          ),
+        );
 
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      // Enter unregistered email & wrong password
-      await tester.enterText(find.byType(EditableText).at(0), 'unknown@test.com');
-      await tester.enterText(find.byType(EditableText).at(1), 'WrongPassword!');
-      await tester.ensureVisible(find.text('Sign In'));
-      await tester.tap(find.text('Sign In'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 900));
-      await tester.pump(const Duration(milliseconds: 300));
+        // Enter unregistered email & wrong password
+        await tester.enterText(
+          find.byType(EditableText).at(0),
+          'unknown@test.com',
+        );
+        await tester.enterText(
+          find.byType(EditableText).at(1),
+          'WrongPassword!',
+        );
+        await tester.ensureVisible(find.text('Sign In'));
+        await tester.tap(find.text('Sign In'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 900));
+        await tester.pump(const Duration(milliseconds: 300));
 
-      // Error message is displayed
-      expect(find.textContaining('Invalid demo credentials'), findsOneWidget);
+        // Error message is displayed
+        expect(find.textContaining('Invalid demo credentials'), findsOneWidget);
 
-      // Email is preserved
-      expect(find.text('unknown@test.com'), findsOneWidget);
+        // Email is preserved
+        expect(find.text('unknown@test.com'), findsOneWidget);
 
-      // Still on Login screen
-      expect(find.text('Welcome Back!'), findsOneWidget);
-    });
+        // Still on Login screen
+        expect(find.text('Welcome Back!'), findsOneWidget);
+      },
+    );
   });
 
   group('Additional Navigation Actions Tests', () {
-    testWidgets('Forgot Password navigation opens ForgotPasswordScreen', (tester) async {
+    testWidgets('Forgot Password navigation opens ForgotPasswordScreen', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(400, 800));
 
       await tester.pumpWidget(
@@ -385,7 +382,9 @@ void main() {
       );
     });
 
-    testWidgets('Create Account navigation opens RegisterScreen', (tester) async {
+    testWidgets('Create Account navigation opens RegisterScreen', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(400, 800));
 
       await tester.pumpWidget(
@@ -398,6 +397,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      await tester.ensureVisible(find.text('Create Account'));
       await tester.tap(find.text('Create Account'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

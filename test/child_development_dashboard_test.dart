@@ -229,7 +229,7 @@ void main() {
       await tester.tap(find.byKey(const Key('quick_nav_charts')));
       await tester.pumpAndSettle();
       expect(find.byType(DevelopmentProgressChartsScreen), findsOneWidget);
-      expect(find.text('Learning Journey Charts'), findsOneWidget);
+      expect(find.text('Learning Progress'), findsOneWidget);
       Navigator.of(tester.element(find.byType(DevelopmentProgressChartsScreen))).pop();
       await tester.pumpAndSettle();
 
@@ -245,7 +245,7 @@ void main() {
       await tester.tap(find.byKey(const Key('quick_nav_report')));
       await tester.pumpAndSettle();
       expect(find.byType(DevelopmentMonthlyReportScreen), findsOneWidget);
-      expect(find.text('Monthly Progress Report'), findsOneWidget);
+      expect(find.text('Monthly Learning Report'), findsWidgets);
       Navigator.of(tester.element(find.byType(DevelopmentMonthlyReportScreen))).pop();
       await tester.pumpAndSettle();
     });
@@ -304,14 +304,14 @@ void main() {
       await tester.enterText(find.byKey(const Key('observation_search_field')), 'nonexistentqueryxyz');
       await tester.pumpAndSettle();
 
-      expect(find.text('No Matching Observations'), findsOneWidget);
-      expect(find.text('Clear Filters'), findsOneWidget);
+      expect(find.text('No Observations Found'), findsOneWidget);
+      expect(find.byKey(const Key('empty_state_clear_filters_button')), findsOneWidget);
 
       // Clear search
-      await tester.tap(find.text('Clear Filters'));
+      await tester.tap(find.byKey(const Key('empty_state_clear_filters_button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('No Matching Observations'), findsNothing);
+      expect(find.text('No Observations Found'), findsNothing);
     });
 
     testWidgets('Responsive Layout renders cleanly across small and tablet dimensions without overflow', (tester) async {

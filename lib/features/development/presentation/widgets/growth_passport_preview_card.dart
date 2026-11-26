@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Growth Passport Preview Card displaying memorable milestone entries,
 /// keepsake stamps, and direct navigation to the full Growth Passport screen.
@@ -21,15 +23,18 @@ class GrowthPassportPreviewCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.card_membership_rounded,
                   size: 18,
-                  color: AppColors.lavenderDark,
+                  color: SmartNestPalette.active.accentFor(
+                    AppColors.lavenderDark,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Text(
@@ -54,7 +59,9 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                   Text(
                     'View Passport',
                     style: AppTextStyles.caption(
-                      color: AppColors.lavenderDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.lavenderDark,
+                      ),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -71,9 +78,9 @@ class GrowthPassportPreviewCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.cardBorder),
+              border: Border.all(color: context.palette.border),
             ),
             child: Row(
               children: [
@@ -89,7 +96,9 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                       ),
                       Text(
                         'New milestone stamps will be stamped as your child explores!',
-                        style: AppTextStyles.caption(color: AppColors.textSecondary),
+                        style: AppTextStyles.caption(
+                          color: context.palette.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -105,14 +114,14 @@ class GrowthPassportPreviewCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
+                  colors: SmartNestPalette.active.surfaceColors([
                     Color(0xFFFCF9FF), // Soft lavender tint
                     Colors.white,
                     Color(0xFFF7F3FF),
-                  ],
+                  ]),
                 ),
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
@@ -131,30 +140,41 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Top Row: Category tag, date, and passport stamp
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: latestEntry!.category.pastelColor,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: latestEntry!.category.accentColor.withValues(alpha: 0.3),
+                            color: latestEntry!.category.accentColor.withValues(
+                              alpha: 0.3,
+                            ),
                             width: 0.8,
                           ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(latestEntry!.category.emoji, style: const TextStyle(fontSize: 11)),
-                            const SizedBox(width: 4),
                             Text(
-                              latestEntry!.category.displayName,
-                              style: AppTextStyles.caption(
-                                color: latestEntry!.category.accentColor,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11,
+                              latestEntry!.category.emoji,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                latestEntry!.category.displayName,
+                                style: AppTextStyles.caption(
+                                  color: latestEntry!.category.accentColor,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
                           ],
@@ -163,7 +183,7 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                       Text(
                         DateFormat('MMMM d, yyyy').format(latestEntry!.date),
                         style: AppTextStyles.caption(
-                          color: AppColors.textMuted,
+                          color: context.palette.textMuted,
                           fontSize: 11,
                         ),
                       ),
@@ -181,9 +201,13 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                         height: 52,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: latestEntry!.badgeColor.withValues(alpha: 0.12),
+                          color: latestEntry!.badgeColor.withValues(
+                            alpha: 0.12,
+                          ),
                           border: Border.all(
-                            color: latestEntry!.badgeColor.withValues(alpha: 0.4),
+                            color: latestEntry!.badgeColor.withValues(
+                              alpha: 0.4,
+                            ),
                             width: 1.8,
                           ),
                         ),
@@ -213,8 +237,7 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                               '"${latestEntry!.quoteOrMilestone}"',
                               style: AppTextStyles.body(
                                 fontSize: 13,
-                                color: AppColors.primaryText,
-                                
+                                color: context.palette.textPrimary,
                               ),
                             ),
                           ],
@@ -231,17 +254,19 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                       Expanded(
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.verified_outlined,
                               size: 13,
-                              color: AppColors.mintGreenDark,
+                              color: SmartNestPalette.active.accentFor(
+                                AppColors.mintGreenDark,
+                              ),
                             ),
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
                                 'Recorded by ${latestEntry!.teacherName}',
                                 style: AppTextStyles.caption(
-                                  color: AppColors.textSecondary,
+                                  color: context.palette.textSecondary,
                                   fontSize: 11,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -254,7 +279,9 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                       Text(
                         'Open Passport →',
                         style: AppTextStyles.caption(
-                          color: AppColors.lavenderDark,
+                          color: SmartNestPalette.active.accentFor(
+                            AppColors.lavenderDark,
+                          ),
                           fontWeight: FontWeight.w800,
                           fontSize: 11.5,
                         ),

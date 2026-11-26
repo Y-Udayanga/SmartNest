@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+
+import '../theme/smart_nest_palette.dart';
 import '../theme/app_text_styles.dart';
 
 class AiBadge extends StatelessWidget {
@@ -17,15 +18,15 @@ class AiBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
             Color(0xFFEADBFF),
             Color(0xFFCCE4FF),
-          ],
+          ]),
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.lavenderDark.withValues(alpha: 0.25),
+          color: context.palette.lavender.withValues(alpha: 0.25),
           width: 1,
         ),
       ),
@@ -33,17 +34,13 @@ class AiBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showSparkle) ...[
-            const Icon(
-              Icons.auto_awesome,
-              size: 13,
-              color: AppColors.lavenderDark,
-            ),
+            Icon(Icons.auto_awesome, size: 13, color: context.palette.lavender),
             const SizedBox(width: 5),
           ],
           Text(
             label,
             style: AppTextStyles.badge(
-              color: AppColors.lavenderDark,
+              color: context.palette.lavender,
               fontWeight: FontWeight.w700,
             ),
           ),

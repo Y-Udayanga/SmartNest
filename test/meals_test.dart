@@ -77,7 +77,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
 
       // 1. Header elements
-      expect(find.text('Meals & Nutrition'), findsOneWidget);
+      expect(find.descendant(of: find.byType(SingleChildScrollView), matching: find.text('Meals & Nutrition')), findsOneWidget);
       expect(find.text('Little bites, big growth! 🍎'), findsOneWidget);
       expect(find.textContaining('Amaya'), findsWidgets);
 

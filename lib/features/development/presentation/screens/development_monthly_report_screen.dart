@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 import '../../../../core/widgets/ai_badge.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../data/mock/mock_parent_data.dart';
@@ -73,6 +74,7 @@ class _DevelopmentMonthlyReportScreenState
   }
 
   List<dynamic> get _activities {
+    if (_repo.isLiveMode) return const [];
     return MockParentRepository.instance.dailyActivities
         .where((activity) => activity.childId == _repo.currentChild.id)
         .where(
@@ -91,7 +93,7 @@ class _DevelopmentMonthlyReportScreenState
     final categories = _monthlyCategories(observations);
     final monthLabel = DateFormat('MMMM yyyy').format(_month);
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF6),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -251,7 +253,7 @@ class _DevelopmentMonthlyReportScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .92),
+        color: context.palette.card.withValues(alpha: .92),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
@@ -269,9 +271,9 @@ class _DevelopmentMonthlyReportScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         children: [
@@ -363,28 +365,28 @@ class _DevelopmentMonthlyReportScreenState
         'Observations',
         '${observations.length}',
         Icons.visibility_rounded,
-        AppColors.skyBlueLight,
+        context.palette.skyTint,
         AppColors.skyBlueDark,
       ),
       (
         'Activities',
-        '${_activities.length}',
+        _repo.isLiveMode ? '—' : '${_activities.length}',
         Icons.local_activity_rounded,
-        AppColors.peachLight,
+        context.palette.peachTint,
         AppColors.peachDark,
       ),
       (
         'Categories',
         '$categories',
         Icons.explore_rounded,
-        AppColors.mintGreenLight,
+        context.palette.mintTint,
         AppColors.mintGreenDark,
       ),
       (
         'Passport',
         '${entries.length}',
         Icons.stars_rounded,
-        AppColors.lavenderLight,
+        context.palette.lavenderTint,
         AppColors.lavenderDark,
       ),
     ];
@@ -463,7 +465,7 @@ class _DevelopmentMonthlyReportScreenState
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: summary.accentColor.withValues(alpha: .2)),
       ),
@@ -521,7 +523,7 @@ class _DevelopmentMonthlyReportScreenState
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.body(
                     fontSize: 12,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ],
@@ -538,7 +540,7 @@ class _DevelopmentMonthlyReportScreenState
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(17),
       ),
       child: Row(
@@ -612,7 +614,7 @@ class _DevelopmentMonthlyReportScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.peachLight,
+        color: context.palette.peachTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -663,9 +665,9 @@ class _DevelopmentMonthlyReportScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -778,7 +780,7 @@ class _DevelopmentMonthlyReportScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.skyBlueLight,
+        color: context.palette.skyTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -916,6 +918,7 @@ class _DevelopmentMonthlyReportScreenState
   }
 
   Widget _buildSuggestions(child, List<ChildObservationModel> observations) {
+    if (_repo.isLiveMode) return _emptyState('No reviewed home learning invitations have been recorded.');
     final suggestions = [
       ('Rainbow story collage', '15 min', 'Paper, crayons, picture books'),
       ('Treasure basket sort', '10 min', 'Safe household objects, small bowl'),
@@ -939,7 +942,7 @@ class _DevelopmentMonthlyReportScreenState
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.card,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -987,9 +990,9 @@ class _DevelopmentMonthlyReportScreenState
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1030,7 +1033,7 @@ class _DevelopmentMonthlyReportScreenState
           const SizedBox(height: 8),
           Text(
             'This preview celebrates recorded classroom experiences and is not a formal developmental assessment.',
-            style: AppTextStyles.body(fontSize: 12, color: AppColors.textMuted),
+            style: AppTextStyles.body(fontSize: 12, color: context.palette.textMuted),
           ),
         ],
       ),
@@ -1040,7 +1043,7 @@ class _DevelopmentMonthlyReportScreenState
   Widget _emptyState(String text) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: context.palette.card,
       borderRadius: BorderRadius.circular(16),
     ),
     child: Text(text, style: AppTextStyles.caption()),

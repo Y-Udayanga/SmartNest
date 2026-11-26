@@ -7,6 +7,7 @@ import '../../../../data/models/child_model.dart';
 import '../widgets/record_activity_dialog.dart';
 import 'teacher_attendance_marking_screen.dart';
 import 'teacher_observations_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TeacherStudentDetailScreen extends StatefulWidget {
   final ChildModel student;
@@ -51,7 +52,7 @@ class _TeacherStudentDetailScreenState
       builder: (ctx) {
         return Dialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          backgroundColor: Colors.white,
+          backgroundColor: context.palette.card,
           child: Padding(
             padding: const EdgeInsets.all(22),
             child: SingleChildScrollView(
@@ -64,7 +65,7 @@ class _TeacherStudentDetailScreenState
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.skyBlueLight,
+                          color: context.palette.skyTint,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(s.avatarEmoji, style: const TextStyle(fontSize: 26)),
@@ -88,7 +89,7 @@ class _TeacherStudentDetailScreenState
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Divider(height: 1, color: AppColors.cardBorder),
+                   Divider(height: 1, color: context.palette.border),
                   const SizedBox(height: 14),
                   Text(
                     'Developmental Highlights',
@@ -103,9 +104,9 @@ class _TeacherStudentDetailScreenState
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.backgroundCream,
+                      color: context.palette.background,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.cardBorder),
+                      border: Border.all(color: context.palette.border),
                     ),
                     child: Column(
                       children: [
@@ -148,7 +149,7 @@ class _TeacherStudentDetailScreenState
           value,
           style: TeacherTextStyles.caption(
             fontWeight: FontWeight.w700,
-            color: AppColors.primaryText,
+            color: context.palette.textPrimary,
           ),
         ),
       ],
@@ -164,7 +165,7 @@ class _TeacherStudentDetailScreenState
     final hasAllergy = s.allergies.isNotEmpty && !s.allergies.contains('None');
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         title: Text(
           'Student Profile',
@@ -217,7 +218,7 @@ class _TeacherStudentDetailScreenState
                       width: 70,
                       height: 70,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.palette.card,
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(
                           color: AppColors.primarySkyBlue,
@@ -296,16 +297,16 @@ class _TeacherStudentDetailScreenState
                   style: TeacherTextStyles.caption(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ).copyWith(letterSpacing: 0.8),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x06273449),
@@ -321,7 +322,7 @@ class _TeacherStudentDetailScreenState
                         icon: Icons.how_to_reg_rounded,
                         label: 'Attendance',
                         color: AppColors.mintGreenDark,
-                        bgColor: AppColors.mintGreenLight,
+                        bgColor: context.palette.mintTint,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -337,7 +338,7 @@ class _TeacherStudentDetailScreenState
                         icon: Icons.rate_review_rounded,
                         label: 'Observation',
                         color: AppColors.lavenderDark,
-                        bgColor: AppColors.lavenderLight,
+                        bgColor: context.palette.lavenderTint,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -353,7 +354,7 @@ class _TeacherStudentDetailScreenState
                         icon: Icons.add_task_rounded,
                         label: 'Record Act.',
                         color: AppColors.peachDark,
-                        bgColor: AppColors.peachLight,
+                        bgColor: context.palette.peachTint,
                         onTap: () => RecordActivityDialog.show(context, s),
                       ),
                     ),
@@ -362,7 +363,7 @@ class _TeacherStudentDetailScreenState
                         icon: Icons.assessment_rounded,
                         label: 'Summary',
                         color: AppColors.skyBlueDark,
-                        bgColor: AppColors.skyBlueLight,
+                        bgColor: context.palette.skyTint,
                         onTap: _showChildSummaryDialog,
                       ),
                     ),
@@ -375,9 +376,9 @@ class _TeacherStudentDetailScreenState
               // 3. Classroom & Guardian Info Card
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -393,13 +394,13 @@ class _TeacherStudentDetailScreenState
                       label: 'Assigned Class',
                       value: '${s.className} (${s.nurseryName})',
                     ),
-                    const Divider(height: 16, color: AppColors.cardBorder),
+                     Divider(height: 16, color: context.palette.border),
                     _buildDetailInfoTile(
                       icon: Icons.family_restroom_rounded,
                       label: 'Parent / Guardian',
                       value: s.parentName,
                     ),
-                    const Divider(height: 16, color: AppColors.cardBorder),
+                     Divider(height: 16, color: context.palette.border),
                     _buildDetailInfoTile(
                       icon: Icons.phone_rounded,
                       label: 'Emergency Contact',
@@ -414,7 +415,7 @@ class _TeacherStudentDetailScreenState
                         );
                       },
                     ),
-                    const Divider(height: 16, color: AppColors.cardBorder),
+                     Divider(height: 16, color: context.palette.border),
                     _buildDetailInfoTile(
                       icon: Icons.bloodtype_rounded,
                       label: 'Blood Group',
@@ -475,9 +476,9 @@ class _TeacherStudentDetailScreenState
               // 5. Recent Attendance Summary
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -523,7 +524,7 @@ class _TeacherStudentDetailScreenState
                       children: [
                         _buildAttendanceMetric('Monthly Rate', '95.2%', AppColors.mintGreenDark),
                         const SizedBox(width: 10),
-                        _buildAttendanceMetric('Present', '21 Days', AppColors.primaryText),
+                        _buildAttendanceMetric('Present', '21 Days', context.palette.textPrimary),
                         const SizedBox(width: 10),
                         _buildAttendanceMetric(
                           'Temperature',
@@ -536,7 +537,7 @@ class _TeacherStudentDetailScreenState
                       const SizedBox(height: 10),
                       Text(
                         'Check-in Time: ${att!.checkInTime} • Staff: ${att.checkedInBy ?? "Ms. Nethmi"}',
-                        style: TeacherTextStyles.caption(fontSize: 11.5, color: AppColors.textSecondary),
+                        style: TeacherTextStyles.caption(fontSize: 11.5, color: context.palette.textSecondary),
                       ),
                     ],
                     if (att?.teacherNote != null && att!.teacherNote!.isNotEmpty) ...[
@@ -545,7 +546,7 @@ class _TeacherStudentDetailScreenState
                         'Teacher Note: "${att.teacherNote}"',
                         style: TeacherTextStyles.caption(
                           fontSize: 11.5,
-                          color: AppColors.primaryText,
+                          color: context.palette.textPrimary,
                         ).copyWith(fontStyle: FontStyle.italic),
                       ),
                     ],
@@ -558,9 +559,9 @@ class _TeacherStudentDetailScreenState
               // 6. Recent Classroom Activities Summary
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -595,9 +596,9 @@ class _TeacherStudentDetailScreenState
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.backgroundCream,
+                            color: context.palette.background,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.7)),
+                            border: Border.all(color: context.palette.border.withValues(alpha: 0.7)),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,7 +625,7 @@ class _TeacherStudentDetailScreenState
                                           act.time,
                                           style: TeacherTextStyles.caption(
                                             fontSize: 11,
-                                            color: AppColors.textMuted,
+                                            color: context.palette.textMuted,
                                           ),
                                         ),
                                       ],
@@ -641,9 +642,9 @@ class _TeacherStudentDetailScreenState
                                         return Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: Colors.white,
+                                            color: context.palette.card,
                                             borderRadius: BorderRadius.circular(6),
-                                            border: Border.all(color: AppColors.cardBorder),
+                                            border: Border.all(color: context.palette.border),
                                           ),
                                           child: Text(
                                             skill,
@@ -669,9 +670,9 @@ class _TeacherStudentDetailScreenState
               // 7. Recent Observations Card
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -713,7 +714,7 @@ class _TeacherStudentDetailScreenState
                         child: Center(
                           child: Text(
                             'No observations logged yet for this month.',
-                            style: TeacherTextStyles.caption(color: AppColors.textMuted),
+                            style: TeacherTextStyles.caption(color: context.palette.textMuted),
                           ),
                         ),
                       ),
@@ -736,7 +737,7 @@ class _TeacherStudentDetailScreenState
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
+                                      color: context.palette.card,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
@@ -750,7 +751,7 @@ class _TeacherStudentDetailScreenState
                                   ),
                                   Text(
                                     DateFormat('MMM d').format(obs.date),
-                                    style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textMuted),
+                                    style: TeacherTextStyles.caption(fontSize: 11, color: context.palette.textMuted),
                                   ),
                                 ],
                               ),
@@ -820,7 +821,7 @@ class _TeacherStudentDetailScreenState
               style: TeacherTextStyles.caption(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primaryText,
+                color: context.palette.textPrimary,
               ),
             ),
           ],
@@ -837,7 +838,7 @@ class _TeacherStudentDetailScreenState
   }) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
+        Icon(icon, size: 16, color: context.palette.textSecondary),
         const SizedBox(width: 10),
         SizedBox(
           width: 125,
@@ -848,7 +849,7 @@ class _TeacherStudentDetailScreenState
             value,
             style: TeacherTextStyles.caption(
               fontWeight: FontWeight.w600,
-              color: AppColors.primaryText,
+              color: context.palette.textPrimary,
             ),
           ),
         ),
@@ -858,7 +859,7 @@ class _TeacherStudentDetailScreenState
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.call_outlined, size: 14, color: AppColors.skyBlueDark),
@@ -873,7 +874,7 @@ class _TeacherStudentDetailScreenState
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: AppColors.backgroundCream,
+          color: context.palette.background,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -888,7 +889,7 @@ class _TeacherStudentDetailScreenState
               ),
             ),
             const SizedBox(height: 2),
-            Text(title, style: TeacherTextStyles.caption(fontSize: 11, color: AppColors.textSecondary)),
+            Text(title, style: TeacherTextStyles.caption(fontSize: 11, color: context.palette.textSecondary)),
           ],
         ),
       ),

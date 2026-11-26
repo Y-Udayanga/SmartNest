@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/child_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class RecordActivityDialog extends StatefulWidget {
   final ChildModel student;
@@ -61,8 +62,8 @@ class _RecordActivityDialogState extends State<RecordActivityDialog> {
     final s = widget.student;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration:  BoxDecoration(
+        color: context.palette.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       padding: EdgeInsets.fromLTRB(
@@ -82,7 +83,7 @@ class _RecordActivityDialogState extends State<RecordActivityDialog> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.cardBorder,
+                  color: context.palette.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -96,7 +97,7 @@ class _RecordActivityDialogState extends State<RecordActivityDialog> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: AppColors.peachLight,
+                    color: context.palette.peachTint,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Center(
@@ -123,7 +124,7 @@ class _RecordActivityDialogState extends State<RecordActivityDialog> {
             ),
 
             const SizedBox(height: 18),
-            const Divider(height: 1, color: AppColors.cardBorder),
+             Divider(height: 1, color: context.palette.border),
             const SizedBox(height: 16),
 
             // Select Activity
@@ -132,9 +133,9 @@ class _RecordActivityDialogState extends State<RecordActivityDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
-                color: AppColors.backgroundCream,
+                color: context.palette.background,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: context.palette.border),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
@@ -167,13 +168,13 @@ class _RecordActivityDialogState extends State<RecordActivityDialog> {
                   label: Text('${m['emoji']} ${m['label']}'),
                   selected: isSel,
                   onSelected: (_) => setState(() => _selectedMood = m['label']!),
-                  selectedColor: AppColors.peachLight,
+                  selectedColor: context.palette.peachTint,
                   labelStyle: TeacherTextStyles.caption(
-                    color: isSel ? AppColors.peachDark : AppColors.primaryText,
+                    color: isSel ? AppColors.peachDark : context.palette.textPrimary,
                     fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                   ),
                   side: BorderSide(
-                    color: isSel ? AppColors.peachDark : AppColors.cardBorder,
+                    color: isSel ? AppColors.peachDark : context.palette.border,
                   ),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 );
@@ -199,13 +200,13 @@ class _RecordActivityDialogState extends State<RecordActivityDialog> {
                   label: Text(eng),
                   selected: isSel,
                   onSelected: (_) => setState(() => _selectedEngagement = eng),
-                  selectedColor: AppColors.skyBlueLight,
+                  selectedColor: context.palette.skyTint,
                   labelStyle: TeacherTextStyles.caption(
-                    color: isSel ? AppColors.skyBlueDark : AppColors.primaryText,
+                    color: isSel ? AppColors.skyBlueDark : context.palette.textPrimary,
                     fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                   ),
                   side: BorderSide(
-                    color: isSel ? AppColors.skyBlueDark : AppColors.cardBorder,
+                    color: isSel ? AppColors.skyBlueDark : context.palette.border,
                   ),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 );
@@ -223,10 +224,10 @@ class _RecordActivityDialogState extends State<RecordActivityDialog> {
               decoration: InputDecoration(
                 hintText: 'e.g. Demonstrated great focus with watercolors and shared brushes kindly.',
                 filled: true,
-                fillColor: AppColors.backgroundCream,
+                fillColor: context.palette.background,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                  borderSide:  BorderSide(color: context.palette.border),
                 ),
               ),
             ),

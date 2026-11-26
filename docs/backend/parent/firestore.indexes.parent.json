@@ -1,0 +1,168 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "daily_activities",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "classId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "date", "order": "ASCENDING"},
+        {"fieldPath": "studentIds", "arrayConfig": "CONTAINS"}
+      ]
+    },
+    {
+      "collectionGroup": "announcements",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "audience", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "announcements",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "audience", "order": "ASCENDING"},
+        {"fieldPath": "classroomIds", "arrayConfig": "CONTAINS"}
+      ]
+    },
+    {
+      "collectionGroup": "events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "published", "order": "ASCENDING"},
+        {"fieldPath": "startsAt", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "published", "order": "ASCENDING"},
+        {"fieldPath": "classroomIds", "arrayConfig": "CONTAINS"},
+        {"fieldPath": "startsAt", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "attendance",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "date", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "daily_activities",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "studentIds", "arrayConfig": "CONTAINS"},
+        {"fieldPath": "date", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "daily_activities",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "visibility", "order": "ASCENDING"},
+        {"fieldPath": "studentIds", "arrayConfig": "CONTAINS"},
+        {"fieldPath": "date", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "meals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "date", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "meals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "date", "order": "ASCENDING"},
+        {"fieldPath": "mealType", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "home_activity_suggestions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "source", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "home_activity_suggestions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"},
+        {"fieldPath": "source", "order": "ASCENDING"},
+        {"fieldPath": "reviewStatus", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "rsvps",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {"fieldPath": "uid", "order": "ASCENDING"},
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "fees",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "dueAt", "order": "DESCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "observations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "reviewStatus", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "growth_passports",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "development_reports",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "nurseryId", "order": "ASCENDING"},
+        {"fieldPath": "studentId", "order": "ASCENDING"},
+        {"fieldPath": "publicationStatus", "order": "ASCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

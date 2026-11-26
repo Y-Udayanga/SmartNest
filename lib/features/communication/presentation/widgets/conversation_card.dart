@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
 import '../../data/models/conversation_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Conversation card item for the Message Inbox (Requirement 1 & 13):
 /// - Friendly contact avatar
@@ -58,18 +60,18 @@ class ConversationCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: hasUnread
-              ? AppColors.skyBlueLight.withValues(alpha: 0.35)
-              : AppColors.cardSurface,
+              ? context.palette.skyTint.withValues(alpha: 0.35)
+              : context.palette.card,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: hasUnread
                 ? AppColors.primarySkyBlue
-                : AppColors.cardBorder,
+                : context.palette.border,
             width: hasUnread ? 1.4 : 1.0,
           ),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
-              color: AppColors.cardShadow,
+              color: context.palette.shadow,
               blurRadius: 6,
               offset: Offset(0, 2),
             ),
@@ -93,9 +95,7 @@ class ConversationCard extends StatelessWidget {
                     ),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: hasUnread
-                          ? AppColors.skyBlueDark
-                          : Colors.white,
+                      color: hasUnread ? AppColors.skyBlueDark : Colors.white,
                       width: 2,
                     ),
                   ),
@@ -143,11 +143,13 @@ class ConversationCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           contactName,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.cardTitle(
                             fontSize: 14.5,
-                            fontWeight: hasUnread ? FontWeight.w800 : FontWeight.w700,
+                            fontWeight: hasUnread
+                                ? FontWeight.w800
+                                : FontWeight.w700,
                           ),
                         ),
                       ),
@@ -157,9 +159,11 @@ class ConversationCard extends StatelessWidget {
                         style: AppTextStyles.caption(
                           fontSize: 11,
                           color: hasUnread
-                              ? AppColors.skyBlueDark
-                              : AppColors.textMuted,
-                          fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w500,
+                              ? context.palette.sky
+                              : context.palette.textMuted,
+                          fontWeight: hasUnread
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                         ),
                       ),
                     ],
@@ -168,39 +172,33 @@ class ConversationCard extends StatelessWidget {
                   const SizedBox(height: 3),
 
                   // Middle Row: Associated Child & Classroom Tag
-                  Row(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
-                          color: AppColors.mintGreenLight,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: AppColors.mintGreenDark.withValues(alpha: 0.2),
-                            width: 0.6,
-                          ),
+                          color: context.palette.mintTint,
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           'Child: ${conversation.childName}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.caption(
-                            fontSize: 10.5,
+                            color: context.palette.mint,
+                            fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.mintGreenDark,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          contactRole,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.caption(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
-                          ),
+                      const SizedBox(height: 4),
+                      Text(
+                        contactRole,
+                        style: AppTextStyles.caption(
+                          color: context.palette.textSecondary,
+                          fontSize: 11,
                         ),
                       ),
                     ],
@@ -214,14 +212,16 @@ class ConversationCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           conversation.lastMessagePreview,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.body(
                             fontSize: 12.5,
                             color: hasUnread
-                                ? AppColors.primaryText
-                                : AppColors.textSecondary,
-                            fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                                ? context.palette.textPrimary
+                                : context.palette.textSecondary,
+                            fontWeight: hasUnread
+                                ? FontWeight.w600
+                                : FontWeight.normal,
                           ),
                         ),
                       ),
@@ -238,7 +238,9 @@ class ConversationCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.skyBlueDark.withValues(alpha: 0.3),
+                                color: AppColors.skyBlueDark.withValues(
+                                  alpha: 0.3,
+                                ),
                                 blurRadius: 4,
                                 offset: const Offset(0, 2),
                               ),
@@ -271,8 +273,8 @@ class ConversationCard extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: context.palette.card,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -284,7 +286,7 @@ class ConversationCard extends StatelessWidget {
                 hasUnread
                     ? Icons.mark_email_read_rounded
                     : Icons.mark_email_unread_rounded,
-                color: AppColors.skyBlueDark,
+                color: context.palette.sky,
               ),
               title: Text(
                 hasUnread ? 'Mark Conversation as Read' : 'Mark as Unread',
@@ -301,4 +303,3 @@ class ConversationCard extends StatelessWidget {
     );
   }
 }
-

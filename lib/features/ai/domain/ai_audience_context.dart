@@ -2,36 +2,31 @@ import '../../../data/mock/mock_parent_data.dart';
 import '../../auth/data/models/user_role.dart';
 import '../../auth/data/repositories/mock_auth_repository.dart';
 import '../data/models/ai_feature_type.dart';
+import 'ai_account_session.dart';
 
-/// Reads the signed-in mock user for greeting and non-identifying options.
+/// Greeting and age-band defaults for the signed-in account.
 ///
-/// Age band is a broad range used to keep activities suitable. Child names,
-/// health details, and contact data are not placed on AI requests.
+/// Age band is a broad range. Child names, health details, and contact data
+/// are not placed on AI requests. Linked child records are read only while a
+/// demonstration test has opted in.
 class AIAudienceContext {
-  static UserRole? get role => MockAuthRepository.instance.currentUser?.role;
+  static UserRole? get role => AiAccountSession.instance.role;
 
-  static String? get userId => MockAuthRepository.instance.currentUser?.id;
+  static String? get userId => AiAccountSession.instance.userId;
 
-  static String get displayName {
-    final name = MockAuthRepository.instance.currentUser?.fullName.trim();
-    if (name == null || name.isEmpty) return 'there';
-    return name.split(' ').first;
-  }
+  static String get displayName => AiAccountSession.instance.displayName;
 
-  static String get avatarEmoji {
-    final emoji = MockAuthRepository.instance.currentUser?.avatarEmoji;
-    if (emoji == null || emoji.isEmpty) return '👤';
-    return emoji;
-  }
+  static String get avatarEmoji => AiAccountSession.instance.avatarEmoji;
 
-  /// Broad age band for the linked child, or a preschool default.
+  /// Broad age band. Demonstration tests may use a linked child's age group.
   static String defaultAgeBand() {
-    final user = MockAuthRepository.instance.currentUser;
-    if (user == null ||
-        user.role != UserRole.parent ||
-        user.linkedChildren.isEmpty) {
+    final account = AiAccountSession.instance.account;
+    if (account == null || account.role != UserRole.parent) {
       return '3–5 years';
     }
+    if (!AiAccountSession.instance.isDemonstration) return '3–5 years';
+    final user = MockAuthRepository.instance.currentUser;
+    if (user == null || user.linkedChildren.isEmpty) return '3–5 years';
     final childId = user.linkedChildren.first;
     final matches = MockParentRepository.instance.children.where(
       (child) => child.id == childId,
@@ -44,15 +39,19 @@ class AIAudienceContext {
   }
 
   static Map<String, String> defaultParameters(AIFeatureType feature) {
+    final ageBand = defaultAgeBand();
     switch (feature) {
+      case AIFeatureType.assistantChat:
+      case AIFeatureType.adminInsights:
+        return {'ageBand': '3–5 years'};
       case AIFeatureType.activityGeneration:
-        return {'ageBand': defaultAgeBand(), 'setting': 'Indoor'};
+        return {'ageBand': ageBand, 'setting': 'Indoor'};
       case AIFeatureType.storyGeneration:
-        return {'mood': 'Calm'};
+        return {'ageBand': ageBand, 'mood': 'Calm'};
       case AIFeatureType.parentCoaching:
-        return {'moment': 'Home play'};
+        return {'ageBand': ageBand, 'moment': 'Home play'};
       case AIFeatureType.teacherCopilot:
-        return {'group': 'Circle time'};
+        return {'ageBand': ageBand, 'group': 'Circle time'};
     }
   }
 }

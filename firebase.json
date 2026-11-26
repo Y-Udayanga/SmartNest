@@ -1,0 +1,45 @@
+{
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "dashboard",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "test",
+        "*.log",
+        "ai",
+        "notifications"
+      ],
+      "predeploy": [
+        "npm --prefix functions run build"
+      ]
+    },
+    {
+      "source": "functions/ai",
+      "codebase": "ai",
+      "ignore": [
+        "node_modules",
+        "*.log"
+      ],
+      "predeploy": [
+        "npm --prefix functions run build:ai"
+      ]
+    },
+    {
+      "source": "functions/notifications",
+      "codebase": "notifications",
+      "ignore": [
+        "node_modules",
+        "*.log"
+      ],
+      "predeploy": [
+        "npm --prefix functions run build:notifications"
+      ]
+    }
+  ],
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

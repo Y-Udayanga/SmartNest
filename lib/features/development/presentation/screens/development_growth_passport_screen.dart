@@ -5,6 +5,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../data/models/development_models.dart';
 import '../../data/repositories/development_repository.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// A scrapbook-like learning portfolio. Entries describe experiences, not scores.
 class DevelopmentGrowthPassportScreen extends StatefulWidget {
@@ -67,7 +68,7 @@ class _DevelopmentGrowthPassportScreenState
     final child = _repo.currentChild;
     final entries = _entries;
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFBF6),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -141,7 +142,7 @@ class _DevelopmentGrowthPassportScreenState
             ]),
             const SizedBox(height: 14),
             Row(children: [
-              Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: const Color(0xFFFFE7A2), width: 3)), child: ChildAvatar(emoji: child.avatarEmoji, radius: 34)),
+              Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(shape: BoxShape.circle, color: context.palette.card, border: Border.all(color: const Color(0xFFFFE7A2), width: 3)), child: ChildAvatar(emoji: child.avatarEmoji, radius: 34)),
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('My Growth Passport', style: AppTextStyles.screenTitle(color: Colors.white, fontSize: 25)),
@@ -162,15 +163,44 @@ class _DevelopmentGrowthPassportScreenState
   Widget _buildStats(List<GrowthPassportEntry> entries) {
     final categories = entries.map((entry) => entry.category).toSet().length;
     return Row(children: [
-      _stat('Memories', '${entries.length}', Icons.auto_stories_rounded, AppColors.skyBlueLight, AppColors.skyBlueDark),
-      _stat('Milestones', '${entries.length}', Icons.stars_rounded, AppColors.peachLight, AppColors.peachDark),
-      _stat('Categories', '$categories', Icons.explore_rounded, AppColors.mintGreenLight, AppColors.mintGreenDark),
-      _stat('Projects', '${entries.where((e) => e.category == DevelopmentCategoryType.creativityAndImagination).length}', Icons.palette_rounded, AppColors.lavenderLight, AppColors.lavenderDark),
+      _stat('Memories', '${entries.length}', Icons.auto_stories_rounded, context.palette.skyTint, AppColors.skyBlueDark),
+      _stat('Milestones', '${entries.length}', Icons.stars_rounded, context.palette.peachTint, AppColors.peachDark),
+      _stat('Categories', '$categories', Icons.explore_rounded, context.palette.mintTint, AppColors.mintGreenDark),
+      _stat('Projects', '${entries.where((e) => e.category == DevelopmentCategoryType.creativityAndImagination).length}', Icons.palette_rounded, context.palette.lavenderTint, AppColors.lavenderDark),
     ]);
   }
 
   Widget _stat(String label, String value, IconData icon, Color background, Color color) {
-    return Expanded(child: Container(margin: const EdgeInsets.only(right: 7), padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5), decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)), child: Column(children: [Icon(icon, color: color, size: 20), const SizedBox(height: 4), Text(value, style: AppTextStyles.cardTitle(color: color, fontSize: 18, fontWeight: FontWeight.w800)), Text(label, textAlign: TextAlign.center, style: AppTextStyles.caption(fontSize: 10, color: color))])));
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.only(right: 7),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: AppTextStyles.cardTitle(
+                color: color,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.caption(fontSize: 10, color: color),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildSectionTitle(String title, String subtitle) => Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(title, style: AppTextStyles.sectionHeading(fontSize: 20)), Text(subtitle, style: AppTextStyles.caption())]);
@@ -188,7 +218,7 @@ class _DevelopmentGrowthPassportScreenState
           ),
         )).toList();
     return Column(children: [
-      TextField(controller: _searchController, decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: 'Search a milestone', filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(vertical: 4), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
+      TextField(controller: _searchController, decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: 'Search a milestone', filled: true, fillColor: context.palette.card, contentPadding: const EdgeInsets.symmetric(vertical: 4), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none))),
       const SizedBox(height: 9),
       SizedBox(height: 38, child: ListView(scrollDirection: Axis.horizontal, children: chips)),
       Row(children: [
@@ -209,17 +239,17 @@ class _DevelopmentGrowthPassportScreenState
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: entry.category.accentColor.withValues(alpha: .22)), boxShadow: const [BoxShadow(color: Color(0x0C273449), blurRadius: 10, offset: Offset(0, 3))]),
+        decoration: BoxDecoration(color: context.palette.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: entry.category.accentColor.withValues(alpha: .22)), boxShadow: const [BoxShadow(color: Color(0x0C273449), blurRadius: 10, offset: Offset(0, 3))]),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(width: 54, height: 54, alignment: Alignment.center, decoration: BoxDecoration(color: entry.category.pastelColor, shape: BoxShape.circle), child: Text(visual, style: const TextStyle(fontSize: 27))),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(entry.title, style: AppTextStyles.cardTitle(fontSize: 16, fontWeight: FontWeight.w800))),
-              if (_repo.isEducatorView && !entry.isParentVisible) const Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.textMuted),
+              if (_repo.isEducatorView && !entry.isParentVisible)  Icon(Icons.lock_outline_rounded, size: 16, color: context.palette.textMuted),
             ]),
             const SizedBox(height: 3),
-            Text(DateFormat('MMM d, yyyy').format(entry.date), style: AppTextStyles.caption(color: AppColors.textMuted, fontSize: 11)),
+            Text(DateFormat('MMM d, yyyy').format(entry.date), style: AppTextStyles.caption(color: context.palette.textMuted, fontSize: 11)),
             const SizedBox(height: 7),
             Text(entry.description.isNotEmpty ? entry.description : entry.quoteOrMilestone, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTextStyles.body(fontSize: 13)),
             const SizedBox(height: 8),
@@ -233,15 +263,72 @@ class _DevelopmentGrowthPassportScreenState
     );
   }
 
-  Widget _emptyState(String name) => Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)), child: Center(child: Text('No memories match this view for $name.', style: AppTextStyles.body(color: AppColors.textSecondary))));
+  Widget _emptyState(String name) => Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: context.palette.card, borderRadius: BorderRadius.circular(18)), child: Center(child: Text('No memories match this view for $name.', style: AppTextStyles.body(color: context.palette.textSecondary))));
 
   Widget _buildStickers(List<GrowthPassportEntry> entries) {
-    final stickers = [('Creative Explorer', '🎨', DevelopmentCategoryType.creativityAndImagination), ('Little Storyteller', '📖', DevelopmentCategoryType.communicationAndLanguage), ('Nature Discoverer', '🌿', DevelopmentCategoryType.cognitiveExploration), ('Helpful Friend', '🤝', DevelopmentCategoryType.socialInteraction), ('Curious Thinker', '💡', DevelopmentCategoryType.earlyLiteracyAndNumeracy), ('Music Explorer', '🎵', DevelopmentCategoryType.creativityAndImagination)];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Celebration stickers', style: AppTextStyles.sectionHeading(fontSize: 20)), const SizedBox(height: 4), Text('A sticker marks a documented experience to remember.', style: AppTextStyles.caption()), const SizedBox(height: 10), SizedBox(height: 108, child: ListView(scrollDirection: Axis.horizontal, children: stickers.map((sticker) { final earned = entries.any((entry) => entry.category == sticker.$3); return Opacity(opacity: earned ? 1 : .42, child: Container(width: 105, margin: const EdgeInsets.only(right: 9), padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: earned ? sticker.$3.accentColor.withValues(alpha: .3) : AppColors.cardBorder)), child: Column(children: [Text(sticker.$2, style: const TextStyle(fontSize: 29)), Text(sticker.$1, textAlign: TextAlign.center, style: AppTextStyles.caption(fontSize: 11, fontWeight: FontWeight.w700, color: sticker.$3.accentColor))]))); }).toList()))]);
+    final stickers = [
+      ('Creative Explorer', '🎨', DevelopmentCategoryType.creativityAndImagination),
+      ('Little Storyteller', '📖', DevelopmentCategoryType.communicationAndLanguage),
+      ('Nature Discoverer', '🌿', DevelopmentCategoryType.cognitiveExploration),
+      ('Helpful Friend', '🤝', DevelopmentCategoryType.socialInteraction),
+      ('Curious Thinker', '💡', DevelopmentCategoryType.earlyLiteracyAndNumeracy),
+      ('Music Explorer', '🎵', DevelopmentCategoryType.creativityAndImagination),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Celebration stickers', style: AppTextStyles.sectionHeading(fontSize: 20)),
+        const SizedBox(height: 4),
+        Text('A sticker marks a documented experience to remember.', style: AppTextStyles.caption()),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 120,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: stickers.map((sticker) {
+              final earned = entries.any((entry) => entry.category == sticker.$3);
+              return Opacity(
+                opacity: earned ? 1 : .42,
+                child: Container(
+                  width: 105,
+                  margin: const EdgeInsets.only(right: 9),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: context.palette.card,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: earned ? sticker.$3.accentColor.withValues(alpha: .3) : context.palette.border,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(sticker.$2, style: const TextStyle(fontSize: 26)),
+                      const SizedBox(height: 4),
+                      Text(
+                        sticker.$1,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: sticker.$3.accentColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildGallery() {
-    final memories = [('🎨', 'Art studio', AppColors.peachLight), ('🌱', 'Nature walk', AppColors.mintGreenLight), ('🧱', 'Project play', AppColors.skyBlueLight)];
+    final memories = [('🎨', 'Art studio', context.palette.peachTint), ('🌱', 'Nature walk', context.palette.mintTint), ('🧱', 'Project play', context.palette.skyTint)];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('Digital memory gallery', style: AppTextStyles.sectionHeading(fontSize: 20)),
       const SizedBox(height: 4),
@@ -255,9 +342,9 @@ class _DevelopmentGrowthPassportScreenState
     showModalBottomSheet(context: context, isScrollControlled: true, backgroundColor: Colors.transparent, builder: (_) => _detailSheet(entry));
   }
 
-  Widget _detailSheet(GrowthPassportEntry entry) => Container(padding: const EdgeInsets.fromLTRB(20, 12, 20, 28), decoration: const BoxDecoration(color: Color(0xFFFFFBF6), borderRadius: BorderRadius.vertical(top: Radius.circular(28))), child: SafeArea(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: AppColors.cardBorder, borderRadius: BorderRadius.circular(3)))), const SizedBox(height: 20), Center(child: Text(entry.illustrationEmoji.isNotEmpty ? entry.illustrationEmoji : entry.stampEmoji, style: const TextStyle(fontSize: 62))), const SizedBox(height: 12), Text(entry.title, style: AppTextStyles.screenTitle(fontSize: 25)), Text('${DateFormat('MMMM d, yyyy').format(entry.date)}  •  ${entry.category.displayName}', style: AppTextStyles.caption(color: entry.category.accentColor, fontWeight: FontWeight.w700)), const SizedBox(height: 18), _detailBlock('The learning memory', entry.description.isNotEmpty ? entry.description : entry.quoteOrMilestone), _detailBlock('Teacher observation', entry.reflectionNote.isNotEmpty ? entry.reflectionNote : 'A joyful classroom experience recorded by ${entry.teacherName}.'), _detailBlock('Recorded by', '${entry.teacherName}  •  ${entry.classroom}'), if (_repo.isEducatorView) ...[const SizedBox(height: 8), Row(children: [Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.edit_rounded), label: const Text('Edit entry'), onPressed: () { Navigator.pop(context); _showEntryForm(existing: entry); })), const SizedBox(width: 8), Expanded(child: FilledButton.icon(icon: Icon(entry.isParentVisible ? Icons.lock_rounded : Icons.visibility_rounded), label: Text(entry.isParentVisible ? 'Make private' : 'Parent-visible'), onPressed: () { _repo.setPassportVisibility(entry.id, !entry.isParentVisible); Navigator.pop(context); }))])]]))));
+  Widget _detailSheet(GrowthPassportEntry entry) => Container(padding: const EdgeInsets.fromLTRB(20, 12, 20, 28), decoration: BoxDecoration(color: context.palette.card, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))), child: SafeArea(child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Center(child: Container(width: 42, height: 4, decoration: BoxDecoration(color: context.palette.border, borderRadius: BorderRadius.circular(3)))), const SizedBox(height: 20), Center(child: Text(entry.illustrationEmoji.isNotEmpty ? entry.illustrationEmoji : entry.stampEmoji, style: const TextStyle(fontSize: 62))), const SizedBox(height: 12), Text(entry.title, style: AppTextStyles.screenTitle(fontSize: 25)), Text('${DateFormat('MMMM d, yyyy').format(entry.date)}  •  ${entry.category.displayName}', style: AppTextStyles.caption(color: entry.category.accentColor, fontWeight: FontWeight.w700)), const SizedBox(height: 18), _detailBlock('The learning memory', entry.description.isNotEmpty ? entry.description : entry.quoteOrMilestone), _detailBlock('Teacher observation', entry.reflectionNote.isNotEmpty ? entry.reflectionNote : 'A joyful classroom experience recorded by ${entry.teacherName}.'), _detailBlock('Recorded by', '${entry.teacherName}  •  ${entry.classroom}'), if (_repo.isEducatorView) ...[const SizedBox(height: 8), Row(children: [Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.edit_rounded), label: const Text('Edit entry'), onPressed: () { Navigator.pop(context); _showEntryForm(existing: entry); })), const SizedBox(width: 8), Expanded(child: FilledButton.icon(icon: Icon(entry.isParentVisible ? Icons.lock_rounded : Icons.visibility_rounded), label: Text(entry.isParentVisible ? 'Make private' : 'Parent-visible'), onPressed: () { _repo.setPassportVisibility(entry.id, !entry.isParentVisible); Navigator.pop(context); }))])]]))));
 
-  Widget _detailBlock(String title, String text) => Padding(padding: const EdgeInsets.only(bottom: 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: AppTextStyles.caption(color: AppColors.textMuted, fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text(text, style: AppTextStyles.body())]));
+  Widget _detailBlock(String title, String text) => Padding(padding: const EdgeInsets.only(bottom: 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: AppTextStyles.caption(color: context.palette.textMuted, fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text(text, style: AppTextStyles.body())]));
 
   Future<void> _showEntryForm({GrowthPassportEntry? existing}) async {
     final title = TextEditingController(text: existing?.title);

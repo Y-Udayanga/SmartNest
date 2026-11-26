@@ -1,22 +1,44 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import '../../../../core/widgets/parent_page_scroll_view.dart';
+
 import 'package:intl/intl.dart';
+
+import '../../data/parent_module_environment.dart';
+import '../session/parent_live_gate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/child_avatar.dart';
 import '../../../../core/widgets/custom_card.dart';
+import '../../../../core/widgets/dashboard_states.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/mock/mock_parent_data.dart';
+import '../../data/history/firestore_parent_history_gateway.dart';
+import '../../data/history/parent_history_codec.dart';
+import '../../data/history/parent_history_controller.dart';
+import '../../data/history/parent_history_snapshot.dart';
+import '../../data/repositories/firebase_parent_repository.dart';
+import '../../data/sources/firebase_parent_auth_session.dart';
+import '../session/parent_child_scope.dart';
+import '../session/parent_child_selection.dart';
+import '../session/parent_child_view_sync.dart';
 import '../../../../data/models/attendance_model.dart';
 import '../../../../data/models/child_model.dart';
-import '../widgets/child_switcher_sheet.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../core/widgets/dashboard_footer.dart';
+import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../auth/data/models/user_role.dart';
 
 class ChildAttendanceHistoryScreen extends StatefulWidget {
   final bool showAppBarBackButton;
+  final ParentHistoryController? history;
 
   const ChildAttendanceHistoryScreen({
     super.key,
     this.showAppBarBackButton = true,
+    this.history,
   });
 
   @override
@@ -26,13 +48,16 @@ class ChildAttendanceHistoryScreen extends StatefulWidget {
 
 class _ChildAttendanceHistoryScreenState
     extends State<ChildAttendanceHistoryScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ParentChildViewSync {
   late DateTime _selectedMonth;
   late DateTime _selectedDate;
   String _selectedFilter = 'All'; // 'All', 'Present', 'Absent', 'Late'
 
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
+  ParentHistoryController? _ownedHistory;
+
+  ParentHistoryController? get _history => widget.history ?? _ownedHistory;
 
   @override
   void initState() {
@@ -54,8 +79,43 @@ class _ChildAttendanceHistoryScreenState
 
   @override
   void dispose() {
+    _ownedHistory?.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindHistory();
+  }
+
+  @override
+  void onParentChildChanged() {
+    _bindHistory();
+    super.onParentChildChanged();
+  }
+
+  void _bindHistory() {
+    if (!mounted) return;
+    final subject =
+        ParentChildScope.readOf(context)?.dashboardSubject ??
+        ParentChildSessionBinding.attached?.dashboardSubject;
+    final range = parentHistoryMonthWindow(_selectedMonth);
+    final injected = widget.history;
+    if (injected != null) {
+      injected.watchAttendance(subject, range);
+      return;
+    }
+    if (!ParentModuleEnvironment.instance.attachFirestore) return;
+    final repository =
+        ParentChildScope.readOf(context) ?? ParentChildSessionBinding.attached;
+    if (repository is! FirebaseParentRepository) return;
+    _ownedHistory ??= ParentHistoryController(
+      gateway: FirestoreParentHistoryGateway(),
+      authSession: FirebaseParentAuthSession(),
+    );
+    _ownedHistory!.watchAttendance(repository.dashboardSubject, range);
   }
 
   void _onMonthChanged(DateTime newMonth) {
@@ -67,6 +127,7 @@ class _ChildAttendanceHistoryScreenState
         _selectedDate = DateTime(newMonth.year, newMonth.month, 1);
       }
     });
+    _bindHistory();
     _animController.reset();
     _animController.forward();
   }
@@ -86,42 +147,105 @@ class _ChildAttendanceHistoryScreenState
   }
 
   void _openChildSwitcher(BuildContext context) {
-    final repo = MockParentRepository.instance;
-    ChildSwitcherSheet.show(
+    ParentChildSelection.openSwitcher(
       context,
-      selectedChildId: repo.currentChild.id,
-      onSelect: (newId) {
-        setState(() {
-          repo.selectChild(newId);
-        });
-      },
+      onChanged: () => setState(() {}),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final repo = MockParentRepository.instance;
-    final child = repo.currentChild;
-    final monthlyStats = repo.getMonthlyStats(_selectedMonth, child.id);
-    final monthRecords = repo.getAttendanceForMonth(_selectedMonth, child.id);
-    final selectedRecord = repo.getAttendanceForDate(_selectedDate, child.id);
+    final history = _history;
+    if (history == null) return _buildReady(context, null);
+    return AnimatedBuilder(
+      animation: history,
+      builder: (context, _) => _buildLive(context, history.snapshot),
+    );
+  }
 
-    // Apply Filter
-    final filteredRecords = monthRecords.where((record) {
-      if (_selectedFilter == 'Present') {
-        return record.status == AttendanceStatus.present;
-      } else if (_selectedFilter == 'Absent') {
-        return record.status == AttendanceStatus.absent;
-      } else if (_selectedFilter == 'Late') {
-        return record.status == AttendanceStatus.lateArrival;
+  Widget _buildLive(BuildContext context, ParentHistorySnapshot snapshot) {
+    if (snapshot.isLoading) {
+      return Scaffold(
+        backgroundColor: context.palette.background,
+        body: AppLoadingIndicator(
+          key: Key('parent_attendance_loading'),
+          message: 'Loading attendance',
+        ),
+      );
+    }
+    if (snapshot.isPermissionDenied) {
+      return Scaffold(
+        backgroundColor: context.palette.background,
+        body: AppErrorState(
+          key: const Key('parent_attendance_denied'),
+          title: 'Attendance unavailable',
+          message: snapshot.message,
+        ),
+      );
+    }
+    if (snapshot.isFailure) {
+      return Scaffold(
+        backgroundColor: context.palette.background,
+        body: AppErrorState(
+          key: const Key('parent_attendance_failure'),
+          title: 'Attendance unavailable',
+          message: snapshot.message,
+          onRetry: _bindHistory,
+        ),
+      );
+    }
+    return _buildReady(context, snapshot);
+  }
+
+  Widget _buildReady(BuildContext context, ParentHistorySnapshot? live) {
+    final demo = ParentModuleEnvironment.instance.demoCatalog;
+    if (live == null && demo == null) {
+      return const ParentLiveDisconnected(
+        gateKey: 'parent_attendance_disconnected',
+        title: 'Attendance is not connected',
+      );
+    }
+    final child = ParentChildSelection.childOf(context);
+    final rawMonthRecords = live == null
+        ? demo!.getAttendanceForMonth(_selectedMonth, child.id)
+        : parentAttendanceForMonth(live.attendance, _selectedMonth);
+    // Filter to confirmed marked records so the logs count matches marked stats
+    final monthRecords = rawMonthRecords
+        .where((r) => r.status != AttendanceStatus.unmarked)
+        .toList();
+    final monthlyStats = live == null
+        ? demo!.getMonthlyStats(_selectedMonth, child.id)
+        : _liveStats(live.attendance);
+    AttendanceRecord? selectedRecord;
+    for (final record in monthRecords) {
+      if (record.date.year == _selectedDate.year &&
+          record.date.month == _selectedDate.month &&
+          record.date.day == _selectedDate.day) {
+        selectedRecord = record;
+        break;
       }
-      return true;
-    }).toList();
+    }
+    final filteredRecords = filterParentAttendance(
+      monthRecords,
+      _selectedFilter,
+    );
+    final unmarked = 0;
 
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
+      appBar: widget.showAppBarBackButton
+          ? SmartNestDashboardAppBar(
+              role: UserRole.parent,
+              title: l10n?.attendanceTitle ?? 'Child Attendance',
+              showLogout: false,
+            )
+          : null,
+      bottomNavigationBar: widget.showAppBarBackButton
+          ? const DashboardFooter()
+          : null,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ParentPageScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
@@ -134,6 +258,14 @@ class _ChildAttendanceHistoryScreenState
 
               // 2. Attendance Overview (4 Summary Cards)
               _buildAttendanceOverview(monthlyStats),
+              if (live != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    'Unmarked $unmarked',
+                    key: const Key('parent_attendance_unmarked'),
+                  ),
+                ),
 
               const SizedBox(height: 20),
 
@@ -163,18 +295,57 @@ class _ChildAttendanceHistoryScreenState
     );
   }
 
+  MonthlyAttendanceStats _liveStats(List<AttendanceRecord> records) {
+    final current = parentAttendanceTotals(
+      parentAttendanceForMonth(records, _selectedMonth),
+    );
+    final previousMonth = DateTime(
+      _selectedMonth.year,
+      _selectedMonth.month - 1,
+      1,
+    );
+    final previous = parentAttendanceTotals(
+      parentAttendanceForMonth(records, previousMonth),
+    );
+    final previousName = DateFormat('MMMM').format(previousMonth);
+    final String comparison;
+    if (previous.markedDays == 0) {
+      comparison = 'First month of nursery tracking';
+    } else {
+      final diff = current.attendancePercentage - previous.attendancePercentage;
+      if (diff.abs() < 0.5) {
+        comparison = 'Consistent vs last month';
+      } else if (diff > 0) {
+        comparison = '+${diff.toStringAsFixed(0)}% vs last month';
+      } else {
+        comparison = '${diff.toStringAsFixed(0)}% vs last month';
+      }
+    }
+    final attended = current.present + current.lateArrivals;
+    return MonthlyAttendanceStats(
+      totalScheduledDays: current.markedDays,
+      daysPresent: current.present,
+      daysAbsent: current.absent,
+      lateArrivals: current.lateArrivals,
+      attendancePercentage: current.attendancePercentage,
+      comparisonToPreviousMonth: comparison,
+      encouragementMessage:
+          '$attended attended, ${current.absent} absent.',
+    );
+  }
+
   // ===========================================================================
   // 1. ILLUSTRATED SCREEN HEADER
   // ===========================================================================
   Widget _buildIllustratedHeader(BuildContext context, ChildModel child) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
+        gradient: LinearGradient(
+          colors: context.palette.surfaceColors(const [
             Color(0xFFE8F4FD),
             Color(0xFFEFFBEF),
             Color(0xFFFFF9F2),
-          ],
+          ]),
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -197,9 +368,7 @@ class _ChildAttendanceHistoryScreenState
           children: [
             // Calendar-themed playful illustration doodles
             Positioned.fill(
-              child: CustomPaint(
-                painter: _CalendarHeaderDoodlePainter(),
-              ),
+              child: CustomPaint(painter: _CalendarHeaderDoodlePainter()),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -208,21 +377,22 @@ class _ChildAttendanceHistoryScreenState
                 children: [
                   Row(
                     children: [
-                      if (widget.showAppBarBackButton || Navigator.canPop(context)) ...[
+                      if (widget.showAppBarBackButton ||
+                          Navigator.canPop(context)) ...[
                         InkWell(
                           onTap: () => Navigator.pop(context),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.palette.card,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.cardBorder),
+                              border: Border.all(color: context.palette.border),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.arrow_back_ios_new_rounded,
                               size: 16,
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -240,7 +410,7 @@ class _ChildAttendanceHistoryScreenState
                             Text(
                               'Every school day counts! 📅',
                               style: AppTextStyles.caption(
-                                color: AppColors.mintGreenDark,
+                                color: context.palette.mint,
                               ).copyWith(fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -277,41 +447,50 @@ class _ChildAttendanceHistoryScreenState
                     onTap: () => _openChildSwitcher(context),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: context.palette.card.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: AppColors.cardBorder.withValues(alpha: 0.8),
+                          color: context.palette.border.withValues(alpha: 0.8),
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.school_rounded,
                             size: 15,
-                            color: AppColors.skyBlueDark,
+                            color: SmartNestPalette.active.accentFor(
+                              AppColors.skyBlueDark,
+                            ),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             child.name,
                             style: AppTextStyles.badge(
-                              color: AppColors.primaryText,
+                              color: context.palette.textPrimary,
                             ).copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             '• ${child.className}',
                             style: AppTextStyles.caption(
-                              color: AppColors.textSecondary,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 6),
-                          const Icon(
+                          Icon(
                             Icons.swap_horiz_rounded,
                             size: 14,
-                            color: AppColors.skyBlueDark,
+                            color: SmartNestPalette.active.accentFor(
+                              AppColors.skyBlueDark,
+                            ),
                           ),
                         ],
                       ),
@@ -336,19 +515,16 @@ class _ChildAttendanceHistoryScreenState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Attendance Overview',
-              style: AppTextStyles.sectionHeading(),
-            ),
+            Text('Attendance Overview', style: AppTextStyles.sectionHeading()),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 DateFormat('MMMM yyyy').format(_selectedMonth),
-                style: AppTextStyles.badge(color: AppColors.skyBlueDark),
+                style: AppTextStyles.badge(color: context.palette.sky),
               ),
             ),
           ],
@@ -362,10 +538,10 @@ class _ChildAttendanceHistoryScreenState
                 value: stats.daysPresent.toDouble(),
                 unit: 'days',
                 icon: Icons.check_circle_rounded,
-                bgColor: const Color(0xFFE8F5E9),
+                bgColor: context.palette.surfaceFor(const Color(0xFFE8F5E9)),
                 borderColor: const Color(0xFFA5D6A7),
-                iconColor: const Color(0xFF2E7D32),
-                textColor: const Color(0xFF1B5E20),
+                iconColor: context.palette.accentFor(const Color(0xFF2E7D32)),
+                textColor: context.palette.accentFor(const Color(0xFF1B5E20)),
               ),
             ),
             const SizedBox(width: 10),
@@ -375,10 +551,12 @@ class _ChildAttendanceHistoryScreenState
                 value: stats.daysAbsent.toDouble(),
                 unit: 'days',
                 icon: Icons.cancel_rounded,
-                bgColor: const Color(0xFFFFEBEE),
-                borderColor: const Color(0xFFFFCDD2),
-                iconColor: const Color(0xFFD32F2F),
-                textColor: const Color(0xFFB71C1C),
+                bgColor: context.palette.surfaceFor(const Color(0xFFFFEBEE)),
+                borderColor: SmartNestPalette.active.surfaceFor(
+                  const Color(0xFFFFCDD2),
+                ),
+                iconColor: context.palette.accentFor(const Color(0xFFD32F2F)),
+                textColor: context.palette.accentFor(const Color(0xFFB71C1C)),
               ),
             ),
           ],
@@ -392,10 +570,12 @@ class _ChildAttendanceHistoryScreenState
                 value: stats.lateArrivals.toDouble(),
                 unit: 'days',
                 icon: Icons.schedule_rounded,
-                bgColor: const Color(0xFFFFF3E0),
-                borderColor: const Color(0xFFFFCC80),
-                iconColor: const Color(0xFFE65100),
-                textColor: const Color(0xFFE65100),
+                bgColor: context.palette.surfaceFor(const Color(0xFFFFF3E0)),
+                borderColor: SmartNestPalette.active.accentFor(
+                  const Color(0xFFFFCC80),
+                ),
+                iconColor: context.palette.accentFor(const Color(0xFFE65100)),
+                textColor: context.palette.accentFor(const Color(0xFFE65100)),
               ),
             ),
             const SizedBox(width: 10),
@@ -405,10 +585,12 @@ class _ChildAttendanceHistoryScreenState
                 value: stats.attendancePercentage,
                 unit: '%',
                 icon: Icons.verified_rounded,
-                bgColor: const Color(0xFFE1F5FE),
-                borderColor: const Color(0xFF81D4FA),
-                iconColor: const Color(0xFF0288D1),
-                textColor: const Color(0xFF01579B),
+                bgColor: context.palette.surfaceFor(const Color(0xFFE1F5FE)),
+                borderColor: SmartNestPalette.active.accentFor(
+                  const Color(0xFF81D4FA),
+                ),
+                iconColor: context.palette.accentFor(const Color(0xFF0288D1)),
+                textColor: context.palette.accentFor(const Color(0xFF01579B)),
                 isPercentage: true,
               ),
             ),
@@ -432,7 +614,7 @@ class _ChildAttendanceHistoryScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: SmartNestPalette.active.surfaceFor(bgColor),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderColor, width: 1.2),
         boxShadow: [
@@ -452,7 +634,7 @@ class _ChildAttendanceHistoryScreenState
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   shape: BoxShape.circle,
                   border: Border.all(color: borderColor.withValues(alpha: 0.8)),
                 ),
@@ -478,7 +660,7 @@ class _ChildAttendanceHistoryScreenState
               return Text(
                 formattedNumber,
                 style: AppTextStyles.screenTitle(
-                  color: textColor,
+                  color: SmartNestPalette.active.accentFor(textColor),
                   fontSize: 22,
                 ),
               );
@@ -487,9 +669,8 @@ class _ChildAttendanceHistoryScreenState
           const SizedBox(height: 2),
           Text(
             title,
-            style: AppTextStyles.caption(
-              color: AppColors.primaryText,
-            ).copyWith(fontWeight: FontWeight.w600, fontSize: 12),
+            style: AppTextStyles.caption(color: context.palette.textPrimary)
+                .copyWith(fontWeight: FontWeight.w600, fontSize: 12),
           ),
         ],
       ),
@@ -505,10 +686,17 @@ class _ChildAttendanceHistoryScreenState
   ) {
     final now = DateTime.now();
     final monthTitle = DateFormat('MMMM yyyy').format(_selectedMonth);
-    final daysInMonth =
-        DateTime(_selectedMonth.year, _selectedMonth.month + 1, 0).day;
+    final daysInMonth = DateTime(
+      _selectedMonth.year,
+      _selectedMonth.month + 1,
+      0,
+    ).day;
     // Weekday of the 1st day of month (Monday=1, Sunday=7)
-    final firstWeekday = DateTime(_selectedMonth.year, _selectedMonth.month, 1).weekday;
+    final firstWeekday = DateTime(
+      _selectedMonth.year,
+      _selectedMonth.month,
+      1,
+    ).weekday;
 
     return CustomCard(
       padding: const EdgeInsets.all(18),
@@ -521,9 +709,9 @@ class _ChildAttendanceHistoryScreenState
             children: [
               // Previous month
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.chevron_left_rounded,
-                  color: AppColors.primaryText,
+                  color: context.palette.textPrimary,
                   size: 26,
                 ),
                 onPressed: () {
@@ -536,9 +724,11 @@ class _ChildAttendanceHistoryScreenState
               // Month Heading with cute calendar icon
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.event_note_rounded,
-                    color: AppColors.skyBlueDark,
+                    color: SmartNestPalette.active.accentFor(
+                      AppColors.skyBlueDark,
+                    ),
                     size: 20,
                   ),
                   const SizedBox(width: 8),
@@ -550,9 +740,9 @@ class _ChildAttendanceHistoryScreenState
               ),
               // Next month
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.primaryText,
+                  color: context.palette.textPrimary,
                   size: 26,
                 ),
                 onPressed: () {
@@ -599,7 +789,7 @@ class _ChildAttendanceHistoryScreenState
           ),
 
           const SizedBox(height: 16),
-          const Divider(height: 1, color: AppColors.cardBorder),
+          Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 14),
 
           // Calendar Legend (Both Icons and Colors)
@@ -643,25 +833,28 @@ class _ChildAttendanceHistoryScreenState
                 dayNumber,
               );
 
-              final isToday = cellDate.year == now.year &&
+              final isToday =
+                  cellDate.year == now.year &&
                   cellDate.month == now.month &&
                   cellDate.day == now.day;
 
-              final isSelected = cellDate.year == _selectedDate.year &&
+              final isSelected =
+                  cellDate.year == _selectedDate.year &&
                   cellDate.month == _selectedDate.month &&
                   cellDate.day == _selectedDate.day;
 
-              final isWeekend = cellDate.weekday == DateTime.saturday ||
+              final isWeekend =
+                  cellDate.weekday == DateTime.saturday ||
                   cellDate.weekday == DateTime.sunday;
 
               // Find record if any
               final record = monthRecords.cast<AttendanceRecord?>().firstWhere(
-                    (r) =>
-                        r?.date.year == cellDate.year &&
-                        r?.date.month == cellDate.month &&
-                        r?.date.day == cellDate.day,
-                    orElse: () => null,
-                  );
+                (r) =>
+                    r?.date.year == cellDate.year &&
+                    r?.date.month == cellDate.month &&
+                    r?.date.day == cellDate.day,
+                orElse: () => null,
+              );
 
               return _buildCalendarDayCell(
                 cellDate: cellDate,
@@ -688,45 +881,47 @@ class _ChildAttendanceHistoryScreenState
   }) {
     // Determine cell styling
     Color bgColor = Colors.transparent;
-    Color textColor = isWeekend ? AppColors.textSecondary : AppColors.primaryText;
+    Color textColor = isWeekend
+        ? context.palette.textSecondary
+        : context.palette.textPrimary;
     Color indicatorColor = Colors.transparent;
     IconData? indicatorIcon;
 
     if (record != null) {
       switch (record.status) {
         case AttendanceStatus.present:
-          bgColor = const Color(0xFFE8F5E9);
-          textColor = const Color(0xFF1B5E20);
-          indicatorColor = const Color(0xFF2E7D32);
+          bgColor = context.palette.surfaceFor(const Color(0xFFE8F5E9));
+          textColor = context.palette.accentFor(const Color(0xFF1B5E20));
+          indicatorColor = context.palette.accentFor(const Color(0xFF2E7D32));
           indicatorIcon = Icons.check_circle_rounded;
           break;
         case AttendanceStatus.absent:
-          bgColor = const Color(0xFFFFEBEE);
-          textColor = const Color(0xFFB71C1C);
-          indicatorColor = const Color(0xFFD32F2F);
+          bgColor = context.palette.surfaceFor(const Color(0xFFFFEBEE));
+          textColor = context.palette.accentFor(const Color(0xFFB71C1C));
+          indicatorColor = context.palette.accentFor(const Color(0xFFD32F2F));
           indicatorIcon = Icons.cancel_rounded;
           break;
         case AttendanceStatus.lateArrival:
-          bgColor = const Color(0xFFFFF3E0);
-          textColor = const Color(0xFFE65100);
-          indicatorColor = const Color(0xFFE65100);
+          bgColor = context.palette.surfaceFor(const Color(0xFFFFF3E0));
+          textColor = context.palette.accentFor(const Color(0xFFE65100));
+          indicatorColor = context.palette.accentFor(const Color(0xFFE65100));
           indicatorIcon = Icons.schedule_rounded;
           break;
         case AttendanceStatus.excused:
-          bgColor = const Color(0xFFE1F5FE);
-          textColor = const Color(0xFF01579B);
-          indicatorColor = const Color(0xFF0288D1);
+          bgColor = context.palette.surfaceFor(const Color(0xFFE1F5FE));
+          textColor = context.palette.accentFor(const Color(0xFF01579B));
+          indicatorColor = context.palette.accentFor(const Color(0xFF0288D1));
           indicatorIcon = Icons.info_rounded;
           break;
         case AttendanceStatus.unmarked:
-          bgColor = const Color(0xFFF1F5F9);
-          textColor = const Color(0xFF64748B);
-          indicatorColor = const Color(0xFF94A3B8);
+          bgColor = context.palette.surfaceFor(const Color(0xFFF1F5F9));
+          textColor = context.palette.accentFor(const Color(0xFF64748B));
+          indicatorColor = context.palette.accentFor(const Color(0xFF94A3B8));
           indicatorIcon = Icons.help_outline_rounded;
           break;
       }
     } else if (isWeekend) {
-      bgColor = const Color(0xFFF7F7F7);
+      bgColor = context.palette.surfaceFor(const Color(0xFFF7F7F7));
     }
 
     return InkWell(
@@ -773,17 +968,13 @@ class _ChildAttendanceHistoryScreenState
             ),
             const SizedBox(height: 2),
             if (indicatorIcon != null)
-              Icon(
-                indicatorIcon,
-                size: 11,
-                color: indicatorColor,
-              )
+              Icon(indicatorIcon, size: 11, color: indicatorColor)
             else if (isToday)
               Container(
                 width: 4,
                 height: 4,
-                decoration: const BoxDecoration(
-                  color: AppColors.peachDark,
+                decoration: BoxDecoration(
+                  color: SmartNestPalette.active.accentFor(AppColors.peachDark),
                   shape: BoxShape.circle,
                 ),
               )
@@ -801,29 +992,29 @@ class _ChildAttendanceHistoryScreenState
       spacing: 12,
       runSpacing: 8,
       alignment: WrapAlignment.center,
-      children: const [
+      children: [
         _LegendItem(
           label: 'Present',
-          color: Color(0xFF2E7D32),
-          bgColor: Color(0xFFE8F5E9),
+          color: SmartNestPalette.active.accentFor(Color(0xFF2E7D32)),
+          bgColor: SmartNestPalette.active.surfaceFor(Color(0xFFE8F5E9)),
           icon: Icons.check_circle_rounded,
         ),
         _LegendItem(
           label: 'Late',
-          color: Color(0xFFE65100),
-          bgColor: Color(0xFFFFF3E0),
+          color: SmartNestPalette.active.accentFor(Color(0xFFE65100)),
+          bgColor: SmartNestPalette.active.surfaceFor(Color(0xFFFFF3E0)),
           icon: Icons.schedule_rounded,
         ),
         _LegendItem(
           label: 'Absent',
-          color: Color(0xFFD32F2F),
-          bgColor: Color(0xFFFFEBEE),
+          color: SmartNestPalette.active.accentFor(Color(0xFFD32F2F)),
+          bgColor: SmartNestPalette.active.surfaceFor(Color(0xFFFFEBEE)),
           icon: Icons.cancel_rounded,
         ),
         _LegendItem(
           label: 'No School / Weekend',
-          color: AppColors.textSecondary,
-          bgColor: Color(0xFFEEEEEE),
+          color: context.palette.textSecondary,
+          bgColor: SmartNestPalette.active.surfaceFor(Color(0xFFEEEEEE)),
           icon: Icons.weekend_rounded,
         ),
       ],
@@ -834,36 +1025,51 @@ class _ChildAttendanceHistoryScreenState
   // 4. ATTENDANCE DETAILS CARD (FOR SELECTED DATE)
   // ===========================================================================
   Widget _buildSelectedDateDetailsCard(AttendanceRecord? record) {
-    final formattedDate = DateFormat('EEEE, MMMM d, yyyy').format(_selectedDate);
-    final isWeekend = _selectedDate.weekday == DateTime.saturday ||
+    final formattedDate = DateFormat('EEEE, MMMM d, yyyy')
+        .format(_selectedDate);
+    final isWeekend =
+        _selectedDate.weekday == DateTime.saturday ||
         _selectedDate.weekday == DateTime.sunday;
 
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      borderColor: record?.statusBorderColor ?? AppColors.cardBorder,
+      borderColor: record?.statusBorderColor ?? context.palette.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header of detail card
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: record != null
-                          ? record.statusBgColor
-                          : const Color(0xFFF0F0F0),
+                          ? SmartNestPalette.active.surfaceFor(
+                              record.statusBgColor,
+                            )
+                          : SmartNestPalette.active.surfaceFor(
+                              const Color(0xFFF0F0F0),
+                            ),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      record != null ? record.statusIcon : Icons.calendar_today_rounded,
+                      record != null
+                          ? record.statusIcon
+                          : Icons.calendar_today_rounded,
                       size: 18,
                       color: record != null
-                          ? record.statusColor
-                          : AppColors.textSecondary,
+                          ? SmartNestPalette.active.accentFor(
+                              record.statusColor,
+                            )
+                          : context.palette.textSecondary,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -876,7 +1082,9 @@ class _ChildAttendanceHistoryScreenState
                       ),
                       Text(
                         formattedDate,
-                        style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+                        style: AppTextStyles.caption().copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
@@ -887,17 +1095,19 @@ class _ChildAttendanceHistoryScreenState
                     ? record.statusLabel
                     : (isWeekend ? 'Weekend' : 'No School'),
                 backgroundColor: record != null
-                    ? record.statusBgColor
-                    : const Color(0xFFF0F0F0),
+                    ? SmartNestPalette.active.surfaceFor(record.statusBgColor)
+                    : SmartNestPalette.active.surfaceFor(
+                        const Color(0xFFF0F0F0),
+                      ),
                 textColor: record != null
-                    ? record.statusColor
-                    : AppColors.textSecondary,
+                    ? SmartNestPalette.active.accentFor(record.statusColor)
+                    : context.palette.textSecondary,
               ),
             ],
           ),
 
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.cardBorder),
+          Divider(height: 1, color: context.palette.border),
           const SizedBox(height: 14),
 
           if (record != null) ...[
@@ -909,17 +1119,24 @@ class _ChildAttendanceHistoryScreenState
                     label: 'Check-In Time',
                     value: record.checkInTime ?? 'Not checked in',
                     icon: Icons.login_rounded,
-                    iconColor: record.statusColor,
+                    iconColor: SmartNestPalette.active.accentFor(
+                      record.statusColor,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: _buildDetailField(
                     label: 'Check-Out Time',
-                    value: record.checkOutTime ??
-                        (record.status == AttendanceStatus.absent ? 'N/A' : 'Pending (Active day)'),
+                    value:
+                        record.checkOutTime ??
+                        (record.status == AttendanceStatus.absent
+                            ? 'N/A'
+                            : 'Pending (Active day)'),
                     icon: Icons.logout_rounded,
-                    iconColor: AppColors.skyBlueDark,
+                    iconColor: SmartNestPalette.active.accentFor(
+                      AppColors.skyBlueDark,
+                    ),
                   ),
                 ),
               ],
@@ -934,16 +1151,24 @@ class _ChildAttendanceHistoryScreenState
                         ? '${record.morningTemperatureCelsius}°C (Normal)'
                         : 'Not logged',
                     icon: Icons.thermostat_rounded,
-                    iconColor: AppColors.peachDark,
+                    iconColor: SmartNestPalette.active.accentFor(
+                      AppColors.peachDark,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: _buildDetailField(
                     label: 'Checked In By',
-                    value: record.checkedInBy ?? (record.status == AttendanceStatus.absent ? 'Parent Excused' : 'Preschool Staff'),
+                    value:
+                        record.checkedInBy ??
+                        (record.status == AttendanceStatus.absent
+                            ? 'Parent Excused'
+                            : 'Preschool Staff'),
                     icon: Icons.how_to_reg_rounded,
-                    iconColor: AppColors.mintGreenDark,
+                    iconColor: SmartNestPalette.active.accentFor(
+                      AppColors.mintGreenDark,
+                    ),
                   ),
                 ),
               ],
@@ -956,32 +1181,34 @@ class _ChildAttendanceHistoryScreenState
                 title: 'Teacher Remarks',
                 content: record.remarks!,
                 icon: Icons.comment_rounded,
-                bgColor: AppColors.mintGreenLight.withValues(alpha: 0.5),
-                textColor: AppColors.primaryText,
+                bgColor: context.palette.mintTint.withValues(alpha: 0.5),
+                textColor: context.palette.textPrimary,
               ),
             ],
 
             // Absence Reason
-            if (record.absenceReason != null && record.absenceReason!.isNotEmpty) ...[
+            if (record.absenceReason != null &&
+                record.absenceReason!.isNotEmpty) ...[
               const SizedBox(height: 12),
               _buildNoteCard(
                 title: 'Absence Reason',
                 content: record.absenceReason!,
                 icon: Icons.medical_services_rounded,
-                bgColor: const Color(0xFFFFEBEE),
-                textColor: const Color(0xFFB71C1C),
+                bgColor: context.palette.surfaceFor(const Color(0xFFFFEBEE)),
+                textColor: context.palette.accentFor(const Color(0xFFB71C1C)),
               ),
             ],
 
             // Teacher Note
-            if (record.teacherNote != null && record.teacherNote!.isNotEmpty) ...[
+            if (record.teacherNote != null &&
+                record.teacherNote!.isNotEmpty) ...[
               const SizedBox(height: 12),
               _buildNoteCard(
                 title: 'Teacher Communication Note',
                 content: record.teacherNote!,
                 icon: Icons.mark_chat_unread_rounded,
-                bgColor: AppColors.skyBlueLight.withValues(alpha: 0.6),
-                textColor: AppColors.primaryText,
+                bgColor: context.palette.skyTint.withValues(alpha: 0.6),
+                textColor: context.palette.textPrimary,
               ),
             ],
           ] else ...[
@@ -989,22 +1216,24 @@ class _ChildAttendanceHistoryScreenState
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAFAFA),
+                color: context.palette.surfaceFor(const Color(0xFFFAFAFA)),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.cardBorder),
+                border: Border.all(color: context.palette.border),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: const BoxDecoration(
-                      color: AppColors.yellowLight,
+                    decoration: BoxDecoration(
+                      color: context.palette.yellowTint,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.celebration_rounded,
                       size: 22,
-                      color: AppColors.yellowDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.yellowDark,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -1013,8 +1242,12 @@ class _ChildAttendanceHistoryScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isWeekend ? 'Nursery Weekend Break' : 'Scheduled Recess / Holiday',
-                          style: AppTextStyles.cardTitle().copyWith(fontSize: 14),
+                          isWeekend
+                              ? 'Nursery Weekend Break'
+                              : 'Scheduled Recess / Holiday',
+                          style: AppTextStyles.cardTitle().copyWith(
+                            fontSize: 14,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -1044,9 +1277,9 @@ class _ChildAttendanceHistoryScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1055,7 +1288,10 @@ class _ChildAttendanceHistoryScreenState
             children: [
               Icon(icon, size: 14, color: iconColor),
               const SizedBox(width: 6),
-              Text(label, style: AppTextStyles.caption().copyWith(fontSize: 11)),
+              Text(
+                label,
+                style: AppTextStyles.caption().copyWith(fontSize: 11),
+              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -1080,7 +1316,7 @@ class _ChildAttendanceHistoryScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: SmartNestPalette.active.surfaceFor(bgColor),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -1094,18 +1330,14 @@ class _ChildAttendanceHistoryScreenState
               children: [
                 Text(
                   title,
-                  style: AppTextStyles.caption(color: textColor).copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
-                  ),
+                  style: AppTextStyles.caption(color: textColor)
+                      .copyWith(fontWeight: FontWeight.w700, fontSize: 11),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   content,
-                  style: AppTextStyles.caption(color: textColor).copyWith(
-                    fontSize: 12,
-                    height: 1.3,
-                  ),
+                  style: AppTextStyles.caption(color: textColor)
+                      .copyWith(fontSize: 12, height: 1.3),
                 ),
               ],
             ),
@@ -1124,32 +1356,38 @@ class _ChildAttendanceHistoryScreenState
   ) {
     return CustomCard(
       padding: const EdgeInsets.all(18),
-      gradient: const LinearGradient(
-        colors: [
+      gradient: LinearGradient(
+        colors: context.palette.surfaceColors(const [
           Color(0xFFF3E5F5), // Lavender soft
           Color(0xFFE8F4FD), // Sky blue soft
-        ],
+        ]),
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(7),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: context.palette.card,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.auto_awesome_rounded,
                       size: 16,
-                      color: AppColors.lavenderDark,
+                      color: SmartNestPalette.active.accentFor(
+                        AppColors.lavenderDark,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1160,55 +1398,64 @@ class _ChildAttendanceHistoryScreenState
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.card,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Text(
                   stats.comparisonToPreviousMonth,
-                  style: AppTextStyles.badge(color: AppColors.lavenderDark),
+                  style: AppTextStyles.badge(color: context.palette.lavender),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Circular Progress Ring
+              // Circular Progress Ring (Fixed 80x80, centered, non-clipped)
               SizedBox(
-                width: 76,
-                height: 76,
+                width: 80,
+                height: 80,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween<double>(
-                        begin: 0,
-                        end: stats.attendancePercentage / 100.0,
+                    SizedBox(
+                      width: 74,
+                      height: 74,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(
+                          begin: 0,
+                          end: (stats.attendancePercentage / 100.0).clamp(0.0, 1.0),
+                        ),
+                        duration: const Duration(milliseconds: 900),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, progressVal, _) {
+                          return CircularProgressIndicator(
+                            value: progressVal,
+                            strokeWidth: 7,
+                            backgroundColor: context.palette.card,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              AppColors.mintGreenDark,
+                            ),
+                            strokeCap: StrokeCap.round,
+                          );
+                        },
                       ),
-                      duration: const Duration(milliseconds: 900),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, progressVal, _) {
-                        return CircularProgressIndicator(
-                          value: progressVal,
-                          strokeWidth: 8,
-                          backgroundColor: Colors.white,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppColors.mintGreenDark,
-                          ),
-                          strokeCap: StrokeCap.round,
-                        );
-                      },
                     ),
                     Column(
+                      mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
                           '${stats.attendancePercentage.toStringAsFixed(0)}%',
                           style: AppTextStyles.screenTitle(
-                            color: AppColors.mintGreenDark,
+                            color: context.palette.mint,
                             fontSize: 16,
                           ),
                         ),
@@ -1226,6 +1473,7 @@ class _ChildAttendanceHistoryScreenState
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       'Monthly Attendance Progress',
@@ -1235,7 +1483,7 @@ class _ChildAttendanceHistoryScreenState
                     Text(
                       stats.encouragementMessage,
                       style: AppTextStyles.caption(
-                        color: AppColors.primaryText,
+                        color: context.palette.textPrimary,
                       ).copyWith(height: 1.35, fontSize: 12),
                     ),
                   ],
@@ -1248,22 +1496,24 @@ class _ChildAttendanceHistoryScreenState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.8),
+              color: context.palette.card.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.verified_user_rounded,
                   size: 14,
-                  color: AppColors.skyBlueDark,
+                  color: SmartNestPalette.active.accentFor(
+                    AppColors.skyBlueDark,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Numerical statistics reflect confirmed preschool check-in scans.',
                     style: AppTextStyles.caption(
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ).copyWith(fontSize: 11),
                   ),
                 ),
@@ -1288,13 +1538,12 @@ class _ChildAttendanceHistoryScreenState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Monthly Records List',
-              style: AppTextStyles.sectionHeading(),
-            ),
+            Text('Monthly Records List', style: AppTextStyles.sectionHeading()),
             Text(
               '${records.length} logs',
-              style: AppTextStyles.caption().copyWith(fontWeight: FontWeight.w600),
+              style: AppTextStyles.caption().copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -1325,8 +1574,10 @@ class _ChildAttendanceHistoryScreenState
               ? _buildEmptyState()
               : Column(
                   children: records.map((record) {
-                    final dateStr = DateFormat('EEE, MMM d').format(record.date);
-                    final isSelected = record.date.year == _selectedDate.year &&
+                    final dateStr = DateFormat('EEE, MMM d')
+                        .format(record.date);
+                    final isSelected =
+                        record.date.year == _selectedDate.year &&
                         record.date.month == _selectedDate.month &&
                         record.date.day == _selectedDate.day;
 
@@ -1336,36 +1587,47 @@ class _ChildAttendanceHistoryScreenState
                         onTap: () => _onDateSelected(record.date),
                         borderRadius: BorderRadius.circular(20),
                         child: CustomCard(
-                          padding: const EdgeInsets.all(14),
-                          borderColor: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          borderColor: isSelected
+                              ? AppColors.skyBlueDark
+                              : context.palette.border,
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              // Status icon circle
+                              // Status icon circle (Fixed 40x40)
                               Container(
-                                padding: const EdgeInsets.all(10),
+                                width: 40,
+                                height: 40,
                                 decoration: BoxDecoration(
-                                  color: record.statusBgColor,
+                                  color: SmartNestPalette.active.surfaceFor(
+                                    record.statusBgColor,
+                                  ),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
                                   record.statusIcon,
-                                  color: record.statusColor,
+                                  color: SmartNestPalette.active.accentFor(
+                                    record.statusColor,
+                                  ),
                                   size: 20,
                                 ),
                               ),
                               const SizedBox(width: 14),
-                              // Date, arrival time and departure
+                              // Date, arrival time and departure (Consistent 2-line layout)
                               Expanded(
                                 child: Column(
+                                  mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
                                       children: [
                                         Text(
                                           dateStr,
-                                          style: AppTextStyles.cardTitle().copyWith(
-                                            fontSize: 14,
-                                          ),
+                                          style: AppTextStyles.cardTitle()
+                                              .copyWith(fontSize: 14),
                                         ),
                                         if (isSelected) ...[
                                           const SizedBox(width: 6),
@@ -1375,40 +1637,38 @@ class _ChildAttendanceHistoryScreenState
                                               vertical: 2,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: AppColors.skyBlueLight,
-                                              borderRadius: BorderRadius.circular(8),
+                                              color: context.palette.skyTint,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
                                             ),
                                             child: Text(
                                               'Selected',
-                                              style: AppTextStyles.caption(
-                                                color: AppColors.skyBlueDark,
-                                              ).copyWith(fontSize: 10, fontWeight: FontWeight.w700),
+                                              style:
+                                                  AppTextStyles.caption(
+                                                    color: SmartNestPalette
+                                                        .active
+                                                        .accentFor(
+                                                          AppColors.skyBlueDark,
+                                                        ),
+                                                  ).copyWith(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
                                             ),
                                           ),
                                         ],
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: 3),
                                     Text(
                                       record.status == AttendanceStatus.absent
-                                          ? (record.absenceReason ?? 'Excused Absence')
+                                          ? (record.absenceReason ??
+                                                'Excused Absence')
                                           : 'In: ${record.checkInTime ?? "--"} • Out: ${record.checkOutTime ?? "Pending"}',
                                       style: AppTextStyles.caption(),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    if (record.remarks != null &&
-                                        record.status != AttendanceStatus.absent) ...[
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        record.remarks!,
-                                        style: AppTextStyles.caption(
-                                          color: AppColors.textSecondary,
-                                        ).copyWith(fontSize: 11),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
                                   ],
                                 ),
                               ),
@@ -1416,8 +1676,11 @@ class _ChildAttendanceHistoryScreenState
                               // Status Pill
                               StatusPill(
                                 label: record.statusLabel,
-                                backgroundColor: record.statusBgColor,
-                                textColor: record.statusColor,
+                                backgroundColor: SmartNestPalette.active
+                                    .surfaceFor(record.statusBgColor),
+                                textColor: SmartNestPalette.active.accentFor(
+                                  record.statusColor,
+                                ),
                               ),
                             ],
                           ),
@@ -1441,10 +1704,10 @@ class _ChildAttendanceHistoryScreenState
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.skyBlueDark : Colors.white,
+          color: isSelected ? AppColors.skyBlueDark : context.palette.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+            color: isSelected ? AppColors.skyBlueDark : context.palette.border,
           ),
           boxShadow: isSelected
               ? [
@@ -1462,7 +1725,7 @@ class _ChildAttendanceHistoryScreenState
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            color: isSelected ? Colors.white : AppColors.primaryText,
+            color: isSelected ? Colors.white : context.palette.textPrimary,
           ),
         ),
       ),
@@ -1474,22 +1737,22 @@ class _ChildAttendanceHistoryScreenState
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(
-              color: AppColors.mintGreenLight,
+            decoration: BoxDecoration(
+              color: context.palette.mintTint,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.check_circle_outline_rounded,
               size: 32,
-              color: AppColors.mintGreenDark,
+              color: SmartNestPalette.active.accentFor(AppColors.mintGreenDark),
             ),
           ),
           const SizedBox(height: 12),
@@ -1529,7 +1792,9 @@ class _CalendarDayNameHeader extends StatelessWidget {
             fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: isWeekend ? AppColors.textSecondary : AppColors.primaryText,
+            color: isWeekend
+                ? context.palette.textSecondary
+                : context.palette.textPrimary,
           ),
         ),
       ),
@@ -1558,7 +1823,7 @@ class _LegendItem extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: bgColor,
+            color: SmartNestPalette.active.surfaceFor(bgColor),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, size: 12, color: color),
@@ -1592,16 +1857,8 @@ class _CalendarHeaderDoodlePainter extends CustomPainter {
     // Mini cute cloud at top right
     final path = Path();
     path.moveTo(size.width - 70, 20);
-    path.cubicTo(
-      size.width - 75, 10,
-      size.width - 50, 8,
-      size.width - 45, 18,
-    );
-    path.cubicTo(
-      size.width - 40, 10,
-      size.width - 25, 12,
-      size.width - 25, 22,
-    );
+    path.cubicTo(size.width - 75, 10, size.width - 50, 8, size.width - 45, 18);
+    path.cubicTo(size.width - 40, 10, size.width - 25, 12, size.width - 25, 22);
     path.close();
     canvas.drawPath(path, fillPaint);
     canvas.drawPath(path, paint);

@@ -107,9 +107,10 @@ class AdminReportData {
   double _sum(Iterable<double> values) =>
       values.fold<int>(0, (sum, value) => sum + (value * 100).round()) / 100;
   double get invoiced =>
-      _sum(invoices.map((f) => f.isVoided ? f.paidAmount : f.amount));
+      _sum(invoices.where((f) => !f.isVoided).map((f) => f.amount));
   double get collected => _sum(receipts.map((t) => t.amount));
-  double get cohortCollected => _sum(invoices.map((f) => f.paidAmount));
+  double get cohortCollected =>
+      _sum(invoices.where((f) => !f.isVoided).map((f) => f.paidAmount));
   double get outstanding => _sum(invoices.map((f) => f.outstandingAmount));
   double get overdue =>
       _sum(invoices.where((f) => f.isOverdue).map((f) => f.outstandingAmount));

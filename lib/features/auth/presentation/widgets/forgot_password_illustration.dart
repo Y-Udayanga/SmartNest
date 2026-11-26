@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -57,14 +58,12 @@ class _ForgotPasswordIllustrationState extends State<ForgotPasswordIllustration>
     return AnimatedBuilder(
       animation: _animation,
       builder: (context, child) {
-        final floatOffset =
-            widget.enableContinuousAnimation
-                ? math.sin(_animation.value * 2 * math.pi) * 4.0
-                : 0.0;
-        final swayOffset =
-            widget.enableContinuousAnimation
-                ? math.cos(_animation.value * 2 * math.pi) * 3.0
-                : 0.0;
+        final floatOffset = widget.enableContinuousAnimation
+            ? math.sin(_animation.value * 2 * math.pi) * 4.0
+            : 0.0;
+        final swayOffset = widget.enableContinuousAnimation
+            ? math.cos(_animation.value * 2 * math.pi) * 3.0
+            : 0.0;
 
         return SizedBox(
           width: 270,
@@ -84,7 +83,9 @@ class _ForgotPasswordIllustrationState extends State<ForgotPasswordIllustration>
                     gradient: RadialGradient(
                       colors: [
                         widget.isConfirmed
-                            ? AppColors.secondaryMintGreen.withValues(alpha: 0.45)
+                            ? AppColors.secondaryMintGreen.withValues(
+                                alpha: 0.45,
+                              )
                             : AppColors.primarySkyBlue.withValues(alpha: 0.35),
                         widget.isConfirmed
                             ? AppColors.peachLight.withValues(alpha: 0.25)
@@ -109,22 +110,16 @@ class _ForgotPasswordIllustrationState extends State<ForgotPasswordIllustration>
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color:
-                          widget.isConfirmed
-                              ? AppColors.secondaryMintGreen.withValues(
-                                alpha: 0.55,
-                              )
-                              : AppColors.primarySkyBlue.withValues(
-                                alpha: 0.55,
-                              ),
+                      color: widget.isConfirmed
+                          ? AppColors.secondaryMintGreen.withValues(alpha: 0.55)
+                          : AppColors.primarySkyBlue.withValues(alpha: 0.55),
                       width: 1.5,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color:
-                            widget.isConfirmed
-                                ? AppColors.mintGreenDark.withValues(alpha: 0.09)
-                                : AppColors.skyBlueDark.withValues(alpha: 0.09),
+                        color: widget.isConfirmed
+                            ? AppColors.mintGreenDark.withValues(alpha: 0.09)
+                            : AppColors.skyBlueDark.withValues(alpha: 0.09),
                         blurRadius: 18,
                         offset: const Offset(0, 8),
                       ),
@@ -138,10 +133,9 @@ class _ForgotPasswordIllustrationState extends State<ForgotPasswordIllustration>
                         width: 46,
                         height: 46,
                         decoration: BoxDecoration(
-                          color:
-                              widget.isConfirmed
-                                  ? AppColors.mintGreenLight
-                                  : AppColors.skyBlueLight,
+                          color: widget.isConfirmed
+                              ? AppColors.mintGreenLight
+                              : AppColors.skyBlueLight,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Center(
@@ -167,10 +161,6 @@ class _ForgotPasswordIllustrationState extends State<ForgotPasswordIllustration>
                                   widget.isConfirmed
                                       ? AppColors.mintGreenDark
                                       : AppColors.skyBlueDark,
-                                ),
-                                _buildMiniTag(
-                                  'DEMO',
-                                  AppColors.peachDark,
                                 ),
                               ],
                             ),
@@ -277,9 +267,7 @@ class _ForgotPasswordIllustrationState extends State<ForgotPasswordIllustration>
           ),
         ],
       ),
-      child: Center(
-        child: Text(emoji, style: const TextStyle(fontSize: 15)),
-      ),
+      child: Center(child: Text(emoji, style: const TextStyle(fontSize: 15))),
     );
   }
 }

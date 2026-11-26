@@ -1,3 +1,4 @@
+import 'package:smartnest/features/ai/domain/ai_account_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,8 @@ import 'package:smartnest/features/auth/data/repositories/mock_auth_repository.d
 
 void main() {
   setUp(() async {
+    AiAccountSession.instance.useDemonstration();
+    AIController.instance.debugUseService(MockAIService.instance);
     AIResultRepository.instance.resetSession();
     AIActivitySession.instance.reset();
     AIController.instance.reset();

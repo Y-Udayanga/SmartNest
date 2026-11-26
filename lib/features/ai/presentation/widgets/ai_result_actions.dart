@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIResultActions extends StatelessWidget {
   final bool saved;
@@ -141,9 +141,9 @@ class AIResultActions extends StatelessWidget {
         icon: Icon(icon, size: 18),
         label: Text(label),
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primaryText,
+          foregroundColor: SmartNestPalette.active.textPrimary,
           minimumSize: const Size(44, 44),
-          side: const BorderSide(color: AppColors.cardBorder),
+          side:  BorderSide(color: SmartNestPalette.active.border),
         ),
       ),
     );

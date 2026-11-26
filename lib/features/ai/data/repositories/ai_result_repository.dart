@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/config/dashboard_data_policy.dart';
+
 import '../models/ai_request.dart';
 import '../models/ai_result.dart';
 
@@ -25,7 +27,11 @@ class AIResultRepository extends ChangeNotifier {
   List<AIResult> resultsFor(String? userId) {
     if (userId == null || userId.isEmpty) return const [];
     return results
-        .where((result) => result.ownerUserId == userId)
+        .where(
+          (result) =>
+              result.ownerUserId == userId &&
+              (DashboardDataPolicy.useFixtures || result.fromCallable),
+        )
         .toList(growable: false);
   }
 

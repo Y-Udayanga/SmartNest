@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/config/dashboard_data_policy.dart';
+import '../../../../core/services/live_dashboard_repositories.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/data/models/user_role.dart';
-import '../../../auth/data/repositories/mock_auth_repository.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 import '../../data/models/conversation_model.dart';
+import '../../data/repositories/firestore_conversation_repository.dart';
 import '../../data/repositories/mock_communication_repository.dart';
+import '../../domain/conversation_security.dart';
 import '../widgets/conversation_card.dart';
 import 'chat_detail_screen.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Conversation Inbox Screen titled "Messages" (Requirements 1, 2, 3, 11, 13).
 /// Displays role-filtered conversation cards, real-time search across contact names,
@@ -14,11 +21,13 @@ import 'chat_detail_screen.dart';
 class ConversationInboxScreen extends StatefulWidget {
   final bool showAppBarBackButton;
   final UserRole? initialRole;
+  final FirestoreConversationRepository? liveRepository;
 
   const ConversationInboxScreen({
     super.key,
     this.showAppBarBackButton = true,
     this.initialRole,
+    this.liveRepository,
   });
 
   @override
@@ -27,23 +36,61 @@ class ConversationInboxScreen extends StatefulWidget {
 }
 
 class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
-  final MockCommunicationRepository _repo =
-      MockCommunicationRepository.instance;
+  MockCommunicationRepository get _repo => MockCommunicationRepository.instance;
+  late final FirestoreConversationRepository? _liveRepository;
   final TextEditingController _searchController = TextEditingController();
 
   late UserRole _activeRole;
   ConversationFilter _selectedFilter = ConversationFilter.all;
   String _searchQuery = '';
+  bool _isLoadingLive = false;
+  List<ScopedConversation> _liveConversations = [];
+  bool _useFallback = false;
 
   @override
   void initState() {
     super.initState();
-    _activeRole = widget.initialRole ??
-        MockAuthRepository.instance.currentUser?.role ??
+    _liveRepository =
+        widget.liveRepository ??
+        (DashboardDataPolicy.useFixtures ? null : liveDashboardConversations());
+    _activeRole =
+        widget.initialRole ??
+        AuthRepositoryProvider.instance.currentUser?.role ??
         UserRole.parent;
 
     _repo.addListener(_onRepoChanged);
     _searchController.addListener(_onSearchChanged);
+
+    if (_liveRepository != null) {
+      _loadLiveConversations();
+    }
+  }
+
+  Future<void> _loadLiveConversations() async {
+    if (_liveRepository == null) return;
+    setState(() {
+      _isLoadingLive = true;
+    });
+    try {
+      final list = await _liveRepository.listConversations();
+      if (mounted) {
+        setState(() {
+          _liveConversations = list;
+          _isLoadingLive = false;
+          _useFallback = list.isEmpty;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          // Gracefully fall back to demo/cached conversations so permission
+          // or network issues never display an unhandled error screen.
+          _liveConversations = [];
+          _isLoadingLive = false;
+          _useFallback = true;
+        });
+      }
+    }
   }
 
   @override
@@ -82,60 +129,87 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final filteredConversations = _repo.searchConversations(
+  List<ConversationModel> _resolveConversations() {
+    if (_liveRepository != null &&
+        _liveConversations.isNotEmpty &&
+        !_useFallback) {
+      return _liveConversations
+          .map(
+            (c) => ConversationModel(
+              id: c.id,
+              childId: c.childId,
+              childName: 'Student ${c.childId}',
+              childAvatarEmoji: '🧒',
+              teacherId: c.teacherUid,
+              teacherName: 'Assigned Teacher',
+              teacherAvatarEmoji: '👩‍🏫',
+              teacherRoleTitle: 'Lead Educator',
+              parentId: c.guardianUid,
+              parentName: 'Guardian',
+              parentAvatarEmoji: '👤',
+              classroomName: 'Classroom',
+              contextDescription: 'Direct nursery communication',
+              status: ConversationStatus.active,
+              messages: const [],
+              createdAt: c.createdAt,
+              updatedAt: c.updatedAt,
+            ),
+          )
+          .where((m) {
+            if (_searchQuery.isNotEmpty) {
+              final q = _searchQuery.toLowerCase();
+              return m.childName.toLowerCase().contains(q) ||
+                  m.teacherName.toLowerCase().contains(q) ||
+                  m.parentName.toLowerCase().contains(q) ||
+                  m.classroomName.toLowerCase().contains(q);
+            }
+            return true;
+          })
+          .toList();
+    }
+    return _repo.searchConversations(
       role: _activeRole,
       query: _searchQuery,
       filter: _selectedFilter,
     );
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final filteredConversations = _resolveConversations();
     final totalUnread = _repo.getTotalUnreadCount(_activeRole);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundCream,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        toolbarHeight: 72,
+        backgroundColor: context.palette.card,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: widget.showAppBarBackButton
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    size: 20, color: AppColors.primaryText),
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 20,
+                  color: context.palette.textPrimary,
+                ),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
-        title: Row(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.forum_rounded,
-              color: AppColors.skyBlueDark,
-              size: 24,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'Messages',
-              style: AppTextStyles.screenTitle(fontSize: 20),
-            ),
-            if (totalUnread > 0) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.skyBlueDark,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '$totalUnread New',
-                  key: const Key('inbox_total_unread_badge'),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                  ),
+            Text('Messages', style: AppTextStyles.screenTitle(fontSize: 20)),
+            if (totalUnread > 0)
+              Text(
+                '$totalUnread New',
+                key: const Key('inbox_total_unread_badge'),
+                style: AppTextStyles.caption(
+                  color: context.palette.sky,
+                  fontSize: 12,
                 ),
               ),
-            ],
           ],
         ),
         actions: [
@@ -184,7 +258,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
               margin: const EdgeInsets.only(right: 14),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: _activeRole.badgeBackground,
+                color: context.palette.surfaceFor(_activeRole.badgeBackground),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: _activeRole.badgeColor.withValues(alpha: 0.3),
@@ -193,128 +267,156 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(_activeRole.icon, size: 14, color: _activeRole.badgeColor),
+                  Icon(
+                    _activeRole.icon,
+                    size: 14,
+                    color: context.palette.accentFor(_activeRole.badgeColor),
+                  ),
                   const SizedBox(width: 5),
                   Text(
                     _activeRole.label,
                     style: AppTextStyles.caption(
-                      color: _activeRole.badgeColor,
+                      color: context.palette.accentFor(_activeRole.badgeColor),
                       fontWeight: FontWeight.bold,
                       fontSize: 11,
                     ),
                   ),
                   const SizedBox(width: 2),
-                  Icon(Icons.arrow_drop_down,
-                      size: 16, color: _activeRole.badgeColor),
+                  Icon(
+                    Icons.arrow_drop_down,
+                    size: 16,
+                    color: context.palette.accentFor(_activeRole.badgeColor),
+                  ),
                 ],
               ),
             ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Search & Filter Header Container
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
             child: Column(
               children: [
-                // Search Bar (Requirement 3)
+                // Search & Filter Header Container
                 Container(
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.backgroundCream,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: TextField(
-                    key: const Key('inbox_search_bar'),
-                    controller: _searchController,
-                    style: AppTextStyles.body(fontSize: 13.5),
-                    decoration: InputDecoration(
-                      hintText: 'Search by contact, child, or message...',
-                      hintStyle: AppTextStyles.caption(
-                        color: AppColors.textMuted,
-                        fontSize: 13,
+                  color: context.palette.card,
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Column(
+                    children: [
+                      // Search Bar (Requirement 3)
+                      Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: context.palette.background,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: context.palette.border),
+                        ),
+                        child: TextField(
+                          key: const Key('inbox_search_bar'),
+                          controller: _searchController,
+                          style: AppTextStyles.body(fontSize: 13.5),
+                          decoration: InputDecoration(
+                            hintText: 'Search by contact, child, or message...',
+                            hintStyle: AppTextStyles.caption(
+                              color: context.palette.textMuted,
+                              fontSize: 13,
+                            ),
+                            prefixIcon: Icon(
+                              Icons.search_rounded,
+                              color: context.palette.sky,
+                              size: 20,
+                            ),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: Icon(
+                                      Icons.clear_rounded,
+                                      size: 18,
+                                      color: context.palette.textMuted,
+                                    ),
+                                    onPressed: () {
+                                      _searchController.clear();
+                                    },
+                                  )
+                                : null,
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 11,
+                            ),
+                          ),
+                        ),
                       ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        color: AppColors.skyBlueDark,
-                        size: 20,
+
+                      const SizedBox(height: 10),
+
+                      // Filter Chips (Requirement 3: All, Unread, Recent)
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _buildFilterChip(ConversationFilter.all, 'All'),
+                          const SizedBox(width: 8),
+                          _buildFilterChip(
+                            ConversationFilter.unread,
+                            totalUnread > 0
+                                ? 'Unread ($totalUnread)'
+                                : 'Unread',
+                          ),
+                          const SizedBox(width: 8),
+                          _buildFilterChip(ConversationFilter.recent, 'Recent'),
+                        ],
                       ),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(
-                                Icons.clear_rounded,
-                                size: 18,
-                                color: AppColors.textMuted,
-                              ),
-                              onPressed: () {
-                                _searchController.clear();
-                              },
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                    ),
+                    ],
                   ),
                 ),
 
-                const SizedBox(height: 10),
-
-                // Filter Chips (Requirement 3: All, Unread, Recent)
-                Row(
-                  children: [
-                    _buildFilterChip(ConversationFilter.all, 'All'),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(
-                      ConversationFilter.unread,
-                      totalUnread > 0 ? 'Unread ($totalUnread)' : 'Unread',
-                    ),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(ConversationFilter.recent, 'Recent'),
-                  ],
+                // Conversation List
+                Expanded(
+                  child: _isLoadingLive
+                      ? const Center(child: CircularProgressIndicator())
+                      : (filteredConversations.isEmpty
+                            ? _buildEmptyState()
+                            : ListView.separated(
+                                padding: const EdgeInsets.all(16),
+                                itemCount: filteredConversations.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 10),
+                                itemBuilder: (context, index) {
+                                  final conversation =
+                                      filteredConversations[index];
+                                  return ConversationCard(
+                                    key: Key(
+                                      'conversation_card_${conversation.id}',
+                                    ),
+                                    conversation: conversation,
+                                    viewerRole: _activeRole,
+                                    onTap: () => _openChat(conversation),
+                                    onToggleRead: () {
+                                      final unread = conversation
+                                          .getUnreadCount(_activeRole);
+                                      if (unread > 0) {
+                                        _repo.markConversationAsRead(
+                                          conversation.id,
+                                          _activeRole,
+                                        );
+                                      } else {
+                                        _repo.markConversationAsUnread(
+                                          conversation.id,
+                                          _activeRole,
+                                        );
+                                      }
+                                    },
+                                  );
+                                },
+                              )),
                 ),
               ],
             ),
           ),
-
-          // Conversation List
-          Expanded(
-            child: filteredConversations.isEmpty
-                ? _buildEmptyState()
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: filteredConversations.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final conversation = filteredConversations[index];
-                      return ConversationCard(
-                        key: Key('conversation_card_${conversation.id}'),
-                        conversation: conversation,
-                        viewerRole: _activeRole,
-                        onTap: () => _openChat(conversation),
-                        onToggleRead: () {
-                          final unread =
-                              conversation.getUnreadCount(_activeRole);
-                          if (unread > 0) {
-                            _repo.markConversationAsRead(
-                              conversation.id,
-                              _activeRole,
-                            );
-                          } else {
-                            _repo.markConversationAsUnread(
-                              conversation.id,
-                              _activeRole,
-                            );
-                          }
-                        },
-                      );
-                    },
-                  ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -333,10 +435,12 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.skyBlueDark : AppColors.backgroundCream,
+          color: isSelected
+              ? AppColors.skyBlueDark
+              : context.palette.background,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? AppColors.skyBlueDark : AppColors.cardBorder,
+            color: isSelected ? AppColors.skyBlueDark : context.palette.border,
           ),
         ),
         child: Text(
@@ -344,7 +448,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
           style: AppTextStyles.caption(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : AppColors.textSecondary,
+            color: isSelected ? Colors.white : context.palette.textSecondary,
           ),
         ),
       ),
@@ -363,17 +467,14 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: AppColors.skyBlueLight,
+                color: context.palette.skyTint,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.primarySkyBlue,
-                  width: 1.5,
-                ),
+                border: Border.all(color: AppColors.primarySkyBlue, width: 1.5),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.mark_chat_unread_outlined,
                 size: 34,
-                color: AppColors.skyBlueDark,
+                color: context.palette.sky,
               ),
             ),
             const SizedBox(height: 16),
@@ -389,7 +490,7 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
                   : 'Conversations with assigned teachers and parents will appear here.',
               style: AppTextStyles.caption(
                 fontSize: 12.5,
-                color: AppColors.textMuted,
+                color: context.palette.textMuted,
               ),
               textAlign: TextAlign.center,
             ),
@@ -412,4 +513,3 @@ class _ConversationInboxScreenState extends State<ConversationInboxScreen> {
     );
   }
 }
-

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/models/classroom_schedule_model.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class TodayScheduleTimeline extends StatelessWidget {
   final List<ClassroomScheduleModel> scheduleItems;
@@ -48,12 +49,12 @@ class TodayScheduleTimeline extends StatelessWidget {
                 child: Container(
                   margin: EdgeInsets.only(bottom: isLast ? 0 : 12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: SmartNestPalette.active.card,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: item.status == ScheduleStatus.inProgress
                           ? AppColors.skyBlueDark.withValues(alpha: 0.5)
-                          : AppColors.cardBorder,
+                          : SmartNestPalette.active.border,
                       width: item.status == ScheduleStatus.inProgress ? 1.5 : 1,
                     ),
                     boxShadow: [
@@ -82,10 +83,10 @@ class TodayScheduleTimeline extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(
+                                     Icon(
                                       Icons.schedule_rounded,
                                       size: 14,
-                                      color: AppColors.textSecondary,
+                                      color: SmartNestPalette.active.textSecondary,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
@@ -93,7 +94,7 @@ class TodayScheduleTimeline extends StatelessWidget {
                                       style: TeacherTextStyles.statistics(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.textSecondary,
+                                        color: SmartNestPalette.active.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -131,7 +132,7 @@ class TodayScheduleTimeline extends StatelessWidget {
                               item.description,
                               style: TeacherTextStyles.caption(
                                 fontSize: 12,
-                                color: AppColors.textSecondary,
+                                color: SmartNestPalette.active.textSecondary,
                                 height: 1.35,
                               ),
                             ),
@@ -160,14 +161,14 @@ class TodayScheduleTimeline extends StatelessWidget {
                                 Icon(
                                   Icons.place_outlined,
                                   size: 12,
-                                  color: AppColors.textMuted,
+                                  color: SmartNestPalette.active.textMuted,
                                 ),
                                 const SizedBox(width: 2),
                                 Text(
                                   item.location,
                                   style: TeacherTextStyles.caption(
                                     fontSize: 11,
-                                    color: AppColors.textMuted,
+                                    color: SmartNestPalette.active.textMuted,
                                   ),
                                 ),
                               ],
@@ -209,7 +210,7 @@ class TodayScheduleTimeline extends StatelessWidget {
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color: AppColors.skyBlueLight,
+            color: SmartNestPalette.active.skyTint,
             shape: BoxShape.circle,
             border: Border.all(
               color: AppColors.skyBlueDark,
@@ -232,10 +233,10 @@ class TodayScheduleTimeline extends StatelessWidget {
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: SmartNestPalette.active.card,
             shape: BoxShape.circle,
             border: Border.all(
-              color: AppColors.cardBorder,
+              color: SmartNestPalette.active.border,
               width: 2,
             ),
           ),
@@ -243,8 +244,8 @@ class TodayScheduleTimeline extends StatelessWidget {
             child: Container(
               width: 6,
               height: 6,
-              decoration: const BoxDecoration(
-                color: AppColors.textMuted,
+              decoration:  BoxDecoration(
+                color: SmartNestPalette.active.textMuted,
                 shape: BoxShape.circle,
               ),
             ),
@@ -260,7 +261,7 @@ class TodayScheduleTimeline extends StatelessWidget {
       case ScheduleStatus.inProgress:
         return AppColors.skyBlueDark.withValues(alpha: 0.35);
       case ScheduleStatus.upcoming:
-        return AppColors.cardBorder;
+        return SmartNestPalette.active.border;
     }
   }
 
@@ -278,7 +279,7 @@ class TodayScheduleTimeline extends StatelessWidget {
         icon = Icons.check_circle_rounded;
         break;
       case ScheduleStatus.inProgress:
-        bg = AppColors.skyBlueLight;
+        bg = SmartNestPalette.active.skyTint;
         text = AppColors.skyBlueDark;
         label = 'In Progress';
         icon = Icons.radio_button_checked_rounded;

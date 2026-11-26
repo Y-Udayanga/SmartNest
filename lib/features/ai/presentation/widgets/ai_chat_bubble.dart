@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import 'smartnest_ai_mascot.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class AIChatBubble extends StatelessWidget {
   final String text;
@@ -27,10 +28,10 @@ class AIChatBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.disableAnimationsOf(context);
+    final width = MediaQuery.sizeOf(context).width;
     final align = fromUser ? CrossAxisAlignment.end : CrossAxisAlignment.start;
-    final color = fromUser ? AppColors.skyBlueLight : AppColors.lavenderLight;
     final bubble = Semantics(
-      label: fromUser ? 'You said: $text' : 'Demo assistant: $text',
+      label: fromUser ? 'You said: $text' : 'SmartNest AI: $text',
       child: Column(
         crossAxisAlignment: align,
         children: [
@@ -43,38 +44,39 @@ class AIChatBubble extends StatelessWidget {
               ),
             ),
           Container(
-            constraints: const BoxConstraints(maxWidth: 320),
+            constraints: BoxConstraints(maxWidth: width * 0.78),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: color,
+              color: fromUser ? context.palette.skyTint : context.palette.card,
               borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(18),
-                topRight: const Radius.circular(18),
-                bottomLeft: Radius.circular(fromUser ? 18 : 6),
-                bottomRight: Radius.circular(fromUser ? 6 : 18),
+                topLeft: const Radius.circular(20),
+                topRight: const Radius.circular(20),
+                bottomLeft: Radius.circular(fromUser ? 20 : 6),
+                bottomRight: Radius.circular(fromUser ? 6 : 20),
+              ),
+              border: Border.all(
+                color: fromUser
+                    ? AppColors.skyBlueDark.withValues(alpha: 0.18)
+                    : AppColors.lavenderDark.withValues(alpha: 0.22),
               ),
             ),
             child: Text(
-              text,
-              style: AppTextStyles.body(fontSize: 14.5, height: 1.4),
+              pending ? 'Writing a reply…' : text,
+              style: AppTextStyles.body(
+                fontSize: 15,
+                height: 1.45,
+                color: context.palette.textPrimary,
+              ),
             ),
           ),
-          if (timestamp != null) ...[
+          if (timestamp != null && !pending) ...[
             const SizedBox(height: 4),
             Text(
               timestamp!,
               style: AppTextStyles.caption(
                 fontSize: 11,
-                color: AppColors.textMuted,
-              ),
-            ),
-          ] else if (!fromUser && !pending) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Sample draft',
-              style: AppTextStyles.caption(
-                fontSize: 11,
-                color: AppColors.textMuted,
+                height: 1.3,
+                color: context.palette.textMuted,
               ),
             ),
           ],
@@ -125,8 +127,8 @@ class _EmojiAvatar extends StatelessWidget {
       width: 36,
       height: 36,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration:  BoxDecoration(
+        color: context.palette.card,
         shape: BoxShape.circle,
       ),
       child: Text(emoji, style: const TextStyle(fontSize: 18)),

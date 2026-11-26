@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 
 class SuggestionChip extends StatelessWidget {
   final String label;
@@ -21,8 +22,10 @@ class SuggestionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final selectedColor = palette.accentFor(accent);
     return Material(
-      color: selected ? accent.withValues(alpha: 0.14) : Colors.white,
+      color: selected ? selectedColor.withValues(alpha: 0.14) : palette.card,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -34,7 +37,9 @@ class SuggestionChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
               color: selected
-                  ? accent
+                  ? selectedColor
+                  : palette.isDark
+                  ? palette.border
                   : AppColors.lavender.withValues(alpha: 0.9),
             ),
           ),
@@ -42,7 +47,9 @@ class SuggestionChip extends StatelessWidget {
               ? Text(
                   label,
                   style: AppTextStyles.dashboardLabel(
-                    color: selected ? accent : AppColors.primaryText,
+                    color: selected
+                        ? selectedColor
+                        : context.palette.textPrimary,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -53,14 +60,18 @@ class SuggestionChip extends StatelessWidget {
                     Icon(
                       icon,
                       size: 18,
-                      color: selected ? accent : AppColors.primaryText,
+                      color: selected
+                          ? selectedColor
+                          : context.palette.textPrimary,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         label,
                         style: AppTextStyles.dashboardLabel(
-                          color: selected ? accent : AppColors.primaryText,
+                          color: selected
+                              ? selectedColor
+                              : context.palette.textPrimary,
                           fontWeight: selected
                               ? FontWeight.w700
                               : FontWeight.w600,
