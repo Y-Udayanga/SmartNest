@@ -131,7 +131,7 @@ class _WelcomeHeaderState extends State<WelcomeHeader>
                             const Text('🪺', style: TextStyle(fontSize: 14)),
                             const SizedBox(width: 5),
                             Text(
-                              'SmartNest',
+                              'SmartNest'.tr(),
                               style: AppTextStyles.dashboardLabel(
                                 color: AppColors.skyBlueDark,
                                 fontWeight: FontWeight.w800,

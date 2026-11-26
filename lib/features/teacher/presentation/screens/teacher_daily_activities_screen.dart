@@ -7,6 +7,7 @@ import '../../../../data/models/classroom_activity_model.dart';
 import 'teacher_add_daily_activity_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Type alias for explicit ClassroomActivityManagementScreen references.
 typedef ClassroomActivityManagementScreen = TeacherDailyActivitiesScreen;
 
@@ -188,7 +189,7 @@ class _TeacherDailyActivitiesScreenState
               title: Column(
                 children: [
                   Text(
-                    'Classroom Activities',
+                    'Classroom Activities'.tr(),
                     style: TeacherTextStyles.cardTitle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -288,7 +289,7 @@ class _TeacherDailyActivitiesScreenState
                           TextButton.icon(
                             onPressed: () => _openCreateEditActivitySheet(),
                             icon: const Icon(Icons.add_rounded, size: 16),
-                            label: const Text('Add Activity'),
+                            label: Text('Add Activity'.tr()),
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.peachDark,
                               textStyle: TeacherTextStyles.button(fontSize: 12.5),
@@ -401,7 +402,7 @@ class _TeacherDailyActivitiesScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Classroom Activities',
+                      'Classroom Activities'.tr(),
                       style: TeacherTextStyles.screenTitle(
                         fontSize: 19,
                         color: SmartNestPalette.active.textPrimary,
@@ -518,7 +519,7 @@ class _TeacherDailyActivitiesScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Select Classroom',
+                  'Select Classroom'.tr(),
                   style: TeacherTextStyles.cardTitle(fontSize: 17),
                 ),
                 const SizedBox(height: 12),
@@ -1150,7 +1151,7 @@ class _TeacherDailyActivitiesScreenState
                           );
                         },
                         icon: const Icon(Icons.check_circle_rounded, size: 16),
-                        label: const Text('Mark Completed'),
+                        label: Text('Mark Completed'.tr()),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.mintGreenDark,
                           foregroundColor: Colors.white,
@@ -1163,7 +1164,7 @@ class _TeacherDailyActivitiesScreenState
                       ElevatedButton.icon(
                         onPressed: () => _navigateToRecordDailyActivity(activity),
                         icon: const Icon(Icons.rate_review_rounded, size: 16),
-                        label: const Text('Record Daily Activity'),
+                        label: Text('Record Daily Activity'.tr()),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.skyBlueDark,
                           foregroundColor: Colors.white,
@@ -1566,7 +1567,7 @@ class _TeacherDailyActivitiesScreenState
                           const SizedBox(height: 16),
 
                           // Description
-                          Text('Activity Description',
+                          Text('Activity Description'.tr(),
                               style: TeacherTextStyles.formLabel()),
                           const SizedBox(height: 6),
                           Text(
@@ -1643,7 +1644,7 @@ class _TeacherDailyActivitiesScreenState
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Preparation Checklist',
+                              Text('Preparation Checklist'.tr(),
                                   style: TeacherTextStyles.formLabel()),
                               Text(
                                 '${currentActivity.completedChecklistCount}/${currentActivity.totalChecklistCount} ready',
@@ -1709,7 +1710,7 @@ class _TeacherDailyActivitiesScreenState
                           // Teacher Notes
                           if (currentActivity.teacherNotes?.isNotEmpty == true) ...[
                             const SizedBox(height: 16),
-                            Text('Teacher Notes',
+                            Text('Teacher Notes'.tr(),
                                 style: TeacherTextStyles.formLabel()),
                             const SizedBox(height: 6),
                             Container(
@@ -1798,7 +1799,7 @@ class _TeacherDailyActivitiesScreenState
                                   );
                                 },
                                 icon: const Icon(Icons.check_circle_rounded),
-                                label: const Text('Mark Completed'),
+                                label: Text('Mark Completed'.tr()),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.mintGreenDark,
                                   foregroundColor: Colors.white,
@@ -1817,7 +1818,7 @@ class _TeacherDailyActivitiesScreenState
                                   _navigateToRecordDailyActivity(currentActivity);
                                 },
                                 icon: const Icon(Icons.rate_review_rounded),
-                                label: const Text('Record Daily Activity'),
+                                label: Text('Record Daily Activity'.tr()),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.skyBlueDark,
                                   foregroundColor: Colors.white,
@@ -1852,7 +1853,7 @@ class _TeacherDailyActivitiesScreenState
                           // Edit Button
                           IconButton.filledTonal(
                             icon: const Icon(Icons.edit_outlined),
-                            tooltip: 'Edit Activity',
+                            tooltip: 'Edit Activity'.tr(),
                             onPressed: () {
                               Navigator.pop(ctx);
                               _openCreateEditActivitySheet(currentActivity);
@@ -1866,7 +1867,7 @@ class _TeacherDailyActivitiesScreenState
                             IconButton.filledTonal(
                               icon: const Icon(Icons.cancel_outlined,
                                   color: AppColors.error),
-                              tooltip: 'Cancel Activity',
+                              tooltip: 'Cancel Activity'.tr(),
                               onPressed: () {
                                 Navigator.pop(ctx);
                                 _confirmCancelActivity(currentActivity);
@@ -1977,7 +1978,7 @@ class _TeacherDailyActivitiesScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Learning Objectives',
+                      Text('Learning Objectives'.tr(),
                           style: TeacherTextStyles.formLabel()),
                       const SizedBox(height: 6),
                       ...lesson.objectives.map((o) => Padding(
@@ -2194,7 +2195,7 @@ class _TeacherDailyActivitiesScreenState
                               ),
 
                             // Activity Title
-                            Text('Activity Title *', style: TeacherTextStyles.formLabel()),
+                            Text('Activity Title *'.tr(), style: TeacherTextStyles.formLabel()),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: titleController,
@@ -2215,7 +2216,7 @@ class _TeacherDailyActivitiesScreenState
                             const SizedBox(height: 16),
 
                             // Classroom Selector
-                            Text('Assigned Classroom *', style: TeacherTextStyles.formLabel()),
+                            Text('Assigned Classroom *'.tr(), style: TeacherTextStyles.formLabel()),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               initialValue: selectedClassId,
@@ -2237,7 +2238,7 @@ class _TeacherDailyActivitiesScreenState
                             const SizedBox(height: 16),
 
                             // Category Selector
-                            Text('Activity Category *', style: TeacherTextStyles.formLabel()),
+                            Text('Activity Category *'.tr(), style: TeacherTextStyles.formLabel()),
                             const SizedBox(height: 8),
                             Wrap(
                               spacing: 8,
@@ -2271,7 +2272,7 @@ class _TeacherDailyActivitiesScreenState
                             const SizedBox(height: 16),
 
                             // Scheduled Date
-                            Text('Scheduled Date *', style: TeacherTextStyles.formLabel()),
+                            Text('Scheduled Date *'.tr(), style: TeacherTextStyles.formLabel()),
                             const SizedBox(height: 6),
                             InkWell(
                               onTap: () async {
@@ -2314,7 +2315,7 @@ class _TeacherDailyActivitiesScreenState
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('Start Time *', style: TeacherTextStyles.formLabel()),
+                                      Text('Start Time *'.tr(), style: TeacherTextStyles.formLabel()),
                                       const SizedBox(height: 6),
                                       InkWell(
                                         onTap: () async {
@@ -2350,7 +2351,7 @@ class _TeacherDailyActivitiesScreenState
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('End Time *', style: TeacherTextStyles.formLabel()),
+                                      Text('End Time *'.tr(), style: TeacherTextStyles.formLabel()),
                                       const SizedBox(height: 6),
                                       InkWell(
                                         onTap: () async {
@@ -2396,7 +2397,7 @@ class _TeacherDailyActivitiesScreenState
                             const SizedBox(height: 16),
 
                             // Description
-                            Text('Description', style: TeacherTextStyles.formLabel()),
+                            Text('Description'.tr(), style: TeacherTextStyles.formLabel()),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: descController,
@@ -2461,7 +2462,7 @@ class _TeacherDailyActivitiesScreenState
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('Assigned Teacher', style: TeacherTextStyles.formLabel()),
+                                      Text('Assigned Teacher'.tr(), style: TeacherTextStyles.formLabel()),
                                       const SizedBox(height: 6),
                                       TextFormField(
                                         controller: teacherController,
@@ -2498,7 +2499,7 @@ class _TeacherDailyActivitiesScreenState
                             const SizedBox(height: 16),
 
                             // Preparation Checklist Editor
-                            Text('Preparation Checklist', style: TeacherTextStyles.formLabel()),
+                            Text('Preparation Checklist'.tr(), style: TeacherTextStyles.formLabel()),
                             const SizedBox(height: 6),
                             Container(
                               padding: const EdgeInsets.all(12),
@@ -2584,7 +2585,7 @@ class _TeacherDailyActivitiesScreenState
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 12, vertical: 8),
                                         ),
-                                        child: const Text('Add'),
+                                        child: Text('Add'.tr()),
                                       ),
                                     ],
                                   ),
@@ -2595,7 +2596,7 @@ class _TeacherDailyActivitiesScreenState
                             const SizedBox(height: 16),
 
                             // Teacher Notes
-                            Text('Teacher Notes', style: TeacherTextStyles.formLabel()),
+                            Text('Teacher Notes'.tr(), style: TeacherTextStyles.formLabel()),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: notesController,
@@ -2760,7 +2761,7 @@ class _TeacherDailyActivitiesScreenState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Back'),
+              child: Text('Back'.tr()),
             ),
             ElevatedButton(
               onPressed: () {

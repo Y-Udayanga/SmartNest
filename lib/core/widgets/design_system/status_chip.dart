@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
 
 /// StatusChip: Pill-shaped status indicator.
@@ -109,7 +110,7 @@ class StatusChip extends StatelessWidget {
           ],
           Flexible(
             child: Text(
-              label,
+              label.tr(context),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.caption(

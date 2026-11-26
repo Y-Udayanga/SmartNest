@@ -14,6 +14,7 @@ import 'development_observation_history_screen.dart';
 import 'development_monthly_report_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Modern, interactive Child Progress Charts Screen illustrating patterns
 /// in children's documented learning experiences without unsupported numerical scores.
 class DevelopmentProgressChartsScreen extends StatefulWidget {
@@ -1144,7 +1145,7 @@ class _DevelopmentProgressChartsScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Explore Module Views',
+            'Explore Module Views'.tr(),
             style: AppTextStyles.cardTitle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),

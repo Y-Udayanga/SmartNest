@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
 /// Content-sized shortcuts keep full page names visible at every text size.
@@ -56,7 +57,7 @@ class ParentModuleTile extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      title,
+                      title.tr(context),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: palette.textPrimary,
                         fontWeight: FontWeight.w800,
@@ -65,7 +66,7 @@ class ParentModuleTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      subtitle,
+                      subtitle.tr(context),
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: palette.textSecondary, height: 1.4),
                     ),

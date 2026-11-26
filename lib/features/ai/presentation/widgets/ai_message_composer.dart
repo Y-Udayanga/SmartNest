@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIMessageComposer extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode? focusNode;
@@ -66,7 +67,7 @@ class AIMessageComposer extends StatelessWidget {
               label: 'Send message',
               child: IconButton.filled(
                 key: const Key('ai-send-button'),
-                tooltip: 'Send message',
+                tooltip: 'Send message'.tr(),
                 onPressed: busy ? null : onSend,
                 style: IconButton.styleFrom(
                   backgroundColor: AppColors.lavenderDark,

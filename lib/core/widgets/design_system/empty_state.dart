@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
 import 'app_buttons.dart';
 
@@ -58,7 +59,7 @@ class EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s16),
             Text(
-              title,
+              title.tr(context),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -66,7 +67,7 @@ class EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.s4),
             Text(
-              hint,
+              hint.tr(context),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

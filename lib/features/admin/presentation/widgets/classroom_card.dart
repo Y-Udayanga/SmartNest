@@ -5,6 +5,7 @@ import '../../data/models/admin_models.dart';
 import 'status_chip.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class ClassroomCard extends StatelessWidget {
   final AdminClassroomModel classroom;
   final int enrolledCount;
@@ -215,7 +216,7 @@ class ClassroomCard extends StatelessWidget {
                             children: [
                               Icon(Icons.edit_outlined, size: 18, color: context.palette.textPrimary),
                               SizedBox(width: 8),
-                              Text('Edit Classroom'),
+                              Text('Edit Classroom'.tr()),
                             ],
                           ),
                         ),

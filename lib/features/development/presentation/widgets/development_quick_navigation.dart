@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Quick Navigation buttons providing one-tap access to all 5 module sub-sections:
 /// 1. Category Details
 /// 2. Observation History
@@ -88,7 +89,7 @@ class DevelopmentQuickNavigation extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              'Quick Navigation',
+              'Quick Navigation'.tr(),
               style: AppTextStyles.sectionHeading(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,

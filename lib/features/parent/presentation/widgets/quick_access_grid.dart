@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
@@ -101,7 +102,7 @@ class _QuickAccessCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      item.title,
+                      item.title.tr(context),
                       style: AppTextStyles.cardTitle(
                         color: palette.textPrimary,
                         fontSize: 16,
@@ -122,7 +123,7 @@ class _QuickAccessCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          item.badgeText,
+                          item.badgeText.tr(context),
                           style: AppTextStyles.caption(
                             color: palette.accentFor(item.badgeColor),
                             fontWeight: FontWeight.w700,

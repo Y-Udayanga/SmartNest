@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../localization/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
@@ -43,13 +44,13 @@ class SectionHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  title.tr(context),
                   style: AppTextStyles.sectionHeading(),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
                   Text(
-                    subtitle!,
+                    subtitle!.tr(context),
                     style: AppTextStyles.caption(),
                   ),
                 ],
@@ -69,7 +70,7 @@ class SectionHeader extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    actionText!,
+                    actionText!.tr(context),
                     style: AppTextStyles.dashboardLabel(
                       color: AppColors.skyBlueDark,
                       fontWeight: FontWeight.w600,

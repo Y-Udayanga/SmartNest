@@ -6,6 +6,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../screens/pending_role_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Client-side Role Guard for conditional rendering and navigation protection.
 ///
 /// IMPORTANT ARCHITECTURAL RULE:
@@ -71,7 +72,7 @@ class RoleGuard extends StatelessWidget {
               ),
               const SizedBox(height: 16),
                Text(
-                'Access Denied',
+                'Access Denied'.tr(),
                 style: TextStyle(
                   fontFamily: 'Outfit',
                   fontSize: 22,

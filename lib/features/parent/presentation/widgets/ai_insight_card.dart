@@ -8,6 +8,7 @@ import '../../../../data/models/ai_insight_model.dart';
 import '../../data/parent_module_environment.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AiInsightCard extends StatefulWidget {
   final AiInsightModel insight;
   final VoidCallback onFavoriteToggle;
@@ -63,7 +64,7 @@ class _AiInsightCardState extends State<AiInsightCard> {
                       size: 22,
                     ),
                     onPressed: widget.onFavoriteToggle,
-                    tooltip: 'Save to Favorites',
+                    tooltip: 'Save to Favorites'.tr(),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                   ),

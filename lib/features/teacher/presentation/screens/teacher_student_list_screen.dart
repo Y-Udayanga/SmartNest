@@ -11,6 +11,7 @@ import 'teacher_observations_screen.dart';
 import 'teacher_student_detail_screen.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Classroom and Student List Screen for nursery teachers.
 /// Allows browsing assigned classes, searching student records by name/ID/class,
 /// viewing summary attendance metrics, filtering by attendance status,
@@ -161,7 +162,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                Divider(height: 1, color: context.palette.border),
               const SizedBox(height: 12),
               Text(
-                'STUDENT QUICK ACTIONS',
+                'STUDENT QUICK ACTIONS'.tr(),
                 style: TeacherTextStyles.caption(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -203,7 +204,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                   ),
                   child: const Icon(Icons.rate_review_outlined, color: AppColors.lavenderDark, size: 20),
                 ),
-                title: Text('Add Observation', style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w600)),
+                title: Text('Add Observation'.tr(), style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w600)),
                 subtitle: Text('Record milestone & developmental observation', style: TeacherTextStyles.caption(fontSize: 11)),
                 trailing:  Icon(Icons.chevron_right_rounded, color: context.palette.textMuted),
                 onTap: () {
@@ -229,7 +230,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                   ),
                   child: const Icon(Icons.palette_outlined, color: Color(0xFF2E7D32), size: 20),
                 ),
-                title: Text('Record Activity Participation', style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w600)),
+                title: Text('Record Activity Participation'.tr(), style: TeacherTextStyles.bodyText(fontWeight: FontWeight.w600)),
                 subtitle: Text('Log lesson engagement and student mood', style: TeacherTextStyles.caption(fontSize: 11)),
                 trailing:  Icon(Icons.chevron_right_rounded, color: context.palette.textMuted),
                 onTap: () {
@@ -391,7 +392,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
               elevation: 0,
               actions: [
                 IconButton(
-                  tooltip: 'Mark Attendance',
+                  tooltip: 'Mark Attendance'.tr(),
                   icon: const Icon(Icons.checklist_rtl_rounded, color: AppColors.skyBlueDark),
                   onPressed: () {
                     Navigator.push(
@@ -495,7 +496,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                       const Icon(Icons.school_rounded, size: 14, color: AppColors.skyBlueDark),
                       const SizedBox(width: 6),
                       Text(
-                        'Assigned Classroom',
+                        'Assigned Classroom'.tr(),
                         style: TeacherTextStyles.caption(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -1081,7 +1082,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                     ElevatedButton.icon(
                       onPressed: () => _navigateToDetail(student),
                       icon: const Icon(Icons.arrow_forward_rounded, size: 13),
-                      label: Text('View Details', style: TeacherTextStyles.button(fontSize: 11.5)),
+                      label: Text('View Details'.tr(), style: TeacherTextStyles.button(fontSize: 11.5)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.skyBlueDark,
                         foregroundColor: Colors.white,
@@ -1214,7 +1215,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'No Students Found',
+              'No Students Found'.tr(),
               style: TeacherTextStyles.sectionHeading(fontSize: 18),
             ),
             const SizedBox(height: 6),
@@ -1238,7 +1239,7 @@ class _TeacherStudentListScreenState extends State<TeacherStudentListScreen> {
                 });
               },
               icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: Text('Reset Search & Filters', style: TeacherTextStyles.button(fontSize: 13)),
+              label: Text('Reset Search & Filters'.tr(), style: TeacherTextStyles.button(fontSize: 13)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.skyBlueDark,
                 foregroundColor: Colors.white,

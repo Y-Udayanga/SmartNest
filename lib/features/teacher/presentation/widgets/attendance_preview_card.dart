@@ -4,6 +4,7 @@ import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AttendancePreviewCard extends StatelessWidget {
   final VoidCallback onOpenAttendance;
 
@@ -83,7 +84,7 @@ class AttendancePreviewCard extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: onOpenAttendance,
                 icon: const Icon(Icons.edit_note_rounded, size: 16),
-                label: Text('Register', style: TeacherTextStyles.button(fontSize: 13)),
+                label: Text('Register'.tr(), style: TeacherTextStyles.button(fontSize: 13)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.skyBlueDark,
                   foregroundColor: Colors.white,
@@ -104,7 +105,7 @@ class AttendancePreviewCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Attendance Rate',
+                'Attendance Rate'.tr(),
                 style: TeacherTextStyles.caption(
                   fontWeight: FontWeight.w500,
                   color: context.palette.textSecondary,

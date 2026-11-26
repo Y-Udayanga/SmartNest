@@ -10,6 +10,7 @@ import '../widgets/role_selection_illustration.dart';
 import '../widgets/smartnest_brand_widget.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Execution mode for Role Selection
 enum RoleSelectionMode {
   /// Invoked during registration to select requested role (Parent or Teacher).
@@ -360,7 +361,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               key: const Key('role_selection_back_button'),
               icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
               color: context.palette.textPrimary,
-              tooltip: 'Back',
+              tooltip: 'Back'.tr(),
               onPressed: () => Navigator.of(context).pop(),
             ),
           )
@@ -837,7 +838,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'Continue',
+                    'Continue'.tr(),
                     style: AuthTextStyles.button(
                       color: Colors.white,
                       fontSize: 16,

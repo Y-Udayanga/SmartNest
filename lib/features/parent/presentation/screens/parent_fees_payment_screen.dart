@@ -29,6 +29,7 @@ import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class ParentFeesPaymentScreen extends StatefulWidget {
   final bool showAppBarBackButton;
   final ParentFeeController? fees;
@@ -180,7 +181,7 @@ class _ParentFeesPaymentScreenState extends State<ParentFeesPaymentScreen>
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Payment Receipt',
+                          'Payment Receipt'.tr(),
                           style: AppTextStyles.cardTitle(fontSize: 17),
                         ),
                       ],

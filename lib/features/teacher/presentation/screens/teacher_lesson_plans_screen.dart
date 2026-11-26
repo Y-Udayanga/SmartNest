@@ -435,7 +435,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                         MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'Scheduled Date',
+                                        'Scheduled Date'.tr(),
                                         style: AppTypography.caption(
                                           color: AppColorsDark.textSecondary,
                                           fontSize: 11,
@@ -502,7 +502,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                                 MainAxisAlignment.center,
                                             children: [
                                               Text(
-                                                'Start Time',
+                                                'Start Time'.tr(),
                                                 style: AppTypography.caption(
                                                   color: AppColorsDark
                                                       .textSecondary,
@@ -567,7 +567,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                                                 MainAxisAlignment.center,
                                             children: [
                                               Text(
-                                                'End Time',
+                                                'End Time'.tr(),
                                                 style: AppTypography.caption(
                                                   color: AppColorsDark
                                                       .textSecondary,
@@ -1127,7 +1127,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
               Icons.chevron_left_rounded,
               color: AppColorsDark.textPrimary,
             ),
-            tooltip: 'Previous Week',
+            tooltip: 'Previous Week'.tr(),
             visualDensity: VisualDensity.compact,
             onPressed: () => _changeWeek(-1),
           ),
@@ -1167,7 +1167,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                   Icons.chevron_right_rounded,
                   color: AppColorsDark.textPrimary,
                 ),
-                tooltip: 'Next Week',
+                tooltip: 'Next Week'.tr(),
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _changeWeek(1),
               ),

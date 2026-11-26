@@ -19,6 +19,7 @@ import '../widgets/ai_recommendation_card.dart';
 import '../widgets/smartnest_ai_mascot.dart';
 import '../widgets/suggestion_chip.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class AIResultsScreen extends StatefulWidget {
   final bool initialSavedOnly;
 
@@ -237,7 +238,7 @@ class _AIResultsScreenState extends State<AIResultsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'AI Results & Recommendations',
+                  'AI Results & Recommendations'.tr(),
                   style: AppTextStyles.screenTitle(fontSize: 24),
                 ),
                 const SizedBox(height: 4),

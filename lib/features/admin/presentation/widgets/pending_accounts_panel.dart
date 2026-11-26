@@ -6,6 +6,7 @@ import '../../data/repositories/admin_student_callable.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class PendingAccountsPanel extends StatefulWidget {
   const PendingAccountsPanel({super.key, this.call = callAdminRead});
   final Future<Map<String, dynamic>> Function(String, Map<String, Object?>)
@@ -81,11 +82,11 @@ class _PendingAccountsPanelState extends State<PendingAccountsPanel> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr()),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Approve'),
+            child: Text('Approve'.tr()),
           ),
         ],
       ),

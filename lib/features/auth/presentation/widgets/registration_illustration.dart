@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Attractive preschool and nursery-themed illustration for the SmartNest Registration screen.
 /// Features a warm welcoming nursery card with floating early-learning elements
 /// (seedling, teddy/blocks, star, puzzle piece, nursery nest) and gentle floating animation.
@@ -149,8 +150,8 @@ class _RegistrationIllustrationState extends State<RegistrationIllustration>
                               ],
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'SmartNest Family',
+                            Text(
+                              'SmartNest Family'.tr(),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

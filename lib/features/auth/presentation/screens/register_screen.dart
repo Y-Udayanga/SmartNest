@@ -443,7 +443,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     leading: IconButton(
       key: const Key('register_back_button'),
       icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-      tooltip: 'Back to Login',
+      tooltip: 'Back to Login'.tr(),
       onPressed: () => Navigator.of(context).pop(),
     ),
     child: Form(

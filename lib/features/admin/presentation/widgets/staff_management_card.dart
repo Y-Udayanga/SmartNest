@@ -5,6 +5,7 @@ import '../../data/models/admin_models.dart';
 import 'status_chip.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class StaffManagementCard extends StatelessWidget {
   final AdminStaffModel staff;
   final VoidCallback? onTap;
@@ -160,7 +161,7 @@ class StaffManagementCard extends StatelessWidget {
                             children: [
                               Icon(Icons.edit_outlined, size: 18, color: context.palette.textPrimary),
                               SizedBox(width: 8),
-                              Text('Edit Details'),
+                              Text('Edit Details'.tr()),
                             ],
                           ),
                         ),

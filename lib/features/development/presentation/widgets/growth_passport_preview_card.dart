@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Growth Passport Preview Card displaying memorable milestone entries,
 /// keepsake stamps, and direct navigation to the full Growth Passport screen.
 class GrowthPassportPreviewCard extends StatelessWidget {
@@ -38,7 +39,7 @@ class GrowthPassportPreviewCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Growth Passport',
+                  'Growth Passport'.tr(),
                   style: AppTextStyles.sectionHeading(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,

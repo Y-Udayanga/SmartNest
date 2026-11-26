@@ -8,6 +8,7 @@ import '../../data/models/attachment_model.dart';
 import '../../data/models/message_model.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Interactive message bubble component adhering to Requirements 5, 10, 13:
 /// - Rounded asymmetric chat bubbles
 /// - Distinct colors & alignments for sent vs. received
@@ -245,7 +246,7 @@ class MessageBubble extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '(Demo)',
+                        '(Demo)'.tr(),
                         style: AppTextStyles.caption(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -352,7 +353,7 @@ class MessageBubble extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+            child: Text('Close'.tr()),
           ),
         ],
       ),
@@ -437,7 +438,7 @@ class MessageBubble extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.tr()),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),

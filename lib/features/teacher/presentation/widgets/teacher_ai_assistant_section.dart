@@ -13,6 +13,7 @@ import '../../../ai/presentation/session/ai_copilot_session.dart';
 import 'ai_teaching_insight_card.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Prompt used when a teacher opens the lesson planner from the dashboard.
 ///
 /// The copilot returns a draft. The teacher reviews and edits it before saving.
@@ -98,7 +99,7 @@ class _TeacherAiAssistantSectionState extends State<TeacherAiAssistantSection> {
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: () => openAIHome(context),
-                    child: const Text('All tools'),
+                    child: Text('All tools'.tr()),
                   ),
                 ),
               ],

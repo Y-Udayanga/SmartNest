@@ -29,6 +29,7 @@ import '../../../../core/widgets/smartnest_dashboard_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/data/models/user_role.dart';
 
+import '../../../../core/localization/app_strings.dart';
 class ParentEventsCalendarScreen extends StatefulWidget {
   final bool showAppBarBackButton;
   final ParentCalendarController? calendar;
@@ -496,7 +497,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
 
                           // Full Description
                           Text(
-                            'About this Event',
+                            'About this Event'.tr(),
                             style: AppTextStyles.cardTitle(fontSize: 15),
                           ),
                           const SizedBox(height: 6),
@@ -1643,7 +1644,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   ),
                 ),
                 onPressed: _goToPreviousMonth,
-                tooltip: 'Previous Month',
+                tooltip: 'Previous Month'.tr(),
               ),
               Column(
                 children: [
@@ -1680,7 +1681,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   ),
                 ),
                 onPressed: _goToNextMonth,
-                tooltip: 'Next Month',
+                tooltip: 'Next Month'.tr(),
               ),
             ],
           ),
@@ -2110,7 +2111,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   child: Row(
                     children: [
                       Text(
-                        'View Details',
+                        'View Details'.tr(),
                         style: AppTextStyles.dashboardLabel(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -2243,7 +2244,7 @@ class _ParentEventsCalendarScreenState extends State<ParentEventsCalendarScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Nursery Announcements',
+                      'Nursery Announcements'.tr(),
                       style: AppTextStyles.cardTitle(fontSize: 16),
                     ),
                     Text(

@@ -13,6 +13,7 @@ import '../widgets/fee_summary_card.dart';
 import '../widgets/fee_forms.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 String formatLkr(num value) => NumberFormat.currency(
   locale: 'en_LK',
   symbol: 'LKR ',
@@ -260,12 +261,12 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                         FilledButton.icon(
                           onPressed: () => _payment(fee),
                           icon: const Icon(Icons.payments_outlined),
-                          label: const Text('Record Payment'),
+                          label: Text('Record Payment'.tr()),
                         ),
                       if (!fee.isVoided)
                         OutlinedButton(
                           onPressed: () => _invoice(fee),
-                          child: const Text('Edit Invoice'),
+                          child: Text('Edit Invoice'.tr()),
                         ),
                       if (!fee.isVoided)
                         TextButton(
@@ -409,7 +410,7 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
                             FilledButton.icon(
                               onPressed: () => _invoice(),
                               icon: const Icon(Icons.add),
-                              label: const Text('Add Invoice'),
+                              label: Text('Add Invoice'.tr()),
                             ),
                           ],
                         ),
@@ -697,17 +698,17 @@ class _FeeManagementScreenState extends State<FeeManagementScreen> {
               spacing: 12,
               children: [
                 Text(
-                  '● Invoiced',
+                  '● Invoiced'.tr(),
                   style: AdminTextStyles.caption(color: AppColors.skyBlueDark),
                 ),
                 Text(
-                  '● Collected',
+                  '● Collected'.tr(),
                   style: AdminTextStyles.caption(
                     color: AppColors.mintGreenDark,
                   ),
                 ),
                 Text(
-                  '● Outstanding',
+                  '● Outstanding'.tr(),
                   style: AdminTextStyles.caption(color: AppColors.yellowDark),
                 ),
               ],

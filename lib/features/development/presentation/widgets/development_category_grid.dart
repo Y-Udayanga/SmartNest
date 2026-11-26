@@ -5,6 +5,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../data/models/development_models.dart';
 import '../../../../core/theme/smart_nest_palette.dart';
 
+import '../../../../core/localization/app_strings.dart';
 /// Eight interactive development category cards with pastel accents,
 /// qualitative indicators, observation counts, and detail navigation.
 class DevelopmentCategoryGrid extends StatelessWidget {
@@ -51,7 +52,7 @@ class DevelopmentCategoryGrid extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              '8 Core Areas',
+              '8 Core Areas'.tr(),
               style: AppTextStyles.caption(
                 color: SmartNestPalette.active.textSecondary,
                 fontWeight: FontWeight.w600,

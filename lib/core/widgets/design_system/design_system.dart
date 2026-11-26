@@ -3,6 +3,7 @@
 library;
 
 // Core Tokens & Theme
+export '../../localization/app_strings.dart';
 export '../../theme/app_dark_tokens.dart';
 
 // Reusable Components
