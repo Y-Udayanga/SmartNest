@@ -531,6 +531,8 @@ void main() {
 
       expect(find.text('Garden play'), findsWidgets);
       expect(find.text('Picnic notice'), findsOneWidget);
+      expect(find.text('Announcements'), findsOneWidget);
+      expect(find.text('Published notices for this classroom'), findsOneWidget);
       expect(find.text('Family Picnic'), findsWidgets);
       expect(find.text('Shared the paints.'), findsOneWidget);
       expect(find.text('Spring Garden Day • In 2 days'), findsNothing);

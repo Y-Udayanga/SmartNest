@@ -435,6 +435,16 @@ class AppLocalizationsTa extends AppLocalizations {
   String get latestAnnouncements => 'சமீபத்திய அறிவிப்புகள்';
 
   @override
+  String get announcementsTitle => 'அறிவிப்புகள்';
+
+  @override
+  String get announcementsSubtitle =>
+      'இந்த வகுப்பறைக்காக வெளியிடப்பட்ட அறிவிப்புகள்';
+
+  @override
+  String get noAnnouncements => 'வெளியிடப்பட்ட அறிவிப்புகள் எதுவும் இல்லை.';
+
+  @override
   String get attendanceTitle => 'வருகை';
 
   @override

@@ -922,6 +922,24 @@ abstract class AppLocalizations {
   /// **'Latest Announcements'**
   String get latestAnnouncements;
 
+  /// No description provided for @announcementsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get announcementsTitle;
+
+  /// No description provided for @announcementsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Published notices for this classroom'**
+  String get announcementsSubtitle;
+
+  /// No description provided for @noAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'No published announcements.'**
+  String get noAnnouncements;
+
   /// No description provided for @attendanceTitle.
   ///
   /// In en, this message translates to:

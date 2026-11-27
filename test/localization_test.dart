@@ -50,6 +50,9 @@ void main() {
       expect(l10n.navAttendance, 'Attendance');
       expect(l10n.feesTitle, 'Fees & Payments');
       expect(l10n.growthPassport, 'Growth Passport');
+      expect(l10n.announcementsTitle, 'Announcements');
+      expect(l10n.announcementsSubtitle, 'Published notices for this classroom');
+      expect(l10n.noAnnouncements, 'No published announcements.');
     });
 
     test('Sinhala translations use natural Sri Lankan educational terms', () async {
@@ -62,6 +65,9 @@ void main() {
       expect(l10n.navAttendance, 'පැමිණීම');
       expect(l10n.feesTitle, 'ගාස්තු සහ ගෙවීම්');
       expect(l10n.growthPassport, 'වර්ධන වාර්තාව (Growth Passport)');
+      expect(l10n.announcementsTitle, 'නිවේදන');
+      expect(l10n.announcementsSubtitle, 'මෙම පන්ති කාමරය සඳහා පළ කරන ලද නිවේදන');
+      expect(l10n.noAnnouncements, 'පළ කළ නිවේදන කිසිවක් නැත.');
     });
 
     test('Tamil translations use authentic Sri Lankan educational terms', () async {
@@ -74,6 +80,9 @@ void main() {
       expect(l10n.navAttendance, 'வருகை');
       expect(l10n.feesTitle, 'கட்டணங்கள் மற்றும் கொடுப்பனவுகள்');
       expect(l10n.growthPassport, 'வளர்ச்சி விவரக்குறிப்பு (Growth Passport)');
+      expect(l10n.announcementsTitle, 'அறிவிப்புகள்');
+      expect(l10n.announcementsSubtitle, 'இந்த வகுப்பறைக்காக வெளியிடப்பட்ட அறிவிப்புகள்');
+      expect(l10n.noAnnouncements, 'வெளியிடப்பட்ட அறிவிப்புகள் எதுவும் இல்லை.');
     });
   });
 

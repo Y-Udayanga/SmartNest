@@ -620,16 +620,17 @@ class _ParentHomeDashboardScreenState extends State<ParentHomeDashboardScreen>
                 ),
                 if (live != null) ...[
                   const SizedBox(height: 24),
-                  const SectionHeader(
-                    title: 'Announcements',
-                    subtitle: 'Published notices for this classroom',
+                  SectionHeader(
+                    title: l10n?.announcementsTitle ?? 'Announcements',
+                    subtitle: l10n?.announcementsSubtitle ??
+                        'Published notices for this classroom',
                     icon: Icons.campaign_outlined,
                   ),
                   const SizedBox(height: 8),
                   if (live.announcements.isEmpty)
-                    const Text(
-                      'No published announcements.',
-                      key: Key('parent_dashboard_announcements_empty'),
+                    Text(
+                      l10n?.noAnnouncements ?? 'No published announcements.',
+                      key: const Key('parent_dashboard_announcements_empty'),
                     )
                   else
                     for (final item in live.announcements)

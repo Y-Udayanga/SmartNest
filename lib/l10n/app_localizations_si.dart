@@ -436,6 +436,15 @@ class AppLocalizationsSi extends AppLocalizations {
   String get latestAnnouncements => 'නවතම නිවේදන';
 
   @override
+  String get announcementsTitle => 'නිවේදන';
+
+  @override
+  String get announcementsSubtitle => 'මෙම පන්ති කාමරය සඳහා පළ කරන ලද නිවේදන';
+
+  @override
+  String get noAnnouncements => 'පළ කළ නිවේදන කිසිවක් නැත.';
+
+  @override
   String get attendanceTitle => 'පැමිණීම';
 
   @override
