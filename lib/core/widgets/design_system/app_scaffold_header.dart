@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
+import '../../theme/smart_nest_palette.dart';
 
 /// AppScaffoldHeader: Standard header for all screens.
 /// Features:
@@ -34,6 +35,7 @@ class AppScaffoldHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final canPop = Navigator.canPop(context);
     final hasBack = showBackButton && (canPop || onBack != null);
 
@@ -51,12 +53,12 @@ class AppScaffoldHeader extends StatelessWidget {
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColorsDark.surface,
+                color: palette.card,
                 borderRadius: AppRadius.inputRadius,
-                border: Border.all(color: AppColorsDark.border, width: 1.0),
+                border: Border.all(color: palette.border, width: 1.0),
               ),
               child: BackButton(
-                color: AppColorsDark.textPrimary,
+                color: palette.textPrimary,
                 onPressed: onBack ?? () => Navigator.maybePop(context),
               ),
             ),
@@ -73,7 +75,7 @@ class AppScaffoldHeader extends StatelessWidget {
                   child: Text(
                     title.tr(context),
                     maxLines: 1,
-                    style: AppTypography.title(),
+                    style: AppTypography.title(color: palette.textPrimary),
                   ),
                 ),
                 if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
@@ -82,7 +84,7 @@ class AppScaffoldHeader extends StatelessWidget {
                     subtitle!.tr(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTypography.caption(),
+                    style: AppTypography.caption(color: palette.textSecondary),
                   ),
                 ],
               ],

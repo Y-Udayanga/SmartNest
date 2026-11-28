@@ -174,7 +174,36 @@ class _FirebaseTeacherRosterScreenState
               selection.classroomId,
               students,
             );
-            if (tool != null) return tool;
+            if (tool != null) {
+              final toolTitle = switch (selection.tool) {
+                _ClassroomTool.attendance => 'Mark Attendance',
+                _ClassroomTool.dailyActivities => 'Add Daily Activity',
+                _ClassroomTool.observations => 'Child Observation',
+                _ClassroomTool.lessonPlans => 'Lesson Plans',
+                _ClassroomTool.classroomOperations => 'Classroom Activities',
+                _ClassroomTool.monthlyReport => 'Monthly Report',
+              };
+              return PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (didPop) return;
+                  setState(() => _selection = null);
+                },
+                child: Scaffold(
+                  backgroundColor: context.palette.background,
+                  appBar: SmartNestDashboardAppBar(
+                    role: UserRole.teacher,
+                    title: toolTitle,
+                    leading: BackButton(
+                      color: context.palette.textPrimary,
+                      onPressed: () => setState(() => _selection = null),
+                    ),
+                  ),
+                  body: SafeArea(child: tool),
+                  bottomNavigationBar: widget.navigationBar,
+                ),
+              );
+            }
           }
         }
         if (roster.status == TeacherRosterStatus.ready &&
@@ -294,11 +323,13 @@ class _FirebaseTeacherRosterScreenState
             students: students,
           ),
           onBack: onBack,
+          showAppBarBackButton: false,
         ),
       _ClassroomTool.dailyActivities when dailyScope != null =>
         TeacherAddDailyActivityScreen(
           liveActivities: dailyScope,
           onBack: onBack,
+          showAppBarBackButton: false,
         ),
       _ClassroomTool.observations
           when identity != null && widget.observationsFactory != null =>
@@ -310,6 +341,7 @@ class _FirebaseTeacherRosterScreenState
           ),
           students: students,
           onBack: onBack,
+          showBackButton: false,
         ),
       _ClassroomTool.lessonPlans
           when identity != null && widget.lessonPlansFactory != null =>
@@ -330,6 +362,7 @@ class _FirebaseTeacherRosterScreenState
             assistantTeacherName: '',
           ),
           onBack: onBack,
+          showAppBarBackButton: false,
         ),
       _ClassroomTool.classroomOperations
           when identity != null && widget.classroomOperationsFactory != null =>
@@ -343,6 +376,7 @@ class _FirebaseTeacherRosterScreenState
           classroomName: classroomName,
           students: students,
           onBack: onBack,
+          showAppBarBackButton: false,
           openDailyActivity: dailyScope == null
               ? null
               : (context, id) async {
@@ -375,6 +409,8 @@ class _FirebaseTeacherRosterScreenState
             students.length,
           ),
           onBack: onBack,
+          showAppBarBackButton: false,
+          showAppBar: false,
         ),
       _ => null,
     };
@@ -524,283 +560,7 @@ class _FirebaseTeacherRosterScreenState
     );
   }
 
-  Widget _buildAIChatButton() {
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: BoxDecoration(
-        color: const Color(0xFF7C3AED),
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF7C3AED).withValues(alpha: 0.35),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: IconButton(
-        icon: const Icon(
-          Icons.chat_bubble_outline_rounded,
-          color: Colors.white,
-          size: 24,
-        ),
-        tooltip: 'AI Chat'.tr(),
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'AI Teacher Copilot: Ask anything about your students or curriculum!',
-              ),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        },
-      ),
-    );
-  }
 
-  PreferredSizeWidget _buildHeader(TeacherIdentity? identity) {
-    const teacherName = 'Sachini Ekanayake';
-    return AppBar(
-      backgroundColor: AppColorsDark.surface,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      automaticallyImplyLeading: false,
-      titleSpacing: AppSpacing.s16,
-      shape: const Border(
-        bottom: BorderSide(color: AppColorsDark.border, width: 1),
-      ),
-      title: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColorsDark.primaryContainer,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColorsDark.primary.withValues(alpha: 0.4),
-                width: 1,
-              ),
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.school_rounded,
-              size: 18,
-              color: AppColorsDark.primary,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  switch (widget.workflowTab) {
-                    1 => 'My Students',
-                    2 => 'Activities',
-                    3 => 'Lesson Plans',
-                    4 => 'Monthly Reports',
-                    _ => 'My Classroom',
-                  },
-                  style: AppTypography.section(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColorsDark.textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  teacherName,
-                  style: AppTypography.caption(
-                    fontSize: 11.5,
-                    color: AppColorsDark.textSecondary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        // Bell icon with non-overlapping 99+ badge
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            IconButton(
-              tooltip: 'Notifications'.tr(),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              icon: const Icon(
-                Icons.notifications_outlined,
-                color: AppColorsDark.textPrimary,
-                size: 22,
-              ),
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Notifications up to date')),
-                );
-              },
-            ),
-            Positioned(
-              top: 4,
-              right: 4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-                decoration: BoxDecoration(
-                  color: AppColorsDark.danger,
-                  borderRadius: BorderRadius.circular(AppRadius.chip),
-                ),
-                constraints: const BoxConstraints(minWidth: 16, minHeight: 14),
-                child: const Text(
-                  '99+',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    height: 1.1,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(width: AppSpacing.s8),
-
-        // Theme toggle
-        IconButton(
-          tooltip: 'Toggle Theme',
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-          icon: const Icon(
-            Icons.dark_mode_outlined,
-            color: AppColorsDark.textPrimary,
-            size: 20,
-          ),
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Theme switched')),
-            );
-          },
-        ),
-        const SizedBox(width: AppSpacing.s8),
-
-        // Profile Menu (Logout moved inside)
-        PopupMenuButton<String>(
-          tooltip: 'Teacher Profile',
-          padding: EdgeInsets.zero,
-          color: AppColorsDark.surfaceElevated,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.input),
-            side: const BorderSide(color: AppColorsDark.border, width: 1),
-          ),
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColorsDark.primaryContainer,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: const Color(0xFFFBBF24),
-                width: 1.5,
-              ),
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.person_rounded,
-              size: 20,
-              color: AppColorsDark.primary,
-            ),
-          ),
-          onSelected: (action) {
-            if (action == 'logout') {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Logged out successfully')),
-              );
-            }
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              enabled: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    teacherName,
-                    style: AppTypography.section(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColorsDark.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    'Lead Teacher'.tr(),
-                    style: AppTypography.caption(
-                      color: AppColorsDark.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const PopupMenuDivider(),
-            const PopupMenuItem(
-              value: 'profile',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.person_outline_rounded,
-                    size: 18,
-                    color: AppColorsDark.textSecondary,
-                  ),
-                  SizedBox(width: AppSpacing.s8),
-                  Text('My Profile'),
-                ],
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'settings',
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.settings_outlined,
-                    size: 18,
-                    color: AppColorsDark.textSecondary,
-                  ),
-                  SizedBox(width: AppSpacing.s8),
-                  Text('Settings'),
-                ],
-              ),
-            ),
-            const PopupMenuDivider(),
-            PopupMenuItem(
-              value: 'logout',
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.logout_rounded,
-                    size: 18,
-                    color: AppColorsDark.danger,
-                  ),
-                  const SizedBox(width: AppSpacing.s8),
-                  Text(
-                    'Log Out'.tr(),
-                    style: TextStyle(color: AppColorsDark.danger),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(width: AppSpacing.s16),
-      ],
-    );
-  }
 
   Widget _buildRoster(TeacherRoster roster) {
     return Column(
@@ -972,7 +732,7 @@ class _FirebaseTeacherRosterScreenState
                           backgroundColor: AppColorsDark.surfaceElevated,
                           shape: RoundedRectangleBorder(
                             borderRadius: AppRadius.buttonRadius,
-                            side: const BorderSide(color: AppColorsDark.border),
+                            side: BorderSide(color: AppColorsDark.border),
                           ),
                         ),
                         onPressed: () => setState(() {
@@ -998,7 +758,7 @@ class _FirebaseTeacherRosterScreenState
                           backgroundColor: AppColorsDark.surfaceElevated,
                           shape: RoundedRectangleBorder(
                             borderRadius: AppRadius.buttonRadius,
-                            side: const BorderSide(color: AppColorsDark.border),
+                            side: BorderSide(color: AppColorsDark.border),
                           ),
                         ),
                         onPressed: () => setState(() {
@@ -1024,7 +784,7 @@ class _FirebaseTeacherRosterScreenState
                 label: const Text('Classroom Plans & Meals'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColorsDark.primary,
-                  side: const BorderSide(color: AppColorsDark.border),
+                  side: BorderSide(color: AppColorsDark.border),
                   shape: RoundedRectangleBorder(
                     borderRadius: AppRadius.buttonRadius,
                   ),
@@ -1049,7 +809,7 @@ class _FirebaseTeacherRosterScreenState
                 label: Text('Monthly Report'.tr()),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColorsDark.info,
-                  side: const BorderSide(color: AppColorsDark.border),
+                  side: BorderSide(color: AppColorsDark.border),
                   shape: RoundedRectangleBorder(
                     borderRadius: AppRadius.buttonRadius,
                   ),
@@ -1065,7 +825,7 @@ class _FirebaseTeacherRosterScreenState
               ),
             ),
           ],
-          const Divider(color: AppColorsDark.border, height: 1),
+          Divider(color: AppColorsDark.border, height: 1),
           if (matches.isEmpty)
             Padding(
               padding: const EdgeInsets.all(AppSpacing.s24),

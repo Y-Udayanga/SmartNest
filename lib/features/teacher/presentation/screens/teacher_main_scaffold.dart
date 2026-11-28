@@ -3,9 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dark_tokens.dart';
-import '../../../../core/theme/teacher_text_styles.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../data/firebase_classroom_operations.dart';
 import '../../data/firebase_daily_activity_repository.dart';
 import '../../data/firebase_teacher_attendance_repository.dart';
@@ -149,7 +149,7 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
         dailyActivitiesForIdentity: widget.dailyActivityRepository == null ? _dailyActivitiesForIdentity : null,
         workflowTab: _currentIndex,
         onShowStudents: () => _onTabTapped(1),
-        navigationBar: _navigationBar(),
+        navigationBar: _navigationBar(context),
         observationsFactory:
             widget.observationsFactory ?? _defaultObservationsFactory,
         lessonPlansFactory:
@@ -178,61 +178,72 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
 
     return Scaffold(
       body: IndexedStack(index: _currentIndex, children: screens),
-      bottomNavigationBar: _navigationBar(),
+      bottomNavigationBar: _navigationBar(context),
     );
   }
 
-  Widget _navigationBar() => Container(
-        decoration: const BoxDecoration(
-          color: AppColorsDark.surface,
-          border: Border(
-            top: BorderSide(color: AppColorsDark.border, width: 1.0),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x1A000000),
-              blurRadius: 12,
-              offset: Offset(0, -2),
-            ),
-          ],
+  Widget _navigationBar(BuildContext context) {
+    final palette = context.palette;
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.card,
+        border: Border(
+          top: BorderSide(color: palette.border, width: 1.0),
         ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s4,
-              vertical: AppSpacing.s4,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, 'Home'),
-                _buildNavItem(1, Icons.groups_rounded, Icons.groups_outlined, 'Students'),
-                _buildNavItem(2, Icons.palette_rounded, Icons.palette_outlined, 'Activities'),
-                _buildNavItem(3, Icons.menu_book_rounded, Icons.menu_book_outlined, 'Plans'),
-                _buildNavItem(4, Icons.analytics_rounded, Icons.analytics_outlined, 'Reports'),
-              ],
-            ),
+        boxShadow: [
+          BoxShadow(
+            color: palette.isDark
+                ? const Color(0x33000000)
+                : const Color(0x0C273449),
+            blurRadius: 12,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s4,
+            vertical: AppSpacing.s4,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildNavItem(context, 0, Icons.home_rounded, Icons.home_outlined, 'Home'),
+              _buildNavItem(context, 1, Icons.groups_rounded, Icons.groups_outlined, 'Students'),
+              _buildNavItem(context, 2, Icons.palette_rounded, Icons.palette_outlined, 'Activities'),
+              _buildNavItem(context, 3, Icons.menu_book_rounded, Icons.menu_book_outlined, 'Plans'),
+              _buildNavItem(context, 4, Icons.analytics_rounded, Icons.analytics_outlined, 'Reports'),
+            ],
           ),
         ),
-      );
+      ),
+    );
+  }
 
   Widget _buildNavItem(
+    BuildContext context,
     int index,
     IconData activeIcon,
     IconData inactiveIcon,
     String label,
   ) {
+    final palette = context.palette;
     final isSelected = _currentIndex == index;
+    final activeBg = palette.isDark
+        ? const Color(0xFF1B2F5C)
+        : palette.skyTint;
+    final activeFg = palette.isDark
+        ? const Color(0xFF4C8DFF)
+        : palette.sky;
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.chip),
       onTap: () => _onTabTapped(index),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColorsDark.primaryContainer
-              : Colors.transparent,
+          color: isSelected ? activeBg : Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.chip),
         ),
         child: Column(
@@ -240,20 +251,18 @@ class _TeacherMainScaffoldState extends State<TeacherMainScaffold> {
           children: [
             Icon(
               isSelected ? activeIcon : inactiveIcon,
-              color: isSelected
-                  ? AppColorsDark.primary
-                  : AppColorsDark.textSecondary,
+              color: isSelected ? activeFg : palette.textSecondary,
               size: 22,
             ),
             const SizedBox(height: 2),
             Text(
-              label,
+              label.tr(context),
               style: AppTypography.caption(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected
-                    ? AppColorsDark.textPrimary
-                    : AppColorsDark.textSecondary,
+                    ? (palette.isDark ? palette.textPrimary : palette.sky)
+                    : palette.textSecondary,
               ),
             ),
           ],

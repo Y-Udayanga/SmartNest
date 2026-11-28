@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
+import '../../theme/smart_nest_palette.dart';
 
 /// AppDropdownField: Standard dropdown input.
 /// Specifications:
@@ -34,6 +35,7 @@ class AppDropdownField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final hasError = errorText != null && errorText!.isNotEmpty;
 
     return Padding(
@@ -49,8 +51,8 @@ class AppDropdownField<T> extends StatelessWidget {
                 label!.tr(context),
                 style: AppTypography.caption(
                   color: hasError
-                      ? AppColorsDark.danger
-                      : AppColorsDark.textSecondary,
+                      ? (palette.isDark ? AppColorsDark.danger : const Color(0xFFDC2626))
+                      : palette.textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
                 maxLines: 1,
@@ -63,13 +65,15 @@ class AppDropdownField<T> extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 56),
             decoration: BoxDecoration(
               color: enabled
-                  ? AppColorsDark.surface
-                  : AppColorsDark.surfaceElevated,
+                  ? palette.card
+                  : (palette.isDark
+                      ? AppColorsDark.surfaceElevated
+                      : const Color(0xFFF1F5F9)),
               borderRadius: AppRadius.inputRadius,
               border: Border.all(
                 color: hasError
-                    ? AppColorsDark.danger
-                    : AppColorsDark.border,
+                    ? (palette.isDark ? AppColorsDark.danger : const Color(0xFFDC2626))
+                    : palette.border,
                 width: 1.0,
               ),
             ),
@@ -81,24 +85,24 @@ class AppDropdownField<T> extends StatelessWidget {
                 items: items,
                 onChanged: enabled ? onChanged : null,
                 isExpanded: true,
-                dropdownColor: AppColorsDark.surfaceElevated,
+                dropdownColor: palette.card,
                 borderRadius: AppRadius.inputRadius,
-                icon: const Icon(
+                icon: Icon(
                   Icons.keyboard_arrow_down_rounded,
-                  color: AppColorsDark.textSecondary,
+                  color: palette.textSecondary,
                 ),
                 hint: hintText != null
                     ? Text(
                         hintText!.tr(context),
                         style: AppTypography.body(
-                          color: AppColorsDark.textDisabled,
+                          color: palette.textMuted,
                         ),
                       )
                     : null,
                 style: AppTypography.body(
                   color: enabled
-                      ? AppColorsDark.textPrimary
-                      : AppColorsDark.textDisabled,
+                      ? palette.textPrimary
+                      : palette.textMuted,
                 ),
               ),
             ),

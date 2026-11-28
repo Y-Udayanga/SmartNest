@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_dark_tokens.dart';
+import '../../theme/smart_nest_palette.dart';
 
 /// AppTextField: Central text input field.
 /// Specifications:
@@ -112,16 +113,17 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
     final isFocused = _effectiveFocusNode.hasFocus;
 
     Color currentBorderColor;
     if (hasError) {
-      currentBorderColor = AppColorsDark.danger;
+      currentBorderColor = palette.isDark ? AppColorsDark.danger : const Color(0xFFDC2626);
     } else if (isFocused) {
-      currentBorderColor = AppColorsDark.primary;
+      currentBorderColor = palette.isDark ? AppColorsDark.primary : palette.sky;
     } else {
-      currentBorderColor = AppColorsDark.border;
+      currentBorderColor = palette.border;
     }
 
     final showInlineCounter = widget.maxLength != null;
@@ -137,10 +139,10 @@ class _AppTextFieldState extends State<AppTextField> {
               widget.label!.tr(context),
               style: AppTypography.caption(
                 color: hasError
-                    ? AppColorsDark.danger
+                    ? (palette.isDark ? AppColorsDark.danger : const Color(0xFFDC2626))
                     : (isFocused
-                        ? AppColorsDark.primary
-                        : AppColorsDark.textSecondary),
+                        ? (palette.isDark ? AppColorsDark.primary : palette.sky)
+                        : palette.textSecondary),
                 fontWeight: FontWeight.w600,
               ),
               maxLines: 1,
@@ -152,8 +154,10 @@ class _AppTextFieldState extends State<AppTextField> {
           constraints: const BoxConstraints(minHeight: 56),
           decoration: BoxDecoration(
             color: widget.enabled
-                ? AppColorsDark.surface
-                : AppColorsDark.surfaceElevated,
+                ? palette.card
+                : (palette.isDark
+                    ? AppColorsDark.surfaceElevated
+                    : const Color(0xFFF1F5F9)),
             borderRadius: AppRadius.inputRadius,
             border: Border.all(color: currentBorderColor, width: 1.0),
           ),
@@ -172,10 +176,10 @@ class _AppTextFieldState extends State<AppTextField> {
                 maxLength: widget.maxLength,
                 style: AppTypography.body(
                   color: widget.enabled
-                      ? AppColorsDark.textPrimary
-                      : AppColorsDark.textDisabled,
+                      ? palette.textPrimary
+                      : palette.textMuted,
                 ),
-                cursorColor: AppColorsDark.primary,
+                cursorColor: palette.isDark ? AppColorsDark.primary : palette.sky,
                 onChanged: widget.onChanged,
                 onTap: widget.onTap,
                 buildCounter: (

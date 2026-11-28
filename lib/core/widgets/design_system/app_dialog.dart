@@ -128,7 +128,7 @@ class AppDialog extends StatelessWidget {
                           width: 0.8,
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.close_rounded,
                         size: 18,
                         color: AppColorsDark.textSecondary,
@@ -138,7 +138,7 @@ class AppDialog extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 1, thickness: 1, color: AppColorsDark.border),
+            Divider(height: 1, thickness: 1, color: AppColorsDark.border),
 
             // Scrollable Content
             Flexible(
@@ -149,7 +149,7 @@ class AppDialog extends StatelessWidget {
             ),
 
             // Sticky Footer with side-by-side buttons
-            const Divider(height: 1, thickness: 1, color: AppColorsDark.border),
+            Divider(height: 1, thickness: 1, color: AppColorsDark.border),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               color: AppColorsDark.surface,

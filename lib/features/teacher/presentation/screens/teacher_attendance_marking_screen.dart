@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 import '../../../../core/widgets/design_system/design_system.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/attendance_model.dart';
@@ -727,13 +728,14 @@ class _TeacherAttendanceMarkingScreenState
         }
       },
       child: Scaffold(
-        backgroundColor: AppColorsDark.background,
+        backgroundColor: context.palette.background,
         body: SafeArea(
           child: Column(
             children: [
               // 1. Scaffold Header with Unsaved Dot Indicator (No duplicate save button)
               AppScaffoldHeader(
                 title: 'Mark Attendance',
+                showBackButton: widget.showAppBarBackButton,
                 onBack: widget.onBack,
                 actions: [
                   if (_unsavedStudentIds.isNotEmpty)
@@ -968,7 +970,7 @@ class _TeacherAttendanceMarkingScreenState
             ),
           ),
 
-          const Divider(height: 1, thickness: 1, color: AppColorsDark.border),
+          Divider(height: 1, thickness: 1, color: AppColorsDark.border),
 
           // Integrated date selector bar
           Container(
