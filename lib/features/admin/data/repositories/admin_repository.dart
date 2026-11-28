@@ -15,6 +15,7 @@ import '../models/admin_event_model.dart';
 import 'admin_firestore_mappers.dart';
 import 'admin_firestore_source.dart';
 import 'admin_student_callable.dart';
+import '../../../auth/data/repositories/auth_repository.dart';
 
 export 'admin_firestore_source.dart';
 

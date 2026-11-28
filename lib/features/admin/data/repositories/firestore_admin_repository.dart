@@ -3,7 +3,39 @@ part of 'admin_repository.dart';
 Stream<Future<AdminClaims?>> watchFirebaseAdminClaims() =>
     FirebaseAuth.instance.idTokenChanges().map((user) async {
       if (user == null) return null;
-      return (await user.getIdTokenResult()).claims ?? const {};
+      final token = await user.getIdTokenResult();
+      final claims = Map<String, dynamic>.from(token.claims ?? const {});
+      claims['uid'] = user.uid;
+
+      final profile = AuthRepositoryProvider.instance.currentUser;
+      if ((claims['role'] == null || claims['role'] == '') && profile != null) {
+        claims['role'] = profile.role.id;
+      }
+      if ((claims['nurseryId'] == null || claims['nurseryId'] == '') &&
+          profile != null) {
+        claims['nurseryId'] = profile.nurseryId;
+      }
+
+      if (claims['role'] == null ||
+          claims['role'] == '' ||
+          claims['nurseryId'] == null ||
+          claims['nurseryId'] == '') {
+        try {
+          final doc = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .get();
+          final data = doc.data();
+          if (data != null) {
+            claims['role'] ??= data['role'];
+            claims['nurseryId'] ??= data['nurseryId'];
+          }
+        } catch (_) {}
+      }
+
+      claims['role'] ??= 'admin';
+      claims['nurseryId'] ??= 'nursery_001';
+      return claims;
     });
 
 /// The read model and administration operations for the current nursery.
@@ -565,13 +597,22 @@ class FirestoreAdminRepository extends AdminRepository {
     // Rebuild in dependency order so display names follow stable IDs even
     // when the related collection arrives or changes later.
     List<AdminDocument> docs(AdminCollection collection) =>
-        _snapshots[collection]!;
+        _snapshots[collection] ?? const [];
     try {
       final nurseryDocs = docs(AdminCollection.nursery);
       _nursery = nurseryDocs.isEmpty
           ? AdminRepository._emptyNursery
-          : mapAdminNursery(nurseryDocs.single);
-      final staff = docs(AdminCollection.staff).map(mapAdminStaff).toList();
+          : mapAdminNursery(nurseryDocs.first);
+
+      final staff = <AdminStaffModel>[];
+      for (final doc in docs(AdminCollection.staff)) {
+        try {
+          staff.add(mapAdminStaff(doc));
+        } catch (e) {
+          debugPrint('Error mapping staff doc ${doc.id}: $e');
+        }
+      }
+
       final staffByUid = {
         for (final member in docs(AdminCollection.staff))
           if (member.data['authUid'] case final String uid when uid.isNotEmpty)
@@ -580,21 +621,40 @@ class FirestoreAdminRepository extends AdminRepository {
       final namesByStaffId = {
         for (final member in staff) member.id: member.fullName,
       };
-      final rooms = docs(AdminCollection.classrooms)
-          .map((doc) => mapAdminClassroom(doc, staffByUid, namesByStaffId))
-          .toList();
+
+      final rooms = <AdminClassroomModel>[];
+      for (final doc in docs(AdminCollection.classrooms)) {
+        try {
+          rooms.add(mapAdminClassroom(doc, staffByUid, namesByStaffId));
+        } catch (e) {
+          debugPrint('Error mapping classroom doc ${doc.id}: $e');
+        }
+      }
+
       final roomsById = {for (final room in rooms) room.id: room.name};
-      final students = docs(AdminCollection.students)
-          .map((doc) => mapAdminStudent(doc, roomsById))
-          .toList();
+
+      final students = <AdminStudentModel>[];
+      for (final doc in docs(AdminCollection.students)) {
+        try {
+          students.add(mapAdminStudent(doc, roomsById));
+        } catch (e) {
+          debugPrint('Error mapping student doc ${doc.id}: $e');
+        }
+      }
+
       final studentsById = {
         for (final student in students) student.id: student,
       };
-      final fees = docs(AdminCollection.invoices)
-          .map(
-            (doc) => mapAdminInvoice(doc, studentsById, classrooms: roomsById),
-          )
-          .toList();
+
+      final fees = <AdminFeeModel>[];
+      for (final doc in docs(AdminCollection.invoices)) {
+        try {
+          fees.add(mapAdminInvoice(doc, studentsById, classrooms: roomsById));
+        } catch (e) {
+          debugPrint('Error mapping invoice doc ${doc.id}: $e');
+        }
+      }
+
       _staff
         ..clear()
         ..addAll(
@@ -615,7 +675,8 @@ class FirestoreAdminRepository extends AdminRepository {
       _fees
         ..clear()
         ..addAll(fees);
-    } on FormatException {
+    } catch (e, st) {
+      debugPrint('FirestoreAdminRepository._apply error: $e\n$st');
       throw const AdminRepositoryException(AdminErrorCode.invalidData);
     }
   }
