@@ -7,14 +7,17 @@ import 'admin_firestore_source.dart';
 NurseryModel mapAdminNursery(AdminDocument document) {
   final data = _Fields(document.data);
   final contact = data.map('contact');
+  final name = data.string('name');
   return NurseryModel(
     id: document.id,
-    name: data.requiredString('name'),
+    name: name.isNotEmpty
+        ? name
+        : data.string('nurseryName', fallback: 'SmartNest Nursery'),
     tagline: data.string('tagline'),
-    address: contact.string('address'),
-    phone: contact.string('phone'),
-    email: contact.string('email'),
-    website: contact.string('website'),
+    address: contact.string('address', fallback: data.string('address')),
+    phone: contact.string('phone', fallback: data.string('phone')),
+    email: contact.string('email', fallback: data.string('email')),
+    website: contact.string('website', fallback: data.string('website')),
     principalName: data.string('principalName'),
     licenseNumber: data.string('licenseNumber'),
     establishedYear: data.integer('establishedYear', fallback: 0),
@@ -27,35 +30,64 @@ AdminStudentModel mapAdminStudent(
 ) {
   final data = _Fields(document.data);
   final profile = data.map('profile');
-  final classroomId = data.string('classroomId');
+  final classroomId = data.string('classroomId', fallback: profile.string('classroomId'));
   final guardians = data.strings('guardianUids');
+  final fullName = profile.string(
+    'fullName',
+    fallback: profile.string(
+      'name',
+      fallback: data.string(
+        'fullName',
+        fallback: data.string('name', fallback: 'Student'),
+      ),
+    ),
+  );
+  final dob = profile.optionalDate('dateOfBirth') ??
+      profile.optionalDate('birthDate') ??
+      data.optionalDate('dateOfBirth') ??
+      data.optionalDate('birthDate') ??
+      DateTime(2022, 1, 1);
+  final enrollment = profile.optionalDate('enrollmentDate') ??
+      data.optionalDate('enrollmentDate') ??
+      data.optionalDate('createdAt') ??
+      DateTime.now();
+
   return AdminStudentModel(
     id: document.id,
-    studentDisplayId: profile.string('studentDisplayId', fallback: document.id),
-    fullName: profile.requiredString('fullName'),
-    dateOfBirth: _calendarDate(profile.date('dateOfBirth')),
-    gender: profile.string('gender'),
+    studentDisplayId: profile.string(
+      'studentDisplayId',
+      fallback: data.string('studentDisplayId', fallback: document.id),
+    ),
+    fullName: fullName,
+    dateOfBirth: _calendarDate(dob),
+    gender: profile.string('gender', fallback: data.string('gender')),
     parentGuardianId: guardians.firstOrNull ?? '',
     guardianUids: guardians,
-    parentName: profile.string('parentName'),
-    relationship: profile.string('relationship'),
-    parentPhone: profile.string('parentPhone'),
-    parentEmail: profile.string('parentEmail'),
+    parentName: profile.string('parentName', fallback: data.string('parentName')),
+    relationship: profile.string('relationship', fallback: data.string('relationship')),
+    parentPhone: profile.string('parentPhone', fallback: data.string('parentPhone')),
+    parentEmail: profile.string('parentEmail', fallback: data.string('parentEmail')),
     classroomId: classroomId,
     classroomName: rooms[classroomId] ?? '',
-    enrollmentDate: _calendarDate(profile.date('enrollmentDate')),
+    enrollmentDate: _calendarDate(enrollment),
     isArchived: data.string('status') == 'archived',
     status: data.enumeration(
       'status',
       StudentEnrollmentStatus.values,
-      aliases: {'archived': StudentEnrollmentStatus.inactive},
+      fallback: StudentEnrollmentStatus.active,
+      aliases: {
+        'archived': StudentEnrollmentStatus.inactive,
+        'enrolled': StudentEnrollmentStatus.active,
+      },
     ),
-    emergencyContact: profile.string('emergencyContact'),
-    secondaryEmergencyContact: profile.string('secondaryEmergencyContact'),
-    bloodGroup: profile.string('bloodGroup'),
-    allergiesDietary: profile.strings('allergiesDietary'),
-    emergencyNotes: profile.string('emergencyNotes'),
-    notes: profile.string('notes'),
+    emergencyContact: profile.string('emergencyContact', fallback: data.string('emergencyContact')),
+    secondaryEmergencyContact: profile.string('secondaryEmergencyContact', fallback: data.string('secondaryEmergencyContact')),
+    bloodGroup: profile.string('bloodGroup', fallback: data.string('bloodGroup')),
+    allergiesDietary: profile.strings('allergiesDietary').isNotEmpty
+        ? profile.strings('allergiesDietary')
+        : data.strings('allergiesDietary'),
+    emergencyNotes: profile.string('emergencyNotes', fallback: data.string('emergencyNotes')),
+    notes: profile.string('notes', fallback: data.string('notes')),
   );
 }
 
@@ -68,33 +100,64 @@ DateTime _calendarDate(DateTime value) {
 
 AdminStaffModel mapAdminStaff(AdminDocument document) {
   final data = _Fields(document.data);
+  final profile = data.map('profile');
   final authUid = data.string('authUid');
+  final fullName = data.string(
+    'fullName',
+    fallback: data.string(
+      'name',
+      fallback: profile.string(
+        'fullName',
+        fallback: profile.string('name', fallback: 'Staff Member'),
+      ),
+    ),
+  );
+  final joining = data.optionalDate('joiningDate') ??
+      profile.optionalDate('joiningDate') ??
+      data.optionalDate('createdAt') ??
+      DateTime(2024, 1, 1);
+
   return AdminStaffModel(
     id: document.id,
     staffDisplayId: data.string('staffDisplayId', fallback: document.id),
-    fullName: data.requiredString('fullName'),
+    fullName: fullName,
     authUid: authUid.isEmpty ? null : authUid,
-    nurseryId: data.requiredString('nurseryId'),
-    jobTitle: data.string('jobTitle'),
+    nurseryId: data.string('nurseryId', fallback: 'nursery_001'),
+    jobTitle: data.string('jobTitle', fallback: profile.string('jobTitle')),
     provisioningPending:
         data.map('provisioning').string('status') == 'requested',
     createdAt: data.optionalDate('createdAt'),
     updatedAt: data.optionalDate('updatedAt'),
-    title: data.string('honorific', fallback: data.string('jobTitle')),
-    jobRole: data.enumeration('jobRole', StaffJobRole.values),
-    email: data.string('email'),
-    phone: data.string('phone'),
+    title: data.string(
+      'honorific',
+      fallback: data.string('jobTitle', fallback: profile.string('honorific')),
+    ),
+    jobRole: data.enumeration(
+      'jobRole',
+      StaffJobRole.values,
+      fallback: StaffJobRole.nurseryTeacher,
+      aliases: {
+        'teacher': StaffJobRole.nurseryTeacher,
+        'lead_teacher': StaffJobRole.leadTeacher,
+        'assistant_teacher': StaffJobRole.assistantTeacher,
+      },
+    ),
+    email: data.string('email', fallback: profile.string('email')),
+    phone: data.string('phone', fallback: profile.string('phone')),
     assignedClassroomIds: data.strings('assignedClassroomIds'),
     employmentStatus: data.enumeration(
       'status',
       StaffEmploymentStatus.values,
+      fallback: StaffEmploymentStatus.active,
       aliases: {'deactivated': StaffEmploymentStatus.inactive},
     ),
-    joiningDate: _calendarDate(data.date('joiningDate')),
+    joiningDate: _calendarDate(joining),
     yearsOfExperience: data.integer('yearsOfExperience', fallback: 0),
-    bio: data.string('bio'),
-    qualifications: data.strings('qualifications'),
-    notes: data.string('notes'),
+    bio: data.string('bio', fallback: profile.string('bio')),
+    qualifications: data.strings('qualifications').isNotEmpty
+        ? data.strings('qualifications')
+        : profile.strings('qualifications'),
+    notes: data.string('notes', fallback: profile.string('notes')),
   );
 }
 
@@ -114,10 +177,10 @@ AdminClassroomModel mapAdminClassroom(
       : '';
   return AdminClassroomModel(
     id: document.id,
-    name: data.requiredString('name'),
+    name: data.string('name', fallback: 'Classroom'),
     ageGroup: data.string('ageGroup'),
     roomNumber: data.string('roomNumber'),
-    capacity: data.integer('capacity'),
+    capacity: data.integer('capacity', fallback: 20),
     assignedTeacherIds: List.unmodifiable(
       staffUids.map(staffId).where((id) => id.isNotEmpty),
     ),
@@ -126,7 +189,7 @@ AdminClassroomModel mapAdminClassroom(
     assistantTeacherId: assistantId,
     assistantTeacherName: namesByStaffId[assistantId] ?? '',
     schedule: data.string('schedule'),
-    status: data.enumeration('status', ClassroomStatus.values),
+    status: data.enumeration('status', ClassroomStatus.values, fallback: ClassroomStatus.active),
     emoji: data.string('emoji', fallback: '🌱'),
     description: data.string('description'),
   );
@@ -138,7 +201,7 @@ AdminFeeModel mapAdminInvoice(
   Map<String, String> classrooms = const {},
 }) {
   final data = _Fields(document.data);
-  final studentId = data.requiredString('studentId');
+  final studentId = data.string('studentId');
   final student = students[studentId];
   final classroomId = data.string(
     'classroomId',
@@ -149,21 +212,27 @@ AdminFeeModel mapAdminInvoice(
     AdminFeeType.values,
     fallback: AdminFeeType.tuition,
   );
-  final amount = data.integer('amountMinor');
-  final paid = data.integer('paidMinor');
-  if (paid > amount || data.string('currency', fallback: 'LKR') != 'LKR') {
-    throw const FormatException('Invalid LKR invoice');
+  int amountMinor = data.integer('amountMinor', fallback: 0);
+  if (amountMinor == 0 && data.data.containsKey('amount')) {
+    final rawAmount = data.data['amount'];
+    if (rawAmount is num) amountMinor = (rawAmount * 100).round();
   }
-  final status = data.requiredString('status');
+  int paidMinor = data.integer('paidMinor', fallback: 0);
+  if (paidMinor == 0 && data.data.containsKey('paidAmount')) {
+    final rawPaid = data.data['paidAmount'];
+    if (rawPaid is num) paidMinor = (rawPaid * 100).round();
+  }
+  final status = data.string('status', fallback: 'pending');
   final isVoided = status == 'void' || status == 'voided';
-  if (!isVoided && !PaymentStatus.values.any((value) => value.name == status)) {
-    throw const FormatException('Unknown invoice status');
-  }
+  final dueDate = data.optionalDate('dueAt') ??
+      data.optionalDate('dueDate') ??
+      DateTime.now().add(const Duration(days: 14));
+
   return AdminFeeModel(
     id: document.id,
     invoiceNumber: data.string('invoiceNumber', fallback: document.id),
     studentId: studentId,
-    studentName: student?.fullName ?? '',
+    studentName: student?.fullName ?? data.string('studentName', fallback: ''),
     classroomId: classroomId,
     classroomName:
         classrooms[classroomId] ??
@@ -173,10 +242,10 @@ AdminFeeModel mapAdminInvoice(
     feeType: feeType,
     title: data.string('title', fallback: 'Invoice'),
     billingPeriod: data.string('billingPeriod'),
-    amount: amount / 100,
-    paidAmount: paid / 100,
-    dueDate: _localBillingDate(data.date('dueAt')),
-    paidDate: _optionalCalendarDate(data.optionalDate('paidAt')),
+    amount: amountMinor / 100,
+    paidAmount: paidMinor / 100,
+    dueDate: _localBillingDate(dueDate),
+    paidDate: _optionalCalendarDate(data.optionalDate('paidAt') ?? data.optionalDate('paidDate')),
     billingMonth: _optionalCalendarDate(data.optionalDate('billingMonth')),
     discount: data.integer('discountMinor', fallback: 0) / 100,
     lineItems: List.unmodifiable(
@@ -184,14 +253,13 @@ AdminFeeModel mapAdminInvoice(
           .maps('lineItems')
           .map(
             (item) => FeeItem(
-              title: item.requiredString('title'),
-              amount: item.integer('amountMinor') / 100,
+              title: item.string('title', fallback: 'Fee Item'),
+              amount: item.integer('amountMinor', fallback: 0) / 100,
               category: feeType.label,
             ),
           ),
     ),
-    status: PaymentStatus
-        .pending, // The UI model derives status from totals and due date.
+    status: PaymentStatus.pending,
     isVoided: isVoided,
     voidReason: data.string('voidReason'),
     paymentMethod: data.string('paymentMethod'),
@@ -213,12 +281,12 @@ AdminFeeTransaction mapAdminFeeTransaction(AdminDocument document) {
   final data = _Fields(document.data);
   return AdminFeeTransaction(
     id: document.id,
-    amount: data.integer('amountMinor') / 100,
+    amount: data.integer('amountMinor', fallback: 0) / 100,
     date:
         _optionalCalendarDate(data.optionalDate('paymentAt')) ??
         data.date('createdAt'),
-    paymentMethod: data.requiredString('paymentMethod'),
-    recordedBy: data.requiredString('recordedBy'),
+    paymentMethod: data.string('paymentMethod', fallback: 'Cash'),
+    recordedBy: data.string('recordedBy', fallback: 'Admin'),
     referenceNumber: data.string('referenceNumber'),
     note: data.string('note'),
   );
@@ -228,29 +296,28 @@ class _Fields {
   const _Fields(this.data);
   final Map<String, dynamic> data;
 
-  Never invalid(String key) =>
-      throw FormatException('Invalid admin field: $key');
-
   _Fields map(String key) {
     final value = data[key];
     if (value == null) return const _Fields({});
-    if (value is Map<String, dynamic>) return _Fields(value);
-    return invalid(key);
+    if (value is Map) return _Fields(Map<String, dynamic>.from(value));
+    return const _Fields({});
   }
 
   List<_Fields> maps(String key) {
     final value = data[key];
     if (value == null) return const [];
-    if (value is! List ||
-        value.any((entry) => entry is! Map<String, dynamic>)) {
-      return invalid(key);
+    if (value is List) {
+      return [
+        for (final entry in value)
+          if (entry is Map) _Fields(Map<String, dynamic>.from(entry)),
+      ];
     }
-    return value.cast<Map<String, dynamic>>().map(_Fields.new).toList();
+    return const [];
   }
 
-  String requiredString(String key) {
-    final value = string(key);
-    if (value.trim().isEmpty) return invalid(key);
+  String requiredString(String key, {String fallback = ''}) {
+    final value = string(key, fallback: fallback);
+    if (value.trim().isEmpty) return fallback;
     return value;
   }
 
@@ -258,32 +325,51 @@ class _Fields {
     final value = data[key];
     if (value == null) return fallback;
     if (value is String) return value;
-    return invalid(key);
+    return value.toString();
   }
 
   List<String> strings(String key) {
     final value = data[key];
     if (value == null) return const [];
-    if (value is List && value.every((item) => item is String)) {
-      return List<String>.unmodifiable(value);
+    if (value is List) {
+      return List<String>.unmodifiable([
+        for (final item in value)
+          if (item != null) item.toString(),
+      ]);
     }
-    return invalid(key);
+    if (value is String && value.isNotEmpty) {
+      return List<String>.unmodifiable([value]);
+    }
+    return const [];
   }
 
-  int integer(String key, {int? fallback}) {
+  int integer(String key, {int fallback = 0}) {
     final value = data[key];
-    if (value == null && fallback != null) return fallback;
-    if (value is int && value >= 0) return value;
-    return invalid(key);
+    if (value == null) return fallback;
+    if (value is int) return value;
+    if (value is num) return value.round();
+    if (value is String) {
+      final parsed = int.tryParse(value) ?? double.tryParse(value)?.round();
+      if (parsed != null) return parsed;
+    }
+    return fallback;
   }
 
-  DateTime date(String key) => optionalDate(key) ?? invalid(key);
+  DateTime date(String key, {DateTime? fallback}) =>
+      optionalDate(key) ?? fallback ?? DateTime.now();
 
   DateTime? optionalDate(String key) {
     final value = data[key];
     if (value == null) return null;
     if (value is Timestamp) return value.toDate();
-    return invalid(key);
+    if (value is DateTime) return value;
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    if (value is num) return DateTime.fromMillisecondsSinceEpoch(value.toInt());
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+    }
+    return null;
   }
 
   T enumeration<T extends Enum>(
@@ -292,10 +378,17 @@ class _Fields {
     T? fallback,
     Map<String, T> aliases = const {},
   }) {
-    if (data[key] == null && fallback != null) return fallback;
-    final name = requiredString(key);
-    return aliases[name] ??
-        values.where((value) => value.name == name).firstOrNull ??
-        invalid(key);
+    final raw = data[key];
+    if (raw == null) return fallback ?? values.first;
+    final name = raw.toString().trim();
+    if (aliases.containsKey(name)) return aliases[name]!;
+    final lowerName = name.toLowerCase().replaceAll(RegExp(r'[\s_\-]'), '');
+    for (final v in values) {
+      if (v.name == name) return v;
+      if (v.name.toLowerCase().replaceAll(RegExp(r'[\s_\-]'), '') == lowerName) {
+        return v;
+      }
+    }
+    return fallback ?? values.first;
   }
 }

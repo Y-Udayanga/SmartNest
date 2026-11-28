@@ -21,11 +21,13 @@ class FirebaseTeacherObservationsScreen extends StatefulWidget {
     required this.repository,
     required this.students,
     required this.onBack,
+    this.showBackButton = true,
   });
 
   final TeacherObservations repository;
   final List<ChildModel> students;
   final VoidCallback onBack;
+  final bool showBackButton;
 
   @override
   State<FirebaseTeacherObservationsScreen> createState() =>
@@ -86,7 +88,7 @@ class _FirebaseTeacherObservationsScreenState
         backgroundColor: AppColorsDark.surfaceElevated,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.dialog),
-          side: const BorderSide(color: AppColorsDark.border, width: 1),
+          side: BorderSide(color: AppColorsDark.border, width: 1),
         ),
         title: Text(
           'Review for parents',
@@ -184,6 +186,7 @@ class _FirebaseTeacherObservationsScreenState
             AppScaffoldHeader(
               title: 'Child Observations',
               subtitle: 'Track development & share with parents',
+              showBackButton: widget.showBackButton,
               onBack: widget.onBack,
             ),
             Expanded(
@@ -520,7 +523,7 @@ class _FirebaseTeacherObservationsScreenState
           // Footer with "Edit as draft" / "Edit" & "Publish", plus "..." menu
           if (canEdit) ...[
             const SizedBox(height: AppSpacing.s12),
-            const Divider(color: AppColorsDark.border, height: 1),
+            Divider(color: AppColorsDark.border, height: 1),
             const SizedBox(height: 4),
             Row(
               children: [
@@ -589,7 +592,7 @@ class _FirebaseTeacherObservationsScreenState
                   color: AppColorsDark.surfaceElevated,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    side: const BorderSide(color: AppColorsDark.border, width: 1),
+                    side: BorderSide(color: AppColorsDark.border, width: 1),
                   ),
                   onSelected: (val) {
                     if (val == 'review') {
@@ -736,7 +739,7 @@ class _ObservationEditorState extends State<_ObservationEditor> {
       backgroundColor: AppColorsDark.surfaceElevated,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.dialog),
-        side: const BorderSide(color: AppColorsDark.border, width: 1),
+        side: BorderSide(color: AppColorsDark.border, width: 1),
       ),
       title: Text(
         widget.observation == null ? 'Record Observation' : 'Edit Observation',
@@ -756,16 +759,16 @@ class _ObservationEditorState extends State<_ObservationEditor> {
                 style: AppTypography.body(color: AppColorsDark.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Student *'.tr(),
-                  labelStyle: const TextStyle(color: AppColorsDark.textSecondary),
+                  labelStyle: TextStyle(color: AppColorsDark.textSecondary),
                   filled: true,
                   fillColor: AppColorsDark.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                 ),
                 items: [
@@ -837,16 +840,16 @@ class _ObservationEditorState extends State<_ObservationEditor> {
                 style: AppTypography.body(color: AppColorsDark.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Observation Title *'.tr(),
-                  labelStyle: const TextStyle(color: AppColorsDark.textSecondary),
+                  labelStyle: TextStyle(color: AppColorsDark.textSecondary),
                   filled: true,
                   fillColor: AppColorsDark.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                   counterStyle: AppTypography.caption(
                     color: AppColorsDark.textDisabled,
@@ -909,16 +912,16 @@ class _ObservationEditorState extends State<_ObservationEditor> {
                 style: AppTypography.body(color: AppColorsDark.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Learning Indicator *',
-                  labelStyle: const TextStyle(color: AppColorsDark.textSecondary),
+                  labelStyle: TextStyle(color: AppColorsDark.textSecondary),
                   filled: true,
                   fillColor: AppColorsDark.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                 ),
                 items: [
@@ -943,16 +946,16 @@ class _ObservationEditorState extends State<_ObservationEditor> {
                 style: AppTypography.body(color: AppColorsDark.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Private Teacher Notes',
-                  labelStyle: const TextStyle(color: AppColorsDark.textSecondary),
+                  labelStyle: TextStyle(color: AppColorsDark.textSecondary),
                   filled: true,
                   fillColor: AppColorsDark.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                   counterStyle: AppTypography.caption(
                     color: AppColorsDark.textDisabled,
@@ -970,16 +973,16 @@ class _ObservationEditorState extends State<_ObservationEditor> {
                 style: AppTypography.body(color: AppColorsDark.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Summary for Parents',
-                  labelStyle: const TextStyle(color: AppColorsDark.textSecondary),
+                  labelStyle: TextStyle(color: AppColorsDark.textSecondary),
                   filled: true,
                   fillColor: AppColorsDark.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(AppRadius.input),
-                    borderSide: const BorderSide(color: AppColorsDark.border),
+                    borderSide: BorderSide(color: AppColorsDark.border),
                   ),
                   counterStyle: AppTypography.caption(
                     color: AppColorsDark.textDisabled,

@@ -1,9 +1,19 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 import '../../../../core/widgets/design_system/design_system.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
 import '../../../../data/models/classroom_model.dart';
 import '../../../../data/models/lesson_plan_model.dart';
+import '../../data/firebase_daily_activity_repository.dart';
+import '../../data/firebase_teacher_lesson_plans.dart';
+
+enum _LiveLessonAction { edit, duplicate, complete, cancel }
 
 /// Redesigned Teacher Lesson Plans Screen using SmartNest Dark Theme Design System.
 class TeacherLessonPlansScreen extends StatefulWidget {
@@ -29,7 +39,25 @@ class TeacherLessonPlansScreen extends StatefulWidget {
 
 class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     with SingleTickerProviderStateMixin {
-  final repo = MockTeacherRepository.instance;
+  MockTeacherRepository get repo => MockTeacherRepository.instance;
+  TeacherLessonPlans? get _live =>
+      widget.livePlans is TeacherLessonPlans ? widget.livePlans as TeacherLessonPlans : null;
+  StreamSubscription<List<TeacherLesson>>? _subscription;
+  Map<String, TeacherLesson> _liveLessons = {};
+  bool _loading = true;
+  bool _loadFailed = false;
+  bool _acting = false;
+  late final bool _demo;
+  DateTime get _today =>
+      _demo ? DateTime.now() : dailyActivityWallTime(DateTime.now());
+
+  List<ClassroomModel> get _classrooms => widget.liveClassroom == null
+      ? repo.assignedClassrooms
+      : [widget.liveClassroom!];
+
+  List<LessonPlanModel> get _plans => _live == null
+      ? repo.getLessonPlansForClassroom(_selectedClassroom.name)
+      : [for (final lesson in _liveLessons.values) lesson.plan];
 
   late TabController _tabController;
   int _tabIndex = 0;
@@ -60,25 +88,68 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
       }
     });
 
-    repo.addListener(_onRepoUpdated);
-
-    final assigned = repo.assignedClassrooms;
+    const dataMode = String.fromEnvironment('SMARTNEST_DATA_MODE');
+    _demo =
+        _live == null &&
+        !kReleaseMode &&
+        dataMode != 'firebase' &&
+        (Firebase.apps.isEmpty || FirebaseAuth.instance.currentUser == null);
+    if (_demo) {
+      repo.addListener(_onRepoUpdated);
+    } else if (_live != null) {
+      _watchPlans();
+    }
+    if (!_demo && _live == null) return;
+    final assigned = _classrooms;
     _selectedClassroom =
         assigned.isNotEmpty ? assigned.first : repo.classrooms.first;
 
-    final now = DateTime.now();
+    final now = _today;
     _currentWeekMonday =
         now.subtract(Duration(days: now.weekday - DateTime.monday));
-    _selectedDay = _currentWeekMonday;
+    _selectedDay = DateTime(now.year, now.month, now.day);
   }
 
   @override
   void dispose() {
-    repo.removeListener(_onRepoUpdated);
+    if (_demo) {
+      repo.removeListener(_onRepoUpdated);
+    }
+    _subscription?.cancel();
     _tabController.dispose();
     _searchController.dispose();
     super.dispose();
   }
+
+  void _watchPlans() {
+    unawaited(_subscription?.cancel());
+    _loading = true;
+    _loadFailed = false;
+    _subscription = _live!.watch().listen(
+      (lessons) {
+        if (!mounted) return;
+        setState(() {
+          _liveLessons = {for (final lesson in lessons) lesson.plan.id: lesson};
+          _loading = false;
+          _loadFailed = false;
+        });
+      },
+      onError: (Object error) {
+        if (!mounted) return;
+        setState(() {
+          _liveLessons = {};
+          _loading = false;
+          _loadFailed = true;
+        });
+      },
+    );
+  }
+
+  String _saveError(Object error) => switch (error) {
+    FirebaseException(:final message) =>
+      message ?? 'Firebase operation failed.',
+    _ => 'Failed to update lesson plan.',
+  };
 
   void _onRepoUpdated() {
     if (mounted) setState(() {});
@@ -910,7 +981,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
     final assignedClasses = repo.assignedClassrooms;
 
     return Scaffold(
-      backgroundColor: AppColorsDark.background,
+      backgroundColor: context.palette.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -981,13 +1052,22 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
 
             // Tab Views
             Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildWeeklyPlannerTab(),
-                  _buildAllLessonsTab(),
-                ],
-              ),
+              child: _live != null && _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _live != null && _loadFailed
+                      ? Center(
+                          child: TextButton(
+                            onPressed: () => setState(_watchPlans),
+                            child: const Text('Could not load lesson plans. Retry'),
+                          ),
+                        )
+                      : TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildWeeklyPlannerTab(),
+                            _buildAllLessonsTab(),
+                          ],
+                        ),
             ),
           ],
         ),
@@ -1017,8 +1097,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   // TAB 1: WEEKLY PLANNER TAB
   // -------------------------------------------------------------
   Widget _buildWeeklyPlannerTab() {
-    final plans =
-        repo.getLessonPlansForClassroom(_selectedClassroom.name);
+    final plans = _plans;
 
     // Summary counters
     final totalLessons = plans.length;
@@ -1729,80 +1808,83 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
                 },
               ),
 
-              Row(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      plan.planStatus == LessonPlanStatus.completed
-                          ? Icons.check_circle_rounded
-                          : Icons.check_circle_outline_rounded,
-                      size: 20,
-                      color: plan.planStatus == LessonPlanStatus.completed
-                          ? AppColorsDark.success
-                          : AppColorsDark.textSecondary,
-                    ),
-                    tooltip: plan.planStatus == LessonPlanStatus.completed
-                        ? 'Mark Planned'
-                        : 'Mark Completed',
-                    onPressed: () {
-                      final newStatus =
-                          plan.planStatus == LessonPlanStatus.completed
-                              ? LessonPlanStatus.planned
-                              : LessonPlanStatus.completed;
-                      repo.setLessonPlanStatus(plan.id, newStatus);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Lesson status updated to ${newStatus.label}.',
+              if (_live != null)
+                _buildLiveLessonActions(plan)
+              else
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        plan.planStatus == LessonPlanStatus.completed
+                            ? Icons.check_circle_rounded
+                            : Icons.check_circle_outline_rounded,
+                        size: 20,
+                        color: plan.planStatus == LessonPlanStatus.completed
+                            ? AppColorsDark.success
+                            : AppColorsDark.textSecondary,
+                      ),
+                      tooltip: plan.planStatus == LessonPlanStatus.completed
+                          ? 'Mark Planned'
+                          : 'Mark Completed',
+                      onPressed: () {
+                        final newStatus =
+                            plan.planStatus == LessonPlanStatus.completed
+                                ? LessonPlanStatus.planned
+                                : LessonPlanStatus.completed;
+                        repo.setLessonPlanStatus(plan.id, newStatus);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Lesson status updated to ${newStatus.label}.',
+                            ),
+                            backgroundColor: AppColorsDark.success,
+                            behavior: SnackBarBehavior.floating,
+                            duration: const Duration(seconds: 1),
                           ),
-                          backgroundColor: AppColorsDark.success,
-                          behavior: SnackBarBehavior.floating,
-                          duration: const Duration(seconds: 1),
-                        ),
-                      );
-                    },
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.copy_rounded,
-                      size: 18,
-                      color: AppColorsDark.primary,
+                        );
+                      },
                     ),
-                    tooltip: 'Duplicate Lesson',
-                    onPressed: () {
-                      repo.duplicateLessonPlan(plan.id);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Lesson plan duplicated as Draft.',
+                    IconButton(
+                      icon: const Icon(
+                        Icons.copy_rounded,
+                        size: 18,
+                        color: AppColorsDark.primary,
+                      ),
+                      tooltip: 'Duplicate Lesson',
+                      onPressed: () {
+                        repo.duplicateLessonPlan(plan.id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Lesson plan duplicated as Draft.',
+                            ),
+                            backgroundColor: AppColorsDark.primary,
+                            behavior: SnackBarBehavior.floating,
                           ),
-                          backgroundColor: AppColorsDark.primary,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.edit_outlined,
-                      size: 18,
-                      color: AppColorsDark.primary,
+                        );
+                      },
                     ),
-                    tooltip: 'Edit Lesson',
-                    onPressed: () =>
-                        _openLessonPlanFormSheet(existingPlan: plan),
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      size: 18,
-                      color: AppColorsDark.danger,
+                    IconButton(
+                      icon: const Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: AppColorsDark.primary,
+                      ),
+                      tooltip: 'Edit Lesson',
+                      onPressed: () =>
+                          _openLessonPlanFormSheet(existingPlan: plan),
                     ),
-                    tooltip: 'Delete Lesson',
-                    onPressed: () => _confirmDeleteLesson(plan),
-                  ),
-                ],
-              ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: AppColorsDark.danger,
+                      ),
+                      tooltip: 'Delete Lesson',
+                      onPressed: () => _confirmDeleteLesson(plan),
+                    ),
+                  ],
+                ),
             ],
           ),
         ],
@@ -1865,8 +1947,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
   // TAB 2: ALL LESSONS TAB (SEARCHABLE & FILTERABLE)
   // -------------------------------------------------------------
   Widget _buildAllLessonsTab() {
-    var list =
-        repo.getLessonPlansForClassroom(_selectedClassroom.name);
+    var list = _plans;
 
     if (_selectedCategoryFilter != 'All') {
       list =
@@ -1978,7 +2059,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
           ),
         ),
 
-        const Divider(height: 1, color: AppColorsDark.border),
+        Divider(height: 1, color: AppColorsDark.border),
 
         // All Lessons List
         Expanded(
@@ -2005,5 +2086,89 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen>
         ),
       ],
     );
+  }
+
+  Widget _buildLiveLessonActions(LessonPlanModel plan) {
+    final editable =
+        plan.planStatus == LessonPlanStatus.draft ||
+        plan.planStatus == LessonPlanStatus.planned;
+    return PopupMenuButton<_LiveLessonAction>(
+      tooltip: 'Lesson Actions',
+      enabled: !_acting,
+      onSelected: (action) => _actOnLesson(plan, action),
+      itemBuilder: (_) => [
+        if (editable)
+          const PopupMenuItem(
+            value: _LiveLessonAction.edit,
+            child: Text('Edit Lesson'),
+          ),
+        const PopupMenuItem(
+          value: _LiveLessonAction.duplicate,
+          child: Text('Duplicate as Draft'),
+        ),
+        if (plan.planStatus == LessonPlanStatus.planned)
+          const PopupMenuItem(
+            value: _LiveLessonAction.complete,
+            child: Text('Mark Completed'),
+          ),
+        if (editable)
+          const PopupMenuItem(
+            value: _LiveLessonAction.cancel,
+            child: Text('Cancel Lesson'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _actOnLesson(
+    LessonPlanModel plan,
+    _LiveLessonAction action,
+  ) async {
+    final lesson = _liveLessons[plan.id];
+    final live = _live;
+    if (live == null || lesson == null || _acting) return;
+    if (action == _LiveLessonAction.edit) {
+      _openLessonPlanFormSheet(existingPlan: lesson.plan);
+      return;
+    }
+    setState(() => _acting = true);
+    try {
+      if (action == _LiveLessonAction.duplicate) {
+        await live.duplicate(plan.id, live.newId());
+      } else {
+        final completing = action == _LiveLessonAction.complete;
+        final label = completing ? 'Mark Completed' : 'Cancel Lesson';
+        final confirmed = await showDialog<bool>(
+          context: context,
+          useRootNavigator: false,
+          builder: (context) => AlertDialog(
+            title: Text(label),
+            content: Text(plan.title),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Back'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(label),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) return;
+        if (completing) {
+          await live.complete(lesson);
+        } else {
+          await live.cancel(lesson);
+        }
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_saveError(error))));
+    } finally {
+      if (mounted) setState(() => _acting = false);
+    }
   }
 }

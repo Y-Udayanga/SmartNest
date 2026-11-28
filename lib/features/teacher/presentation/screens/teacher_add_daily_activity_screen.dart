@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dark_tokens.dart';
+import '../../../../core/theme/smart_nest_palette.dart';
 import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/widgets/design_system/design_system.dart';
 import '../../../../data/mock/mock_teacher_data.dart';
@@ -864,7 +865,7 @@ class _TeacherAddDailyActivityScreenState
         }
       },
       child: Scaffold(
-        backgroundColor: AppColorsDark.background,
+        backgroundColor: context.palette.background,
         body: SafeArea(
           child: Column(
             children: [
@@ -923,13 +924,14 @@ class _TeacherAddDailyActivityScreenState
   // 1. SCREEN HEADER
   // ===========================================================================
   Widget _buildScreenHeader() {
+    final palette = context.palette;
     final formattedDate = DateFormat('EEE, d MMM').format(_selectedDate);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-      decoration: const BoxDecoration(
-        color: AppColorsDark.surface,
-        border: Border(bottom: BorderSide(color: AppColorsDark.border, width: 1.0)),
+      decoration: BoxDecoration(
+        color: palette.card,
+        border: Border(bottom: BorderSide(color: palette.border, width: 1.0)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -938,10 +940,10 @@ class _TeacherAddDailyActivityScreenState
             children: [
               if (widget.showAppBarBackButton)
                 IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.arrow_back_rounded,
                     size: 20,
-                    color: AppColorsDark.textPrimary,
+                    color: palette.textPrimary,
                   ),
                   onPressed: () async {
                     if (await _onWillPop() && mounted) {
@@ -957,13 +959,13 @@ class _TeacherAddDailyActivityScreenState
                       _editingActivityId != null
                           ? 'Edit Daily Activity'
                           : 'Add Daily Activity',
-                      style: AppTypography.title(fontSize: 20),
+                      style: AppTypography.title(fontSize: 20, color: palette.textPrimary),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       "Capture today's learning moments!",
                       style: AppTypography.caption(
-                        color: AppColorsDark.textSecondary,
+                        color: palette.textSecondary,
                       ),
                     ),
                   ],
@@ -975,10 +977,10 @@ class _TeacherAddDailyActivityScreenState
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColorsDark.surfaceElevated,
+                  color: palette.isDark ? AppColorsDark.surfaceElevated : palette.skyTint,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: AppColorsDark.border,
+                    color: palette.border,
                     width: 1.0,
                   ),
                 ),
@@ -1001,24 +1003,24 @@ class _TeacherAddDailyActivityScreenState
                     horizontal: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColorsDark.surfaceElevated,
+                    color: palette.isDark ? AppColorsDark.surfaceElevated : palette.skyTint,
                     borderRadius: AppRadius.pillRadius,
-                    border: Border.all(color: AppColorsDark.border),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.school_rounded,
                         size: 14,
-                        color: AppColorsDark.primary,
+                        color: palette.isDark ? AppColorsDark.primary : palette.sky,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           _selectedClassroom.name,
                           style: AppTypography.caption(
-                            color: AppColorsDark.textPrimary,
+                            color: palette.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -1242,7 +1244,7 @@ class _TeacherAddDailyActivityScreenState
                       fontWeight: FontWeight.w600,
                     ),
                     backgroundColor: AppColorsDark.surfaceElevated,
-                    side: const BorderSide(color: AppColorsDark.border),
+                    side: BorderSide(color: AppColorsDark.border),
                     shape: RoundedRectangleBorder(
                       borderRadius: AppRadius.pillRadius,
                     ),
@@ -1303,20 +1305,20 @@ class _TeacherAddDailyActivityScreenState
             style: AppTypography.body(fontSize: 14),
             decoration: InputDecoration(
               hintText: 'e.g. Alphabet Phonics & Letter Tracing',
-              hintStyle: const TextStyle(color: AppColorsDark.textSecondary, fontSize: 14),
+              hintStyle: TextStyle(color: AppColorsDark.textSecondary, fontSize: 14),
               filled: true,
               fillColor: AppColorsDark.surfaceElevated,
               border: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.border),
+                borderSide: BorderSide(color: AppColorsDark.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.border),
+                borderSide: BorderSide(color: AppColorsDark.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.primary),
+                borderSide: BorderSide(color: AppColorsDark.primary),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -1573,20 +1575,20 @@ class _TeacherAddDailyActivityScreenState
             style: AppTypography.body(fontSize: 13),
             decoration: InputDecoration(
               hintText: 'Describe learning experiences, interactive prompts, and child engagement...',
-              hintStyle: const TextStyle(color: AppColorsDark.textSecondary, fontSize: 13),
+              hintStyle: TextStyle(color: AppColorsDark.textSecondary, fontSize: 13),
               filled: true,
               fillColor: AppColorsDark.surfaceElevated,
               border: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.border),
+                borderSide: BorderSide(color: AppColorsDark.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.border),
+                borderSide: BorderSide(color: AppColorsDark.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.primary),
+                borderSide: BorderSide(color: AppColorsDark.primary),
               ),
               contentPadding: const EdgeInsets.all(14),
             ),
@@ -1713,20 +1715,20 @@ class _TeacherAddDailyActivityScreenState
             style: AppTypography.body(fontSize: 13),
             decoration: InputDecoration(
               hintText: 'e.g. Washable paints, textured sponges, safety smocks',
-              hintStyle: const TextStyle(color: AppColorsDark.textSecondary, fontSize: 13),
+              hintStyle: TextStyle(color: AppColorsDark.textSecondary, fontSize: 13),
               filled: true,
               fillColor: AppColorsDark.surfaceElevated,
               border: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.border),
+                borderSide: BorderSide(color: AppColorsDark.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.border),
+                borderSide: BorderSide(color: AppColorsDark.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.primary),
+                borderSide: BorderSide(color: AppColorsDark.primary),
               ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -1761,20 +1763,20 @@ class _TeacherAddDailyActivityScreenState
             style: AppTypography.body(fontSize: 13),
             decoration: InputDecoration(
               hintText: 'e.g. Children showed exceptional teamwork sharing art trays.',
-              hintStyle: const TextStyle(color: AppColorsDark.textSecondary, fontSize: 13),
+              hintStyle: TextStyle(color: AppColorsDark.textSecondary, fontSize: 13),
               filled: true,
               fillColor: AppColorsDark.surfaceElevated,
               border: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.border),
+                borderSide: BorderSide(color: AppColorsDark.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.border),
+                borderSide: BorderSide(color: AppColorsDark.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.inputRadius,
-                borderSide: const BorderSide(color: AppColorsDark.primary),
+                borderSide: BorderSide(color: AppColorsDark.primary),
               ),
               contentPadding: const EdgeInsets.all(14),
             ),
@@ -2308,7 +2310,7 @@ class _TeacherAddDailyActivityScreenState
                 height: 42,
                 child: OutlinedButton.icon(
                   onPressed: _markAllParticipated,
-                  icon: const Icon(Icons.done_all_rounded, size: 16, color: AppColorsDark.success),
+                  icon: Icon(Icons.done_all_rounded, size: 16, color: AppColorsDark.success),
                   label: Text(
                     'All Participated',
                     style: AppTypography.caption(
@@ -2317,7 +2319,7 @@ class _TeacherAddDailyActivityScreenState
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColorsDark.success),
+                    side: BorderSide(color: AppColorsDark.success),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: AppRadius.pillRadius,
@@ -2906,7 +2908,7 @@ class _TeacherAddDailyActivityScreenState
               if (act.isPublished)
                 StatusChip.success(label: statusLabel)
               else if (statusLabel == 'Retracted')
-                const StatusChip(label: 'Retracted', color: AppColorsDark.danger)
+                StatusChip(label: 'Retracted', color: AppColorsDark.danger)
               else
                 StatusChip.warning(label: statusLabel),
             ],

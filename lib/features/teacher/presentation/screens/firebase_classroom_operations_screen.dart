@@ -2,9 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dark_tokens.dart';
-import '../../../../core/theme/teacher_text_styles.dart';
 import '../../../../core/widgets/design_system/design_system.dart';
 import '../../../../data/models/child_model.dart';
 import '../../../../data/models/classroom_activity_model.dart';
@@ -21,6 +19,7 @@ class FirebaseClassroomOperationsScreen extends StatefulWidget {
     required this.classroomName,
     required this.students,
     required this.onBack,
+    this.showAppBarBackButton = true,
     this.openDailyActivity,
   });
 
@@ -29,6 +28,7 @@ class FirebaseClassroomOperationsScreen extends StatefulWidget {
   final String classroomName;
   final List<ChildModel> students;
   final VoidCallback onBack;
+  final bool showAppBarBackButton;
   final Future<void> Function(BuildContext context, String id)?
   openDailyActivity;
 
@@ -153,6 +153,7 @@ class _ClassroomOperationsState
           AppScaffoldHeader(
             title: widget.classroomName,
             subtitle: 'Classroom Operations',
+            showBackButton: widget.showAppBarBackButton,
             onBack: widget.onBack,
           ),
           const SizedBox(height: AppSpacing.s8),
@@ -206,7 +207,7 @@ class _ClassroomOperationsState
       }
       final plans = snapshot.data;
       if (plans == null) {
-        return const Center(child: CircularProgressIndicator(color: AppColorsDark.primary));
+        return Center(child: CircularProgressIndicator(color: AppColorsDark.primary));
       }
       return ListView(
         padding: const EdgeInsets.all(AppSpacing.s16),
@@ -268,7 +269,7 @@ class _ClassroomOperationsState
           ),
           if (plan.preparationChecklist.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.s8),
-            const Divider(height: 1, color: AppColorsDark.border),
+            Divider(height: 1, color: AppColorsDark.border),
             for (final item in plan.preparationChecklist)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,

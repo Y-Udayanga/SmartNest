@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_dark_tokens.dart';
+import '../../theme/smart_nest_palette.dart';
 
 /// AppCard: The core container card for SmartNest.
 /// Uses surface color (#131C2E), radius 20, padding 16,
@@ -26,6 +27,7 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final borderRadius = BorderRadius.circular(radius);
 
     Widget inner = Padding(
@@ -37,8 +39,10 @@ class AppCard extends StatelessWidget {
       inner = InkWell(
         onTap: onTap,
         borderRadius: borderRadius,
-        splashColor: AppColorsDark.primary.withValues(alpha: 0.12),
-        highlightColor: AppColorsDark.primary.withValues(alpha: 0.06),
+        splashColor: (palette.isDark ? AppColorsDark.primary : palette.sky)
+            .withValues(alpha: 0.12),
+        highlightColor: (palette.isDark ? AppColorsDark.primary : palette.sky)
+            .withValues(alpha: 0.06),
         child: inner,
       );
     }
@@ -46,14 +50,22 @@ class AppCard extends StatelessWidget {
     Widget content = Container(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: AppElevation.cardShadow,
+        boxShadow: palette.isDark
+            ? AppElevation.cardShadow
+            : const [
+                BoxShadow(
+                  color: Color(0x0C273449),
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ],
       ),
       child: Material(
-        color: color ?? AppColorsDark.surface,
+        color: color ?? palette.card,
         shape: RoundedRectangleBorder(
           borderRadius: borderRadius,
           side: BorderSide(
-            color: borderColor ?? AppColorsDark.border,
+            color: borderColor ?? palette.border,
             width: 1.0,
           ),
         ),
