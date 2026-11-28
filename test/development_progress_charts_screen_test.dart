@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartnest/core/services/locale_service.dart';
+import 'package:smartnest/core/theme/app_theme.dart';
+import 'package:smartnest/core/theme/smart_nest_palette.dart';
 import 'package:smartnest/data/models/child_observation_model.dart';
 import 'package:smartnest/features/development/data/models/development_chart_models.dart';
 import 'package:smartnest/features/development/data/models/development_models.dart';
@@ -8,11 +11,25 @@ import 'package:smartnest/features/development/presentation/screens/development_
 import 'package:smartnest/features/development/presentation/screens/development_monthly_report_screen.dart';
 import 'package:smartnest/features/development/presentation/screens/development_observation_history_screen.dart';
 import 'package:smartnest/features/development/presentation/screens/development_progress_charts_screen.dart';
+import 'package:smartnest/features/settings/data/models/settings_model.dart';
+import 'package:smartnest/l10n/app_localizations.dart';
 
-Widget createTestApp(Widget child) {
+Widget createTestApp(Widget child, {ThemeData? theme, Locale? locale}) {
   return MaterialApp(
+    theme: theme ?? AppTheme.lightTheme,
+    locale: locale ?? const Locale('en'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: child,
   );
+}
+
+double _contrastRatio(Color a, Color b) {
+  final l1 = a.computeLuminance();
+  final l2 = b.computeLuminance();
+  final lighter = l1 > l2 ? l1 : l2;
+  final darker = l1 > l2 ? l2 : l1;
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 void main() {
@@ -234,6 +251,111 @@ void main() {
 
       expect(find.byKey(const Key('charts_nav_to_history')), findsOneWidget);
       expect(find.byKey(const Key('charts_nav_to_report')), findsOneWidget);
+    });
+
+    testWidgets('Header Card Test 1: English + Dark Mode renders with dark theme and WCAG AA contrast', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await LocaleService.instance.setLocale(AppLocale.english);
+      SmartNestPalette.sync(SmartNestPalette.dark);
+
+      await tester.pumpWidget(createTestApp(
+        const DevelopmentProgressChartsScreen(),
+        theme: AppTheme.darkTheme,
+        locale: const Locale('en'),
+      ));
+      await tester.pumpAndSettle();
+
+      // Check English strings
+      expect(find.text('Amaya Perera'), findsOneWidget);
+      expect(find.text('Exploring every step of the learning journey!'), findsOneWidget);
+      expect(find.textContaining('Period: This Month'), findsOneWidget);
+
+      // Verify WCAG AA contrast (>= 4.5:1) on dark theme
+      final nameContrast = _contrastRatio(SmartNestPalette.dark.textPrimary, SmartNestPalette.dark.card);
+      final subtitleContrast = _contrastRatio(SmartNestPalette.dark.textSecondary, SmartNestPalette.dark.card);
+      final badgeContrast = _contrastRatio(SmartNestPalette.dark.sky, SmartNestPalette.dark.skyTint);
+
+      expect(nameContrast, greaterThanOrEqualTo(4.5));
+      expect(subtitleContrast, greaterThanOrEqualTo(4.5));
+      expect(badgeContrast, greaterThanOrEqualTo(4.5));
+    });
+
+    testWidgets('Header Card Test 2: English + Light Mode renders with light theme and WCAG AA contrast', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await LocaleService.instance.setLocale(AppLocale.english);
+      SmartNestPalette.sync(SmartNestPalette.light);
+
+      await tester.pumpWidget(createTestApp(
+        const DevelopmentProgressChartsScreen(),
+        theme: AppTheme.lightTheme,
+        locale: const Locale('en'),
+      ));
+      await tester.pumpAndSettle();
+
+      // Check English strings
+      expect(find.text('Amaya Perera'), findsOneWidget);
+      expect(find.text('Exploring every step of the learning journey!'), findsOneWidget);
+      expect(find.textContaining('Period: This Month'), findsOneWidget);
+
+      // Verify WCAG AA contrast (>= 4.5:1) on light theme
+      const lightBg = Color(0xFFEFF6FF);
+      final nameContrast = _contrastRatio(SmartNestPalette.light.textPrimary, lightBg);
+      final subtitleContrast = _contrastRatio(SmartNestPalette.light.textSecondary, lightBg);
+
+      expect(nameContrast, greaterThanOrEqualTo(4.5));
+      expect(subtitleContrast, greaterThanOrEqualTo(4.5));
+    });
+
+    testWidgets('Header Card Test 3: Sinhala + Dark Mode renders with Sinhala text and dark theme', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await LocaleService.instance.setLocale(AppLocale.sinhala);
+      SmartNestPalette.sync(SmartNestPalette.dark);
+
+      await tester.pumpWidget(createTestApp(
+        const DevelopmentProgressChartsScreen(),
+        theme: AppTheme.darkTheme,
+        locale: const Locale('si'),
+      ));
+      await tester.pumpAndSettle();
+
+      // Check Sinhala translated text
+      expect(find.text('Amaya Perera'), findsOneWidget);
+      expect(find.text('ඉගෙනුම් ගමනේ සෑම පියවරක්ම ගවේෂණය කරමින්!'), findsOneWidget);
+      expect(find.textContaining('Period:'), findsOneWidget);
+    });
+
+    testWidgets('Header Card Test 4: Sinhala + Light Mode renders with Sinhala text and light theme', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await LocaleService.instance.setLocale(AppLocale.sinhala);
+      SmartNestPalette.sync(SmartNestPalette.light);
+
+      await tester.pumpWidget(createTestApp(
+        const DevelopmentProgressChartsScreen(),
+        theme: AppTheme.lightTheme,
+        locale: const Locale('si'),
+      ));
+      await tester.pumpAndSettle();
+
+      // Check Sinhala translated text
+      expect(find.text('Amaya Perera'), findsOneWidget);
+      expect(find.text('ඉගෙනුම් ගමනේ සෑම පියවරක්ම ගවේෂණය කරමින්!'), findsOneWidget);
+      expect(find.textContaining('Period:'), findsOneWidget);
+
+      // Clean up locale
+      await LocaleService.instance.setLocale(AppLocale.english);
+      SmartNestPalette.sync(SmartNestPalette.light);
     });
   });
 }

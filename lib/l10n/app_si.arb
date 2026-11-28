@@ -147,6 +147,9 @@
   "recentActivities": "මෑත ක්‍රියාකාරකම්",
   "upcomingEvents": "ඉදිරි උත්සව",
   "latestAnnouncements": "නවතම නිවේදන",
+  "announcementsTitle": "නිවේදන",
+  "announcementsSubtitle": "මෙම පන්ති කාමරය සඳහා පළ කරන ලද නිවේදන",
+  "noAnnouncements": "පළ කළ නිවේදන කිසිවක් නැත.",
 
   "attendanceTitle": "පැමිණීම",
   "attendanceHistory": "පැමිණීමේ ඉතිහාසය",

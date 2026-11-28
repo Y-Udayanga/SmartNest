@@ -147,6 +147,9 @@
   "recentActivities": "Recent Activities",
   "upcomingEvents": "Upcoming Events",
   "latestAnnouncements": "Latest Announcements",
+  "announcementsTitle": "Announcements",
+  "announcementsSubtitle": "Published notices for this classroom",
+  "noAnnouncements": "No published announcements.",
 
   "attendanceTitle": "Attendance",
   "attendanceHistory": "Attendance History",

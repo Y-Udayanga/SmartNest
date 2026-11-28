@@ -250,11 +250,24 @@ class _DevelopmentProgressChartsScreenState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFEFF6FF), Color(0xFFFAF5FF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: context.palette.card,
+        gradient: context.palette.isDark
+            ? LinearGradient(
+                colors: [
+                  context.palette.card,
+                  Color.alphaBlend(
+                    context.palette.lavender.withValues(alpha: 0.08),
+                    context.palette.card,
+                  ),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : const LinearGradient(
+                colors: [Color(0xFFEFF6FF), Color(0xFFFAF5FF)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: context.palette.border),
       ),
@@ -283,13 +296,22 @@ class _DevelopmentProgressChartsScreenState
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: context.palette.card,
+                        color: context.palette.isDark
+                            ? context.palette.skyTint
+                            : context.palette.card,
                         borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: context.palette.isDark
+                              ? context.palette.sky.withValues(alpha: 0.3)
+                              : context.palette.border,
+                        ),
                       ),
                       child: Text(
                         'Period: $periodText',
                         style: AppTextStyles.caption(
-                          color: AppColors.skyBlueDark,
+                          color: context.palette.isDark
+                              ? context.palette.sky
+                              : AppColors.skyBlueDark,
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -299,7 +321,7 @@ class _DevelopmentProgressChartsScreenState
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Exploring every step of the learning journey!',
+                  'Exploring every step of the learning journey!'.tr(),
                   style: AppTextStyles.caption(
                     color: context.palette.textSecondary,
                     fontSize: 11,
@@ -312,7 +334,9 @@ class _DevelopmentProgressChartsScreenState
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: context.palette.card,
+              color: context.palette.isDark
+                  ? context.palette.surfaceFor(context.palette.card)
+                  : context.palette.card,
               shape: BoxShape.circle,
               border: Border.all(color: context.palette.border),
             ),
@@ -1090,13 +1114,30 @@ class _DevelopmentProgressChartsScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFF3EBFF), Color(0xFFEAF5FF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: context.palette.card,
+        gradient: context.palette.isDark
+            ? LinearGradient(
+                colors: [
+                  context.palette.card,
+                  Color.alphaBlend(
+                    context.palette.lavender.withValues(alpha: 0.10),
+                    context.palette.card,
+                  ),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : const LinearGradient(
+                colors: [Color(0xFFF3EBFF), Color(0xFFEAF5FF)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.lavenderDark.withValues(alpha: 0.3)),
+        border: Border.all(
+          color: context.palette.isDark
+              ? context.palette.lavender.withValues(alpha: 0.3)
+              : AppColors.lavenderDark.withValues(alpha: 0.3),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1108,13 +1149,17 @@ class _DevelopmentProgressChartsScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: context.palette.card,
+                  color: context.palette.isDark
+                      ? context.palette.lavenderTint
+                      : context.palette.card,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   'Demo Suggestion',
                   style: AppTextStyles.caption(
-                    color: AppColors.lavenderDark,
+                    color: context.palette.isDark
+                        ? context.palette.lavender
+                        : AppColors.lavenderDark,
                     fontWeight: FontWeight.w700,
                     fontSize: 9.5,
                   ),

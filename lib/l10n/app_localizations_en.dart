@@ -434,6 +434,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get latestAnnouncements => 'Latest Announcements';
 
   @override
+  String get announcementsTitle => 'Announcements';
+
+  @override
+  String get announcementsSubtitle => 'Published notices for this classroom';
+
+  @override
+  String get noAnnouncements => 'No published announcements.';
+
+  @override
   String get attendanceTitle => 'Attendance';
 
   @override
